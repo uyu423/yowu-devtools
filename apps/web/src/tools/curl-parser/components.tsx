@@ -11,7 +11,6 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import type { CurlParseResult } from '@/lib/curl/types';
-import { decodeUrl } from '@/lib/curl/parseCurl';
 
 // ================================
 // Helper: Check if value looks like JSON
@@ -248,14 +247,11 @@ export const RequestSummary: React.FC<RequestSummaryProps> = ({
 // Query Parameters View Component
 // ================================
 interface QueryParamsViewProps {
+  /** Already decoded by the parser; decoding again would change values such as 100%25 */
   params: Array<{ key: string; value: string; enabled: boolean }>;
-  urlDecoded?: boolean;
 }
 
-export const QueryParamsView: React.FC<QueryParamsViewProps> = ({
-  params,
-  urlDecoded = false,
-}) => {
+export const QueryParamsView: React.FC<QueryParamsViewProps> = ({ params }) => {
   const { t } = useI18n();
 
   if (params.length === 0) {
@@ -263,15 +259,13 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({
   }
 
   const handleCopyParam = (key: string, value: string) => {
-    const displayKey = urlDecoded ? decodeUrl(key) : key;
-    const displayValue = urlDecoded ? decodeUrl(value) : value;
-    copyToClipboard(`${displayKey}=${displayValue}`, t('tool.curl.copiedParam').replace('{key}', displayKey));
+    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedParam').replace('{key}', key));
   };
 
   const handleCopyAll = () => {
     const queryString = params
       .filter((p) => p.enabled)
-      .map((p) => `${p.key}=${p.value}`)
+      .map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
       .join('&');
     copyToClipboard(queryString, t('tool.curl.copiedAllParams'));
   };
@@ -302,16 +296,14 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {params.map((param, index) => {
-                const displayKey = urlDecoded ? decodeUrl(param.key) : param.key;
-                const displayValue = urlDecoded ? decodeUrl(param.value) : param.value;
-                const valueIsJson = isJsonLike(displayValue) && tryParseJson(displayValue) !== null;
+                const valueIsJson = isJsonLike(param.value) && tryParseJson(param.value) !== null;
                 return (
                   <tr
                     key={`${param.key}-${index}`}
                     className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors ${!param.enabled ? 'opacity-50' : ''}`}
                   >
                     <td className="px-4 py-3 text-sm font-mono text-gray-900 dark:text-gray-100">
-                      {displayKey || (
+                      {param.key || (
                         <span className="text-gray-400 dark:text-gray-500 italic">
                           ({t('tool.curl.empty')})
                         </span>
@@ -323,8 +315,8 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
-                      {displayValue ? (
-                        <ClickableValue value={displayValue} />
+                      {param.value ? (
+                        <ClickableValue value={param.value} />
                       ) : (
                         <span className="text-gray-400 dark:text-gray-500 italic">
                           ({t('tool.curl.empty')})
@@ -346,7 +338,7 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({
                           <Copy className="w-4 h-4" />
                         </button>
                         {valueIsJson && (
-                          <OpenInJsonViewerButton value={displayValue} compact />
+                          <OpenInJsonViewerButton value={param.value} compact />
                         )}
                       </div>
                     </td>

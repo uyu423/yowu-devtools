@@ -180,10 +180,7 @@ const CurlParserTool: React.FC = () => {
 
             {/* Query Parameters */}
             {parseResult.result.request.query.length > 0 && (
-              <QueryParamsView
-                params={parseResult.result.request.query}
-                urlDecoded={state.displayOptions.urlDecodeInDisplay}
-              />
+              <QueryParamsView params={parseResult.result.request.query} />
             )}
 
             {/* Headers */}
