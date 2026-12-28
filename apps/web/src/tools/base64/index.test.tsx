@@ -112,6 +112,41 @@ describe('decoding', () => {
   });
 });
 
+describe('decoding pasted or binary data', () => {
+  async function decode(input: string, urlSafe = false) {
+    const { user } = renderApp(<base64Tool.Component />);
+    await user.click(screen.getByRole('button', { name: 'Decode' }));
+    if (urlSafe) await user.click(screen.getByRole('checkbox'));
+    type(input);
+  }
+
+  it.each([
+    ['a trailing newline', '8J-YgD8_Pw\n', '😀???'],
+    ['a Windows line break in the middle', 'Zm9v\r\nYg', 'foob'],
+    ['padding followed by a newline', 'Zg==\n', 'f'],
+  ])('decodes URL-safe input with %s', async (_label, input, expected) => {
+    await decode(input, true);
+    await expectResult(expected);
+    expect(screen.queryByText('Base64 conversion failed')).toBeNull();
+  });
+
+  it('warns that bytes which are not UTF-8 were replaced', async () => {
+    await decode('/wBh'); // FF 00 61
+    await expectResult('\uFFFD\0a');
+    expect(screen.getByRole('status').textContent).toMatch(/not valid UTF-8/);
+
+    type('YWJj');
+    await expectResult('abc');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('does not warn about a replacement character that is really in the text', async () => {
+    await decode('77+9'); // EF BF BD, the UTF-8 form of U+FFFD
+    await expectResult('\uFFFD');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
 describe('actions', () => {
   it('names the input after the current mode', async () => {
     const { user } = renderApp(<base64Tool.Component />);

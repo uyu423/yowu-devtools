@@ -344,6 +344,8 @@ export const koKR = {
         'URL에 안전한 Base64 알파벳(- 및 _)을 사용하고 패딩을 생략합니다.',
       inputOutputSwap: '입력/출력 전환',
       conversionFailed: 'Base64 변환 실패',
+      notUtf8:
+        '이 데이터는 올바른 UTF-8 텍스트가 아닙니다. 읽을 수 없는 바이트는 \uFFFD로 표시됩니다.',
     },
     time: {
       title: 'Epoch / ISO Converter',

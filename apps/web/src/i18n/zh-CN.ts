@@ -338,6 +338,8 @@ export const zhCN = {
       urlSafeTooltip: '使用URL安全的Base64字母表（-和_），省略填充。',
       inputOutputSwap: '交换输入/输出',
       conversionFailed: 'Base64转换失败',
+      notUtf8:
+        '此数据不是有效的 UTF-8 文本。无法读取的字节显示为 \uFFFD。',
     },
     time: {
       title: 'Epoch / ISO Converter',

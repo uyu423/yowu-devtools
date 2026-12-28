@@ -351,6 +351,8 @@ export const esES = {
         'Usa el alfabeto Base64 seguro para URL (- y _), omitiendo el relleno.',
       inputOutputSwap: 'Intercambiar entrada/salida',
       conversionFailed: 'Error en conversión Base64',
+      notUtf8:
+        'Estos datos no son texto UTF-8 válido. Los bytes que no se pudieron leer se muestran como \uFFFD.',
     },
     time: {
       title: 'Epoch / ISO Converter',
