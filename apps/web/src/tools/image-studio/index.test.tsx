@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
@@ -254,6 +254,8 @@ describe('copying to the clipboard', () => {
     expect(await screen.findByText('Write permission denied.')).toBeTruthy();
     expect(toast.error).toHaveBeenCalledWith('Failed to copy image to clipboard');
 
+    // The message is visible before the shortcut is available again
+    await act(async () => {});
     toBlob.mockImplementation((callback) => callback(null));
     pressCopy();
     expect(await screen.findByText('Failed to create blob from canvas')).toBeTruthy();
