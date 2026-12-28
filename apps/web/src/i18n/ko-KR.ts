@@ -1211,6 +1211,7 @@ export const koKR = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: '{ms}ms 후 요청 시간 초과',
+      errorCancelled: '요청이 취소되었습니다',
       errorCors:
         '요청 실패. CORS 제한으로 인한 것일 수 있습니다. Extension 모드를 사용해 보세요.',
       errorNetwork: '네트워크 오류',

@@ -1221,6 +1221,7 @@ export const jaJP = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: '{ms}ms後にリクエストがタイムアウトしました',
+      errorCancelled: 'リクエストをキャンセルしました',
       errorCors:
         'リクエストが失敗しました。CORS制限による可能性があります。Extensionモードをお試しください。',
       errorNetwork: 'ネットワークエラー',

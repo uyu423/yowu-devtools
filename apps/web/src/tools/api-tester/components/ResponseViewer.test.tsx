@@ -26,6 +26,14 @@ const typed = (type: string, data: string) =>
 const setup = (data: ResponseData | null, isLoading = false, entry = '/api-tester/') =>
   renderApp(<ResponseViewer response={data} isLoading={isLoading} />, entry);
 
+const bytesOf = (blob: Blob) =>
+  new Promise<number[]>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      resolve([...new Uint8Array(reader.result as ArrayBuffer)]);
+    reader.readAsArrayBuffer(blob);
+  });
+
 const editorText = () =>
   EditorView.findFromDOM(
     document.querySelector<HTMLElement>('.cm-editor')!
@@ -55,6 +63,7 @@ describe('failed requests', () => {
 
   it.each([
     ['TIMEOUT', 'Request timeout after 5000ms', 'Request timeout after 5000ms'],
+    ['CANCELLED', 'x', 'Request cancelled'],
     ['CORS_ERROR', 'x', /may be due to CORS restrictions/],
     ['NETWORK_ERROR', 'x', 'Network error'],
     ['UNKNOWN_ERROR', 'x', 'An unknown error occurred'],
@@ -71,6 +80,20 @@ describe('failed requests', () => {
     expect(screen.getByText(shown)).toBeTruthy();
     expect(screen.getByText('42ms')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show Details' })).toBeNull();
+  });
+
+  it('names the full origin that lacks permission', () => {
+    setup(
+      failure(
+        'PERMISSION_DENIED',
+        'Permission denied for https://api.example.com:8443. Please grant permission and try again.'
+      )
+    );
+    expect(
+      screen.getByText(
+        'Permission denied for https://api.example.com:8443. Please grant permission and try again.'
+      )
+    ).toBeTruthy();
   });
 
   it('translates the explanation', () => {
@@ -113,6 +136,19 @@ describe('response summary', () => {
     expect(screen.getByText('204 No Content')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Headers (0)' })).toBeTruthy();
     expect(screen.queryByText(/^\d+ B$|ms$|^via/)).toBeNull();
+  });
+
+  it('does not call an empty response binary', () => {
+    setup(
+      response({
+        status: 204,
+        headers: {},
+        body: { kind: 'base64', data: '' },
+      })
+    );
+    expect(screen.getByText('204 No Content')).toBeTruthy();
+    expect(screen.queryByText(/Binary response/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
   });
 
   it('lists the headers and copies them', async () => {
@@ -231,7 +267,7 @@ describe('text, images and files', () => {
     const { user } = setup(
       response({
         headers: type ? { 'content-type': type } : undefined,
-        body: { kind: 'base64', data: 'QUJD' }, // ABC
+        body: { kind: 'base64', data: 'AP8Q' }, // 00 ff 10
       })
     );
     expect(screen.getByText('Binary response (3 B)')).toBeTruthy();
@@ -239,9 +275,10 @@ describe('text, images and files', () => {
     expect(download).toBe('response.bin blob:x');
     const [blob] = createObjectURL.mock.calls[0];
     expect([blob.type, blob.size]).toEqual([blobType, 3]);
+    expect(await bytesOf(blob)).toEqual([0, 255, 16]);
     expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:x');
 
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(await navigator.clipboard.readText()).toBe('QUJD');
+    expect(await navigator.clipboard.readText()).toBe('AP8Q');
   });
 });

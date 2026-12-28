@@ -269,3 +269,11 @@ describe('request menu', () => {
     expect(onRename).not.toHaveBeenCalled();
   });
 });
+
+describe('zero values', () => {
+  it('shows a duration of 0 ms and leaves out a missing status', () => {
+    const response = { status: 0, timingMs: 0 };
+    setup({ history: [item('fast', { timestamp: Date.now(), response })] });
+    expect(row('/fast').textContent).toBe('GET/fast0msjust now');
+  });
+});

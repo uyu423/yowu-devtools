@@ -2,9 +2,9 @@
  * useApiHistory - Hook for managing API request history and favorites
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { HistoryItem, ApiTesterState } from '../types';
-import { generateId } from '../utils';
+import { buildUrlWithParams, generateId, getBaseUrl } from '../utils';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 const HISTORY_STORAGE_KEY = STORAGE_KEYS.apiTester.history;
@@ -44,7 +44,10 @@ const loadHistory = (): HistoryItem[] => {
   try {
     const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
     if (stored) {
-      return JSON.parse(stored);
+      const items: unknown = JSON.parse(stored);
+      if (Array.isArray(items)) {
+        return items.filter((item: HistoryItem | null) => item?.request);
+      }
     }
   } catch (e) {
     console.error('Failed to load API history:', e);
@@ -103,20 +106,36 @@ export const useApiHistory = (): UseApiHistoryReturn => {
     saveFavorites(favorites);
   }, [favorites]);
 
+  // Always the latest list, so that an update can also read it
+  const historyRef = useRef(history);
+  const updateHistory = useCallback(
+    (update: (prev: HistoryItem[]) => HistoryItem[]) => {
+      historyRef.current = update(historyRef.current);
+      setHistory(historyRef.current);
+    },
+    []
+  );
+
   /**
-   * Add a new history item
+   * Add a new history item. A repeated request (same method + URL) replaces the
+   * earlier one and keeps its ID and name, and with the ID its favorite mark.
    */
   const addHistory = useCallback(
     (
       state: ApiTesterState,
       response?: { status?: number; statusText?: string; timingMs?: number }
     ): HistoryItem => {
+      const url = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
+      const previous = historyRef.current.find(
+        (item) => item.request.method === state.method && item.request.url === url
+      );
       const newItem: HistoryItem = {
-        id: generateId(),
+        id: previous?.id ?? generateId(),
+        name: previous?.name,
         timestamp: Date.now(),
         request: {
           method: state.method,
-          url: state.url,
+          url,
           headers: state.headers.filter((h) => h.enabled && h.key),
           body: state.body,
         },
@@ -129,42 +148,40 @@ export const useApiHistory = (): UseApiHistoryReturn => {
           : undefined,
       };
 
-      setHistory((prev) => {
-        // Remove duplicates (same method + URL)
-        const filtered = prev.filter(
-          (item) => !(item.request.method === newItem.request.method && item.request.url === newItem.request.url)
-        );
-        // Add new item at the beginning and limit to max items
-        const newHistory = [newItem, ...filtered].slice(0, MAX_HISTORY_ITEMS);
-        return newHistory;
-      });
+      // Add new item at the beginning and limit to max items
+      updateHistory((prev) =>
+        [newItem, ...prev.filter((item) => item !== previous)].slice(
+          0,
+          MAX_HISTORY_ITEMS
+        )
+      );
 
       return newItem;
     },
-    []
+    [updateHistory]
   );
 
   /**
    * Remove a history item
    */
   const removeHistory = useCallback((id: string) => {
-    setHistory((prev) => prev.filter((item) => item.id !== id));
+    updateHistory((prev) => prev.filter((item) => item.id !== id));
     // Also remove from favorites if present
     setFavorites((prev) => {
       const next = new Set(prev);
       next.delete(id);
       return next;
     });
-  }, []);
+  }, [updateHistory]);
 
   /**
    * Clear all history (preserves favorites)
    */
   const clearHistory = useCallback(() => {
     // Keep only favorited items
-    setHistory((prev) => prev.filter((item) => favorites.has(item.id)));
+    updateHistory((prev) => prev.filter((item) => favorites.has(item.id)));
     // Do not clear favorites - they should be preserved
-  }, [favorites]);
+  }, [favorites, updateHistory]);
 
   /**
    * Toggle favorite status
@@ -190,10 +207,10 @@ export const useApiHistory = (): UseApiHistoryReturn => {
    * Rename a history item
    */
   const renameHistory = useCallback((id: string, name: string) => {
-    setHistory((prev) =>
+    updateHistory((prev) =>
       prev.map((item) => (item.id === id ? { ...item, name: name || undefined } : item))
     );
-  }, []);
+  }, [updateHistory]);
 
   /**
    * Get history item by ID

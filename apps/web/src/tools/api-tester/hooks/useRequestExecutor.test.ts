@@ -119,6 +119,33 @@ describe('direct requests', () => {
     });
   });
 
+  it('does not send form fields as JSON because of the default header', async () => {
+    await execute({
+      method: 'POST',
+      headers: [createKeyValueItem('Content-Type', 'application/json')],
+      body: { kind: 'urlencoded', items: [createKeyValueItem('a', '1')] },
+    });
+    expect(String(sentOptions().body)).toBe('a=1');
+    expect(sentOptions().headers).toEqual({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
+  });
+
+  it('removes a multipart content type without boundary in any case', async () => {
+    await execute({
+      method: 'POST',
+      headers: [
+        createKeyValueItem('content-type', 'multipart/form-data'),
+        createKeyValueItem('X-A', 'b'),
+      ],
+      body: {
+        kind: 'multipart',
+        items: [{ id: '1', key: 'title', type: 'text', textValue: 'Hi' }],
+      },
+    });
+    expect(sentOptions().headers).toEqual({ 'X-A': 'b' });
+  });
+
   it('sends multipart fields and files and leaves the boundary to the browser', async () => {
     await execute({
       method: 'POST',
@@ -187,6 +214,31 @@ describe('direct requests', () => {
   });
 
   it.each([
+    'application/yaml',
+    'application/x-yaml; charset=utf-8',
+    'application/javascript',
+    'Application/JSON',
+    'image/svg+xml',
+    'text/csv',
+  ])('reads %s as text', async (type) => {
+    fetchMock.mockResolvedValue(
+      new Response('a: 한', { headers: { 'Content-Type': type } })
+    );
+    expect((await execute()).body).toEqual({ kind: 'text', data: 'a: 한' });
+  });
+
+  it.each([
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.oasis.opendocument.text',
+    'application/octet-stream',
+  ])('keeps %s as binary data', async (type) => {
+    fetchMock.mockResolvedValue(
+      new Response(new Uint8Array([0, 255, 16]), { headers: { 'Content-Type': type } })
+    );
+    expect((await execute()).body).toEqual({ kind: 'base64', data: 'AP8Q' });
+  });
+
+  it.each([
     [new TypeError('Failed to fetch'), 'CORS_ERROR', /CORS restrictions/],
     [
       new TypeError('NetworkError when attempting to fetch resource.'),
@@ -247,6 +299,10 @@ describe('stopping a request', () => {
     await act(async () => {
       result.current.cancelRequest();
       await pending;
+    });
+    expect((await pending).error).toEqual({
+      code: 'CANCELLED',
+      message: 'Request cancelled',
     });
     expect(sentOptions().signal!.aborted).toBe(true);
     expect(result.current.isLoading).toBe(false);
@@ -347,6 +403,37 @@ describe('requests through the extension', () => {
     });
   });
 
+  const typeRow = {
+    key: 'Content-Type',
+    value: 'application/x-www-form-urlencoded',
+    enabled: true,
+  };
+  it.each<[ApiTesterState['body'], object[]]>([
+    [{ kind: 'urlencoded', items: [createKeyValueItem('a', '1')] }, [typeRow]],
+    [
+      { kind: 'multipart', items: [{ id: '1', key: 'a', type: 'text', textValue: '1' }] },
+      [],
+    ],
+  ])('does not label the body %o as JSON', async (body, typeRows) => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
+    });
+    await execute({
+      ...extension,
+      method: 'POST',
+      headers: [
+        createKeyValueItem('Content-Type', 'application/json'),
+        createKeyValueItem('X-A', 'b'),
+      ],
+      body,
+    });
+    expect((sent[1].payload as RequestSpec).headers).toEqual([
+      ...typeRows,
+      { key: 'X-A', value: 'b', enabled: true },
+    ]);
+  });
+
   it('asks for permission first when the origin is new', async () => {
     const sent = installExtension({
       CHECK_PERMISSION: permission(false),
@@ -363,6 +450,31 @@ describe('requests through the extension', () => {
     expect((sent[2].payload as RequestSpec).options).toMatchObject({
       redirect: 'follow',
       credentials: 'include',
+    });
+  });
+
+  it('reads text that the extension returned as binary data', async () => {
+    const reply = (type: string) => ({
+      type: 'RESPONSE',
+      payload: {
+        ...answer,
+        headers: { 'content-type': type },
+        body: { kind: 'base64', data: 'YTog7ZWc' }, // UTF-8 of "a: 한"
+      },
+    });
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: reply('application/yaml'),
+    });
+    expect((await execute(extension)).body).toEqual({ kind: 'text', data: 'a: 한' });
+
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: reply('application/pdf'),
+    });
+    expect((await execute(extension)).body).toEqual({
+      kind: 'base64',
+      data: 'YTog7ZWc',
     });
   });
 
