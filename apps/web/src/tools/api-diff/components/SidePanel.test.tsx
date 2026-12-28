@@ -27,7 +27,7 @@ const failed = (overrides: Partial<ResponseSide> = {}): ResponseSide => ({
   ...overrides,
 });
 
-function setup(props: Partial<ComponentProps<typeof SidePanel>> = {}) {
+function setup(props: Partial<ComponentProps<typeof SidePanel>> = {}, entry = '/') {
   function Host() {
     const [tab, setTab] = useState<ResponseTab>('body');
     return (
@@ -46,7 +46,7 @@ function setup(props: Partial<ComponentProps<typeof SidePanel>> = {}) {
       />
     );
   }
-  return renderApp(<Host />);
+  return renderApp(<Host />, entry);
 }
 const tab = (name: string) => screen.getAllByRole('button', { name })[0];
 const originalCreate = URL.createObjectURL;
@@ -239,6 +239,11 @@ describe('failed requests', () => {
     expect(screen.getByText('Use the extension')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Hide details' }));
     expect(screen.queryByText('Use the extension')).toBeNull();
+  });
+
+  it('explains a timeout in the language of the page', () => {
+    setup({ response: failed({ error: { code: 'TIMEOUT', message: 'raw message' } }) }, '/ko-KR/');
+    expect(screen.getByText('10초 안에 응답이 오지 않아 요청을 중단했습니다.')).toBeTruthy();
   });
 
   it('offers no details when there are none', () => {

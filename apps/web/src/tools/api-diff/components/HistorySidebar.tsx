@@ -33,17 +33,17 @@ const METHOD_COLORS: Record<HttpMethod, string> = {
   DELETE: 'text-red-600 dark:text-red-400',
 };
 
-const formatDate = (ts: number): string => {
+const formatDate = (ts: number, t: (key: string) => string): string => {
   const now = Date.now();
   const diff = now - ts;
   const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
   const days = Math.floor(diff / 86400000);
 
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days < 7) return `${days}d ago`;
+  if (minutes < 1) return t('tool.apiDiff.history.justNow');
+  if (minutes < 60) return t('tool.apiDiff.history.minutesAgo').replace('{count}', String(minutes));
+  if (hours < 24) return t('tool.apiDiff.history.hoursAgo').replace('{count}', String(hours));
+  if (days < 7) return t('tool.apiDiff.history.daysAgo').replace('{count}', String(days));
   return new Date(ts).toLocaleDateString();
 };
 
@@ -257,7 +257,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                         </span>
                       </div>
                       <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-                        {formatDate(item.ts)}
+                        {formatDate(item.ts, t)}
                       </div>
                     </div>
                     <button
@@ -269,7 +269,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                         'p-1 text-gray-400 hover:text-red-500 dark:hover:text-red-400',
                         'opacity-0 group-hover:opacity-100 transition-opacity'
                       )}
-                      title={t('common.delete')}
+                      title={t('tool.apiDiff.history.delete')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

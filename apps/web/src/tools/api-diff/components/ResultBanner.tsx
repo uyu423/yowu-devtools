@@ -282,6 +282,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
 
 // Diff Row
 const DiffRow: React.FC<{ field: DifferentField }> = ({ field }) => {
+  const { t } = useI18n();
   const valueAStr = formatDiffValue(field.valueA);
   const valueBStr = formatDiffValue(field.valueB);
   const isAMissing = field.valueA === undefined;
@@ -299,7 +300,7 @@ const DiffRow: React.FC<{ field: DifferentField }> = ({ field }) => {
         {isAMissing ? (
           <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 italic">
             <Minus className="w-3 h-3" />
-            missing
+            {t('tool.apiDiff.missing')}
           </span>
         ) : (
           <code className="text-xs font-mono text-gray-800 dark:text-gray-200 break-all">
@@ -312,7 +313,7 @@ const DiffRow: React.FC<{ field: DifferentField }> = ({ field }) => {
         {isBMissing ? (
           <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 italic">
             <Minus className="w-3 h-3" />
-            missing
+            {t('tool.apiDiff.missing')}
           </span>
         ) : (
           <code className="text-xs font-mono text-gray-800 dark:text-gray-200 break-all">

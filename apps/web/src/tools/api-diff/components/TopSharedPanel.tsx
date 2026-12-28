@@ -318,8 +318,8 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
           <KeyValueEditor
             items={params}
             onChange={onParamsChange}
-            keyPlaceholder="param"
-            valuePlaceholder="value"
+            keyPlaceholder={t('tool.apiDiff.editor.paramPlaceholder')}
+            valuePlaceholder={t('tool.apiDiff.editor.valuePlaceholder')}
           />
         </div>
 
@@ -336,8 +336,8 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
           <KeyValueEditor
             items={headers}
             onChange={onHeadersChange}
-            keyPlaceholder="header"
-            valuePlaceholder="value"
+            keyPlaceholder={t('tool.apiDiff.editor.headerPlaceholder')}
+            valuePlaceholder={t('tool.apiDiff.editor.valuePlaceholder')}
           />
         </div>
       </div>
