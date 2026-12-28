@@ -1331,7 +1331,9 @@ export const zhCN = {
       loadingEngine: '正在加载视频处理引擎...',
       preparing: '正在准备视频...',
       processing: '处理中...',
+      processingTime: '处理中: {time}',
       finalizing: '正在完成输出...',
+      complete: '处理完成',
       cancelled: '处理已取消',
       exportNotImplemented: '导出功能将通过 ffmpeg.wasm 集成实现',
       presetNotImplemented: '预设功能将在下一阶段实现',
@@ -1374,6 +1376,8 @@ export const zhCN = {
         segmentsToRemove: '要移除的片段',
         addSegment: '添加片段',
         noSegments: '未添加片段。点击"添加片段"以移除视频的某些部分。',
+        nothingLeft:
+          '要移除的片段覆盖了整个视频，没有可导出的内容。',
         numberOfClips: '片段数量',
         clips: '片段',
         eachClipDuration: '每个片段时长',

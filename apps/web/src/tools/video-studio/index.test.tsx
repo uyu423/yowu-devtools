@@ -1,7 +1,12 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { flushSync } from 'react-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildToolStateKey } from '@/lib/storageKeys';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { koKR } from '@/i18n/ko-KR';
+import { buildToolStateKey, STORAGE_KEYS } from '@/lib/storageKeys';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { renderApp } from '@/test/renderApp';
 import { videoStudioTool } from '.';
@@ -102,15 +107,15 @@ const videoFile = (name = 'holiday.mov', type = 'video/quicktime', size?: number
 const choose = (file: File, label: RegExp = /Drop a video file here/) =>
   fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
 
-const open = () => {
-  window.history.replaceState(null, '', '/video-studio/');
+const open = (path = '/video-studio/') => {
+  window.history.replaceState(null, '', path);
   return renderApp(
     <>
       <a href="/json/">JSON tool</a>
       <a href="#top">Same page</a>
       <videoStudioTool.Component />
     </>,
-    '/video-studio/'
+    path
   );
 };
 async function openWithVideo() {
@@ -208,6 +213,45 @@ describe('loading a video', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:2');
   });
 
+  it('keeps the current video when the replacement cannot be read', async () => {
+    const { container } = await openWithVideo();
+    loadEvent = 'error';
+    choose(videoFile('broken.mp4', 'video/mp4'), /Change/);
+    expect(await screen.findByText('Failed to load video')).toBeTruthy();
+    expect(container.querySelector('video')!.getAttribute('src')).toBe('blob:1');
+    expect(vi.mocked(URL.revokeObjectURL).mock.calls).toEqual([['blob:2']]);
+  });
+
+  it('does not cut the segments of the previous video from a new one', async () => {
+    const { user } = await openWithVideo();
+    await user.click(toggle(1));
+    await user.click(button('Add Segment'));
+    choose(videoFile('second.mp4', 'video/mp4'), /Change/);
+    await waitFor(() => expect(saved().cutSegments).toEqual([]));
+  });
+
+  it('suggests an even size for a video with an odd one', async () => {
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(853);
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(480);
+    const { user } = open();
+    choose(videoFile());
+    await screen.findByText('853 × 480 • 1:00.00');
+    expect(saved()).toMatchObject({ resizeWidth: 854, resizeHeight: 480 });
+    await user.click(button('Run & Export'));
+    await waitFor(() => expect(fake.exec).toHaveBeenCalled());
+    expect(command()).toContain('-vf crop=852:480:0:0 ');
+  });
+
+  it('shows the start and the end of the trimmed range', async () => {
+    const { user, container } = await openWithVideo();
+    await user.click(toggle(0));
+    await user.click(button('Last 30s'));
+    await user.click(screen.getAllByRole('button', { name: 'Preview' })[0]);
+    expect(container.querySelector('video')!.currentTime).toBe(30);
+    await user.click(screen.getAllByRole('button', { name: 'Preview' })[1]);
+    expect(container.querySelector('video')!.currentTime).toBe(60);
+  });
+
   it('forgets the video and the settings on reset', async () => {
     const { user } = await openWithVideo();
     await user.click(toggle(0));
@@ -277,6 +321,27 @@ describe('exporting', () => {
     });
   });
 
+  it('leaves removed segments out of the export', async () => {
+    const { user } = await openWithVideo();
+    await user.click(toggle(1));
+    await user.click(button('Add Segment'));
+    await user.click(button('Run & Export'));
+    await waitFor(() => expect(downloads).toHaveLength(1));
+    expect(command()).toContain("-vf select='not(gte(t,0)*lt(t,10))'");
+    expect(command()).toContain("aselect='not(gte(t,0)*lt(t,10))'");
+  });
+
+  it('explains that nothing is left when the segments cover the whole video', async () => {
+    const { user } = await openWithVideo();
+    await user.click(toggle(1));
+    await user.click(button('Add Segment'));
+    fireEvent.change(screen.getByPlaceholderText('End'), { target: { value: '1:00' } });
+    await user.click(button('Run & Export'));
+    expect(screen.getByText(/nothing left to export/)).toBeTruthy();
+    expect(fake.exec).not.toHaveBeenCalled();
+    expect(button('Run & Export').disabled).toBe(false);
+  });
+
   it('shows the error when FFmpeg fails and allows another try', async () => {
     fake.exec.mockResolvedValueOnce(1);
     const { user } = await openWithVideo();
@@ -298,6 +363,31 @@ describe('exporting', () => {
     await finish();
     expect(downloads).toHaveLength(1);
     expect(screen.queryByText('25%')).toBeNull();
+  });
+});
+
+describe('progress in another language', () => {
+  it('is translated', async () => {
+    localStorage.setItem(STORAGE_KEYS.common.locale, 'ko-KR');
+    const t = koKR.tool.videoStudio;
+    let load!: () => void;
+    fake.load.mockReturnValue(new Promise<void>((resolve) => (load = resolve)));
+    const finish = holdExport();
+    const { user, container } = open('/ko-KR/video-studio/');
+    fireEvent.change(container.querySelector('input[type=file]')!, {
+      target: { files: [videoFile()] },
+    });
+    await screen.findByText('1920 × 1080 • 1:00.00');
+    await user.click(button(t.runExport));
+    await waitFor(() => expect(fake.load).toHaveBeenCalled());
+    expect(screen.getByText(t.loadingEngine)).toBeTruthy();
+    await act(async () => load());
+    await waitFor(() => expect(fake.exec).toHaveBeenCalled());
+    // The export button and the progress line
+    expect(screen.getAllByText(t.processing)).toHaveLength(2);
+    act(() => fake.logHandlers.forEach((handler) => handler({ message: 'time=00:00:15.00' })));
+    expect(screen.getByText('처리 중: 0:15 / 1:00')).toBeTruthy();
+    await finish();
   });
 });
 
@@ -324,6 +414,70 @@ describe('cancelling an export', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByText('Cancel Processing?')).toBeTruthy();
     expect(fake.terminate).not.toHaveBeenCalled();
+  });
+});
+
+describe('closing a dialog with Escape', () => {
+  // A browser lets React render between the listeners of one key press; jsdom does not
+  const flush = () => flushSync(() => {});
+  afterEach(() => document.removeEventListener('keydown', flush));
+
+  it.each([
+    ['Cancel Processing?', () => fireEvent.click(button('Cancel'))],
+    ['Leave Page?', () => fireEvent.click(screen.getByText('JSON tool'))],
+  ])('closes "%s" and opens nothing else', async (title, openDialog) => {
+    await openWhileExporting();
+    openDialog();
+    expect(screen.getByText(title)).toBeTruthy();
+    document.addEventListener('keydown', flush);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByText('Cancel Processing?')).toBeNull();
+    expect(screen.queryByText('Leave Page?')).toBeNull();
+    expect(fake.terminate).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Back button during an export', () => {
+  async function openAfterHome() {
+    const finish = holdExport();
+    window.history.replaceState(null, '', '/');
+    render(
+      <ThemeProvider>
+        <BrowserRouter>
+          <I18nProvider>
+            <Routes>
+              <Route path="/" element={<Link to="/video-studio/?from=home">Open tool</Link>} />
+              <Route path="/video-studio/" element={<videoStudioTool.Component />} />
+            </Routes>
+          </I18nProvider>
+        </BrowserRouter>
+      </ThemeProvider>
+    );
+    fireEvent.click(screen.getByText('Open tool'));
+    choose(videoFile());
+    await screen.findByText('1920 × 1080 • 1:00.00');
+    fireEvent.click(button('Run & Export'));
+    await waitFor(() => expect(fake.exec).toHaveBeenCalled());
+    window.history.back();
+    expect(await screen.findByText('Leave Page?')).toBeTruthy();
+    expect(window.location.pathname + window.location.search).toBe('/video-studio/?from=home');
+    return finish;
+  }
+
+  it('asks first and lets the export finish', async () => {
+    const finish = await openAfterHome();
+    fireEvent.click(button('Stay on Page'));
+    expect(fake.terminate).not.toHaveBeenCalled();
+    await finish();
+    expect(downloads).toHaveLength(1);
+  });
+
+  it('stops the export and goes back once confirmed', async () => {
+    await openAfterHome();
+    fireEvent.click(button('Leave Page'));
+    expect(await screen.findByText('Open tool')).toBeTruthy();
+    expect(window.location.pathname).toBe('/');
+    expect(fake.terminate).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -554,6 +708,20 @@ describe('keyboard shortcuts', () => {
     const picker = vi.spyOn(screen.getByLabelText(/Drop a video file here/), 'click');
     await user.keyboard('{Control>}o{/Control}');
     expect(picker).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the picker for a replacement once a video is loaded', async () => {
+    const { user } = await openWithVideo();
+    const picker = vi.spyOn(screen.getByLabelText(/Change/), 'click');
+    await user.keyboard('{Control>}o{/Control}');
+    expect(picker).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets the pipeline with Ctrl+Shift+R, which browsers report as "R"', async () => {
+    const { user } = await openWithVideo();
+    await user.click(toggle(0));
+    fireEvent.keyDown(document.body, { key: 'R', ctrlKey: true, shiftKey: true });
+    expect(saved().trimEnabled).toBe(false);
   });
 
   it('exports with Ctrl+Enter once a video is loaded', async () => {

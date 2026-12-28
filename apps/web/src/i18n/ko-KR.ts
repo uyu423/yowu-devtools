@@ -1416,7 +1416,9 @@ export const koKR = {
       loadingEngine: '비디오 처리 엔진 로드 중...',
       preparing: '비디오 준비 중...',
       processing: '처리 중...',
+      processingTime: '처리 중: {time}',
       finalizing: '출력 마무리 중...',
+      complete: '처리 완료',
       cancelled: '처리 취소됨',
       exportNotImplemented:
         '내보내기 기능은 ffmpeg.wasm 통합과 함께 구현됩니다',
@@ -1462,6 +1464,8 @@ export const koKR = {
         addSegment: '구간 추가',
         noSegments:
           '추가된 구간이 없습니다. "구간 추가"를 클릭하여 비디오의 일부를 제거하세요.',
+        nothingLeft:
+          '제거할 구간이 비디오 전체를 포함하여 내보낼 내용이 없습니다.',
         numberOfClips: '클립 수',
         clips: '클립',
         eachClipDuration: '각 클립 시간',
