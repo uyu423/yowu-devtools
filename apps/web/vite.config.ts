@@ -16,10 +16,11 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
-      // Locale files are plain data
-      exclude: ['src/i18n/**'],
+      // Locale files are plain data; src/test holds test helpers
+      exclude: ['src/i18n/**', 'src/test/**'],
       reporter: ['text-summary', 'json-summary'],
     },
   },
