@@ -986,6 +986,8 @@ export const koKR = {
         'JWT Header Decode 실패. 유효하지 않은 Base64URL 인코딩입니다.',
       failedToDecodePayload:
         'JWT Payload Decode 실패. 유효하지 않은 Base64URL 인코딩입니다.',
+      headerNotObject: 'JWT Header는 JSON 객체여야 합니다.',
+      payloadNotObject: 'JWT Payload는 JSON 객체여야 합니다.',
       failedToDecodeToken: 'JWT 토큰 디코딩 실패.',
       enterJwtToDecode: 'Decode할 JWT Token을 입력하세요.',
       enterTokenToDecode: 'Decode할 JWT Token을 입력하세요.',

@@ -1036,6 +1036,8 @@ export const esES = {
         'Error al decodificar header JWT. Codificación Base64URL inválida.',
       failedToDecodePayload:
         'Error al decodificar payload JWT. Codificación Base64URL inválida.',
+      headerNotObject: 'El header JWT debe ser un objeto JSON.',
+      payloadNotObject: 'El payload JWT debe ser un objeto JSON.',
       failedToDecodeToken: 'Error al decodificar token JWT.',
       enterJwtToDecode: 'Ingresa un token JWT para decodificarlo.',
       enterTokenToDecode: 'Ingresa un token JWT para decodificarlo.',

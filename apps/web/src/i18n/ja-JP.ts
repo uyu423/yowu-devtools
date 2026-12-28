@@ -995,6 +995,8 @@ export const jaJP = {
         'JWT Header Decode失敗。無効なBase64URLエンコーディングです。',
       failedToDecodePayload:
         'JWT Payload Decode失敗。無効なBase64URLエンコーディングです。',
+      headerNotObject: 'JWT HeaderはJSONオブジェクトである必要があります。',
+      payloadNotObject: 'JWT PayloadはJSONオブジェクトである必要があります。',
       failedToDecodeToken: 'JWTトークンのデコードに失敗しました。',
       enterJwtToDecode: 'DecodeするJWT Tokenを入力してください。',
       enterTokenToDecode: 'DecodeするJWT Tokenを入力してください。',

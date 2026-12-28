@@ -918,6 +918,8 @@ export const zhCN = {
         '无效的JWT格式。需要由点分隔的3部分（header.payload.signature）。',
       failedToDecodeHeader: 'JWT Header解码失败。无效的Base64URL编码。',
       failedToDecodePayload: 'JWT Payload解码失败。无效的Base64URL编码。',
+      headerNotObject: 'JWT Header必须是JSON对象。',
+      payloadNotObject: 'JWT Payload必须是JSON对象。',
       failedToDecodeToken: 'JWT令牌解码失败。',
       enterJwtToDecode: '请输入要解码的JWT Token。',
       enterTokenToDecode: '请输入要解码的JWT Token。',

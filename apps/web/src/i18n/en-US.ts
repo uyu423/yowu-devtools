@@ -1013,6 +1013,8 @@ export const enUS = {
         'Failed to decode JWT header. Invalid Base64URL encoding.',
       failedToDecodePayload:
         'Failed to decode JWT payload. Invalid Base64URL encoding.',
+      headerNotObject: 'The JWT header must be a JSON object.',
+      payloadNotObject: 'The JWT payload must be a JSON object.',
       failedToDecodeToken: 'Failed to decode JWT token.',
       enterJwtToDecode: 'Enter a JWT token to decode it.',
       enterTokenToDecode: 'Enter a JWT token to decode it.',
