@@ -435,6 +435,8 @@ describe('input and export', () => {
 
 describe('large texts', () => {
   const large = 'x'.repeat(500_001);
+  // More than 10,000 lines go to the worker as well
+  const manyLines = '\n'.repeat(10_001);
 
   it('leaves the character diff to the worker', async () => {
     vi.stubGlobal('Worker', FakeWorker);
@@ -463,7 +465,9 @@ describe('large texts', () => {
 
   it('says that the comparison failed instead of calling texts identical', async () => {
     vi.stubGlobal('Worker', FakeWorker);
-    const { user } = open(large, 'small', { view: 'split' });
+    const { user } = open(`x${manyLines}old`, `x${manyLines}new`, {
+      view: 'split',
+    });
     FakeWorker.all.at(-1)!.answer({ success: false, error: 'out of memory' });
     expect(identical()).toBeNull();
     expect(screen.getByText('Could not compare the texts')).toBeTruthy();
@@ -472,31 +476,37 @@ describe('large texts', () => {
     // Lines are compared without the worker
     await user.click(button('Hunk View'));
     expect(identical()).toBeNull();
-    expect(hunkRows()).toHaveLength(2);
+    expect(
+      hunkRows().map((row) => `${row[2]}${row[3]}`).filter((row) => /^[-+]/.test(row))
+    ).toEqual(['-old', '+new']);
     expect(screen.queryByText('Could not compare the texts')).toBeNull();
   });
 
   it('applies the ignore options to the answer of the worker', () => {
     vi.stubGlobal('Worker', FakeWorker);
-    const left = `A${' '.repeat(500_000)}one`;
-    open(left, 'a two', {
+    const left = `A b${manyLines}one`;
+    const right = `a  B${manyLines}two`;
+    open(left, right, {
       view: 'split',
       ignoreCase: true,
       ignoreWhitespace: true,
     });
     const worker = FakeWorker.all.at(-1)!;
-    expect(worker.requests.at(-1)).toMatchObject({ left: 'aone', right: 'atwo' });
+    expect(worker.requests.at(-1)).toMatchObject({
+      left: `ab${manyLines}one`,
+      right: `ab${manyLines}two`,
+    });
     worker.answer({
       success: true,
       diffs: [
-        [0, 'a'],
+        [0, `ab${manyLines}`],
         [-1, 'one'],
         [1, 'two'],
       ],
     });
     const panes = Array.from(document.querySelectorAll('pre'));
     expect(panes[0].textContent).toBe(left);
-    expect(panes[1].textContent).toBe('a two');
+    expect(panes[1].textContent).toBe(right);
     expect(screen.getByText('one').className).toContain('bg-red-100');
   });
 });
