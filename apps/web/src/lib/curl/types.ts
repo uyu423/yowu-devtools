@@ -63,7 +63,8 @@ export interface CurlOptions {
 }
 
 export interface CurlRequest {
-  method: HttpMethod;
+  /** A known method, or a custom one such as PROPFIND */
+  method: HttpMethod | (string & {});
   url: string; // raw
   urlDecoded?: string; // display용
   query: CurlQueryParam[];
