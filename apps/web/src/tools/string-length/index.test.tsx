@@ -242,3 +242,34 @@ describe('loading from a URL', () => {
     expect(screen.queryByText('Enter URL')).toBeNull();
   });
 });
+
+describe('characters people see', () => {
+  it.each([
+    ['an emoji', '😀', 1],
+    ['an emoji with a skin tone', '👍🏽', 1],
+    ['an emoji with a variation selector', '❤️', 1],
+    ['a joined family emoji', '👨‍👩‍👧', 1],
+    ['a flag', '🇰🇷', 1],
+    ['two flags', '🇰🇷🇯🇵', 2],
+    ['a keycap', '1️⃣', 1],
+    ['a decomposed accent', 'cafe\u0301', 4],
+    ['decomposed Hangul', '\u1112\u1161\u11ab', 1],
+    ['a rare Chinese character', '𠮷野家', 3],
+    ['emoji inside text', 'hi 😀 안녕', 7],
+    ['a line break after an emoji', '😀\r\n', 3],
+  ])('counts %s', (_name, input, characters) => {
+    seed({ input });
+    renderApp(<stringLengthTool.Component />);
+    expect(stat('Characters')).toBe(String(characters));
+    expect(stat('Without Spaces')).toBe(
+      String(characters - (input.match(/\s/g)?.length ?? 0))
+    );
+  });
+
+  it('counts code points when the browser has no Intl.Segmenter', () => {
+    vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+    seed({ input: 'a😀' });
+    renderApp(<stringLengthTool.Component />);
+    expect(stat('Characters')).toBe('2');
+  });
+});
