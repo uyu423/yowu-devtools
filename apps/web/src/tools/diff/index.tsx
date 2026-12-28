@@ -32,7 +32,11 @@ import {
   type TextSegment,
 } from './textDiff';
 
-const DIFF_WORKER_URL = new URL('../../workers/diff-calculator.worker.ts', import.meta.url);
+// Vite only bundles a worker when "new Worker(new URL(...))" is written in one piece
+const createDiffWorker = () =>
+  new Worker(new URL('../../workers/diff-calculator.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
 interface DiffToolState {
   left: string;
@@ -115,7 +119,7 @@ const DiffTool: React.FC = () => {
     { left: string; right: string; ignoreWhitespace: boolean; ignoreCase: boolean },
     { success: boolean; diffs?: Diff[]; error?: string }
   >({
-    workerUrl: DIFF_WORKER_URL,
+    workerUrl: createDiffWorker,
     shouldUseWorker: shouldUseWorker && hasDiff,
     request: workerRequest,
     requestId,

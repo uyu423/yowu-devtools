@@ -36,7 +36,11 @@ interface JsonToolState {
   search: string;
 }
 
-const JSON_WORKER_URL = new URL('../../workers/json-parser.worker.ts', import.meta.url);
+// Vite only bundles a worker when "new Worker(new URL(...))" is written in one piece
+const createJsonWorker = () =>
+  new Worker(new URL('../../workers/json-parser.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
 const DEFAULT_STATE: JsonToolState = {
   input: '',
@@ -114,7 +118,7 @@ const JsonTool: React.FC = () => {
     { input: string; indent: 2 | 4; sortKeys: boolean },
     { success: boolean; data?: unknown; formatted?: string; minified?: string; error?: string }
   >({
-    workerUrl: JSON_WORKER_URL,
+    workerUrl: createJsonWorker,
     shouldUseWorker: shouldUseWorker && !!debouncedInput.trim(),
     request: workerRequest,
     requestId,
