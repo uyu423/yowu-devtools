@@ -234,7 +234,8 @@ describe('cancelling', () => {
           if (type === 'PING') return reply({ type: 'PONG' });
           if (type === 'CHECK_PERMISSION')
             return reply({ type: 'PERMISSION_STATUS', payload: { granted: true } });
-          answers.push(() => reply({ type: 'RESPONSE', payload: { ok: true, status: 200 } }));
+          if (type === 'EXECUTE_REQUEST')
+            answers.push(() => reply({ type: 'RESPONSE', payload: { ok: true, status: 200 } }));
         },
       },
     });

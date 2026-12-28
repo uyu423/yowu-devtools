@@ -7,11 +7,12 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { ExtensionStatus } from '@/lib/extension';
 import { EXTENSION_ID as DEFAULT_EXTENSION_ID } from '@/lib/extension';
-import type {
-  WebAppMessage,
-  ExtensionResponse,
-  RequestSpec,
-  ResponseSpec,
+import {
+  ERROR_CODES,
+  type WebAppMessage,
+  type ExtensionResponse,
+  type RequestSpec,
+  type ResponseSpec,
 } from '@yowu-devtools/shared';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
@@ -34,8 +35,11 @@ interface UseExtensionReturn {
   isAvailable: boolean;
   /** Check extension connection */
   checkConnection: () => Promise<boolean>;
-  /** Send a request through the extension */
-  executeRequest: (spec: RequestSpec) => Promise<ResponseSpec>;
+  /**
+   * Send a request through the extension. When the signal is aborted, it fails
+   * at once with the code CANCELLED and the extension stops the request.
+   */
+  executeRequest: (spec: RequestSpec, signal?: AbortSignal) => Promise<ResponseSpec>;
   /** Check if extension has permission for origin */
   checkPermission: (origin: string) => Promise<boolean>;
   /** Request permission for origin */
@@ -153,6 +157,26 @@ const sendMessage = <T extends ExtensionResponse>(
   });
 };
 
+const cancelledError = () =>
+  Object.assign(new Error('Request cancelled'), { code: ERROR_CODES.CANCELLED });
+
+/**
+ * Wait for a promise, but fail with the code CANCELLED as soon as the signal is
+ * aborted. A later result of the promise is ignored.
+ */
+export const untilAborted = <T>(
+  promise: Promise<T>,
+  signal: AbortSignal
+): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const abort = () => reject(cancelledError());
+    if (signal.aborted) abort();
+    signal.addEventListener('abort', abort);
+    promise
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', abort));
+  });
+
 export const useExtension = (
   options: UseExtensionOptions = {}
 ): UseExtensionReturn => {
@@ -225,23 +249,40 @@ export const useExtension = (
    * Execute a request through the extension
    */
   const executeRequest = useCallback(
-    async (spec: RequestSpec): Promise<ResponseSpec> => {
+    async (
+      spec: RequestSpec,
+      signal: AbortSignal = new AbortController().signal
+    ): Promise<ResponseSpec> => {
       if (!extensionId) {
         throw new Error('Extension ID not configured');
       }
+      if (signal.aborted) throw cancelledError();
 
       console.log('[useExtension] Executing request via extension:', spec.url);
 
-      // Use longer timeout for actual API requests
-      const response = await sendMessage<ExtensionResponse>(
-        extensionId,
-        {
-          type: 'EXECUTE_REQUEST',
+      const cancel = () => {
+        // Extensions before 1.1.0 do not know this message and finish the request
+        sendMessage(extensionId, {
+          type: 'CANCEL_REQUEST',
           version: '1.0.0',
-          payload: spec,
-        },
-        REQUEST_TIMEOUT
-      );
+          payload: { id: spec.id },
+        }).catch(() => {});
+      };
+      signal.addEventListener('abort', cancel);
+
+      // Use longer timeout for actual API requests
+      const response = await untilAborted(
+        sendMessage<ExtensionResponse>(
+          extensionId,
+          {
+            type: 'EXECUTE_REQUEST',
+            version: '1.0.0',
+            payload: spec,
+          },
+          REQUEST_TIMEOUT
+        ),
+        signal
+      ).finally(() => signal.removeEventListener('abort', cancel));
 
       console.log('[useExtension] Got response:', response.type);
 
