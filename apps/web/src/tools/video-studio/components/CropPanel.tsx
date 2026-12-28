@@ -41,18 +41,19 @@ export const CropPanel: React.FC<CropPanelProps> = ({
     const option = ASPECT_RATIO_OPTIONS.find((o) => o.value === value);
     if (!option?.ratio) return;
 
-    // Calculate new dimensions maintaining aspect ratio
-    const newWidth = Math.min(cropArea.width, videoWidth);
+    // Shrink to the ratio, staying inside the video from the current position
+    const newWidth = Math.min(cropArea.width, videoWidth - cropArea.x);
     const newHeight = newWidth / option.ratio;
+    const availableHeight = videoHeight - cropArea.y;
 
-    if (newHeight <= videoHeight) {
+    if (newHeight <= availableHeight) {
       onCropAreaChange({
         ...cropArea,
         width: newWidth,
         height: newHeight,
       });
     } else {
-      const adjustedHeight = Math.min(cropArea.height, videoHeight);
+      const adjustedHeight = Math.min(cropArea.height, availableHeight);
       onCropAreaChange({
         ...cropArea,
         width: adjustedHeight * option.ratio,

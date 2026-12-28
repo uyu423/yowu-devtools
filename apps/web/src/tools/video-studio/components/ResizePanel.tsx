@@ -4,7 +4,7 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/utils';
 import type { ResizeMode } from '../types';
-import { RESIZE_PRESETS } from '../constants';
+import { RESIZE_PRESETS, toEven } from '../constants';
 
 interface ResizePanelProps {
   width: number;
@@ -50,14 +50,14 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   const handleWidthChange = (newWidth: number) => {
     onWidthChange(newWidth);
     if (lockAspect) {
-      onHeightChange(Math.round(newWidth / aspectRatio));
+      onHeightChange(toEven(newWidth / aspectRatio));
     }
   };
 
   const handleHeightChange = (newHeight: number) => {
     onHeightChange(newHeight);
     if (lockAspect) {
-      onWidthChange(Math.round(newHeight * aspectRatio));
+      onWidthChange(toEven(newHeight * aspectRatio));
     }
   };
 
@@ -67,8 +67,8 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
   };
 
   const handleUseOriginal = () => {
-    onWidthChange(originalWidth);
-    onHeightChange(originalHeight);
+    onWidthChange(toEven(originalWidth));
+    onHeightChange(toEven(originalHeight));
   };
 
   return (
@@ -89,7 +89,8 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
               type="number"
               value={width}
               onChange={(e) => handleWidthChange(parseInt(e.target.value) || 1)}
-              min={1}
+              onBlur={() => width !== toEven(width) && onWidthChange(toEven(width))}
+              min={2}
               max={7680}
               step={2}
               className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -120,7 +121,8 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
               type="number"
               value={height}
               onChange={(e) => handleHeightChange(parseInt(e.target.value) || 1)}
-              min={1}
+              onBlur={() => height !== toEven(height) && onHeightChange(toEven(height))}
+              min={2}
               max={4320}
               step={2}
               className="w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"

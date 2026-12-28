@@ -34,17 +34,43 @@ export const CutPanel: React.FC<CutPanelProps> = ({
     onSegmentsChange(cutSegments.filter((s) => s.id !== id));
   };
 
-  const handleSegmentChange = (id: string, field: 'start' | 'end', value: string) => {
-    const parsed = parseTime(value);
-    if (isNaN(parsed)) return;
+  // Text of the field being edited, and the time to restore if it stays invalid
+  const [draft, setDraft] = React.useState<{
+    id: string;
+    field: 'start' | 'end';
+    text: string;
+    original: number;
+  } | null>(null);
 
+  const handleSegmentChange = (segment: CutSegment, field: 'start' | 'end', text: string) => {
+    const isSameField = draft?.id === segment.id && draft.field === field;
+    const original = isSameField ? draft.original : segment[field];
+    setDraft({ id: segment.id, field, text, original });
+
+    const time = Math.min(videoDuration, parseTime(text));
+    const isValid = field === 'start' ? time < segment.end : time > segment.start;
     onSegmentsChange(
-      cutSegments.map((s) => {
-        if (s.id !== id) return s;
-        return { ...s, [field]: Math.max(0, Math.min(videoDuration, parsed)) };
-      })
+      cutSegments.map((s) =>
+        s.id === segment.id ? { ...s, [field]: isValid ? time : original } : s
+      )
     );
   };
+
+  const renderTimeInput = (segment: CutSegment, field: 'start' | 'end', placeholder: string) => (
+    <input
+      type="text"
+      value={
+        draft?.id === segment.id && draft.field === field ? draft.text : formatTime(segment[field])
+      }
+      onChange={(e) => handleSegmentChange(segment, field, e.target.value)}
+      onBlur={() => {
+        setDraft(null);
+        onSeekTo(segment[field]);
+      }}
+      className="w-20 px-2 py-1 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+      placeholder={placeholder}
+    />
+  );
 
   return (
     <div className={cn('space-y-4', disabled && 'opacity-50 pointer-events-none')} data-step="cut">
@@ -78,25 +104,11 @@ export const CutPanel: React.FC<CutPanelProps> = ({
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400 w-4">
                   {index + 1}
                 </span>
-                <input
-                  type="text"
-                  value={formatTime(segment.start)}
-                  onChange={(e) => handleSegmentChange(segment.id, 'start', e.target.value)}
-                  onBlur={() => onSeekTo(segment.start)}
-                  className="w-20 px-2 py-1 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-                  placeholder="Start"
-                />
+                {renderTimeInput(segment, 'start', 'Start')}
                 <span className="text-gray-400">→</span>
-                <input
-                  type="text"
-                  value={formatTime(segment.end)}
-                  onChange={(e) => handleSegmentChange(segment.id, 'end', e.target.value)}
-                  onBlur={() => onSeekTo(segment.end)}
-                  className="w-20 px-2 py-1 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-                  placeholder="End"
-                />
+                {renderTimeInput(segment, 'end', 'End')}
                 <span className="text-xs text-gray-500 dark:text-gray-400">
-                  ({formatTime(segment.end - segment.start)})
+                  ({formatTime(Math.max(0, segment.end - segment.start))})
                 </span>
                 <button
                   type="button"

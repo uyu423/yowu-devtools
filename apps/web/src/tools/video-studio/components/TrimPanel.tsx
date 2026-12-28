@@ -36,7 +36,9 @@ export const TrimPanel: React.FC<TrimPanelProps> = ({
     setEndInput(formatTime(trimEnd));
   }, [trimEnd]);
 
+  // An unchanged text is skipped: it is less exact than the time it stands for
   const handleStartInputBlur = () => {
+    if (startInput === formatTime(trimStart)) return;
     const parsed = parseTime(startInput);
     if (!isNaN(parsed) && parsed >= 0 && parsed < trimEnd) {
       onStartChange(parsed);
@@ -47,6 +49,7 @@ export const TrimPanel: React.FC<TrimPanelProps> = ({
   };
 
   const handleEndInputBlur = () => {
+    if (endInput === formatTime(trimEnd)) return;
     const parsed = parseTime(endInput);
     if (!isNaN(parsed) && parsed > trimStart && parsed <= videoDuration) {
       onEndChange(parsed);
