@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { renderApp } from '@/test/renderApp';
 import type { KeyValuePair } from '../types';
 import { KeyValueEditor } from '.';
 
@@ -22,9 +22,9 @@ function setup(initial: KeyValuePair[]) {
   }
   const scrollTo = vi.fn();
   Element.prototype.scrollTo = scrollTo;
-  const view = render(<Host />);
+  const view = renderApp(<Host />);
   const pairs = () => onChange.mock.lastCall![0].map((item) => [item.key, item.value]);
-  return { user: userEvent.setup(), pairs, scrollTo, ...view };
+  return { pairs, scrollTo, ...view };
 }
 const rows = (count: number): KeyValuePair[] =>
   Array.from({ length: count }, (_, i) => ({ id: `${i}`, key: `k${i}`, value: `v${i}` }));

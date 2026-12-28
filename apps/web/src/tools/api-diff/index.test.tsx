@@ -36,6 +36,23 @@ function mockFetch(a: unknown, b: unknown) {
   return mock;
 }
 
+/** fetch mock that stays pending until its request is aborted. */
+function mockPendingFetch() {
+  const signals: AbortSignal[] = [];
+  vi.stubGlobal(
+    'fetch',
+    (_url: string, { signal }: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        signals.push(signal);
+        signal.addEventListener('abort', () =>
+          reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+        );
+      })
+  );
+  return signals;
+}
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
 /** Installs an extension that answers every request with the given JSON. */
 function installExtension(answer: unknown) {
   const specs: RequestSpec[] = [];
@@ -115,6 +132,44 @@ describe('comparing', () => {
     expect(saved().path).toBe('/users');
   });
 
+  it.each(['ctrlKey', 'metaKey'])('sends one request per domain on %s + Enter', async (modifier) => {
+    const fetchMock = mockFetch({}, {});
+    setup();
+    fireEvent.keyDown(window, { key: 'Enter', [modifier]: true });
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores Ctrl+Enter while requests are running', async () => {
+    const signals = mockPendingFetch();
+    setup();
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(signals.map((s) => s.aborted)).toEqual([false, false]);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+
+  it('shows large integers exactly in the table, the tree and Text Diff', async () => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      new Response(`{"id":${url.startsWith('https://a.dev') ? '9007199254740993' : '9007199254740992'}}`)
+    );
+    const { user, location } = setup();
+    await user.click(execute());
+    await screen.findByText('Responses are different', {}, WAIT);
+    const [, row] = within(screen.getByRole('table')).getAllByRole('row');
+    expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual([
+      'id',
+      '9007199254740993',
+      '9007199254740992',
+    ]);
+    expect(screen.getAllByText('9007199254740993')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Compare in Text Diff' }));
+    expect(location().state).toEqual({
+      left: '{\n  "id": 9007199254740993\n}',
+      right: '{\n  "id": 9007199254740992\n}',
+    });
+  });
+
   it.each([
     ['path', { ...request, path: ' ' }, 'Please enter a path'],
     ['second domain', { ...request, domainB: '' }, 'Please enter both domains'],
@@ -150,7 +205,106 @@ describe('comparing', () => {
   });
 });
 
+describe('cancelling', () => {
+  const expectNothingRecorded = () => {
+    expect(screen.getAllByText('No response yet')).toHaveLength(2);
+    expect(screen.getByTitle('Show history').textContent).toBe('History');
+    expect(saved()).toMatchObject({ responseA: null, responseB: null });
+    expect(execute()).toBeTruthy();
+  };
+
+  it.each([
+    ['the Cancel button', () => fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))],
+    ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
+  ])('aborts with %s and records neither an error nor history', async (_name, cancel) => {
+    const signals = mockPendingFetch();
+    const { user } = setup();
+    await user.click(execute());
+    cancel();
+    await settle();
+    expect(signals.map((s) => s.aborted)).toEqual([true, true]);
+    expectNothingRecorded();
+  });
+
+  it('ignores answers of the extension that arrive after cancelling', async () => {
+    const answers: (() => void)[] = [];
+    vi.stubGlobal('chrome', {
+      runtime: {
+        sendMessage: (_id: string, { type }: { type: string }, reply: (r: unknown) => void) => {
+          if (type === 'PING') return reply({ type: 'PONG' });
+          if (type === 'CHECK_PERMISSION')
+            return reply({ type: 'PERMISSION_STATUS', payload: { granted: true } });
+          answers.push(() => reply({ type: 'RESPONSE', payload: { ok: true, status: 200 } }));
+        },
+      },
+    });
+    const { user } = setup();
+    await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT);
+    await user.click(execute());
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    // A second run must not be ended by the answers to the first one
+    await user.click(execute());
+    await waitFor(() => expect(answers).toHaveLength(4));
+    answers.slice(0, 2).forEach((answer) => answer());
+    await settle();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    answers.slice(2).forEach((answer) => answer());
+    await settle();
+    expectNothingRecorded();
+  });
+
+  it.each([
+    ['resetting the tool', async (user: ReturnType<typeof setup>['user']) => {
+      await user.click(screen.getByTitle('Reset Tool'));
+    }],
+    ['loading a request from the history', async (user: ReturnType<typeof setup>['user']) => {
+      await user.click(screen.getByTitle('Show history'));
+      await user.click(screen.getByText('/users'));
+    }],
+  ])('stops the running requests when %s', async (_name, replace) => {
+    mockFetch({}, {});
+    const { user } = setup();
+    await user.click(execute());
+    await screen.findByText('Responses are identical', {}, WAIT);
+    const signals = mockPendingFetch();
+    await user.click(execute());
+    await replace(user);
+    await settle();
+    expect(signals.map((s) => s.aborted)).toEqual([true, true]);
+    expect(saved()).toMatchObject({ responseA: null, responseB: null });
+    expect(execute()).toBeTruthy();
+  });
+
+  it('is ready to run after a reload during a request', async () => {
+    localStorage.setItem(
+      buildToolStateKey('api-diff'),
+      JSON.stringify({ state: { ...request, isExecuting: true }, updatedAt: 1 })
+    );
+    const fetchMock = mockFetch({}, {});
+    const { user } = renderApp(<apiDiffTool.Component />, '/api-diff/');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await user.click(execute());
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('CORS errors', () => {
+  it('stays closed while the request is edited, and opens again for a new failure', async () => {
+    mockFetch(new TypeError('Failed to fetch'), {});
+    const { user } = setup();
+    await user.click(execute());
+    await screen.findByText('CORS Error Detected', {}, WAIT);
+    await user.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    await user.type(screen.getByPlaceholderText('https://api-a.example.com'), '/v2');
+    await settle();
+    expect(screen.queryByText('CORS Error Detected')).toBeNull();
+    await user.click(execute());
+    expect(await screen.findByText('CORS Error Detected', {}, WAIT)).toBeTruthy();
+  });
+
   it.each([
     ['A', new TypeError('Failed to fetch'), {}],
     ['B', {}, new TypeError('Failed to fetch')],

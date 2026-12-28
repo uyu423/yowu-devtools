@@ -100,16 +100,22 @@ describe('QueryParamsView', () => {
     expect(await clipboard()).toBe('q=x&page=2');
   });
 
-  it('decodes encoded names and values for display and copy when asked', async () => {
-    const encoded = [
-      { key: '%EC%9D%B4%EB%A6%84', value: 'a%20b', enabled: true },
-      { key: 'rate', value: '100%', enabled: true },
-    ];
-    const { user } = renderApp(<QueryParamsView params={encoded} urlDecoded />);
+  it('decodes a parameter of the command only once for display and copy', async () => {
+    const { request } = parseCurl("curl 'https://a.dev/?%EC%9D%B4%EB%A6%84=a%20b&rate=100%2525'");
+    const { user } = renderApp(<QueryParamsView params={request.query} />);
     expect(cells(/^이름/)).toEqual(['이름', 'a b']);
-    expect(cells(/^rate/)).toEqual(['rate', '100%']);
+    expect(cells(/^rate/)).toEqual(['rate', '100%25']);
     await user.click(within(row(/^이름/)).getByTitle('Copy'));
     expect(await clipboard()).toBe('이름=a b');
+    await user.click(within(row(/^rate/)).getByTitle('Copy'));
+    expect(await clipboard()).toBe('rate=100%25');
+  });
+
+  it('copies all parameters as a query string that parses back to the same values', async () => {
+    const { request } = parseCurl("curl 'https://a.dev/?q=a%26b%3Dc&x%26y=1&rate=100%25&s=a%20b'");
+    const { user } = renderApp(<QueryParamsView params={request.query} />);
+    await user.click(screen.getByTitle('Copy all parameters'));
+    expect(await clipboard()).toBe('q=a%26b%3Dc&x%26y=1&rate=100%25&s=a%20b');
   });
 
   it('opens a JSON value in the JSON viewer', async () => {

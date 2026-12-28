@@ -66,6 +66,21 @@ describe('generateCurl', () => {
     );
   });
 
+  it('escapes single quotes in the URL, parameters and headers for the shell', () => {
+    const lines = generateCurl(
+      'https://a.dev',
+      "/it's",
+      'GET',
+      [kv('q', "o'neil")],
+      [kv("X-'Id", "a'b; echo hi")]
+    ).split(' \\\n  ');
+    expect(lines).toEqual([
+      'curl',
+      `'https://a.dev/it'\\''s?q=o'\\''neil'`,
+      `-H 'X-'\\''Id: a'\\''b; echo hi'`,
+    ]);
+  });
+
   it('omits body and content type when a DELETE has no body', () => {
     const curl = generateCurl('https://a.dev', '/1', 'DELETE', [], [], '');
     expect(curl).toContain('-X DELETE');

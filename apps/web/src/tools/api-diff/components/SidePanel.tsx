@@ -9,7 +9,8 @@ import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
 import type { ResponseSide, ResponseTab, HttpMethod, KeyValuePair, DifferentField } from '../types';
 import { getStatusColor, formatBytes, formatMs } from '../types';
-import { generateCurl } from '../utils';
+import { DEFAULT_TIMEOUT_MS } from '../constants';
+import { generateCurl, getResponseJson, joinPath, stringifyJson } from '../utils';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -71,11 +72,14 @@ export const SidePanel: React.FC<SidePanelProps> = ({
     [domain, path, method, params, headers, body]
   );
 
+  // Large integers are only exact in the response text
+  const exactJson = useMemo(() => getResponseJson(response), [response]);
+
   // Get pretty formatted JSON for copy
   const getPrettyData = useCallback(() => {
-    if (!response?.parsedJson) return response?.rawBody || '';
-    return JSON.stringify(response.parsedJson, null, 2);
-  }, [response]);
+    if (!exactJson) return response?.rawBody || '';
+    return stringifyJson(exactJson, 2);
+  }, [response, exactJson]);
 
   const handleCopy = async () => {
     try {
@@ -136,7 +140,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           <div className="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-4 text-sm">
               <span className={cn('font-medium', getStatusColor(response.status))}>
-                {response.status || 'Error'}
+                {response.status || t('common.error')}
               </span>
               <span className="text-gray-500 dark:text-gray-400">
                 {formatMs(response.elapsedMs)}
@@ -188,13 +192,13 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                 )}
               >
-                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {t(`tool.apiDiff.tabs.${tab}`)}
               </button>
             ))}
           </div>
           
           {/* View mode selector - only for body tab with JSON */}
-          {activeTab === 'body' && response?.parsedJson !== undefined && (
+          {activeTab === 'body' && exactJson !== undefined && (
             <div className="flex items-center gap-1 pr-2">
               {(['tree', 'pretty', 'raw'] as ViewMode[]).map((mode) => (
                 <button
@@ -229,7 +233,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </div>
               <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
                 <div className="text-sm text-red-600 dark:text-red-400">
-                  {response.error.message}
+                  {response.error.code === 'TIMEOUT'
+                    ? t('tool.apiDiff.timeout').replace('{seconds}', String(DEFAULT_TIMEOUT_MS / 1000))
+                    : response.error.message}
                 </div>
                 {/* Error Details - show error details or raw body if available */}
                 {(response.error.details || response.rawBody) && (
@@ -261,7 +267,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             </div>
           ) : activeTab === 'body' ? (
             <BodyTab
-              parsedJson={response.parsedJson}
+              parsedJson={exactJson}
               rawBody={response.rawBody}
               notValidJsonText={t('tool.apiDiff.notValidJson')}
               differentFields={differentFields}
@@ -309,11 +315,12 @@ const JsonWithLinks: React.FC<{
     return '';
   };
 
-  if (data === null) return <span className="text-gray-500">null</span>;
+  const highlightClass = getHighlightClass(path);
+
+  if (data === null) return <span className={cn('text-gray-500', highlightClass)}>null</span>;
   if (data === undefined) return <span className="text-gray-500">undefined</span>;
 
   if (typeof data === 'string') {
-    const highlightClass = getHighlightClass(path);
     // Check if it's a URL
     if (/^https?:\/\//i.test(data)) {
       return (
@@ -335,24 +342,22 @@ const JsonWithLinks: React.FC<{
     return <span className={cn('text-emerald-600 dark:text-emerald-400', highlightClass)}>"{data}"</span>;
   }
 
-  if (typeof data === 'number') {
-    const highlightClass = getHighlightClass(path);
-    return <span className={cn('text-purple-600 dark:text-purple-400', highlightClass)}>{data}</span>;
+  if (typeof data === 'number' || typeof data === 'bigint') {
+    return <span className={cn('text-purple-600 dark:text-purple-400', highlightClass)}>{String(data)}</span>;
   }
 
   if (typeof data === 'boolean') {
-    const highlightClass = getHighlightClass(path);
     return <span className={cn('text-orange-600 dark:text-orange-400', highlightClass)}>{data.toString()}</span>;
   }
 
   if (Array.isArray(data)) {
-    if (data.length === 0) return <span>[]</span>;
+    if (data.length === 0) return <span className={highlightClass}>[]</span>;
     return (
-      <span>
+      <span className={highlightClass}>
         {'['}
         <div className="pl-4">
           {data.map((item, index) => {
-            const itemPath = path ? `${path}[${index}]` : `[${index}]`;
+            const itemPath = joinPath(path, index);
             return (
               <div key={index}>
                 <JsonWithLinks data={item} depth={depth + 1} differentFields={differentFields} side={side} path={itemPath} />
@@ -368,17 +373,16 @@ const JsonWithLinks: React.FC<{
 
   if (typeof data === 'object') {
     const entries = Object.entries(data);
-    if (entries.length === 0) return <span>{'{}'}</span>;
+    if (entries.length === 0) return <span className={highlightClass}>{'{}'}</span>;
     return (
-      <span>
+      <span className={highlightClass}>
         {'{'}
         <div className="pl-4">
           {entries.map(([key, value], index) => {
-            const keyPath = path ? `${path}.${key}` : key;
-            const highlightClass = getHighlightClass(keyPath);
+            const keyPath = joinPath(path, key);
             return (
               <div key={key}>
-                <span className={cn('text-gray-700 dark:text-gray-300', highlightClass)}>"{key}"</span>
+                <span className={cn('text-gray-700 dark:text-gray-300', getHighlightClass(keyPath))}>"{key}"</span>
                 <span className="text-gray-500">: </span>
                 <JsonWithLinks data={value} depth={depth + 1} differentFields={differentFields} side={side} path={keyPath} />
                 {index < entries.length - 1 && ','}
@@ -434,7 +438,7 @@ const BodyTab: React.FC<{
     return (
       <div className="w-full overflow-hidden">
         <CodeMirror
-          value={JSON.stringify(parsedJson, null, 2)}
+          value={stringifyJson(parsedJson, 2)}
           height="auto"
           extensions={[]}
           theme={isDark ? oneDark : undefined}
@@ -449,7 +453,7 @@ const BodyTab: React.FC<{
   // Raw View - plain text
   return (
     <pre className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg text-sm font-mono text-gray-800 dark:text-gray-200 overflow-auto whitespace-pre-wrap break-all">
-      {rawBody || JSON.stringify(parsedJson)}
+      {rawBody || stringifyJson(parsedJson)}
     </pre>
   );
 };
@@ -458,9 +462,10 @@ const BodyTab: React.FC<{
 const HeadersTab: React.FC<{ headers: Record<string, string> }> = ({
   headers,
 }) => {
+  const { t } = useI18n();
   const entries = Object.entries(headers);
   if (entries.length === 0) {
-    return <div className="text-gray-400">No headers</div>;
+    return <div className="text-gray-400">{t('tool.apiDiff.noHeaders')}</div>;
   }
 
   return (
@@ -468,10 +473,10 @@ const HeadersTab: React.FC<{ headers: Record<string, string> }> = ({
       <thead>
         <tr className="border-b border-gray-200 dark:border-gray-700">
           <th className="text-left py-2 px-2 font-medium text-gray-700 dark:text-gray-300">
-            Header
+            {t('tool.apiDiff.headerName')}
           </th>
           <th className="text-left py-2 px-2 font-medium text-gray-700 dark:text-gray-300">
-            Value
+            {t('tool.apiDiff.headerValue')}
           </th>
         </tr>
       </thead>
@@ -496,8 +501,9 @@ const HeadersTab: React.FC<{ headers: Record<string, string> }> = ({
 
 // Raw Tab Component
 const RawTab: React.FC<{ rawBody: string | null }> = ({ rawBody }) => {
+  const { t } = useI18n();
   if (!rawBody) {
-    return <div className="text-gray-400">No body</div>;
+    return <div className="text-gray-400">{t('tool.apiDiff.noBody')}</div>;
   }
 
   return (

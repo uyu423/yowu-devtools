@@ -24,7 +24,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 import { buildLocalePath } from '@/lib/i18nUtils';
-import { formatDiffValue } from '../utils';
+import { formatDiffValue, parseJson, stringifyJson } from '../utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useNavigate } from 'react-router-dom';
 
@@ -104,8 +104,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
     const formatJson = (raw: string | null | undefined): string => {
       if (!raw) return '';
       try {
-        const parsed = JSON.parse(raw);
-        return JSON.stringify(parsed, null, 2);
+        return stringifyJson(parseJson(raw), 2);
       } catch {
         return raw;
       }
@@ -283,6 +282,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
 
 // Diff Row
 const DiffRow: React.FC<{ field: DifferentField }> = ({ field }) => {
+  const { t } = useI18n();
   const valueAStr = formatDiffValue(field.valueA);
   const valueBStr = formatDiffValue(field.valueB);
   const isAMissing = field.valueA === undefined;
@@ -300,7 +300,7 @@ const DiffRow: React.FC<{ field: DifferentField }> = ({ field }) => {
         {isAMissing ? (
           <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 italic">
             <Minus className="w-3 h-3" />
-            missing
+            {t('tool.apiDiff.missing')}
           </span>
         ) : (
           <code className="text-xs font-mono text-gray-800 dark:text-gray-200 break-all">
@@ -313,7 +313,7 @@ const DiffRow: React.FC<{ field: DifferentField }> = ({ field }) => {
         {isBMissing ? (
           <span className="flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 italic">
             <Minus className="w-3 h-3" />
-            missing
+            {t('tool.apiDiff.missing')}
           </span>
         ) : (
           <code className="text-xs font-mono text-gray-800 dark:text-gray-200 break-all">

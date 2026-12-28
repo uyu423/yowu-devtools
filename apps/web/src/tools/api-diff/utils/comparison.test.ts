@@ -98,6 +98,36 @@ describe('findDifferentFields', () => {
     ]);
   });
 
+  it.each(['constructor', 'toString', '__proto__'])(
+    'reports a key named like an inherited property: %s',
+    (key) => {
+      const withKey = JSON.parse(`{"${key}":1}`);
+      expect(findDifferentFields(withKey, {})).toEqual([
+        { path: key, valueA: 1, valueB: undefined },
+      ]);
+      expect(findDifferentFields({}, withKey)).toEqual([
+        { path: key, valueA: undefined, valueB: 1 },
+      ]);
+    }
+  );
+
+  it('gives keys that look like a path their own path', () => {
+    const paths = (a: unknown, b: unknown) => findDifferentFields(a, b).map((f) => f.path);
+    expect(paths({ 'a.b': 1, a: { b: 1 } }, { 'a.b': 2, a: { b: 2 } })).toEqual([
+      '["a.b"]',
+      'a.b',
+    ]);
+    expect(paths({ x: { '[0]': 1 } }, { x: { '[0]': 2 } })).toEqual(['x["[0]"]']);
+    expect(paths({ 'a.b': [{ c: 1 }] }, { 'a.b': [{ c: 2 }] })).toEqual(['["a.b"][0].c']);
+  });
+
+  it('does not call an empty key the root', () => {
+    expect(findDifferentFields({ '': 1 }, { '': 2 })).toEqual([
+      { path: '[""]', valueA: 1, valueB: 2 },
+    ]);
+    expect(findDifferentFields({ '': { b: 1 } }, { '': { b: 2 } })[0].path).toBe('[""].b');
+  });
+
   it('names the root when the documents are different primitives', () => {
     expect(findDifferentFields(true, false)).toEqual([
       { path: '(root)', valueA: true, valueB: false },
@@ -144,6 +174,22 @@ describe('compareResponses', () => {
     });
   });
 
+  it('tells large integers apart that round to the same number', () => {
+    expect(
+      compareResponses(side('{"id":9007199254740993}'), side('{"id":9007199254740992}'))
+    ).toMatchObject({
+      isSame: false,
+      differentFields: [
+        { path: 'id', valueA: 9007199254740993n, valueB: 9007199254740992n },
+      ],
+    });
+  });
+
+  it('calls the same large integer identical however it is written', () => {
+    expect(compareResponses(side('[1e20]'), side('[100000000000000000000]'))?.isSame).toBe(true);
+    expect(compareResponses(side('[1e16]'), side('[10000000000000001]'))?.isSame).toBe(false);
+  });
+
   it('compares a JSON null body as a real value', () => {
     expect(compareResponses(side('null'), side('null'))?.isSame).toBe(true);
     expect(compareResponses(side('null'), side('0'))?.differentFields).toEqual([
@@ -186,7 +232,9 @@ describe('formatDiffValue', () => {
     [0, '0'],
     [false, 'false'],
     [{ a: [1, null] }, '{"a":[1,null]}'],
-  ])('shows %j as %s', (value, text) => {
+    [9007199254740993n, '9007199254740993'],
+    [{ a: 9007199254740993n }, '{"a":9007199254740993}'],
+  ])('shows %o as %s', (value, text) => {
     expect(formatDiffValue(value)).toBe(text);
   });
 });
