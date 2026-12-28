@@ -275,13 +275,26 @@ export const minifyJson = (text: string): string => {
 };
 
 /**
+ * Check if a response of this content type is readable text
+ */
+export const isTextContentType = (contentType: string): boolean =>
+  /^text\/|json|\b(?:xml|ya?ml|javascript|ecmascript)\b/i.test(contentType);
+
+/**
+ * Decode base64 to bytes
+ */
+export const base64ToBytes = (base64: string): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+
+/**
  * Parse response body based on content type
  */
 export const parseResponseBody = (
   body: { kind: 'text' | 'base64'; data: string } | undefined,
   contentType?: string
 ): { type: 'json' | 'yaml' | 'text' | 'image' | 'binary'; data: unknown } => {
-  if (!body) {
+  // An empty body has no type, even when it was read as binary data
+  if (!body?.data) {
     return { type: 'text', data: '' };
   }
 

@@ -1252,6 +1252,7 @@ export const esES = {
       viaMethod: 'vía {method}',
       // Error messages
       errorTimeout: 'Tiempo de espera agotado después de {ms}ms',
+      errorCancelled: 'Solicitud cancelada',
       errorCors:
         'La solicitud falló. Esto puede deberse a restricciones de CORS. Prueba usando el modo Extension.',
       errorNetwork: 'Error de red',

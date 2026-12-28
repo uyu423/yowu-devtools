@@ -373,6 +373,14 @@ describe('parseResponseBody', () => {
     expect(parseResponseBody(body)).toEqual({ type: 'binary', data: 'AAEC' });
   });
 
+  it.each(['image/png', 'application/pdf', undefined])(
+    'treats an empty %s body as empty text',
+    (type) => {
+      const body = { kind: 'base64' as const, data: '' };
+      expect(parseResponseBody(body, type)).toEqual({ type: 'text', data: '' });
+    }
+  );
+
   it('parses JSON content types, including vendor types', () => {
     expect(
       parseResponseBody(text('{"a":1}'), 'application/problem+JSON')

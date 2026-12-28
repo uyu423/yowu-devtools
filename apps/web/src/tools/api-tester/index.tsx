@@ -442,7 +442,8 @@ const ApiTesterTool: React.FC = () => {
     await executeWithAutoMode(requestState, shouldUseExtension);
   }, [state, executeWithAutoMode, isCorsAllowed, extensionStatus, updateState]);
 
-  // Keyboard shortcut: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to send request
+  // Keyboard shortcuts: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to send,
+  // Esc to cancel the running request
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -450,12 +451,14 @@ const ApiTesterTool: React.FC = () => {
         if (!isLoading && state.url.trim()) {
           handleSend();
         }
+      } else if (e.key === 'Escape' && isLoading) {
+        cancelRequest();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSend, isLoading, state.url]);
+  }, [handleSend, cancelRequest, isLoading, state.url]);
 
   // Handle retry with extension (from modal)
   const handleRetryWithExtension = useCallback(

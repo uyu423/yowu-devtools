@@ -166,6 +166,16 @@ describe('sending a request', () => {
     expect(await screen.findByRole('button', { name: 'Send' })).toBeTruthy();
     expect(fetchMock.mock.calls[0][1]!.signal!.aborted).toBe(true);
     expect(urlInput().disabled).toBe(false);
+    expect(await screen.findByText('Request cancelled')).toBeTruthy();
+
+    // The tooltip of the button names Esc as shortcut
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await user.click(button('Send'));
+    const { signal } = fetchMock.mock.calls[1][1]!;
+    expect(signal!.aborted).toBe(false);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(signal!.aborted).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Send' })).toBeTruthy();
   });
 });
 

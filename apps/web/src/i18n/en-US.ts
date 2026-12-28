@@ -1229,6 +1229,7 @@ export const enUS = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: 'Request timeout after {ms}ms',
+      errorCancelled: 'Request cancelled',
       errorCors:
         'Request failed. This may be due to CORS restrictions. Try using Extension mode.',
       errorNetwork: 'Network error',

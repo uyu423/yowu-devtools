@@ -214,6 +214,31 @@ describe('direct requests', () => {
   });
 
   it.each([
+    'application/yaml',
+    'application/x-yaml; charset=utf-8',
+    'application/javascript',
+    'Application/JSON',
+    'image/svg+xml',
+    'text/csv',
+  ])('reads %s as text', async (type) => {
+    fetchMock.mockResolvedValue(
+      new Response('a: 한', { headers: { 'Content-Type': type } })
+    );
+    expect((await execute()).body).toEqual({ kind: 'text', data: 'a: 한' });
+  });
+
+  it.each([
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.oasis.opendocument.text',
+    'application/octet-stream',
+  ])('keeps %s as binary data', async (type) => {
+    fetchMock.mockResolvedValue(
+      new Response(new Uint8Array([0, 255, 16]), { headers: { 'Content-Type': type } })
+    );
+    expect((await execute()).body).toEqual({ kind: 'base64', data: 'AP8Q' });
+  });
+
+  it.each([
     [new TypeError('Failed to fetch'), 'CORS_ERROR', /CORS restrictions/],
     [
       new TypeError('NetworkError when attempting to fetch resource.'),
@@ -274,6 +299,10 @@ describe('stopping a request', () => {
     await act(async () => {
       result.current.cancelRequest();
       await pending;
+    });
+    expect((await pending).error).toEqual({
+      code: 'CANCELLED',
+      message: 'Request cancelled',
     });
     expect(sentOptions().signal!.aborted).toBe(true);
     expect(result.current.isLoading).toBe(false);
@@ -421,6 +450,31 @@ describe('requests through the extension', () => {
     expect((sent[2].payload as RequestSpec).options).toMatchObject({
       redirect: 'follow',
       credentials: 'include',
+    });
+  });
+
+  it('reads text that the extension returned as binary data', async () => {
+    const reply = (type: string) => ({
+      type: 'RESPONSE',
+      payload: {
+        ...answer,
+        headers: { 'content-type': type },
+        body: { kind: 'base64', data: 'YTog7ZWc' }, // UTF-8 of "a: 한"
+      },
+    });
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: reply('application/yaml'),
+    });
+    expect((await execute(extension)).body).toEqual({ kind: 'text', data: 'a: 한' });
+
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: reply('application/pdf'),
+    });
+    expect((await execute(extension)).body).toEqual({
+      kind: 'base64',
+      data: 'YTog7ZWc',
     });
   });
 

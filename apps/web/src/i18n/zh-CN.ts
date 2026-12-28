@@ -1124,6 +1124,7 @@ export const zhCN = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: '请求在{ms}ms后超时',
+      errorCancelled: '请求已取消',
       errorCors: '请求失败。这可能是由于CORS限制。请尝试使用Extension模式。',
       errorNetwork: '网络错误',
       errorUnknown: '发生未知错误',
