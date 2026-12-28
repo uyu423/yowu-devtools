@@ -1096,6 +1096,7 @@ export const esES = {
       invalidHeaderJson: 'JSON inválido en header',
       invalidPayloadJson: 'JSON inválido en payload',
       secretKeyRequired: 'Se requiere secret key para firmar',
+      signingFailed: 'No se pudo firmar el token',
       unsupportedAlgorithm:
         'Algoritmo no soportado: {alg}. Solo se soportan HS256, HS384, HS512, none.',
     },

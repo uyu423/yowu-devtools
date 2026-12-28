@@ -976,6 +976,7 @@ export const zhCN = {
       invalidHeaderJson: 'Header中的JSON无效',
       invalidPayloadJson: 'Payload中的JSON无效',
       secretKeyRequired: '签名需要Secret Key',
+      signingFailed: '无法对Token进行签名',
       unsupportedAlgorithm:
         '不支持的算法：{alg}。仅支持HS256、HS384、HS512、none。',
     },

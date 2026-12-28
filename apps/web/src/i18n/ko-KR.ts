@@ -1022,6 +1022,7 @@ export const koKR = {
       invalidHeaderJson: 'Header의 JSON이 유효하지 않습니다',
       invalidPayloadJson: 'Payload의 JSON이 유효하지 않습니다',
       secretKeyRequired: '서명에 Secret Key가 필요합니다',
+      signingFailed: 'Token에 서명하지 못했습니다',
       unsupportedAlgorithm:
         '지원하지 않는 알고리즘: {alg}. HS256, HS384, HS512, none만 지원됩니다.',
     },

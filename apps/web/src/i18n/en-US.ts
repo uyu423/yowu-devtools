@@ -1049,6 +1049,7 @@ export const enUS = {
       invalidHeaderJson: 'Invalid JSON in header',
       invalidPayloadJson: 'Invalid JSON in payload',
       secretKeyRequired: 'Secret key is required for signing',
+      signingFailed: 'Could not sign the token',
       unsupportedAlgorithm:
         'Unsupported algorithm: {alg}. Only HS256, HS384, HS512, none are supported.',
     },

@@ -1056,6 +1056,7 @@ export const jaJP = {
       invalidHeaderJson: 'Headerに無効なJSON',
       invalidPayloadJson: 'Payloadに無効なJSON',
       secretKeyRequired: '署名にはSecret Keyが必要です',
+      signingFailed: 'Tokenに署名できませんでした',
       unsupportedAlgorithm:
         'サポートされていないアルゴリズム: {alg}。HS256、HS384、HS512、noneのみサポートされています。',
     },
