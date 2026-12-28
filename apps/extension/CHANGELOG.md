@@ -4,6 +4,20 @@ All notable changes to the Chrome Extension are documented in this file.
 
 ---
 
+## v1.1.0
+
+- Word, Excel, OpenDocument and other binary responses are no longer damaged. Text or binary is decided from the media type, with the same rules as the web app.
+- Disabled form fields are no longer sent.
+- Cancelling a request in the web app stops it in the extension (new message `CANCEL_REQUEST`, error code `CANCELLED`).
+- Responses never come from the browser cache.
+- The timeout also covers the response body.
+- Header rules stay active until the last request to a domain has ended, and every domain has its own rule ID. Rules are no longer added when a permission is granted, or left behind by a request with an invalid method.
+- Messages are accepted only from the exact origins of the web app.
+- Headers, bodies and URLs are no longer written to the console.
+- Permissions are unchanged.
+
+---
+
 ## v1.0.5 (December 2025) - JIT Architecture
 
 **Major architectural change**: Switched to Just-In-Time (JIT) Rule Activation to solve the fundamental conflict between API Tester and regular web browsing.

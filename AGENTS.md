@@ -144,7 +144,8 @@ When submitting work (commit/PR), state which commands you ran.
 
 ### Coverage: keep at least 90%
 - Lines, statements, functions and branches of `apps/web/src` must each stay at **90% or higher**, UI code included. Thresholds live in `apps/web/vite.config.ts`, and the deploy workflow fails below them.
-- Check with `pnpm --filter @yowu-devtools/web test:coverage`.
+- The same minimum applies to `apps/extension/src` (thresholds in `apps/extension/vitest.config.ts`). Its tests use the fake `chrome` in `src/test/fakeChrome.ts`.
+- Check with `pnpm --filter @yowu-devtools/web test:coverage` and `pnpm --filter @yowu-devtools/extension test:coverage`.
 - New or changed code comes with tests, and a new tool must reach 90% on its own. A bug fix includes a test that fails without the fix.
 - Only locale data (`src/i18n`) and test helpers (`src/test`) are excluded. Do not lower thresholds, exclude source files or add coverage-ignore comments to pass.
 - Tests must assert behaviour with independently derived expected values, including error paths. Tests without assertions do not count.
