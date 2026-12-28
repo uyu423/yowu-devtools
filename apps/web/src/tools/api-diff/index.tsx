@@ -21,7 +21,6 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { compareResponses, sanitizePathAndParams } from './utils';
@@ -79,8 +78,6 @@ const ApiDiffTool: React.FC = () => {
 
   // CORS modal state
   const [corsModalOpen, setCorsModalOpen] = useState(false);
-  const [pendingCorsRetry, setPendingCorsRetry] = useState(false);
-  const pendingCorsUrlRef = useRef<string | null>(null);
 
   // History
   const {
@@ -132,13 +129,6 @@ const ApiDiffTool: React.FC = () => {
     return compareResponses(state.responseA, state.responseB);
   }, [state.responseA, state.responseB]);
 
-  // Check if response has CORS error (only for direct mode requests)
-  const hasCorsError =
-    (state.responseA?.error?.code === 'CORS_ERROR' &&
-      state.responseA?.method === 'direct') ||
-    (state.responseB?.error?.code === 'CORS_ERROR' &&
-      state.responseB?.method === 'direct');
-
   // Determine which URL had CORS error
   const corsErrorUrl = useMemo(() => {
     if (state.responseA?.error?.code === 'CORS_ERROR') {
@@ -150,26 +140,12 @@ const ApiDiffTool: React.FC = () => {
     return null;
   }, [state.responseA, state.responseB, state.domainA, state.domainB]);
 
-  // Show CORS modal when CORS error detected
-  const prevHasCorsError = useRef(false);
-  useEffect(() => {
-    // Only show modal when CORS error transitions from false to true
-    if (hasCorsError && !prevHasCorsError.current && !pendingCorsRetry) {
-      pendingCorsUrlRef.current = corsErrorUrl;
-      // Use setTimeout to avoid synchronous setState
-      const timeoutId = setTimeout(() => setCorsModalOpen(true), 0);
-      return () => clearTimeout(timeoutId);
-    }
-    prevHasCorsError.current = hasCorsError;
-  }, [hasCorsError, corsErrorUrl, pendingCorsRetry]);
-
   // Handle execute with automatic CORS bypass for allowed origins
   const handleExecute = useCallback(
     async (forceExtension = false) => {
       if (isLoading) {
         // Cancel
         cancelRequests();
-        updateState({ isExecuting: false });
         return;
       }
 
@@ -196,9 +172,6 @@ const ApiDiffTool: React.FC = () => {
         requestState = { ...state, path: sanitizedPath, params: mergedParams };
       }
 
-      // Reset CORS retry state
-      setPendingCorsRetry(false);
-
       // Check if domains are in CORS allowlist - use extension automatically
       const shouldUseExtension =
         forceExtension ||
@@ -207,28 +180,31 @@ const ApiDiffTool: React.FC = () => {
         (isCorsAllowed(requestState.domainB) &&
           extensionStatus === 'connected');
 
-      // Set executing state
+      // Clear previous responses
       updateState({
-        isExecuting: true,
         responseA: null,
         responseB: null,
       });
 
       try {
-        const { responseA, responseB } = await executeRequests(
+        const { responseA, responseB, cancelled } = await executeRequests(
           requestState,
           shouldUseExtension
         );
-        updateState({
-          isExecuting: false,
-          responseA,
-          responseB,
-        });
+        if (cancelled) return;
+        updateState({ responseA, responseB });
+        // Offer the extension when the browser blocked a direct request
+        if (
+          [responseA, responseB].some(
+            (r) => r.error?.code === 'CORS_ERROR' && r.method === 'direct'
+          )
+        ) {
+          setCorsModalOpen(true);
+        }
         // Add to history on success
         addHistoryItem(requestState);
       } catch (error) {
         console.error('Request execution failed:', error);
-        updateState({ isExecuting: false });
         toast.error(error instanceof Error ? error.message : 'Request failed');
       }
     },
@@ -245,31 +221,10 @@ const ApiDiffTool: React.FC = () => {
     ]
   );
 
-  // Keyboard shortcut: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to execute comparison
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault();
-        if (
-          !isLoading &&
-          state.path.trim() &&
-          state.domainA.trim() &&
-          state.domainB.trim()
-        ) {
-          handleExecute();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleExecute, isLoading, state.path, state.domainA, state.domainB]);
-
   // Handle retry with extension (from CORS modal)
   const handleRetryWithExtension = useCallback(
     async (rememberChoice: boolean) => {
       setCorsModalOpen(false);
-      setPendingCorsRetry(true);
 
       // Clear previous responses
       updateState({
@@ -291,18 +246,20 @@ const ApiDiffTool: React.FC = () => {
 
   // Handle reset
   const handleReset = useCallback(() => {
+    cancelRequests();
     updateState({
       ...DEFAULT_STATE,
       params: [createEmptyKeyValue()],
       headers: [createEmptyKeyValue()],
     });
-  }, [updateState]);
+  }, [cancelRequests, updateState]);
 
   // Handle history item select
   const handleHistorySelect = useCallback(
     (item: import('./types').HistoryItem) => {
       const loadedState = loadHistoryItem(item);
       if (loadedState) {
+        cancelRequests();
         updateState({
           ...loadedState,
           // Ensure params and headers have at least one empty row
@@ -317,12 +274,11 @@ const ApiDiffTool: React.FC = () => {
           // Reset response state
           responseA: null,
           responseB: null,
-          isExecuting: false,
         });
         toast.success(t('tool.apiDiff.history.loaded'));
       }
     },
-    [loadHistoryItem, updateState, t]
+    [loadHistoryItem, cancelRequests, updateState, t]
   );
 
   // Keyboard shortcuts
@@ -331,18 +287,18 @@ const ApiDiffTool: React.FC = () => {
       // Ctrl/Cmd + Enter: Execute
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
-        handleExecute();
+        if (!isLoading) handleExecute();
       }
       // Esc: Cancel
-      if (e.key === 'Escape' && state.isExecuting) {
+      if (e.key === 'Escape' && isLoading) {
         e.preventDefault();
-        updateState({ isExecuting: false });
+        cancelRequests();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleExecute, state.isExecuting, updateState]);
+  }, [handleExecute, isLoading, cancelRequests]);
 
   // Handler wrappers
   const handleMethodChange = useCallback(
@@ -406,7 +362,7 @@ const ApiDiffTool: React.FC = () => {
           params={state.params}
           headers={state.headers}
           body={state.body}
-          isExecuting={state.isExecuting}
+          isExecuting={isLoading}
           onMethodChange={handleMethodChange}
           onPathChange={handlePathChange}
           onParamsChange={handleParamsChange}

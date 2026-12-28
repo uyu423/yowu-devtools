@@ -38,7 +38,7 @@ export interface TestConfig {
 }
 
 export interface ResponseError {
-  code: 'CORS_ERROR' | 'TIMEOUT' | 'NETWORK_ERROR' | 'PERMISSION_DENIED' | 'UNKNOWN';
+  code: 'CORS_ERROR' | 'TIMEOUT' | 'CANCELLED' | 'NETWORK_ERROR' | 'PERMISSION_DENIED' | 'UNKNOWN';
   message: string;
   details?: string;
 }
@@ -91,10 +91,9 @@ export interface ApiDiffState {
   /** Include browser cookies in extension mode requests */
   includeCookies: boolean;
 
-  // Response state (not persisted)
+  // Response state
   responseA: ResponseSide | null;
   responseB: ResponseSide | null;
-  isExecuting: boolean;
 
   // UI state (not shared)
   activeTabA: 'body' | 'headers' | 'raw' | 'curl';

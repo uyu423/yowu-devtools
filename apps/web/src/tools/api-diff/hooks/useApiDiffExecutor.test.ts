@@ -161,6 +161,44 @@ describe('direct requests', () => {
     expect(responseB.error).toBeUndefined();
   });
 
+  /** Rejects the way fetch does once the request is aborted. */
+  const untilAborted = (signal: AbortSignal) =>
+    new Promise<never>((_resolve, reject) => {
+      signal.addEventListener('abort', () =>
+        reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+      );
+    });
+
+  it.each([
+    ['answer', async (signal: AbortSignal) => untilAborted(signal)],
+    [
+      'finish its body',
+      async (signal: AbortSignal) =>
+        Object.assign(new Response(''), { text: () => untilAborted(signal) }),
+    ],
+  ])('gives up after ten seconds on a server that does not %s', async (_name, slow) => {
+    vi.stubGlobal('fetch', (url: string, { signal }: { signal: AbortSignal }) =>
+      url.startsWith('https://a.dev/') ? slow(signal) : Promise.resolve(new Response('{}'))
+    );
+    const { result } = await setup('not-installed');
+    vi.useFakeTimers();
+    let settled = false;
+    let pending!: ReturnType<typeof result.current.executeRequests>;
+    act(() => {
+      pending = result.current.executeRequests(state());
+      void pending.then(() => (settled = true));
+    });
+    await act(() => vi.advanceTimersByTimeAsync(9_999));
+    expect(settled).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(settled).toBe(true);
+    const { responseA, responseB, cancelled } = await pending;
+    expect(responseA).toMatchObject({ ok: false, status: null, error: { code: 'TIMEOUT' } });
+    expect(responseB).toMatchObject({ ok: true, status: 200 });
+    expect(cancelled).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('aborts both running requests on cancel', async () => {
     const signals: AbortSignal[] = [];
     vi.stubGlobal(
@@ -183,7 +221,9 @@ describe('direct requests', () => {
     });
     expect(signals.map((s) => s.aborted)).toEqual([true, true]);
     expect(result.current.isLoading).toBe(false);
-    const { responseA, responseB } = await pending;
+    const { responseA, responseB, cancelled } = await pending;
+    expect(cancelled).toBe(true);
+    expect(responseA.error?.code).toBe('CANCELLED');
     expect([responseA.ok, responseB.ok, responseA.rawBody]).toEqual([false, false, null]);
   });
 });
@@ -245,6 +285,18 @@ describe('extension requests', () => {
     expect(responseA).toMatchObject({ rawBody: 'plain text', sizeBytes: 10 });
     expect(responseA.parsedJson).toBeUndefined();
     expect(responseB).toMatchObject({ ok: true, status: 204, headers: {} });
+  });
+
+  it('decodes base64 bodies as UTF-8 and reports their size in bytes', async () => {
+    installExtension({
+      // The UTF-8 bytes of {"이름":"é"}
+      respond: () => ({ status: 200, body: { kind: 'base64', data: 'eyLsnbTrpoQiOiLDqSJ9' } }),
+    });
+    const { run } = await setup('connected');
+    const { responseA } = await run();
+    expect(responseA.rawBody).toBe('{"이름":"é"}');
+    expect(responseA.parsedJson).toEqual({ 이름: 'é' });
+    expect(responseA.sizeBytes).toBe(15);
   });
 
   it('asks for permission first and sends the request once granted', async () => {
