@@ -379,6 +379,14 @@ describe('rate limiting', () => {
     expect(result.totalTimeMs).toBeCloseTo(2000);
   });
 
+  it('lets waiting time pass while a slow request is running', async () => {
+    const { executor, startedAt } = server([700, 0, 0]);
+    await run({ rateLimit: { type: 'global', qps: 1 }, loadMode: requests(3) }, executor);
+    // 700 ms of the one-second interval are over, so the next request waits 300 ms.
+    // Timers drop fractions of a millisecond, hence the tolerance.
+    [0, 1000, 2000].forEach((ms, i) => expect(Math.abs(startedAt[i] - ms)).toBeLessThanOrEqual(2));
+  });
+
   it('does not make up for time lost to a slow request', async () => {
     const { executor, startedAt } = server([700, 2500, 0, 0]);
     await run({ rateLimit: { type: 'global', qps: 1 }, loadMode: requests(4) }, executor);
