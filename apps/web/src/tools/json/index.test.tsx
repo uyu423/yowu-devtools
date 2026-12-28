@@ -1,0 +1,350 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { decodeSharePayload } from '@/lib/shareUrl';
+import { STORAGE_KEYS, buildToolStateKey } from '@/lib/storageKeys';
+import { renderApp } from '@/test/renderApp';
+import { jsonTool } from '.';
+
+vi.mock('@uiw/react-codemirror', () => ({
+  default: (props: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    editable?: boolean;
+  }) => (
+    <textarea
+      value={props.value}
+      placeholder={props.placeholder}
+      readOnly={props.editable === false}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
+
+function seed(state: object) {
+  localStorage.setItem(
+    buildToolStateKey('json'),
+    JSON.stringify({ state, updatedAt: 0 })
+  );
+}
+
+/** Collects what the download buttons would save */
+function captureDownloads() {
+  const files: { name: string; type: string; text: Promise<string> }[] = [];
+  let blob: Blob;
+  vi.stubGlobal(
+    'URL',
+    Object.assign(URL, {
+      createObjectURL: (value: Blob) => {
+        blob = value;
+        return 'blob:test';
+      },
+      revokeObjectURL: () => {},
+    })
+  );
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement
+  ) {
+    const reader = new FileReader();
+    const text = new Promise<string>((done) => {
+      reader.onload = () => done(reader.result as string);
+    });
+    reader.readAsText(blob);
+    files.push({ name: this.download, type: blob.type, text });
+  });
+  return files;
+}
+
+/** jsdom has no Worker: records requests and lets the test answer them */
+class FakeWorker extends EventTarget {
+  static all: FakeWorker[] = [];
+  requests: Record<string, unknown>[] = [];
+  terminated = false;
+  constructor() {
+    super();
+    FakeWorker.all.push(this);
+  }
+  postMessage(request: Record<string, unknown>) {
+    this.requests.push(request);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+  answer(data: object) {
+    const { requestId } = this.requests.at(-1)!;
+    act(() => {
+      this.dispatchEvent(
+        new MessageEvent('message', { data: { requestId, ...data } })
+      );
+    });
+  }
+}
+
+function open(state: object) {
+  seed(state);
+  return renderApp(<jsonTool.Component />, '/json/');
+}
+const editor = () =>
+  screen.getByPlaceholderText<HTMLTextAreaElement>('{"key": "value"}');
+const output = () => document.querySelector('pre')?.textContent ?? null;
+const button = (name: string) =>
+  screen.getByRole<HTMLButtonElement>('button', { name });
+
+beforeEach(() => {
+  FakeWorker.all = [];
+  vi.spyOn(toast, 'success');
+});
+
+describe('formatting', () => {
+  it('asks for JSON when the input is empty', () => {
+    open({ input: '  ' });
+    expect(
+      screen.getByText('Paste JSON on the left to preview the result.')
+    ).toBeTruthy();
+    expect(button('Download Pretty').disabled).toBe(true);
+  });
+
+  it('pretty prints with two or four spaces', async () => {
+    const { user } = open({ input: '{"b":[1,{"c":null}],"a":"é"}', viewMode: 'pretty' });
+    expect(output()).toBe(
+      [
+        '{',
+        '  "b": [',
+        '    1,',
+        '    {',
+        '      "c": null',
+        '    }',
+        '  ],',
+        '  "a": "é"',
+        '}',
+      ].join('\n')
+    );
+    await user.click(button('2 spaces'));
+    await user.click(screen.getByRole('option', { name: '4 spaces' }));
+    expect(output()).toContain('\n    "b": [\n        1,');
+  });
+
+  it('minifies without changing the content', () => {
+    open({ input: '{ "a" : [ 1 , 2 ],\n "b" : "x  y" }', viewMode: 'minified' });
+    expect(output()).toBe('{"a":[1,2],"b":"x  y"}');
+  });
+
+  it('sorts the keys of nested objects but keeps the order of arrays', async () => {
+    const { user } = open({
+      input: '{"b":[{"z":1,"y":2},3,"a"],"a":null}',
+      viewMode: 'minified',
+    });
+    await user.click(screen.getByRole('checkbox', { name: /Sort keys/ }));
+    await waitFor(() =>
+      expect(output()).toBe('{"a":null,"b":[{"y":2,"z":1},3,"a"]}')
+    );
+  });
+
+  it('shows markup in values as text', () => {
+    open({ input: '["<img src=x> & </pre>"]', viewMode: 'minified' });
+    expect(output()).toBe('["<img src=x> & </pre>"]');
+    expect(document.querySelector('pre img')).toBeNull();
+  });
+
+  it.each(['{"a":1,}', "{'a':1}", '[1, 2', 'undefined'])(
+    'reports invalid JSON %j',
+    (input) => {
+      open({ input });
+      expect(screen.getByText('JSON parsing failed')).toBeTruthy();
+      expect(button('Download Pretty').disabled).toBe(true);
+      expect(button('Download Minified').disabled).toBe(true);
+      expect(screen.queryByText('Tree View')).toBeNull();
+    }
+  );
+
+  it('formats after typing stops and recovers from an error', async () => {
+    renderApp(<jsonTool.Component />);
+    fireEvent.change(editor(), { target: { value: '{"typed":' } });
+    expect(await screen.findByText('JSON parsing failed')).toBeTruthy();
+    fireEvent.change(editor(), { target: { value: '{"typed":true}' } });
+    expect(await screen.findByText('"typed"')).toBeTruthy();
+    expect(screen.queryByText('JSON parsing failed')).toBeNull();
+  });
+});
+
+describe('search', () => {
+  const marks = () =>
+    Array.from(document.querySelectorAll('mark'), (node) => node.textContent);
+
+  it('highlights every match without regard to case', async () => {
+    const { user } = open({
+      input: '{"Name":"name","x":"<name>"}',
+      viewMode: 'pretty',
+    });
+    expect(marks()).toEqual([]);
+    await user.type(screen.getByPlaceholderText('Search...'), 'NAME');
+    expect(marks()).toEqual(['Name', 'name', 'name']);
+    expect(output()).toBe(
+      '{\n  "Name": "name",\n  "x": "<name>"\n}'
+    );
+  });
+
+  it('treats special characters literally', () => {
+    open({ input: '["a.b", "axb", "<b>"]', viewMode: 'pretty', search: 'a.b' });
+    expect(marks()).toEqual(['a.b']);
+  });
+
+  it('is offered in the pretty view only', async () => {
+    const { user } = open({ input: '[1]' });
+    expect(screen.queryByPlaceholderText('Search...')).toBeNull();
+    await user.click(button('Pretty'));
+    expect(screen.getByPlaceholderText('Search...')).toBeTruthy();
+    await user.click(button('Minified'));
+    expect(screen.queryByPlaceholderText('Search...')).toBeNull();
+    expect(output()).toBe('[1]');
+    await user.click(button('Tree'));
+    expect(screen.getByText('Tree View')).toBeTruthy();
+  });
+});
+
+describe('tree view', () => {
+  const nested = '{"l1":{"l2":{"l3":{"l4":{"l5":{"l6":{"l7":"deep"}}}}}}}';
+
+  it('opens as many levels as the slider allows', () => {
+    open({ input: nested, expandLevel: 1 });
+    expect(screen.getByText('"l1"')).toBeTruthy();
+    expect(screen.queryByText('"l2"')).toBeNull();
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '3' } });
+    expect(screen.getByText('"l3"')).toBeTruthy();
+    expect(screen.queryByText('"l4"')).toBeNull();
+  });
+
+  it('opens every level and goes back to six', async () => {
+    const { user } = open({ input: nested });
+    expect(screen.queryByText('"deep"')).toBeNull();
+    await user.click(screen.getByTitle('Expand all levels'));
+    expect(screen.getByText('"deep"')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('6');
+    await user.click(screen.getByTitle('Set to level 6'));
+    expect(screen.getByText('"l6"')).toBeTruthy();
+    expect(screen.queryByText('"deep"')).toBeNull();
+  });
+
+  it('works in the dark theme', () => {
+    localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
+    open({ input: '{"a":"b"}' });
+    expect(screen.getByText('"b"').className).toContain('text-emerald-400');
+  });
+
+  it.each([
+    ['tree', 'Tree View'],
+    ['pretty', 'Pretty JSON'],
+  ])('hides the input while the %s view is full screen', async (viewMode) => {
+    const { user } = open({ input: '{"a":1}', viewMode });
+    const hidden = () => editor().closest('.opacity-0') !== null;
+    expect(hidden()).toBe(false);
+    await user.click(screen.getByTitle('Fullscreen'));
+    expect(hidden()).toBe(true);
+    await user.click(screen.getByTitle('Exit Fullscreen'));
+    expect(hidden()).toBe(false);
+  });
+});
+
+describe('copying, files and sharing', () => {
+  it('copies the format of the current view', async () => {
+    const { user } = open({ input: '{"a":1}' });
+    await user.click(screen.getByTitle('Copy JSON'));
+    expect(await navigator.clipboard.readText()).toBe('{\n  "a": 1\n}');
+    await user.click(button('Minified'));
+    await user.click(screen.getByTitle('Copy Minified JSON'));
+    expect(await navigator.clipboard.readText()).toBe('{"a":1}');
+    expect(toast.success).toHaveBeenLastCalledWith('Minified JSON copied.');
+    await user.click(button('Pretty'));
+    await user.click(screen.getByTitle('Copy Pretty JSON'));
+    expect(await navigator.clipboard.readText()).toBe('{\n  "a": 1\n}');
+    expect(toast.success).toHaveBeenLastCalledWith('Pretty JSON copied.');
+  });
+
+  it('downloads both formats', async () => {
+    const files = captureDownloads();
+    const { user } = open({ input: '{"a":[1]}', indent: 4 });
+    await user.click(button('Download Pretty'));
+    await user.click(button('Download Minified'));
+    expect(files.map(({ name, type }) => [name, type])).toEqual([
+      ['output.json', 'application/json'],
+      ['output.min.json', 'application/json'],
+    ]);
+    expect(await files[0].text).toBe('{\n    "a": [\n        1\n    ]\n}');
+    expect(await files[1].text).toBe('{"a":[1]}');
+  });
+
+  it('loads a file', async () => {
+    const { user } = renderApp(<jsonTool.Component />);
+    const file = new File([], 'data.json');
+    file.text = async () => '{"from":"file"}';
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      file
+    );
+    expect(await screen.findByText('"from"')).toBeTruthy();
+  });
+
+  it('shares the document but not the search text', async () => {
+    const { user } = open({ input: '[1]', viewMode: 'pretty', search: 'find me' });
+    await user.click(screen.getByTitle('Share State'));
+    await user.click(button('Copy Link'));
+    const link = new URL(await navigator.clipboard.readText());
+    expect(decodeSharePayload(link.hash.slice(3), 'json')).toEqual({
+      input: '[1]',
+      indent: 2,
+      sortKeys: false,
+      viewMode: 'pretty',
+      expandLevel: 5,
+    });
+  });
+
+  it('clears the input on reset', async () => {
+    const { user } = open({ input: '[1]' });
+    await user.click(screen.getByTitle('Reset Tool'));
+    expect(editor().value).toBe('');
+  });
+});
+
+describe('large documents', () => {
+  // More than 10,000 lines go to the worker
+  const large = `[${'\n'.repeat(10_001)}1]`;
+
+  it('leaves the work to the worker and shows its answer', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    open({ input: large, viewMode: 'pretty', sortKeys: true, indent: 4 });
+    expect(screen.getByText('Processing large JSON data...')).toBeTruthy();
+    const worker = FakeWorker.all.at(-1)!;
+    expect(worker.requests.at(-1)).toMatchObject({
+      input: large,
+      indent: 4,
+      sortKeys: true,
+    });
+    expect(output()).toBeNull();
+    worker.answer({
+      success: true,
+      data: [1],
+      formatted: '[\n    1\n]',
+      minified: '[1]',
+    });
+    expect(screen.queryByText('Processing large JSON data...')).toBeNull();
+    expect(output()).toBe('[\n    1\n]');
+    expect(button('Download Minified').disabled).toBe(false);
+  });
+
+  it('shows nothing to copy when the worker answers without content', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    open({ input: large, viewMode: 'minified' });
+    FakeWorker.all.at(-1)!.answer({ success: true });
+    expect(output()).toBeNull();
+    expect(button('Download Pretty').disabled).toBe(true);
+  });
+
+  it('stops the worker when the document becomes small', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    open({ input: large });
+    fireEvent.change(editor(), { target: { value: '{"small":1}' } });
+    expect(await screen.findByText('"small"')).toBeTruthy();
+    expect(FakeWorker.all.every((worker) => worker.terminated)).toBe(true);
+  });
+});

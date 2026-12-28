@@ -1,0 +1,416 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { decodeSharePayload } from '@/lib/shareUrl';
+import { buildToolStateKey } from '@/lib/storageKeys';
+import { renderApp } from '@/test/renderApp';
+import { hashTool } from '.';
+
+vi.mock('@uiw/react-codemirror', () => ({
+  default: (props: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    editable?: boolean;
+  }) => (
+    <textarea
+      value={props.value}
+      placeholder={props.placeholder}
+      readOnly={props.editable === false}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
+
+function seed(state: object) {
+  localStorage.setItem(
+    buildToolStateKey('hash'),
+    JSON.stringify({ state, updatedAt: 0 })
+  );
+}
+
+const output = () =>
+  screen.getByPlaceholderText<HTMLTextAreaElement>(
+    'Hash result will appear here...'
+  ).value;
+const input = () =>
+  screen.getByPlaceholderText<HTMLTextAreaElement>('Enter text to hash...');
+const fileInput = () => screen.getByLabelText(/Drop a file here/);
+
+function open(state: object) {
+  seed(state);
+  return renderApp(<hashTool.Component />, '/hash/');
+}
+
+/** jsdom has no File.arrayBuffer */
+function binaryFile(bytes: number[], name: string) {
+  const data = new Uint8Array(bytes);
+  const file = new File([data], name, { lastModified: 0 });
+  file.arrayBuffer = async () => data.slice().buffer;
+  return file;
+}
+
+beforeEach(() => {
+  // Node's TextEncoder returns buffers from another realm than jsdom's
+  // ArrayBuffer. A browser has one realm, which the tool relies on.
+  const encoder = new TextEncoder();
+  vi.stubGlobal(
+    'TextEncoder',
+    class {
+      encode(text: string) {
+        return Uint8Array.from(encoder.encode(text));
+      }
+    }
+  );
+  vi.spyOn(toast, 'success');
+  vi.spyOn(toast, 'error');
+});
+
+// RFC 1321 (MD5) and FIPS 180 (SHA) test vectors
+const ABC: [string, string][] = [
+  ['MD5', '900150983cd24fb0d6963f7d28e17f72'],
+  ['SHA-1', 'a9993e364706816aba3e25717850c26c9cd0d89d'],
+  ['SHA-256', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'],
+  ['SHA-512', 'ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f'],
+];
+
+// The same bytes hashed with Python's hashlib
+const UNICODE: [string, string][] = [
+  ['MD5', '14a7c8fdec9e853315d6cf1afd020e75'],
+  ['SHA-1', '51d33fc3af0cc7a38ff1b0a8c807b64dcf84f20f'],
+  ['SHA-256', '292f57f5d19d8ac21b0d62d85956f60831505a12dc76eec9be74ce4ca52b8716'],
+  ['SHA-512', '1c1643b98e4ff4c635a8781ec4a7aaa19193ebb20c7a7efc6f0302a9d1acea7f21c63201deb1063d5e5d6df680310e2c88f1b01e410d632d188efc799a9f6826'],
+];
+const BINARY: [string, string][] = [
+  ['MD5', 'c99df7466bdfbe68dde20859c67f50fb'],
+  ['SHA-1', 'e3f370d26add3b7d959c928a58668dac1d7b6e71'],
+  ['SHA-256', '05072bf80187da645524adfe3817f8e4d0a35ec52b587e7efa2503f5ee278351'],
+  ['SHA-512', '8dbfe6a930f4be3b80125c3a57fae9886234ff5134b85314409f1493e0aead864eebd168427dc50ea8a018d3e74605bb3fd4fd17e18dd38789e16ddd7ec528dd'],
+];
+
+// RFC 2202 (MD5, SHA-1) and RFC 4231 (SHA-2), test case 2
+const HMAC_JEFE: [string, string][] = [
+  ['MD5', '750c783e6ab0b503eaa86e310a5db738'],
+  ['SHA-1', 'effcdf6ae5eb2fa2d27416d5f184df9c259a7c79'],
+  ['SHA-256', '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'],
+  ['SHA-512', '164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737'],
+];
+
+// Test case 1 of the same documents: 0x0b repeated 16 times for MD5, 20 times otherwise
+const HMAC_BINARY_KEY: [string, string][] = [
+  ['MD5', '9294727a3638bb1c13f48ef8158bfc9d'],
+  ['SHA-1', 'b617318655057264e28bc0b6fb378c8ef146be00'],
+  ['SHA-256', 'b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7'],
+  ['SHA-512', '87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854'],
+];
+
+describe('text hashes', () => {
+  it.each(ABC)('matches the published %s digest of "abc"', async (algorithm, digest) => {
+    open({ text: 'abc', algorithm });
+    await waitFor(() => expect(output()).toBe(digest));
+  });
+
+  it.each(UNICODE)('hashes the UTF-8 bytes of the text with %s', async (algorithm, digest) => {
+    open({ text: '한글 😀', algorithm });
+    await waitFor(() => expect(output()).toBe(digest));
+  });
+
+  it.each([
+    ['MD5', 'base64', 'kAFQmDzST7DWlj99KOF/cg=='],
+    ['MD5', 'base64url', 'kAFQmDzST7DWlj99KOF_cg'],
+    ['SHA-256', 'base64', 'ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0='],
+    ['SHA-256', 'base64url', 'ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0'],
+  ])('writes %s as %s', async (algorithm, outputEncoding, digest) => {
+    open({ text: 'abc', algorithm, outputEncoding });
+    await waitFor(() => expect(output()).toBe(digest));
+  });
+
+  it('follows the text, algorithm and encoding the user picks', async () => {
+    const { user } = renderApp(<hashTool.Component />);
+    expect(output()).toBe('');
+    fireEvent.change(input(), { target: { value: 'abc' } });
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+
+    await user.selectOptions(screen.getByDisplayValue('SHA-256'), 'SHA-1');
+    await waitFor(() => expect(output()).toBe(ABC[1][1]));
+    expect(screen.getByText(/^SHA-1 is cryptographically broken/, { exact: false })).toBeTruthy();
+
+    await user.selectOptions(screen.getByDisplayValue('Hex'), 'base64');
+    await waitFor(() => expect(output()).toBe('qZk+NkcGgWq6PiVxeFDCbJzQ2J0='));
+
+    fireEvent.change(input(), { target: { value: '' } });
+    await waitFor(() => expect(output()).toBe(''));
+  });
+
+  it('warns only about broken algorithms', () => {
+    open({ algorithm: 'SHA-512' });
+    expect(screen.queryByText(/cryptographically broken/)).toBeNull();
+  });
+
+  it('copies the digest', async () => {
+    const { user } = open({ text: 'abc' });
+    expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(true);
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    await user.click(screen.getByTitle('Copy'));
+    expect(await navigator.clipboard.readText()).toBe(ABC[2][1]);
+  });
+
+  it('clears everything on reset', async () => {
+    const { user } = open({ text: 'abc', algorithm: 'MD5' });
+    await waitFor(() => expect(output()).toBe(ABC[0][1]));
+    await user.click(screen.getByTitle('Reset Tool'));
+    await waitFor(() => expect(output()).toBe(''));
+    expect(input().value).toBe('');
+    expect(screen.getByDisplayValue('SHA-256')).toBeTruthy();
+  });
+});
+
+describe('HMAC', () => {
+  it.each(HMAC_JEFE)('matches the RFC %s vector with a text key', async (algorithm, mac) => {
+    open({
+      mode: 'hmac',
+      text: 'what do ya want for nothing?',
+      hmacKeyText: 'Jefe',
+      algorithm,
+    });
+    await waitFor(() => expect(output()).toBe(mac));
+  });
+
+  it.each(HMAC_BINARY_KEY)('matches the RFC %s vector with a hex or Base64 key', async (algorithm, mac) => {
+    const length = algorithm === 'MD5' ? 16 : 20;
+    const { user } = open({
+      mode: 'hmac',
+      text: 'Hi There',
+      hmacKeyText: '0b'.repeat(length),
+      hmacKeyEncoding: 'hex',
+      algorithm,
+    });
+    await waitFor(() => expect(output()).toBe(mac));
+
+    fireEvent.change(screen.getByPlaceholderText('Enter HMAC key...'), {
+      target: { value: '' },
+    });
+    await user.selectOptions(screen.getAllByDisplayValue('Hex')[1], 'base64');
+    await waitFor(() => expect(output()).not.toBe(mac));
+    fireEvent.change(screen.getByPlaceholderText('Enter HMAC key...'), {
+      target: { value: btoa('\x0b'.repeat(length)) },
+    });
+    await waitFor(() => expect(output()).toBe(mac));
+  });
+
+  it.each(['MD5', 'SHA-256'])('rejects a hex key with an odd length for %s', async (algorithm) => {
+    // Fake timers also drop the 10 second timeout the tool leaves behind
+    vi.useFakeTimers();
+    open({
+      mode: 'hmac',
+      text: 'abc',
+      hmacKeyText: 'abc',
+      hmacKeyEncoding: 'hex',
+      algorithm,
+    });
+    await vi.waitFor(() =>
+      expect(
+        screen.getByText(
+          'Invalid key encoding: Invalid hex key: length must be even'
+        )
+      ).toBeTruthy()
+    );
+    expect(output()).toBe('');
+  });
+
+  it('rejects a key that is not Base64', async () => {
+    vi.useFakeTimers();
+    open({
+      mode: 'hmac',
+      text: 'abc',
+      hmacKeyText: '***',
+      hmacKeyEncoding: 'base64',
+    });
+    await vi.waitFor(() =>
+      expect(screen.getByText(/^Invalid key encoding: /)).toBeTruthy()
+    );
+    expect(output()).toBe('');
+  });
+
+  it('compares the result with an expected MAC', async () => {
+    const { user } = open({ text: 'what do ya want for nothing?' });
+    await user.click(screen.getByRole('button', { name: 'HMAC' }));
+    await user.type(screen.getByPlaceholderText('Enter HMAC key...'), 'Jefe');
+    await waitFor(() => expect(output()).toBe(HMAC_JEFE[2][1]));
+
+    const expected = screen.getByPlaceholderText(
+      'Enter expected MAC to verify...'
+    );
+    fireEvent.change(expected, {
+      target: { value: ` ${HMAC_JEFE[2][1].toUpperCase()} ` },
+    });
+    expect(screen.getByText('Match: MAC verification successful')).toBeTruthy();
+    fireEvent.change(expected, { target: { value: HMAC_JEFE[1][1] } });
+    expect(screen.getByText('Mismatch: MAC verification failed')).toBeTruthy();
+    fireEvent.change(expected, { target: { value: '' } });
+    expect(screen.queryByText(/MAC verification/)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Hash' }));
+    expect(screen.queryByPlaceholderText('Enter HMAC key...')).toBeNull();
+  });
+
+  it('creates a random 256 bit key in hex', async () => {
+    const { user } = open({ mode: 'hmac' });
+    const key = screen.getByPlaceholderText<HTMLInputElement>('Enter HMAC key...');
+    const button = screen.getByRole('button', { name: 'Generate Random' });
+    await user.click(button);
+    const first = key.value;
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(screen.getAllByDisplayValue('Hex')).toHaveLength(2);
+    await user.click(button);
+    expect(key.value).toMatch(/^[0-9a-f]{64}$/);
+    expect(key.value).not.toBe(first);
+  });
+
+  it('reports a failing random source', async () => {
+    const { user } = open({ mode: 'hmac' });
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(() => {
+      throw new Error('no entropy');
+    });
+    await user.click(screen.getByRole('button', { name: 'Generate Random' }));
+    expect(toast.error).toHaveBeenCalledWith('Failed to generate random key');
+  });
+});
+
+describe('files', () => {
+  it.each(BINARY)('hashes the raw bytes of a file with %s', async (algorithm, digest) => {
+    const { user } = open({ inputType: 'file', algorithm });
+    await user.upload(fileInput(), binaryFile([0, 255, 128, 1, 254], 'raw.bin'));
+    await waitFor(() => expect(output()).toBe(digest));
+    expect(screen.getByText('raw.bin')).toBeTruthy();
+    expect(screen.getByText('0.00 KB')).toBeTruthy();
+  });
+
+  it('hashes a dropped file again when the algorithm changes', async () => {
+    const { user } = renderApp(<hashTool.Component />);
+    await user.click(screen.getByRole('button', { name: 'File' }));
+    const zone = screen.getByText('Drop a file here or click to browse');
+    fireEvent.dragOver(zone);
+    fireEvent.dragLeave(zone);
+    fireEvent.drop(zone, { dataTransfer: { files: [] } });
+    expect(output()).toBe('');
+    fireEvent.drop(zone, {
+      dataTransfer: { files: [binaryFile([97, 98, 99], 'abc.txt')] },
+    });
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    await user.selectOptions(screen.getByDisplayValue('SHA-256'), 'SHA-512');
+    await waitFor(() => expect(output()).toBe(ABC[3][1]));
+  });
+
+  it('forgets the file when the user goes back to text', async () => {
+    const { user } = open({ inputType: 'file' });
+    fireEvent.change(fileInput(), { target: { files: [] } });
+    await user.upload(fileInput(), binaryFile([97, 98, 99], 'abc.txt'));
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    await user.click(screen.getByRole('button', { name: 'Text' }));
+    await waitFor(() => expect(output()).toBe(''));
+    await user.click(screen.getByRole('button', { name: 'File' }));
+    expect(screen.queryByText('abc.txt')).toBeNull();
+  });
+
+  it.each([
+    [new Error('disk error'), 'disk error'],
+    ['unknown', 'Failed to calculate file hash'],
+  ])('shows an error when reading fails with %s', async (reason, message) => {
+    const { user } = open({ inputType: 'file' });
+    const file = binaryFile([1], 'gone.bin');
+    file.arrayBuffer = () => Promise.reject(reason);
+    await user.upload(fileInput(), file);
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(output()).toBe('');
+  });
+
+  it('refuses to share a file', async () => {
+    const { user } = open({ inputType: 'file' });
+    await user.click(screen.getByTitle('Share State'));
+    expect(toast.error).toHaveBeenCalledWith(
+      'File sharing is not supported. Please switch to text mode.'
+    );
+    expect(screen.queryByRole('button', { name: 'Copy Link' })).toBeNull();
+  });
+});
+
+describe('Web Crypto problems', () => {
+  it('explains that SHA-256 and random keys need Web Crypto', async () => {
+    vi.stubGlobal('crypto', {});
+    const { user } = open({ mode: 'hmac', text: 'abc' });
+    expect(
+      await screen.findByText('Web Crypto API is not supported in your browser.')
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Generate Random' }));
+    expect(toast.error).toHaveBeenCalledWith(
+      'Web Crypto API is not supported in your browser.'
+    );
+  });
+
+  it('still calculates MD5 without Web Crypto', async () => {
+    vi.stubGlobal('crypto', {});
+    open({ text: 'abc', algorithm: 'MD5' });
+    await waitFor(() => expect(output()).toBe(ABC[0][1]));
+  });
+
+  it('gives up after ten seconds', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(crypto.subtle, 'digest').mockReturnValue(new Promise(() => {}));
+    open({ text: 'abc' });
+    expect(output()).toBe('Calculating...');
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(screen.queryByText(/^Processing timeout/)).toBeNull();
+    await vi.advanceTimersByTimeAsync(1_500);
+    await vi.waitFor(() =>
+      expect(
+        screen.getByText('Processing timeout. File may be too large.')
+      ).toBeTruthy()
+    );
+  });
+
+  it('shows a general message for an unknown failure', async () => {
+    vi.spyOn(crypto.subtle, 'digest').mockRejectedValue('broken');
+    open({ text: 'abc' });
+    expect(await screen.findByText('Failed to calculate hash')).toBeTruthy();
+  });
+});
+
+describe('share links', () => {
+  async function sharedState(state: object) {
+    const { user } = open(state);
+    await user.click(screen.getByTitle('Share State'));
+    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+    const link = new URL(await navigator.clipboard.readText());
+    return decodeSharePayload<Record<string, unknown>>(
+      link.hash.slice(3),
+      'hash'
+    );
+  }
+
+  it('leaves out the key and the expected MAC', async () => {
+    const shared = await sharedState({
+      mode: 'hmac',
+      text: 'abc',
+      hmacKeyText: 'secret',
+      expectedMac: 'ff',
+    });
+    expect(shared).toMatchObject({ mode: 'hmac', text: 'abc' });
+    expect(shared).not.toHaveProperty('hmacKeyText');
+    expect(shared).not.toHaveProperty('expectedMac');
+  });
+
+  it('includes the key only after the user opts in and sees a warning', async () => {
+    const { user } = open({ mode: 'hmac', hmacKeyText: 'secret' });
+    expect(screen.queryByText(/^Warning: Saving HMAC keys/)).toBeNull();
+    await user.click(screen.getByLabelText('Save key in share links'));
+    expect(screen.getByText(/^Warning: Saving HMAC keys/)).toBeTruthy();
+    await user.click(screen.getByTitle('Share State'));
+    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+    const link = new URL(await navigator.clipboard.readText());
+    expect(decodeSharePayload(link.hash.slice(3), 'hash')).toMatchObject({
+      hmacKeyText: 'secret',
+      saveHmacKey: true,
+    });
+  });
+});

@@ -1,0 +1,178 @@
+import { EditorView } from '@codemirror/view';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS, buildUiKey } from '@/lib/storageKeys';
+import { renderApp } from '@/test/renderApp';
+import { EditorPanel } from './EditorPanel';
+
+type Props = Partial<Parameters<typeof EditorPanel>[0]>;
+
+function renderEditor(props: Props = {}) {
+  const view = renderApp(<EditorPanel value="hello world" {...props} />);
+  const panel = view.container.firstElementChild as HTMLElement;
+  return { panel, height: () => panel.style.height, ...view };
+}
+const editor = () => screen.getByRole('textbox');
+const background = (text: string) =>
+  screen.getByText(text).style.backgroundColor;
+
+describe('editing', () => {
+  it('shows the value and reports changes', () => {
+    const onChange = vi.fn();
+    renderEditor({ onChange });
+    expect(editor().textContent).toBe('hello world');
+    act(() => {
+      EditorView.findFromDOM(editor())!.dispatch({
+        changes: { from: 0, to: 5, insert: 'bye' },
+      });
+    });
+    expect(onChange).toHaveBeenCalledWith('bye world');
+  });
+
+  it('cannot be edited when read-only', () => {
+    renderEditor({ readOnly: true });
+    expect(editor().getAttribute('contenteditable')).toBe('false');
+  });
+
+  it('shows the placeholder only while empty', () => {
+    const { unmount } = renderEditor({ value: '', placeholder: 'Paste here' });
+    expect(screen.getByText('Paste here')).toBeTruthy();
+    unmount();
+    renderEditor({ placeholder: 'Paste here' });
+    expect(screen.queryByText('Paste here')).toBeNull();
+  });
+
+  it('shows the title and explains it on hover', async () => {
+    const { user } = renderEditor({
+      title: 'Input',
+      titleTooltip: 'What to convert',
+    });
+    const icon = screen.getByText('Input').parentElement!.querySelector('svg')!;
+    expect(screen.queryByText('What to convert')).toBeNull();
+    await user.hover(icon);
+    expect(screen.getByText('What to convert')).toBeTruthy();
+  });
+
+  it('keeps the text when the theme is dark', () => {
+    localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
+    renderEditor();
+    expect(editor().textContent).toBe('hello world');
+  });
+});
+
+describe('highlights', () => {
+  const colors = [
+    ['yellow', 'rgb(254, 240, 138)', 'rgb(113, 63, 18)'],
+    ['blue', 'rgb(191, 219, 254)', 'rgb(30, 58, 138)'],
+    ['green', 'rgb(187, 247, 208)', 'rgb(20, 83, 45)'],
+    ['purple', 'rgb(233, 213, 255)', 'rgb(88, 28, 135)'],
+    ['pink', 'rgb(252, 231, 243)', 'rgb(131, 24, 67)'],
+    ['indigo', 'rgb(199, 210, 254)', 'rgb(49, 46, 129)'],
+    ['red', 'rgb(254, 202, 202)', 'rgb(127, 29, 29)'],
+    ['orange', 'rgb(254, 215, 170)', 'rgb(124, 45, 18)'],
+    ['unknown', 'rgb(254, 240, 138)', 'rgb(113, 63, 18)'],
+  ];
+
+  it.each(colors)('paints a %s range in both themes', (name, light, dark) => {
+    const highlights = [{ from: 0, to: 5, className: `bg-${name}-200` }];
+    const view = renderEditor({ highlights });
+    expect(background('hello')).toBe(light);
+    view.unmount();
+    localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
+    renderEditor({ highlights });
+    expect(background('hello')).toBe(dark);
+  });
+
+  it('emphasizes only ranges marked as bold and keeps the rest plain', () => {
+    renderEditor({
+      highlights: [
+        { from: 0, to: 5, className: 'bg-blue-200 font-semibold' },
+        { from: 6, to: 11, className: 'bg-green-200' },
+      ],
+    });
+    expect(screen.getByText('hello').style.fontWeight).toBe('600');
+    expect(screen.getByText('world').style.fontWeight).toBe('');
+    expect(editor().textContent).toBe('hello world');
+  });
+
+  it('keeps a highlight on screen while the text changes', () => {
+    renderEditor({ highlights: [{ from: 0, to: 5, className: 'bg-red-200' }] });
+    act(() => {
+      EditorView.findFromDOM(editor())!.dispatch({
+        changes: { from: 11, insert: '!' },
+      });
+    });
+    expect(background('hello')).toBe('rgb(254, 202, 202)');
+  });
+});
+
+describe('resizing', () => {
+  const KEY = buildUiKey('demo:height');
+  const handle = () => screen.getByTitle(/drag to resize/i);
+
+  it('has no handle unless resizable', () => {
+    renderEditor();
+    expect(screen.queryByTitle(/drag to resize/i)).toBeNull();
+  });
+
+  it('follows the mouse within the limits until release', () => {
+    const { height } = renderEditor({
+      resizable: true,
+      minHeight: 150,
+      maxHeight: 400,
+      heightStorageKey: 'demo:height',
+    });
+    expect(height()).toBe('192px');
+    fireEvent.mouseMove(document, { clientY: 300 });
+    expect(height()).toBe('192px');
+
+    fireEvent.mouseDown(handle());
+    expect(document.body.style.cursor).toBe('row-resize');
+    fireEvent.mouseMove(document, { clientY: 300 });
+    expect(height()).toBe('300px');
+    expect(localStorage.getItem(KEY)).toBe('300');
+    fireEvent.mouseMove(document, { clientY: 10 });
+    expect(height()).toBe('150px');
+    fireEvent.mouseMove(document, { clientY: 9999 });
+    expect(height()).toBe('400px');
+
+    fireEvent.mouseUp(document);
+    expect(document.body.style.cursor).toBe('');
+    fireEvent.mouseMove(document, { clientY: 200 });
+    expect(height()).toBe('400px');
+  });
+
+  it('follows a finger until release', () => {
+    const { height } = renderEditor({ resizable: true });
+    fireEvent.touchStart(handle());
+    fireEvent.touchMove(document, { touches: [{ clientY: 250 }] });
+    expect(height()).toBe('250px');
+    fireEvent.touchEnd(document);
+    fireEvent.touchMove(document, { touches: [{ clientY: 500 }] });
+    expect(height()).toBe('250px');
+  });
+
+  it.each([
+    ['320', '320px'],
+    ['20', '192px'],
+    ['5000', '192px'],
+    ['tall', '192px'],
+  ])('with a saved height of "%s" starts at %s', (saved, expected) => {
+    localStorage.setItem(KEY, saved);
+    const { height } = renderEditor({
+      resizable: true,
+      heightStorageKey: 'demo:height',
+    });
+    expect(height()).toBe(expected);
+  });
+});
+
+it('fills the available height when asked to', async () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(480);
+  const { container } = renderEditor({ className: 'h-full' });
+  await waitFor(() => {
+    const styles = EditorView.findFromDOM(editor())!.dom;
+    expect(getComputedStyle(styles).height).toBe('480px');
+  });
+  expect(container.textContent).toContain('hello world');
+});

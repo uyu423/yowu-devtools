@@ -1,0 +1,286 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { toast } from 'sonner';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { decodeSharePayload } from '@/lib/shareUrl';
+import { buildToolStateKey } from '@/lib/storageKeys';
+import { renderApp } from '@/test/renderApp';
+import { passwordTool } from '.';
+
+vi.mock('@uiw/react-codemirror', () => ({
+  default: (props: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    editable?: boolean;
+  }) => (
+    <textarea
+      value={props.value}
+      placeholder={props.placeholder}
+      readOnly={props.editable === false}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
+
+function seed(state: object) {
+  localStorage.setItem(
+    buildToolStateKey('password'),
+    JSON.stringify({ state, updatedAt: 0 })
+  );
+}
+
+const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const DIGITS = '0123456789';
+const NONE = {
+  includeUppercase: false,
+  includeLowercase: false,
+  includeNumbers: false,
+  includeSymbols: false,
+};
+
+const result = () =>
+  screen.getByPlaceholderText<HTMLTextAreaElement>(
+    'Generated password will appear here'
+  ).value;
+const listed = () =>
+  Array.from(document.querySelectorAll('code'), (node) => node.textContent!);
+
+/** Random bytes 0, 1, 2, ... so a long password walks through every allowed character */
+function mockSequentialBytes() {
+  vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+    (array as Uint8Array).forEach((_, i, bytes) => (bytes[i] = i));
+    return array;
+  });
+}
+
+/** The distinct characters the generator can produce, in code point order */
+function alphabet(options: object) {
+  mockSequentialBytes();
+  seed({ length: 128, ...options });
+  renderApp(<passwordTool.Component />);
+  return [...new Set(result())].sort().join('');
+}
+const sorted = (text: string) => [...text].sort().join('');
+
+beforeEach(() => {
+  vi.spyOn(toast, 'success');
+  vi.spyOn(toast, 'error');
+});
+
+describe('character rules', () => {
+  it.each([
+    ['uppercase letters', { includeUppercase: true }, UPPER],
+    ['lowercase letters', { includeLowercase: true }, LOWER],
+    ['digits', { includeNumbers: true }, DIGITS],
+    ['symbols', { includeSymbols: true }, '!@#$%^&*()_+-=[]{}|;:,.<>?/~`'],
+  ])('uses all %s and nothing else', (_name, options, expected) => {
+    expect(alphabet({ ...NONE, ...options })).toBe(sorted(expected));
+  });
+
+  it('combines every enabled type', () => {
+    expect(alphabet({ includeSymbols: false })).toBe(
+      sorted(UPPER + LOWER + DIGITS)
+    );
+  });
+
+  it('leaves out i, l, 1, I, L, o, 0 and O when similar characters are excluded', () => {
+    expect(alphabet({ includeSymbols: false, excludeSimilar: true })).toBe(
+      sorted(
+        'ABCDEFGHJKMNPQRSTUVWXYZ' + 'abcdefghjkmnpqrstuvwxyz' + '23456789'
+      )
+    );
+  });
+
+  it('leaves out every ambiguous symbol the option lists', () => {
+    const allowed = alphabet({
+      ...NONE,
+      includeSymbols: true,
+      excludeAmbiguous: true,
+    });
+    expect(allowed).toBe(sorted('!@#$%^&*_+-=|?'));
+  });
+
+  it('applies the check boxes to the next password', async () => {
+    mockSequentialBytes();
+    const { user } = renderApp(<passwordTool.Component />);
+    await user.click(screen.getByLabelText('Uppercase (A-Z)'));
+    await user.click(screen.getByLabelText('Lowercase (a-z)'));
+    await user.click(screen.getByLabelText('Symbols (!@#$...)'));
+    expect(result()).toBe('0123456789012345');
+    await user.click(
+      screen.getByLabelText(/^Exclude similar characters/)
+    );
+    expect(result()).toBe('2345678923456789');
+    await user.click(screen.getByLabelText('Numbers (0-9)'));
+    await user.click(screen.getByLabelText('Symbols (!@#$...)'));
+    await user.click(screen.getByLabelText('Exclude ambiguous symbols'));
+    expect(result()).toMatch(/^[!@#$%^&*_+\-=|?]{16}$/);
+  });
+
+  it('asks for a character type when none is selected', async () => {
+    seed({ ...NONE, includeNumbers: true });
+    const { user } = renderApp(<passwordTool.Component />);
+    expect(result()).toMatch(/^\d{16}$/);
+    await user.click(screen.getByLabelText('Numbers (0-9)'));
+    expect(
+      screen.getByText('At least one character type must be selected')
+    ).toBeTruthy();
+    expect(result()).toBe('');
+    expect(screen.queryByTitle('Copy')).toBeNull();
+  });
+});
+
+describe('length and count', () => {
+  it('follows the slider and the number field', () => {
+    renderApp(<passwordTool.Component />);
+    expect(result()).toHaveLength(16);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
+    expect(result()).toHaveLength(40);
+    expect(screen.getByText('Length: 40')).toBeTruthy();
+    const [length] = screen.getAllByRole('spinbutton');
+    fireEvent.change(length, { target: { value: '12' } });
+    expect(result()).toHaveLength(12);
+  });
+
+  it.each([
+    ['1000', 128],
+    ['1', 4],
+    ['', 4],
+  ])('limits a typed length of %j to %i', (typed, expected) => {
+    renderApp(<passwordTool.Component />);
+    const [length] = screen.getAllByRole('spinbutton');
+    fireEvent.change(length, { target: { value: typed } });
+    expect(result()).toHaveLength(expected);
+  });
+
+  it.each([3, 129])('rejects a stored length of %i', (length) => {
+    seed({ length });
+    renderApp(<passwordTool.Component />);
+    expect(
+      screen.getByText('Password length must be between 4 and 128')
+    ).toBeTruthy();
+    expect(result()).toBe('');
+  });
+
+  it.each([
+    ['5', 5],
+    ['99', 20],
+    ['', 1],
+  ])('turns the count %j into %i passwords', (typed, expected) => {
+    seed({ count: 2 });
+    renderApp(<passwordTool.Component />);
+    const count = screen.getAllByRole('spinbutton')[1];
+    fireEvent.change(count, { target: { value: typed } });
+    expect(
+      screen.getByText(`Generated Passwords (${expected})`)
+    ).toBeTruthy();
+    if (expected > 1) {
+      expect(new Set(listed()).size).toBe(expected);
+    } else {
+      expect(result()).toHaveLength(16);
+    }
+  });
+
+  it('creates new passwords on request', async () => {
+    const { user } = renderApp(<passwordTool.Component />);
+    const before = result();
+    await user.click(screen.getByRole('button', { name: 'Regenerate' }));
+    expect(result()).toHaveLength(16);
+    expect(result()).not.toBe(before);
+  });
+
+  it('restores the default options on reset', async () => {
+    seed({ length: 30, count: 4 });
+    const { user } = renderApp(<passwordTool.Component />);
+    expect(listed()).toHaveLength(4);
+    await user.click(screen.getByTitle('Reset Tool'));
+    expect(result()).toHaveLength(16);
+  });
+});
+
+describe('strength', () => {
+  // Digits carry log2(10) = 3.32 bits each: 13, 33, 53 and 66 bits
+  const cases: [number, string][] = [
+    [4, 'Weak'],
+    [10, 'Medium'],
+    [16, 'Strong'],
+    [20, 'Very Strong'],
+  ];
+
+  it.each(cases)('rates %i random digits as %s', (length, label) => {
+    seed({ ...NONE, includeNumbers: true, length });
+    renderApp(<passwordTool.Component />);
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it.each(cases)('rates each of several %i digit passwords as %s', (length, label) => {
+    seed({ ...NONE, includeNumbers: true, length, count: 3 });
+    renderApp(<passwordTool.Component />);
+    expect(screen.getAllByText(label)).toHaveLength(3);
+  });
+
+  it('counts the smaller alphabet when similar characters are excluded', () => {
+    // Six letters carry 28.2 bits from 26 characters but 27.1 from 23; Medium starts at 28
+    seed({ ...NONE, includeUppercase: true, length: 6 });
+    const { unmount } = renderApp(<passwordTool.Component />);
+    expect(screen.getByText('Medium')).toBeTruthy();
+    unmount();
+    seed({ ...NONE, includeUppercase: true, length: 6, excludeSimilar: true });
+    renderApp(<passwordTool.Component />);
+    expect(screen.getByText('Weak')).toBeTruthy();
+  });
+});
+
+describe('failures', () => {
+  it('shows why the random source failed', () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(() => {
+      throw new Error('no entropy');
+    });
+    renderApp(<passwordTool.Component />);
+    expect(screen.getByText('no entropy')).toBeTruthy();
+    expect(result()).toBe('');
+  });
+
+  it('shows a general message for an unknown failure', () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(() => {
+      throw 'broken';
+    });
+    renderApp(<passwordTool.Component />);
+    expect(screen.getByText('Failed to generate password')).toBeTruthy();
+  });
+});
+
+describe('copying and sharing', () => {
+  it('copies the single password', async () => {
+    const { user } = renderApp(<passwordTool.Component />);
+    await user.click(screen.getByTitle('Copy'));
+    expect(await navigator.clipboard.readText()).toBe(result());
+  });
+
+  it('copies the chosen password of a list', async () => {
+    seed({ count: 3 });
+    const { user } = renderApp(<passwordTool.Component />);
+    await user.click(screen.getAllByTitle('Copy')[2]);
+    expect(await navigator.clipboard.readText()).toBe(listed()[2]);
+    expect(toast.success).toHaveBeenCalledWith('Password copied to clipboard');
+  });
+
+  it('shares the options without any password', async () => {
+    seed({ length: 24 });
+    const { user } = renderApp(<passwordTool.Component />, '/password/');
+    await user.click(screen.getByTitle('Share State'));
+    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+    const link = new URL(await navigator.clipboard.readText());
+    expect(decodeSharePayload(link.hash.slice(3), 'password')).toEqual({
+      length: 24,
+      includeUppercase: true,
+      includeLowercase: true,
+      includeNumbers: true,
+      includeSymbols: true,
+      excludeSimilar: false,
+      excludeAmbiguous: false,
+      count: 1,
+    });
+  });
+});
