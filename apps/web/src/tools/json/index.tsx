@@ -367,7 +367,11 @@ const JsonTool: React.FC = () => {
                         <button
                           onClick={() =>
                             isValid &&
-                            copyToClipboard(parseResult.formatted, t('tool.json.copiedJson'))
+                            copyToClipboard(
+                              parseResult.formatted,
+                              t('tool.json.copiedJson'),
+                              t('common.unableToCopy')
+                            )
                           }
                           disabled={!isValid}
                           className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -416,7 +420,8 @@ const JsonTool: React.FC = () => {
                                 : parseResult.minified,
                               state.viewMode === 'pretty'
                                 ? t('tool.json.copiedPrettyJson')
-                                : t('tool.json.copiedMinifiedJson')
+                                : t('tool.json.copiedMinifiedJson'),
+                              t('common.unableToCopy')
                             )
                           }
                           disabled={!isValid}

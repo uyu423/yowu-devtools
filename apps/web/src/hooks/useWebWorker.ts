@@ -26,12 +26,19 @@ interface UseWebWorkerResult<TResponse> {
  * 
  * @example
  * ```tsx
+ * // 컴포넌트 밖에 둔다. 렌더링마다 새 함수를 넘기면 요청을 다시 보낸다.
+ * // Vite는 new Worker(new URL(...))를 한 식으로 쓴 경우에만 worker를 번들한다.
+ * // URL을 상수에 담으면 프로덕션 빌드에 TypeScript 원본이 그대로 들어간다.
+ * const createJsonWorker = () =>
+ *   new Worker(new URL('../../workers/json-parser.worker.ts', import.meta.url), {
+ *     type: 'module',
+ *   });
+ *
+ * // request는 useMemo로 만든 값이어야 한다.
  * const { result, isProcessing, error } = useWebWorker({
- *   workerUrl: new URL('../workers/json-parser.worker.ts', import.meta.url),
+ *   workerUrl: createJsonWorker,
  *   shouldUseWorker: inputSize > 1_000_000,
- *   request: { input, indent, sortKeys },
- *   onMessage: (response) => console.log('Success:', response),
- *   onError: (error) => console.error('Error:', error),
+ *   request,
  * });
  * ```
  */

@@ -63,7 +63,9 @@ const TimeFormatItem: React.FC<{
       </div>
       {value !== '-' && (
         <button
-          onClick={() => copyToClipboard(value, t('common.copiedToClipboard'))}
+          onClick={() =>
+            copyToClipboard(value, t('common.copiedToClipboard'), t('common.unableToCopy'))
+          }
           className="opacity-0 group-hover:opacity-100 p-1.5 rounded hover:bg-blue-200 dark:hover:bg-blue-700 transition-all flex-shrink-0"
           title={t('common.copy')}
         >

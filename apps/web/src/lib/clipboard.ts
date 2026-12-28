@@ -12,8 +12,8 @@ export async function writeToClipboard(text: string): Promise<void> {
  */
 export async function copyToClipboard(
   text: string,
-  successMessage = 'Copied to clipboard.',
-  errorMessage = 'Unable to copy to clipboard.'
+  successMessage: string,
+  errorMessage: string
 ): Promise<boolean> {
   try {
     await writeToClipboard(text);

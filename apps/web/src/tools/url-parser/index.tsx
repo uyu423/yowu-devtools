@@ -202,14 +202,17 @@ const QueryStringTool: React.FC = () => {
     }
   }, [debouncedInput, t]);
 
+  const copy = (text: string, successMessage: string) =>
+    copyToClipboard(text, successMessage, t('common.unableToCopy'));
+
   const handleCopyParam = (param: ParsedParam) => {
     const value = state.showDecoded ? param.decodedValue : param.rawValue;
-    copyToClipboard(value, t('tool.urlParser.copiedParameter').replace('{key}', () => param.key));
+    copy(value, t('tool.urlParser.copiedParameter').replace('{key}', () => param.key));
   };
 
   const handleCopyAll = () => {
     if (!parseResult.queryString) return;
-    copyToClipboard(parseResult.queryString, t('tool.urlParser.copiedQueryString'));
+    copy(parseResult.queryString, t('tool.urlParser.copiedQueryString'));
   };
 
   return (
@@ -286,7 +289,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.protocol}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.protocol!, t('tool.urlParser.copiedProtocol'))}
+                      onClick={() => copy(parseResult.urlInfo!.protocol!, t('tool.urlParser.copiedProtocol'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -303,7 +306,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.host}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.host!, t('tool.urlParser.copiedHost'))}
+                      onClick={() => copy(parseResult.urlInfo!.host!, t('tool.urlParser.copiedHost'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -320,7 +323,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.path || <span className="text-gray-400 dark:text-gray-500 italic">/</span>}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.path || '/', t('tool.urlParser.copiedPath'))}
+                      onClick={() => copy(parseResult.urlInfo!.path || '/', t('tool.urlParser.copiedPath'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -337,7 +340,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.fragment}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.fragment!, t('tool.urlParser.copiedFragment'))}
+                      onClick={() => copy(parseResult.urlInfo!.fragment!, t('tool.urlParser.copiedFragment'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >

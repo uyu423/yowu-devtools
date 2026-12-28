@@ -210,7 +210,7 @@ describe('groups', () => {
     open('(?<year>\\d{4})-(\\d\\d)', '', 'on 2026-01-15');
     await waitFor(() => expect(matches()).toEqual(['2026-01@3']));
     expect(screen.getByText('Groups: $1=2026, $2=01')).toBeTruthy();
-    expect(screen.getByText(/\$year=2026$/)).toBeTruthy();
+    expect(screen.getByText('Named Groups: $year=2026')).toBeTruthy();
   });
 
   it('lists the groups of every match', async () => {

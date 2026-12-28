@@ -185,7 +185,11 @@ const YamlTool: React.FC = () => {
                 <button
                   onClick={() =>
                     conversion.output &&
-                    copyToClipboard(conversion.output, t('tool.yaml.copiedOutput'))
+                    copyToClipboard(
+                      conversion.output,
+                      t('tool.yaml.copiedOutput'),
+                      t('common.unableToCopy')
+                    )
                   }
                   disabled={!conversion.output || !!conversion.error}
                   className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"

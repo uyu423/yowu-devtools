@@ -321,9 +321,8 @@ const RegexTool: React.FC = () => {
           setReplaceResult(null);
         }
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : t('tool.regex.invalidRegex')
-        );
+        // The RegExp constructor throws a SyntaxError
+        setError((err as Error).message);
         setMatches([]);
         setReplaceResult(null);
       }
@@ -339,7 +338,6 @@ const RegexTool: React.FC = () => {
     state.replaceMode,
     buildFlagsString,
     supportsHasIndices,
-    t,
   ]);
 
   // The g flag always replaces every match
@@ -349,7 +347,7 @@ const RegexTool: React.FC = () => {
   // CodeMirror doesn't easily support programmatic scrolling to match positions
 
   const handleCopy = async (text: string) => {
-    await copyToClipboard(text, t('common.copiedToClipboard'));
+    await copyToClipboard(text, t('common.copiedToClipboard'), t('common.unableToCopy'));
   };
 
   // Category key to i18n key mapping
@@ -1012,7 +1010,7 @@ const RegexTool: React.FC = () => {
                     <EditorPanel
                       value={replaceResult}
                       onChange={() => {}} // Read-only
-                      placeholder={t('tool.regex.replacementResultPlaceholder')}
+                      placeholder={t('tool.regex.replacementResult')}
                       mode="text"
                       readOnly={true}
                     />
@@ -1151,7 +1149,7 @@ const RegexTool: React.FC = () => {
                     )}
                     {Object.keys(match.namedGroups).length > 0 && (
                       <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                        {t('tool.regex.named')}:{' '}
+                        {t('tool.regex.namedGroups')}:{' '}
                         {Object.entries(match.namedGroups)
                           .map(([name, value]) => `$${name}=${value}`)
                           .join(', ')}

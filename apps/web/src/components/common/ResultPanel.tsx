@@ -68,7 +68,9 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
           {title}
         </span>
         <button
-          onClick={() => canCopy && copyToClipboard(value, copyMessage)}
+          onClick={() =>
+            canCopy && copyToClipboard(value, copyMessage, t('common.unableToCopy'))
+          }
           disabled={!canCopy}
           className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title={copyTooltip ?? t('common.copy')}

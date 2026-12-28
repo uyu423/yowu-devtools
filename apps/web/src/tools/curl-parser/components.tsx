@@ -193,11 +193,11 @@ export const RequestSummary: React.FC<RequestSummaryProps> = ({
   const displayUrl = urlDecoded && request.urlDecoded ? request.urlDecoded : request.url;
 
   const handleCopyMethod = () => {
-    copyToClipboard(request.method, t('tool.curl.copiedMethod'));
+    copyToClipboard(request.method, t('tool.curl.copiedMethod'), t('common.unableToCopy'));
   };
 
   const handleCopyUrl = () => {
-    copyToClipboard(displayUrl, t('tool.curl.copiedUrl'));
+    copyToClipboard(displayUrl, t('tool.curl.copiedUrl'), t('common.unableToCopy'));
   };
 
   return (
@@ -259,7 +259,7 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({ params }) => {
   }
 
   const handleCopyParam = (key: string, value: string) => {
-    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedParam').replace('{key}', key));
+    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedParam').replace('{key}', key), t('common.unableToCopy'));
   };
 
   const handleCopyAll = () => {
@@ -267,7 +267,7 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({ params }) => {
       .filter((p) => p.enabled)
       .map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
       .join('&');
-    copyToClipboard(queryString, t('tool.curl.copiedAllParams'));
+    copyToClipboard(queryString, t('tool.curl.copiedAllParams'), t('common.unableToCopy'));
   };
 
   return (
@@ -368,7 +368,7 @@ export const HeadersView: React.FC<HeadersViewProps> = ({ headers }) => {
   }
 
   const handleCopyHeader = (key: string, value: string) => {
-    copyToClipboard(`${key}: ${value}`, t('tool.curl.copiedHeader').replace('{key}', key));
+    copyToClipboard(`${key}: ${value}`, t('tool.curl.copiedHeader').replace('{key}', key), t('common.unableToCopy'));
   };
 
   const handleCopyAll = () => {
@@ -376,7 +376,7 @@ export const HeadersView: React.FC<HeadersViewProps> = ({ headers }) => {
       .filter((h) => h.enabled)
       .map((h) => `${h.key}: ${h.value}`)
       .join('\n');
-    copyToClipboard(headersText, t('tool.curl.copiedAllHeaders'));
+    copyToClipboard(headersText, t('tool.curl.copiedAllHeaders'), t('common.unableToCopy'));
   };
 
   return (
@@ -464,11 +464,11 @@ export const CookiesView: React.FC<CookiesViewProps> = ({ cookies }) => {
   const [rawExpanded, setRawExpanded] = useState(false);
 
   const handleCopyCookie = (key: string, value: string) => {
-    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedCookie').replace('{key}', key));
+    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedCookie').replace('{key}', key), t('common.unableToCopy'));
   };
 
   const handleCopyRaw = () => {
-    copyToClipboard(cookies.raw, t('tool.curl.copiedAllCookies'));
+    copyToClipboard(cookies.raw, t('tool.curl.copiedAllCookies'), t('common.unableToCopy'));
   };
 
   return (
@@ -603,12 +603,12 @@ export const BodyView: React.FC<BodyViewProps> = ({ body }) => {
 
   const handleCopyBody = () => {
     if (body.text) {
-      copyToClipboard(body.text, t('tool.curl.copiedBody'));
+      copyToClipboard(body.text, t('tool.curl.copiedBody'), t('common.unableToCopy'));
     }
   };
 
   const handleCopyField = (key: string, value: string) => {
-    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedBodyField').replace('{key}', key));
+    copyToClipboard(`${key}=${value}`, t('tool.curl.copiedBodyField').replace('{key}', key), t('common.unableToCopy'));
   };
 
   if (body.kind === 'json' || body.kind === 'text') {

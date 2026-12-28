@@ -168,7 +168,7 @@ const JwtEncoderTool: React.FC = () => {
 
   const handleCopyToken = () => {
     if (finalToken) {
-      copyToClipboard(finalToken, t('common.copiedToClipboard'));
+      copyToClipboard(finalToken, t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 

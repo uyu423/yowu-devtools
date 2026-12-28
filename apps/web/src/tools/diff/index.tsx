@@ -360,7 +360,11 @@ const DiffTool: React.FC = () => {
             <button
               onClick={() =>
                 hasDiff &&
-                copyToClipboard(unifiedExport, t('tool.diff.copiedUnifiedDiff'))
+                copyToClipboard(
+                  unifiedExport,
+                  t('tool.diff.copiedUnifiedDiff'),
+                  t('common.unableToCopy')
+                )
               }
               disabled={!hasDiff}
               className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
