@@ -54,6 +54,31 @@ describe('sanitizePathAndParams', () => {
     ]);
   });
 
+  it('keeps every value of a repeated key in the path', () => {
+    const merge = (path: string, existing: KeyValuePair[]) =>
+      pairs(sanitizePathAndParams(path, existing).mergedParams);
+    expect(merge('/x?id=1&id=2', [])).toEqual([
+      ['id', '1'],
+      ['id', '2'],
+    ]);
+    expect(merge('/x?id=1&sort=asc&id=2', [])).toEqual([
+      ['id', '1'],
+      ['sort', 'asc'],
+      ['id', '2'],
+    ]);
+    expect(merge('/x?id=1&id=2', [kv('1', 'id', '9'), kv('2', 'keep', 'me')])).toEqual([
+      ['id', '1'],
+      ['keep', 'me'],
+      ['id', '2'],
+    ]);
+  });
+
+  it('replaces all existing values of a key the path sets once', () => {
+    expect(
+      pairs(sanitizePathAndParams('/x?id=3', [kv('1', 'id', '1'), kv('2', 'id', '2')]).mergedParams)
+    ).toEqual([['id', '3']]);
+  });
+
   it('removes a trailing question mark', () => {
     expect(sanitizePathAndParams('/x?', [])).toEqual({ sanitizedPath: '/x', mergedParams: [] });
   });
