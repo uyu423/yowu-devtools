@@ -40,6 +40,10 @@ const hrefs = (links: HTMLElement[]) =>
 const linkIn = (heading: string, href: string) =>
   linksIn(heading).find((link) => link.getAttribute('href') === href)!;
 
+/** The favorite button in the row of a link */
+const starIn = (heading: string, href: string, name: string) =>
+  within(linkIn(heading, href).parentElement!).getByRole('button', { name });
+
 /** Finds an icon button the way a mouse user does: by its tooltip */
 function buttonWithTooltip(label: string) {
   const buttons = screen.getAllByRole('button');
@@ -159,11 +163,7 @@ describe('favorites and recent tools', () => {
 
   it('adds a favorite from the full list without opening the tool', async () => {
     const { user, location, onCloseMobile } = renderSidebar();
-    await user.click(
-      within(linkIn('All Tools', '/hash/')).getByRole('button', {
-        name: 'Add to favorites',
-      })
-    );
+    await user.click(starIn('All Tools', '/hash/', 'Add to favorites'));
     expect(hrefs(linksIn('Favorites'))).toEqual(['/hash/']);
     expect(localStorage.getItem(STORAGE_KEYS.common.favorites)).toBe(
       '["hash"]'
@@ -178,16 +178,37 @@ describe('favorites and recent tools', () => {
       seedFavorites('hash');
       seedRecent('hash');
       const { user, location } = renderSidebar();
-      await user.click(
-        within(linkIn(heading, '/hash/')).getByRole('button', {
-          name: 'Remove from favorites',
-        })
-      );
+      await user.click(starIn(heading, '/hash/', 'Remove from favorites'));
       expect(screen.queryByText('Favorites')).toBeNull();
       expect(localStorage.getItem(STORAGE_KEYS.common.favorites)).toBe('[]');
       expect(location().pathname).toBe('/');
     }
   );
+
+  it('has no control nested inside another one', () => {
+    seedFavorites('hash');
+    seedRecent('hash', 'cron');
+    const { container } = renderSidebar();
+    expect(container.querySelectorAll('nav a')).toHaveLength(3 + tools.length);
+    expect(
+      screen.getAllByRole('button', { name: /favorites$/ })
+    ).toHaveLength(3 + tools.length);
+    expect(
+      container.querySelectorAll('a button, a [tabindex], button a')
+    ).toHaveLength(0);
+  });
+
+  it('reaches the star right after its link with Tab', async () => {
+    const { user, location } = renderSidebar();
+    act(() => linkIn('All Tools', '/hash/').focus());
+    await user.tab();
+    expect(document.activeElement).toBe(
+      starIn('All Tools', '/hash/', 'Add to favorites')
+    );
+    await user.keyboard('{Enter}');
+    expect(hrefs(linksIn('Favorites'))).toEqual(['/hash/']);
+    expect(location().pathname).toBe('/');
+  });
 
   it('shows the beta mark in every section', () => {
     seedFavorites('video-studio');

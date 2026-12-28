@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { GripVertical } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
 import { buildUiKey } from '@/lib/storageKeys';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /** Change per arrow key press, in percent */
 const KEYBOARD_STEP = 5;
+/** Change per button click, in percent */
+const BUTTON_STEP = 10;
 
 interface ResizablePanelsProps {
   /** Left panel content */
@@ -154,6 +156,9 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
     setLeftWidth(initialLeftWidth);
   }, [initialLeftWidth]);
 
+  const resizeTo = (width: number) =>
+    setLeftWidth(Math.max(minLeftWidth, Math.min(maxLeftWidth, width)));
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     const widths: Record<string, number> = {
       ArrowLeft: leftWidth - KEYBOARD_STEP,
@@ -164,8 +169,35 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
     };
     if (!(e.key in widths)) return;
     e.preventDefault();
-    setLeftWidth(Math.max(minLeftWidth, Math.min(maxLeftWidth, widths[e.key])));
+    resizeTo(widths[e.key]);
   };
+
+  // Not a tab stop: the divider itself takes the arrow keys
+  const renderButton = (
+    label: string,
+    Icon: typeof ChevronLeft,
+    step: number,
+    limit: number,
+    position: string
+  ) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      onClick={() => resizeTo(leftWidth + step)}
+      disabled={leftWidth === limit}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'absolute left-1/2 -translate-x-1/2 z-10 p-1 rounded transition-colors',
+        'text-gray-500 dark:text-gray-400',
+        'enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700',
+        'disabled:opacity-40 disabled:cursor-not-allowed',
+        position
+      )}
+    >
+      <Icon className="w-4 h-4" />
+    </button>
+  );
 
   // Calculate right panel width
   const rightWidth = 100 - leftWidth;
@@ -200,42 +232,59 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
 
       {/* Divider - Only visible on desktop when not expanded */}
       {!expandRightPanel && (
-        <div
-          role="separator"
-          tabIndex={0}
-          aria-orientation="vertical"
-          aria-label={t('common.resizePanels')}
-          aria-valuenow={Math.round(leftWidth)}
-          aria-valuemin={minLeftWidth}
-          aria-valuemax={maxLeftWidth}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-            'hidden lg:flex items-center justify-center relative',
-            'w-1.5 cursor-col-resize select-none shrink-0',
-            'group hover:bg-blue-500/20 active:bg-blue-500/30 rounded transition-colors',
-            isDragging && 'bg-blue-500/30'
-          )}
-          onMouseDown={handleMouseDown}
-          onTouchStart={handleTouchStart}
-          onDoubleClick={handleDoubleClick}
-          title={t('common.dragToResizeOrReset')}
-        >
+        <div className="hidden lg:flex relative w-1.5 shrink-0">
           <div
+            role="separator"
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label={t('common.resizePanels')}
+            aria-valuenow={Math.round(leftWidth)}
+            aria-valuemin={minLeftWidth}
+            aria-valuemax={maxLeftWidth}
+            onKeyDown={handleKeyDown}
             className={cn(
-              'w-1 h-16 rounded-full transition-colors',
-              'bg-gray-400 dark:bg-gray-500',
-              'group-hover:bg-blue-500 group-active:bg-blue-600',
-              isDragging && 'bg-blue-600'
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+              'flex items-center justify-center relative',
+              'w-full cursor-col-resize select-none',
+              'group hover:bg-blue-500/20 active:bg-blue-500/30 rounded transition-colors',
+              isDragging && 'bg-blue-500/30'
             )}
-          />
-          <GripVertical
-            className={cn(
-              'absolute w-4 h-4 text-gray-500 dark:text-gray-400 opacity-0',
-              'group-hover:opacity-100 transition-opacity',
-              isDragging && 'opacity-100 text-blue-500'
-            )}
-          />
+            onMouseDown={handleMouseDown}
+            onTouchStart={handleTouchStart}
+            onDoubleClick={handleDoubleClick}
+            title={t('common.dragToResizeOrReset')}
+          >
+            <div
+              className={cn(
+                'w-1 h-16 rounded-full transition-colors',
+                'bg-gray-400 dark:bg-gray-500',
+                'group-hover:bg-blue-500 group-active:bg-blue-600',
+                isDragging && 'bg-blue-600'
+              )}
+            />
+            <GripVertical
+              className={cn(
+                'absolute w-4 h-4 text-gray-500 dark:text-gray-400 opacity-0',
+                'group-hover:opacity-100 transition-opacity',
+                isDragging && 'opacity-100 text-blue-500'
+              )}
+            />
+          </div>
+          {/* Right above and below the 4rem grip, inside the gap between the panels */}
+          {renderButton(
+            t('common.moveDividerLeft'),
+            ChevronLeft,
+            -BUTTON_STEP,
+            minLeftWidth,
+            'bottom-[calc(50%+2.25rem)]'
+          )}
+          {renderButton(
+            t('common.moveDividerRight'),
+            ChevronRight,
+            BUTTON_STEP,
+            maxLeftWidth,
+            'top-[calc(50%+2.25rem)]'
+          )}
         </div>
       )}
 

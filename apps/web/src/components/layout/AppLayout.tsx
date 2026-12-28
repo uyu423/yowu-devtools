@@ -1,6 +1,8 @@
 import React from 'react';
 import { Sidebar } from './Sidebar';
 import { Menu } from 'lucide-react';
+import { useDialog } from '@/components/ui/useDialog';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -10,6 +12,10 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   const { t } = useI18n();
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
   const { isCollapsed, toggleCollapse } = useSidebarCollapse();
+  const isDesktop = useIsDesktop();
+  // On small screens the sidebar is a modal menu, on large ones part of the page
+  const isMenuOpen = isSidebarOpen && !isDesktop;
+  const menuRef = useDialog(isMenuOpen, () => setIsSidebarOpen(false));
 
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white overflow-hidden">
@@ -25,14 +31,24 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       )}
 
       {/* Sidebar */}
-      <div className={cn(
-        'fixed inset-y-0 left-0 z-30 bg-white dark:bg-gray-900 border-r dark:border-gray-800 transform transition-all duration-200 ease-in-out lg:translate-x-0 lg:static',
-        isSidebarOpen ? 'translate-x-0' : '-translate-x-full',
-        // Desktop: width based on collapse state
-        isCollapsed ? 'lg:w-16' : 'lg:w-72',
-        // Mobile: always full width when open
-        'w-72'
-      )}>
+      <div
+        ref={menuRef}
+        inert={!isDesktop && !isSidebarOpen}
+        {...(isMenuOpen && {
+          role: 'dialog',
+          'aria-modal': true,
+          'aria-label': t('sidebar.appName'),
+          tabIndex: -1,
+        })}
+        className={cn(
+          'focus:outline-none fixed inset-y-0 left-0 z-30 bg-white dark:bg-gray-900 border-r dark:border-gray-800 transform transition-all duration-200 ease-in-out lg:translate-x-0 lg:static',
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full',
+          // Desktop: width based on collapse state
+          isCollapsed ? 'lg:w-16' : 'lg:w-72',
+          // Mobile: always full width when open
+          'w-72'
+        )}
+      >
         <Sidebar 
           onCloseMobile={() => setIsSidebarOpen(false)} 
           isCollapsed={isCollapsed}
@@ -45,7 +61,11 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         {/* Mobile Header */}
         <div className="h-14 border-b dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center px-4 lg:hidden shrink-0">
           <button 
-            onClick={() => setIsSidebarOpen(true)}
+            onClick={(event) => {
+              // Safari does not focus a clicked button, but closing returns here
+              event.currentTarget.focus();
+              setIsSidebarOpen(true);
+            }}
             aria-label={t('sidebar.openMenu')}
             aria-expanded={isSidebarOpen}
             className="p-2 -ml-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white"

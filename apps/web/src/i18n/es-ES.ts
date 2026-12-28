@@ -76,6 +76,10 @@ export const esES = {
     resizeEditor: 'Cambiar el tamaño del editor',
     dragToResize: 'Arrastra para cambiar el tamaño',
     dragToResizeOrReset: 'Arrastra para cambiar el tamaño, haz doble clic para restablecer',
+    moveDividerLeft: 'Mover el divisor a la izquierda',
+    moveDividerRight: 'Mover el divisor a la derecha',
+    makeEditorShorter: 'Reducir la altura del editor',
+    makeEditorTaller: 'Aumentar la altura del editor',
     jsonItems: '{count} elementos',
     jsonKeys: '{count} claves',
     // Share/clipboard

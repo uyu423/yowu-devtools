@@ -75,6 +75,10 @@ export const zhCN = {
     resizeEditor: '调整编辑器大小',
     dragToResize: '拖动以调整大小',
     dragToResizeOrReset: '拖动以调整大小，双击重置',
+    moveDividerLeft: '向左移动分隔线',
+    moveDividerRight: '向右移动分隔线',
+    makeEditorShorter: '降低编辑器高度',
+    makeEditorTaller: '增加编辑器高度',
     jsonItems: '{count} 项',
     jsonKeys: '{count} 个键',
     // Share/clipboard

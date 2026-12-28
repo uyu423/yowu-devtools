@@ -3,7 +3,7 @@ import CodeMirror from '@uiw/react-codemirror';
 import { EditorView, Decoration, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -12,6 +12,8 @@ import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /** Change per arrow key press, in pixels */
 const KEYBOARD_STEP = 20;
+/** Change per button click, in pixels */
+const BUTTON_STEP = 60;
 
 // We'll add more extensions later based on mode
 interface HighlightRange {
@@ -254,6 +256,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     };
   }, [isResizing, handleTouchMove, handleTouchEnd]);
 
+  const resizeTo = (height: number) =>
+    setPanelHeight(Math.max(minHeight, Math.min(maxHeight, height)));
+
   const handleResizeKeyDown = (e: React.KeyboardEvent) => {
     const heights: Record<string, number> = {
       ArrowUp: panelHeight - KEYBOARD_STEP,
@@ -263,8 +268,56 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     };
     if (!(e.key in heights)) return;
     e.preventDefault();
-    setPanelHeight(Math.max(minHeight, Math.min(maxHeight, heights[e.key])));
+    resizeTo(heights[e.key]);
   };
+
+  // Not a tab stop: the resize handle itself takes the arrow keys
+  const renderResizeButton = (
+    label: string,
+    Icon: typeof ChevronUp,
+    step: number,
+    limit: number
+  ) => (
+    <button
+      type="button"
+      tabIndex={-1}
+      onClick={() => resizeTo(panelHeight + step)}
+      disabled={panelHeight === limit}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'p-1 rounded transition-colors text-gray-500 dark:text-gray-400',
+        'enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700',
+        'disabled:opacity-40 disabled:cursor-not-allowed'
+      )}
+    >
+      <Icon className="w-4 h-4" />
+    </button>
+  );
+  const resizeButtons = resizable && (
+    <div
+      className={cn(
+        'flex gap-2',
+        // The negative margin keeps the height of the title bar
+        title
+          ? 'ml-auto -my-1'
+          : 'absolute bottom-2 right-4 z-10 rounded bg-white/80 dark:bg-gray-800/80'
+      )}
+    >
+      {renderResizeButton(
+        t('common.makeEditorShorter'),
+        ChevronUp,
+        -BUTTON_STEP,
+        minHeight
+      )}
+      {renderResizeButton(
+        t('common.makeEditorTaller'),
+        ChevronDown,
+        BUTTON_STEP,
+        maxHeight
+      )}
+    </div>
+  );
 
   // Create highlight extension when highlights change
   const highlightExtension = React.useMemo(() => {
@@ -334,6 +387,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
             </Tooltip>
           )}
+          {resizeButtons}
         </div>
       )}
       <div ref={editorContainerRef} className="flex-1 min-h-0 overflow-hidden">
@@ -359,6 +413,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         />
       </div>
       
+      {!title && resizeButtons}
+
       {/* Resize Handle */}
       {resizable && (
         <div
