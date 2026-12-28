@@ -4,6 +4,44 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.8.0 (December 2026) - Intact Extension Responses, Keyboard Access
+
+### API Tester / API Diff / API Burst Test with the Chrome Extension
+
+With extension 1.1.0 or later:
+
+- 🐛 Word, Excel, OpenDocument and other binary responses arrive undamaged
+- 🔧 Cancelling a request, or leaving the tool or page, also stops it in the extension
+- 🐛 The timeout covers the response body, and responses never come from the browser cache
+- 🐛 Requests to the same domain at the same time no longer disturb each other
+
+With every version of the extension:
+
+- 🔧 Cancelling ends the wait at once, and a late answer is ignored
+- 🔒 Request headers, bodies, URLs and responses are no longer written to the browser console
+
+### API Burst Test
+
+- 🐛 The timeout covers the response body, not only the wait for the headers
+- 🐛 The summary cards show their numbers and units completely at every window width
+- 🐛 The warning for hidden tabs says that the test runs slower, not that it is paused
+
+### Other Tools
+
+- 🐛 **API Tester**: starred requests stay in the history when its limit is reached
+- 🐛 **Image Studio**: dragging a crop handle keeps the chosen aspect ratio
+- 🐛 **Cron Parser**: Jenkins schedules in quotes are recognized, and the field breakdown is translated
+
+### App
+
+- 🔧 Panels and editors can be resized with buttons, without dragging
+- 🔧 Select lists support the arrow keys, Home, End and typing
+- 🔧 The closed mobile menu is hidden from the keyboard and screen readers, and the open one works as a dialog
+- 🐛 A waiting update is applied on the next visit in the same tab. Pages kept for the Back button counted as open tabs
+- 🌐 Remaining English texts are translated
+
+---
+
 ## v1.7.0 (December 2026) - Correct Results in Every Tool
 
 ### JWT Encoder / Decoder
