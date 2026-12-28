@@ -154,6 +154,9 @@ async function defaultRequestExecutor(
   try {
     const response = await fetch(url, {
       ...options,
+      // Every request must reach the server exactly once. With the cache, Chrome repeats
+      // requests whose body was cancelled and queues requests to the same URL.
+      cache: 'no-store',
       signal: timeoutController.signal,
     });
     return response;

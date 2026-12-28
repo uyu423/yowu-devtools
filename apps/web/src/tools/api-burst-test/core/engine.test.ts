@@ -535,6 +535,15 @@ describe('built-in fetch', () => {
     expect(result.successRequests).toBe(1);
   });
 
+  it('bypasses the browser cache', async () => {
+    // With the cache, Chrome sends extra requests after cancelled bodies (100 became 146)
+    // and runs requests to the same URL one after the other
+    const fetchMock = vi.fn(async () => new Response('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    await run({});
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(URL_UNDER_TEST, expect.objectContaining({ cache: 'no-store' }));
+  });
+
   it('gives up on a request after the timeout', async () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
       init.signal!.addEventListener('abort', () => reject(init.signal!.reason));
