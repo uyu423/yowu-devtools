@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
+import { LOCALE_STORAGE_KEY } from '@/lib/constants';
 import { renderApp } from '@/test/renderApp';
 import {
   createBurstHeaderItem,
@@ -393,6 +394,27 @@ describe('PreflightWarning', () => {
     [/"PUT"/, /Authorization header/, /"X-Trace"/, /"application\/xml"/].forEach((text, i) => expect(items[i]).toMatch(text));
     await user.click(toggle);
     expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('is translated', async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'ko-KR');
+    const { user, unmount } = renderApp(<PreflightWarning state={{
+      ...DEFAULT_BURST_STATE,
+      method: 'PUT',
+      headers: [createBurstHeaderItem('Content-Type', 'application/xml')],
+    }} />);
+    const toggle = screen.getByRole('button');
+    expect(toggle.textContent).toContain('설정 2개가 preflight를 유발합니다');
+    await user.click(toggle);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '•HTTP 메서드 "PUT"가 preflight를 유발합니다',
+      '•Content-Type "application/xml"이 preflight를 유발합니다',
+    ]);
+    unmount();
+
+    renderApp(<PreflightWarning state={{ ...DEFAULT_BURST_STATE, method: 'POST', body: { mode: 'json', text: '{}' } }} />);
+    await user.click(screen.getByRole('button'));
+    expect(screen.getByRole('listitem').textContent).toBe('•JSON 바디의 Content-Type "application/json"이 preflight를 유발합니다');
   });
 
   it('uses the singular for one trigger', () => {

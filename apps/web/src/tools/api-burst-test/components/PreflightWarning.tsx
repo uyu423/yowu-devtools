@@ -33,21 +33,20 @@ export const PreflightWarning: React.FC<PreflightWarningProps> = ({
     return null;
   }
 
-  const formatWarning = (warning: PreflightWarningType): string => {
-    switch (warning.type) {
+  const formatWarning = ({ type, header = '', value = '' }: PreflightWarningType): string => {
+    switch (type) {
       case 'method':
-        return warning.message;
+        return t('tool.apiBurstTest.warning.preflightMethod').replace('{method}', () => value);
       case 'authorization':
         return t('tool.apiBurstTest.warning.preflightAuth');
       case 'custom-header':
-        return t('tool.apiBurstTest.warning.preflightHeader').replace(
-          '{header}',
-          warning.header || ''
-        );
+        return t('tool.apiBurstTest.warning.preflightHeader').replace('{header}', () => header);
       case 'content-type':
-        return warning.message;
-      default:
-        return warning.message;
+        return t(
+          header
+            ? 'tool.apiBurstTest.warning.preflightContentType'
+            : 'tool.apiBurstTest.warning.preflightJsonBody'
+        ).replace('{type}', () => value);
     }
   };
 
@@ -74,8 +73,11 @@ export const PreflightWarning: React.FC<PreflightWarningProps> = ({
             {t('tool.apiBurstTest.warning.preflightWarning')}
           </p>
           <p className="text-xs text-orange-700 dark:text-orange-300 truncate">
-            {warnings.length} {warnings.length === 1 ? 'setting' : 'settings'}{' '}
-            will trigger preflight
+            {t(
+              warnings.length === 1
+                ? 'tool.apiBurstTest.warning.preflightCountOne'
+                : 'tool.apiBurstTest.warning.preflightCount'
+            ).replace('{count}', String(warnings.length))}
           </p>
         </div>
         {isExpanded ? (

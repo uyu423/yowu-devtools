@@ -1690,6 +1690,9 @@ export const jaJP = {
         preflightAuth: 'Authorizationヘッダーがpreflightを引き起こします',
         preflightHeader: 'カスタムヘッダー "{header}" がpreflightを引き起こします',
         preflightContentType: 'Content-Type "{type}" がpreflightを引き起こします',
+        preflightJsonBody: 'JSONボディのContent-Type "{type}" がpreflightを引き起こします',
+        preflightCountOne: '{count}件の設定がpreflightを引き起こします',
+        preflightCount: '{count}件の設定がpreflightを引き起こします',
         preflightTip: 'ヒント: preflightを避けるには、シンプルなリクエスト（GET/POSTとtext/plain）を使用するか、CORS-freeリクエストにはChrome拡張機能を使用してください。',
       },
       networkTiming: {
@@ -1704,6 +1707,8 @@ export const jaJP = {
         noDataNote: 'クロスオリジンリクエストはTiming-Allow-Originヘッダーが必要',
         toolLatency: 'ツールレイテンシ',
         toolLatencyNote: '(ブラウザキュー時間を含む)',
+        highQueueTime: 'キュー時間が長くなっています',
+        limitedData: '(データに制限あり - Timing-Allow-Originなし)',
       },
       acknowledgment: {
         title: '確認が必要',

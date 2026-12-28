@@ -1689,6 +1689,9 @@ export const koKR = {
         preflightAuth: 'Authorization 헤더가 preflight를 유발합니다',
         preflightHeader: '커스텀 헤더 "{header}"가 preflight를 유발합니다',
         preflightContentType: 'Content-Type "{type}"이 preflight를 유발합니다',
+        preflightJsonBody: 'JSON 바디의 Content-Type "{type}"이 preflight를 유발합니다',
+        preflightCountOne: '설정 {count}개가 preflight를 유발합니다',
+        preflightCount: '설정 {count}개가 preflight를 유발합니다',
         preflightTip: '팁: preflight를 피하려면 간단한 요청(GET/POST with text/plain)을 사용하거나, CORS-free 요청을 위해 Chrome 확장 프로그램을 사용하세요.',
       },
       networkTiming: {
@@ -1703,6 +1706,8 @@ export const koKR = {
         noDataNote: '크로스 오리진 요청은 Timing-Allow-Origin 헤더 필요',
         toolLatency: '도구 레이턴시',
         toolLatencyNote: '(브라우저 큐 시간 포함)',
+        highQueueTime: '대기 시간이 깁니다',
+        limitedData: '(제한된 데이터 - Timing-Allow-Origin 없음)',
       },
       acknowledgment: {
         title: '확인 필요',

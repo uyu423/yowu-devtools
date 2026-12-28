@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LOCALE_STORAGE_KEY } from '@/lib/constants';
 import { renderApp } from '@/test/renderApp';
 import { createEmptyErrorBreakdown } from '../core';
 import {
@@ -278,6 +279,14 @@ describe('NetworkTimingInfo', () => {
     expect(screen.getByText(/missing Timing-Allow-Origin/)).toBeTruthy();
   });
 
+  it('is translated', () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'ko-KR');
+    show({ avgStalledMs: 40, sampleCount: 3 });
+    expect(screen.getByText('대기 시간이 깁니다')).toBeTruthy();
+    expect(screen.getByText(/Timing-Allow-Origin 없음/)).toBeTruthy();
+    expect(screen.queryByText(/High queue time|limited data/)).toBeNull();
+  });
+
   it.each([['http/1.1', 'HTTP/1.1'], ['H3', 'HTTP/3'], ['spdy', 'SPDY']])('names the protocol %s as %s', (protocol, name) => {
     show({ protocol });
     expect(screen.getByText(name)).toBeTruthy();
@@ -349,6 +358,37 @@ describe('ExportButtons', () => {
     const command = await heyCommand({ body: { mode: 'raw', text: 'x' }, auth: { username: 'me', password: '' } });
     expect(command).not.toContain('-d');
     expect(command).toContain('-a "me:"');
+  });
+
+  it('protects special characters from the shell', async () => {
+    const command = await heyCommand({
+      url: 'https://a.test/$HOME?a=`id`',
+      method: 'POST',
+      headers: [createBurstHeaderItem('X-A', '$(id) wow!')],
+      body: { mode: 'raw', text: '`id` $PATH \\' },
+    });
+    expect(command).toContain(String.raw`-H "X-A: \$(id) wow"'!'""`);
+    expect(command).toContain('-d "\\`id\\` \\$PATH \\\\"');
+    expect(command).toContain('"https://a.test/\\$HOME?a=\\`id\\`"');
+  });
+
+  it('rounds the timeout up to whole seconds, which is all hey accepts', async () => {
+    expect(await heyCommand({ timeoutMs: 2500 })).toContain(' -t 3 ');
+    // -t 0 would mean no timeout
+    expect(await heyCommand({ timeoutMs: 100 })).toContain(' -t 1 ');
+  });
+
+  it('never exceeds the global rate', async () => {
+    const rate = async (qps: number, concurrency: number) =>
+      / -q (\S+) /.exec(await heyCommand({ rateLimit: { type: 'global', qps }, concurrency }))![1];
+    expect(await rate(10, 4)).toBe('2.5');
+    expect(await rate(10, 6)).toBe('1.666666');
+    expect(await rate(1, 50)).toBe('0.02');
+  });
+
+  it('puts parameters before a fragment', async () => {
+    expect(await heyCommand({ url: 'https://a.test/x#top', params: [createBurstParamItem('q', '1')] }))
+      .toContain('"https://a.test/x?q=1#top"');
   });
 
   it('copies a readable summary', async () => {

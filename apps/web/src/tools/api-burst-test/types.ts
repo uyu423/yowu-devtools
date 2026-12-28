@@ -201,8 +201,8 @@ export interface BurstProgress {
 // Preflight warning types
 export interface PreflightWarning {
   type: 'authorization' | 'custom-header' | 'content-type' | 'method';
-  message: string;
-  header?: string;
+  header?: string;  // Missing when a JSON body implies the content type
+  value?: string;   // Method or content type
 }
 
 // Per-request sample (limited storage for memory efficiency)
@@ -303,7 +303,7 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
   if (!SIMPLE_METHODS.has(state.method)) {
     warnings.push({
       type: 'method',
-      message: `HTTP method "${state.method}" triggers preflight`,
+      value: state.method,
     });
   }
   
@@ -317,7 +317,6 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
     if (headerLower === 'authorization') {
       warnings.push({
         type: 'authorization',
-        message: 'Authorization header triggers preflight',
         header: header.key,
       });
       continue;
@@ -327,7 +326,6 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
     if (!SIMPLE_HEADERS.has(headerLower)) {
       warnings.push({
         type: 'custom-header',
-        message: `Custom header "${header.key}" triggers preflight`,
         header: header.key,
       });
       continue;
@@ -339,8 +337,8 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
       if (!SIMPLE_CONTENT_TYPES.has(contentType)) {
         warnings.push({
           type: 'content-type',
-          message: `Content-Type "${header.value}" triggers preflight`,
           header: header.key,
+          value: header.value,
         });
       }
     }
@@ -355,7 +353,7 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
     if (!hasExplicitContentType && state.body.mode === 'json') {
       warnings.push({
         type: 'content-type',
-        message: 'JSON body implies "application/json" Content-Type which triggers preflight',
+        value: 'application/json',
       });
     }
   }
@@ -401,20 +399,24 @@ export const METHOD_COLORS: Record<BurstHttpMethod, string> = {
 
 // Helper: Format duration in human readable format
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms.toFixed(0)}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(2)}s`;
-  const minutes = Math.floor(ms / 60000);
-  const seconds = ((ms % 60000) / 1000).toFixed(1);
-  return `${minutes}m ${seconds}s`;
+  // Compare the rounded value, so that 59.996s becomes "1m 0.0s" and not "60.00s"
+  if (Math.round(ms) < 1000) return `${Math.round(ms)}ms`;
+  if (Math.round(ms / 10) < 6000) return `${(ms / 1000).toFixed(2)}s`;
+  const tenths = Math.round(ms / 100);
+  return `${Math.floor(tenths / 600)}m ${((tenths % 600) / 10).toFixed(1)}s`;
 }
 
 // Helper: Format bytes
 export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  const round = (value: number) => parseFloat(value.toFixed(2));
+  let value = bytes;
+  let i = 0;
+  while (round(value) >= 1024 && i < sizes.length - 1) {
+    value /= 1024;
+    i++;
+  }
+  return `${round(value)} ${sizes[i]}`;
 }
 
 // Helper: Format number with commas
