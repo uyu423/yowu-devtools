@@ -329,6 +329,7 @@ export const enUS = {
       useSpacePlusTooltip:
         "Encode spaces as '+' instead of '%20', like HTML forms.",
       inputOutputSwap: 'Input/Output Swap',
+      encodingFailed: 'Encoding failed',
       decodingFailed: 'Decoding failed',
     },
     base64: {

@@ -332,6 +332,7 @@ export const jaJP = {
       useSpacePlusTooltip:
         "HTMLフォームのようにスペースを'%20'の代わりに'+'でエンコードします。",
       inputOutputSwap: '入力/出力を交換',
+      encodingFailed: 'Encode失敗',
       decodingFailed: 'Decode失敗',
     },
     base64: {

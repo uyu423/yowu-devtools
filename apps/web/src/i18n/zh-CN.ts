@@ -322,6 +322,7 @@ export const zhCN = {
       useSpacePlus: '空格使用+',
       useSpacePlusTooltip: "像HTML表单一样将空格编码为'+'而不是'%20'。",
       inputOutputSwap: '交换输入/输出',
+      encodingFailed: 'Encode失败',
       decodingFailed: 'Decode失败',
     },
     base64: {

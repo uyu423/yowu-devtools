@@ -335,6 +335,7 @@ export const esES = {
       useSpacePlusTooltip:
         "Codifica espacios como '+' en lugar de '%20', como los formularios HTML.",
       inputOutputSwap: 'Intercambiar entrada/salida',
+      encodingFailed: 'Error al codificar',
       decodingFailed: 'Error al decodificar',
     },
     base64: {

@@ -126,7 +126,12 @@ const UrlTool: React.FC = () => {
         </ActionBar>
 
         {conversion.error && (
-          <ErrorBanner message={t('tool.url.decodingFailed')} details={conversion.error} />
+          <ErrorBanner
+            message={t(
+              state.mode === 'encode' ? 'tool.url.encodingFailed' : 'tool.url.decodingFailed'
+            )}
+            details={conversion.error}
+          />
         )}
 
         {/* AdSense - Before Result Block */}

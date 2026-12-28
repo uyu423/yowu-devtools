@@ -327,6 +327,7 @@ export const koKR = {
       useSpacePlus: '공백에 + 사용',
       useSpacePlusTooltip: "HTML 폼처럼 공백을 '%20' 대신 '+'로 인코딩합니다.",
       inputOutputSwap: '입력/출력 전환',
+      encodingFailed: 'Encode 실패',
       decodingFailed: 'Decode 실패',
     },
     base64: {
