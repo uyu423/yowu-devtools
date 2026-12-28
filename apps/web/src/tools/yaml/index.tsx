@@ -18,7 +18,12 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { convert, describeError, type YamlConversion } from './convert';
 
-const YAML_WORKER_URL = new URL('../../workers/yaml-converter.worker.ts', import.meta.url);
+// Vite bundles a worker only when `new Worker(new URL(...))` is written in one piece.
+// With the URL in a constant, the build ships the TypeScript source, which cannot run.
+const createYamlWorker = () =>
+  new Worker(new URL('../../workers/yaml-converter.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
 interface YamlToolState {
   source: string;
@@ -78,7 +83,7 @@ const YamlTool: React.FC = () => {
     YamlConversion,
     { output?: string }
   >({
-    workerUrl: YAML_WORKER_URL,
+    workerUrl: createYamlWorker,
     shouldUseWorker: shouldUseWorker && !!state.source.trim(),
     request: workerRequest,
     requestId,
