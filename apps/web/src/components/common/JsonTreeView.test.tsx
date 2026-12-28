@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { renderApp } from '@/test/renderApp';
 import { JsonTreeView } from './JsonTreeView';
 
 function renderTree(data: unknown, expandLevel = Infinity, isDark = false) {
@@ -101,6 +102,34 @@ describe('expanding', () => {
   it('separates collapsed siblings inside an array', () => {
     expect(renderTree([[1], { a: 1 }, [2]], 1).text()).toBe(
       '▾[▸[...](1 items),▸{...}(1 keys),▸[...](1 items)]'
+    );
+  });
+});
+
+describe('keyboard and languages', () => {
+  it('opens and closes a node with the keyboard', async () => {
+    const user = userEvent.setup();
+    const { text } = renderTree({ user: { name: 'kim' }, list: [1] }, 1);
+    const toggle = screen.getByRole('button', { name: 'user (1 keys)' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(toggle);
+    await user.keyboard('{Enter}');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(text()).toContain('"name":"kim"');
+    await user.keyboard(' ');
+    expect(text()).not.toContain('"name"');
+    expect(screen.getByRole('button', { name: 'list (1 items)' })).toBeTruthy();
+  });
+
+  it('counts in the current language', () => {
+    const { container } = renderApp(
+      <JsonTreeView data={[[1, 2], { a: 1 }]} expandLevel={1} isDark={false} />,
+      '/ko-KR/'
+    );
+    expect(container.textContent).toBe(
+      '▾[▸[...](2개 항목),▸{...}(1개 키)]'
     );
   });
 });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildUiKey } from '@/lib/storageKeys';
+import { renderApp } from '@/test/renderApp';
 import { ResizablePanels } from './ResizablePanels';
 
 const KEY = buildUiKey('demo:split');
@@ -96,6 +98,46 @@ describe('ResizablePanels', () => {
   it.each(['oops', '5', '95'])('ignores the unusable saved width "%s"', (saved) => {
     localStorage.setItem(KEY, saved);
     expect(renderPanels({ storageKey: 'demo:split' }).widths()).toEqual([50, 50]);
+  });
+
+  it('is resized with the keyboard', async () => {
+    const user = userEvent.setup();
+    const { widths } = renderPanels({
+      initialLeftWidth: 40,
+      minLeftWidth: 25,
+      maxLeftWidth: 60,
+    });
+    const handle = screen.getByRole('separator', { name: 'Resize panels' });
+    const value = () => handle.getAttribute('aria-valuenow');
+    await user.tab();
+    expect(document.activeElement).toBe(handle);
+    expect(value()).toBe('40');
+    expect(handle.getAttribute('aria-valuemin')).toBe('25');
+    expect(handle.getAttribute('aria-valuemax')).toBe('60');
+
+    await user.keyboard('{ArrowRight}');
+    expect(widths()).toEqual([45, 55]);
+    expect(value()).toBe('45');
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(widths()).toEqual([35, 65]);
+    await user.keyboard('{End}{ArrowRight}');
+    expect(widths()).toEqual([60, 40]);
+    await user.keyboard('{Home}{ArrowLeft}');
+    expect(widths()).toEqual([25, 75]);
+    await user.keyboard('x');
+    expect(widths()).toEqual([25, 75]);
+    await user.keyboard('{Enter}');
+    expect(widths()).toEqual([40, 60]);
+  });
+
+  it('explains the divider in the current language', () => {
+    renderApp(
+      <ResizablePanels leftPanel={null} rightPanel={null} />,
+      '/ko-KR/'
+    );
+    expect(
+      screen.getByRole('separator', { name: '패널 크기 조절' }).title
+    ).toBe('드래그하여 크기 조절, 더블 클릭하여 초기화');
   });
 
   it('removes the divider when the right panel is expanded', () => {

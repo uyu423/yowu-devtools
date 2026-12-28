@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { GripVertical } from 'lucide-react';
 import { buildUiKey } from '@/lib/storageKeys';
+import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+
+/** Change per arrow key press, in percent */
+const KEYBOARD_STEP = 5;
 
 interface ResizablePanelsProps {
   /** Left panel content */
@@ -37,6 +41,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   className,
   expandRightPanel = false,
 }) => {
+  const { t } = useOptionalI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const [leftWidth, setLeftWidth] = useState<number>(() => {
     if (storageKey && typeof window !== 'undefined') {
@@ -149,6 +154,19 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
     setLeftWidth(initialLeftWidth);
   }, [initialLeftWidth]);
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const widths: Record<string, number> = {
+      ArrowLeft: leftWidth - KEYBOARD_STEP,
+      ArrowRight: leftWidth + KEYBOARD_STEP,
+      Home: minLeftWidth,
+      End: maxLeftWidth,
+      Enter: initialLeftWidth,
+    };
+    if (!(e.key in widths)) return;
+    e.preventDefault();
+    setLeftWidth(Math.max(minLeftWidth, Math.min(maxLeftWidth, widths[e.key])));
+  };
+
   // Calculate right panel width
   const rightWidth = 100 - leftWidth;
 
@@ -183,7 +201,16 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       {/* Divider - Only visible on desktop when not expanded */}
       {!expandRightPanel && (
         <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label={t('common.resizePanels')}
+          aria-valuenow={Math.round(leftWidth)}
+          aria-valuemin={minLeftWidth}
+          aria-valuemax={maxLeftWidth}
+          onKeyDown={handleKeyDown}
           className={cn(
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
             'hidden lg:flex items-center justify-center relative',
             'w-1.5 cursor-col-resize select-none shrink-0',
             'group hover:bg-blue-500/20 active:bg-blue-500/30 rounded transition-colors',
@@ -192,7 +219,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
           onMouseDown={handleMouseDown}
           onTouchStart={handleTouchStart}
           onDoubleClick={handleDoubleClick}
-          title="Drag to resize, double-click to reset"
+          title={t('common.dragToResizeOrReset')}
         >
           <div
             className={cn(

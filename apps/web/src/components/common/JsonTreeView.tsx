@@ -5,6 +5,7 @@
 
 import React, { useCallback } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /**
  * Main JsonTreeView component
@@ -27,6 +28,28 @@ export const JsonTreeView: React.FC<{
 JsonTreeView.displayName = 'JsonTreeView';
 
 /**
+ * Opens and closes a node with the keyboard. It needs no click handler: the
+ * click reaches the row, which stays clickable as a whole. Only the arrow is a
+ * button so that the text of the row can still be selected and copied.
+ */
+const NodeToggle: React.FC<{
+  isExpanded: boolean;
+  fieldName?: string;
+  summary: string;
+}> = ({ isExpanded, fieldName, summary }) => (
+  <button
+    type="button"
+    aria-expanded={isExpanded}
+    aria-label={
+      fieldName === undefined ? summary : `${fieldName} (${summary})`
+    }
+    className="text-gray-500 dark:text-gray-400 select-none mr-1 w-3 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+  >
+    {isExpanded ? '▾' : '▸'}
+  </button>
+);
+
+/**
  * Recursive JSON Node component with URL link support and collapse/expand functionality
  */
 const JsonNode: React.FC<{
@@ -37,6 +60,7 @@ const JsonNode: React.FC<{
   fieldName?: string;
   isLast?: boolean;
 }> = React.memo(({ data, depth, expandLevel, isDark, fieldName, isLast = false }) => {
+  const { t } = useOptionalI18n();
   const [isExpanded, setIsExpanded] = React.useState(() => 
     expandLevel === Infinity || depth < expandLevel
   );
@@ -165,6 +189,10 @@ const JsonNode: React.FC<{
       );
     }
 
+    const summary = t('common.jsonItems').replace(
+      '{count}',
+      String(data.length)
+    );
     return (
       <div>
         <div
@@ -172,9 +200,11 @@ const JsonNode: React.FC<{
           style={{ paddingLeft: indent }}
           onClick={toggleExpand}
         >
-          <span className="text-gray-500 dark:text-gray-400 select-none mr-1 w-3 inline-block">
-            {isExpanded ? '▾' : '▸'}
-          </span>
+          <NodeToggle
+            isExpanded={isExpanded}
+            fieldName={fieldName}
+            summary={summary}
+          />
           {fieldName !== undefined && (
             <>
               <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
@@ -187,7 +217,7 @@ const JsonNode: React.FC<{
               <span className="text-gray-500 dark:text-gray-400 mx-1">...</span>
               <span className="text-gray-600 dark:text-gray-300">]</span>
               <span className="text-gray-400 dark:text-gray-500 ml-1 text-xs">
-                ({data.length} items)
+                ({summary})
               </span>
               {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
             </>
@@ -233,6 +263,10 @@ const JsonNode: React.FC<{
       );
     }
 
+    const summary = t('common.jsonKeys').replace(
+      '{count}',
+      String(entries.length)
+    );
     return (
       <div>
         <div
@@ -240,9 +274,11 @@ const JsonNode: React.FC<{
           style={{ paddingLeft: indent }}
           onClick={toggleExpand}
         >
-          <span className="text-gray-500 dark:text-gray-400 select-none mr-1 w-3 inline-block">
-            {isExpanded ? '▾' : '▸'}
-          </span>
+          <NodeToggle
+            isExpanded={isExpanded}
+            fieldName={fieldName}
+            summary={summary}
+          />
           {fieldName !== undefined && (
             <>
               <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
@@ -255,7 +291,7 @@ const JsonNode: React.FC<{
               <span className="text-gray-500 dark:text-gray-400 mx-1">...</span>
               <span className="text-gray-600 dark:text-gray-300">{'}'}</span>
               <span className="text-gray-400 dark:text-gray-500 ml-1 text-xs">
-                ({entries.length} keys)
+                ({summary})
               </span>
               {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
             </>
