@@ -45,8 +45,30 @@ describe('detectCronSpec', () => {
     ['H H * * *', 'jenkins'],
     ['H(0-29)/10 * * * *', 'jenkins'],
     ['@unknown', 'unix'],
+    // Jenkins Pipeline: triggers { cron('H 4 * * *') }
+    ["cron('H 4 * * *')", 'jenkins'],
+    ['cron("H(0-29)/10 * * * *")', 'jenkins'],
+    ['cron(H 4 * * *)', 'jenkins'],
+    // Five quoted fields cannot be AWS, which needs six
+    ["cron('0 4 * * 1-5')", 'jenkins'],
+    ["cron('@daily')", 'jenkins'],
+    // Letters of weekday names are not the H token, and AWS schedules may be quoted
+    ["cron('0 12 ? * THU *')", 'aws'],
+    ['cron(0 12 ? * THU *)', 'aws'],
+    ['cron(0 4 * * *)', 'aws'],
   ])('recognises %j as %s', (expression, spec) => {
     expect(detectCronSpec(expression)).toBe(spec);
+  });
+
+  it.each([
+    ["cron('H 4 * * *')", 'H 4 * * *'],
+    // Jenkins hashes its macros
+    ["cron('@daily')", 'H H * * *'],
+  ])('unwraps %s when parsing it', (expression, normalized) => {
+    const result = parseCronExpression(expression);
+    expect(result).toMatchObject({ success: true, detectedSpec: 'jenkins', normalized });
+    expect(result.awsFormat).toBeUndefined();
+    expect(result.fields).toHaveLength(5);
   });
 });
 
@@ -76,19 +98,19 @@ describe('getFieldOrder', () => {
 
 describe('parseField', () => {
   it.each([
-    ['*', 'minutes', 'every'],
-    ['?', 'dayOfMonth', 'no specific value'],
-    ['*/15', 'minutes', 'every 15'],
-    ['1,15,30', 'minutes', '1, 15, 30'],
-    ['9-17', 'hours', '9 through 17'],
-    ['L', 'dayOfMonth', 'last day of month'],
-    ['L', 'dayOfWeek', 'last day of week'],
-    ['15W', 'dayOfMonth', 'nearest weekday to 15'],
-    ['6#4', 'dayOfWeek', '4th occurrence of day 6'],
-    ['H', 'minutes', 'hash-distributed value'],
-    ['30', 'minutes', '30'],
+    ['*', 'minutes', { code: 'every' }],
+    ['?', 'dayOfMonth', { code: 'noSpecificValue' }],
+    ['*/15', 'minutes', { code: 'everyN', params: { n: '15' } }],
+    ['1,15,30', 'minutes', null],
+    ['9-17', 'hours', { code: 'range', params: { start: '9', end: '17' } }],
+    ['L', 'dayOfMonth', { code: 'lastDayOfMonth' }],
+    ['L', 'dayOfWeek', { code: 'lastDayOfWeek' }],
+    ['15W', 'dayOfMonth', { code: 'nearestWeekday', params: { day: '15' } }],
+    ['6#4', 'dayOfWeek', { code: 'nth4', params: { day: '6' } }],
+    ['H', 'minutes', { code: 'hash' }],
+    ['30', 'minutes', null],
   ] as const)('describes %j in the %s field', (value, type, description) => {
-    expect(parseField(value, type, 'quartz', 0).description).toBe(description);
+    expect(parseField(value, type, 'quartz', 0).description).toEqual(description);
   });
 
   it('lists the special tokens and the position of the field', () => {
@@ -262,15 +284,15 @@ describe('dialect support', () => {
 
 describe('letters inside month and weekday names', () => {
   it.each([
-    ['WED', 'dayOfWeek', 'WED'],
-    ['THU', 'dayOfWeek', 'THU'],
-    ['JUL', 'month', 'JUL'],
-    ['MAR,wed', 'dayOfWeek', 'MAR, wed'],
-  ] as const)('does not read %s as a special token', (value, type, description) => {
+    ['WED', 'dayOfWeek'],
+    ['THU', 'dayOfWeek'],
+    ['JUL', 'month'],
+    ['MAR,wed', 'dayOfWeek'],
+  ] as const)('does not read %s as a special token', (value, type) => {
     const field = parseField(value, type, 'quartz', 0);
     expect(field.specialTokens).toEqual([]);
     expect(field.hasSpecialTokens).toBe(false);
-    expect(field.description).toBe(description);
+    expect(field.description).toBeNull();
   });
 
   it.each<[string, CronSpec]>([
@@ -289,16 +311,16 @@ describe('letters inside month and weekday names', () => {
 
 describe('descriptions of special values', () => {
   it.each([
-    ['2#1', 'dayOfWeek', '1st occurrence of day 2'],
-    ['2#2', 'dayOfWeek', '2nd occurrence of day 2'],
-    ['WED#3', 'dayOfWeek', '3rd occurrence of day WED'],
-    ['2#5', 'dayOfWeek', '5th occurrence of day 2'],
-    ['6L', 'dayOfWeek', 'last occurrence of day 6'],
-    ['LW', 'dayOfMonth', 'last weekday of month'],
-    ['L-3', 'dayOfMonth', '3 days before the last day of month'],
-    ['H(0-29)/10', 'minutes', 'hash-distributed value'],
+    ['2#1', 'dayOfWeek', { code: 'nth1', params: { day: '2' } }],
+    ['2#2', 'dayOfWeek', { code: 'nth2', params: { day: '2' } }],
+    ['WED#3', 'dayOfWeek', { code: 'nth3', params: { day: 'WED' } }],
+    ['2#5', 'dayOfWeek', { code: 'nth5', params: { day: '2' } }],
+    ['6L', 'dayOfWeek', { code: 'lastOccurrence', params: { day: '6' } }],
+    ['LW', 'dayOfMonth', { code: 'lastWeekdayOfMonth' }],
+    ['L-3', 'dayOfMonth', { code: 'beforeLastDayOfMonth', params: { n: '3' } }],
+    ['H(0-29)/10', 'minutes', { code: 'hash' }],
   ] as const)('describes %s', (value, type, description) => {
-    expect(parseField(value, type, 'quartz', 0).description).toBe(description);
+    expect(parseField(value, type, 'quartz', 0).description).toEqual(description);
   });
 });
 

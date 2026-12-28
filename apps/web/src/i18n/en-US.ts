@@ -52,6 +52,9 @@ export const enUS = {
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit Fullscreen',
     processingLargeData: 'Processing large data...',
+    workerTimeout:
+      'Processing took longer than {seconds} seconds and was stopped. The input may be too large.',
+    workerCrash: 'Background processing stopped unexpectedly. Please try again.',
     noDataFound: 'No data found',
     invalidInput: 'Invalid input',
     // File operations
@@ -169,6 +172,8 @@ export const enUS = {
       importAll: 'Import presets from file',
       importSuccess: 'Imported {count} presets successfully',
       importFailed: 'Failed to import presets',
+      invalidFormat: 'Invalid file format',
+      invalidJson: 'Failed to parse JSON',
     },
   },
   shareModal: {
@@ -510,6 +515,24 @@ export const enUS = {
       fieldMonth: 'Month',
       fieldDow: 'Day of Week',
       fieldYear: 'Year',
+      fieldDescription: {
+        every: 'every',
+        noSpecificValue: 'no specific value',
+        everyN: 'every {n}',
+        hash: 'hash-distributed value',
+        lastWeekdayOfMonth: 'last weekday of month',
+        beforeLastDayOfMonth: '{n} days before the last day of month',
+        range: '{start} through {end}',
+        lastDayOfMonth: 'last day of month',
+        lastDayOfWeek: 'last day of week',
+        nearestWeekday: 'nearest weekday to {day}',
+        nth1: '1st occurrence of day {day}',
+        nth2: '2nd occurrence of day {day}',
+        nth3: '3rd occurrence of day {day}',
+        nth4: '4th occurrence of day {day}',
+        nth5: '5th occurrence of day {day}',
+        lastOccurrence: 'last occurrence of day {day}',
+      },
       // Warnings
       warnings: 'Notes',
       warningDomDowOr:
@@ -1144,6 +1167,8 @@ export const enUS = {
       code: 'Code',
       followRedirects: 'Follow redirects',
       insecureTLSBrowser: 'Insecure TLS - not supported in browser',
+      compressed: 'Compressed',
+      charCount: '{n} chars',
       basicAuth: 'Basic Auth',
       unsupportedFileNote: 'unsupported - select file in API Tester',
       file: 'File',
@@ -1644,6 +1669,7 @@ export const enUS = {
       seconds: 'sec',
       maxRequests: 'Max:',
       maxDuration: 'Max:',
+      concurrencyLimit: '(max: {n})',
       // Rate limit
       rateLimit: {
         label: 'Rate Limit',
@@ -1739,6 +1765,8 @@ export const enUS = {
         errors: 'Errors breakdown',
         noData: 'No data available',
         noErrors: 'No errors occurred',
+        perSecond: '/sec',
+        withinDuration: 'in {duration}',
         avg: 'Average',
         min: 'Fastest',
         max: 'Slowest',
@@ -1805,8 +1833,8 @@ export const enUS = {
         notProduction: 'Not suitable for production load testing - use CLI tools for accurate results',
         performanceGap: '⚠️ Results may differ 5x or more from CLI tools (hey, wrk, ab) - use for quick checks only',
         // Tab visibility warning
-        tabHidden: 'Test paused - tab is hidden',
-        tabHiddenDesc: 'Browser throttles background tabs. Keep this tab visible for accurate results.',
+        tabHidden: 'Test is running slower - tab is hidden',
+        tabHiddenDesc: 'The test continues, but the browser throttles background tabs. Keep this tab visible for accurate results.',
         // Preflight warnings
         preflightWarning: 'CORS Preflight Warning',
         preflightDesc: 'These settings will trigger OPTIONS preflight requests, doubling latency:',

@@ -143,6 +143,50 @@ describe('useApiHistory', () => {
     expect(urls[29]).toBe('https://api.test/3');
   });
 
+  it('keeps starred requests in addition to the 30 most recent others', () => {
+    const result = setup();
+    const send = (name: string) =>
+      result.current.addHistory(request({ url: `https://api.test/${name}` })).id;
+    let starred = '';
+    act(() => {
+      starred = send('starred');
+      send('plain');
+    });
+    act(() => result.current.toggleFavorite(starred));
+    act(() => {
+      for (let i = 1; i <= 30; i++) send(String(i));
+    });
+    const urls = result.current.history.map((item) => item.request.url);
+    expect(urls).toHaveLength(31);
+    expect(urls[0]).toBe('https://api.test/30');
+    expect(urls[29]).toBe('https://api.test/1');
+    expect(urls[30]).toBe('https://api.test/starred');
+    expect(stored(HISTORY_KEY)).toHaveLength(31);
+
+    // Without the star it is an old request like any other
+    act(() => result.current.toggleFavorite(starred));
+    act(() => void send('31'));
+    expect(result.current.history).toHaveLength(30);
+    expect(result.current.getHistoryItem(starred)).toBeUndefined();
+  });
+
+  it('respects a star that was set while the request was running', () => {
+    const result = setup();
+    let oldest = '';
+    act(() => {
+      oldest = result.current.addHistory(request({ url: 'https://api.test/0' })).id;
+      for (let i = 1; i < 30; i++) {
+        result.current.addHistory(request({ url: `https://api.test/${i}` }));
+      }
+    });
+    // The page calls the function it had when the request was sent
+    const { addHistory } = result.current;
+    act(() => result.current.toggleFavorite(oldest));
+    act(() => void addHistory(request({ url: 'https://api.test/30' })));
+    expect(result.current.getHistoryItem(oldest)).toBeDefined();
+    expect(result.current.history).toHaveLength(31);
+  });
+
   it('toggles favorites and stores them', () => {
     const result = setup();
     act(() => result.current.toggleFavorite('x'));

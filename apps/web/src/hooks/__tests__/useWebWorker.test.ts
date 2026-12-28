@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  describeWorkerError,
   shouldUseWorkerForData,
   shouldUseWorkerForText,
   useWebWorker,
+  type WorkerError,
 } from '../useWebWorker';
 
 class FakeWorker extends EventTarget {
@@ -101,13 +103,13 @@ describe('useWebWorker', () => {
   });
 
   it.each([
-    [{ success: false, error: 'bad input' }, 'bad input'],
-    [{ success: false }, 'Unknown error occurred'],
-  ])('turns the failed answer %j into an error', (answer, message) => {
+    [{ success: false, error: 'bad input' }, { code: 'failed', message: 'bad input' }],
+    [{ success: false }, { code: 'crash' }],
+  ])('turns the failed answer %j into an error', (answer, error) => {
     const { result } = setup({ request: A, requestId: 1 });
     FakeWorker.created[0].reply(answer);
-    expect(result.current).toEqual({ ...IDLE, error: message });
-    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error(message));
+    expect(result.current).toEqual({ ...IDLE, error });
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error);
     expect(onMessage).not.toHaveBeenCalled();
   });
 
@@ -119,13 +121,13 @@ describe('useWebWorker', () => {
   });
 
   it.each([
-    ['script failed', 'script failed'],
-    [undefined, 'Worker error occurred'],
-  ])('reports a crash with message %j', (message, expected) => {
+    ['script failed', { code: 'crash', message: 'script failed' }],
+    [undefined, { code: 'crash' }],
+  ])('reports a crash with message %j', (message, error) => {
     const { result } = setup({ request: A });
     FakeWorker.created[0].crash(message);
-    expect(result.current).toEqual({ ...IDLE, error: expected });
-    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error(expected));
+    expect(result.current).toEqual({ ...IDLE, error });
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error);
   });
 
   it('stops a worker that takes too long and uses a new one afterwards', () => {
@@ -136,7 +138,7 @@ describe('useWebWorker', () => {
     act(() => void vi.advanceTimersByTime(1));
     expect(result.current).toEqual({
       ...IDLE,
-      error: expect.stringContaining('10 seconds'),
+      error: { code: 'timeout', seconds: 10 },
     });
     expect(onError).toHaveBeenCalledOnce();
     expect(FakeWorker.created[0].terminate).toHaveBeenCalledOnce();
@@ -188,20 +190,35 @@ describe('useWebWorker', () => {
   });
 
   it.each([
-    [new Error('blocked by CSP'), 'blocked by CSP'],
-    ['text', 'Failed to create worker'],
-  ])('reports a worker that cannot be created (%s)', (thrown, message) => {
+    [new Error('blocked by CSP'), { code: 'crash', message: 'blocked by CSP' }],
+    ['text', { code: 'crash' }],
+  ])('reports a worker that cannot be created (%s)', (thrown, error) => {
     const workerUrl = () => {
       throw thrown;
     };
     const { result } = setup({ request: A, workerUrl });
-    expect(result.current).toEqual({ ...IDLE, error: message });
-    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error(message));
+    expect(result.current).toEqual({ ...IDLE, error });
+    expect(onError).toHaveBeenCalledExactlyOnceWith(error);
   });
 
   it('stays idle in browsers without workers', () => {
     vi.stubGlobal('Worker', undefined);
     expect(setup({ request: A }).result.current).toEqual(IDLE);
+  });
+});
+
+describe('describeWorkerError', () => {
+  const t = (key: string) =>
+    ({ 'common.workerTimeout': 'over {seconds} s', 'common.workerCrash': 'crashed' })[key] ?? key;
+
+  it.each<[WorkerError | null, string | null]>([
+    [null, null],
+    [{ code: 'timeout', seconds: 10 }, 'over 10 s'],
+    [{ code: 'crash' }, 'crashed'],
+    [{ code: 'crash', message: 'out of memory' }, 'crashed (out of memory)'],
+    [{ code: 'failed', message: 'Unexpected token' }, 'Unexpected token'],
+  ])('describes %j', (error, text) => {
+    expect(describeWorkerError(error, t)).toBe(text);
   });
 });
 

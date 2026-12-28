@@ -3,7 +3,7 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/utils';
 import type { AspectRatio, CropArea, CustomAspectRatio } from '../types';
-import { ASPECT_RATIO_OPTIONS } from '../constants';
+import { ASPECT_RATIO_OPTIONS, getCropRatio } from '../constants';
 
 interface CropPanelProps {
   aspectRatio: AspectRatio;
@@ -62,10 +62,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
   const handleAspectRatioChange = (newRatio: AspectRatio) => {
     onAspectRatioChange(newRatio);
 
-    const ratio =
-      newRatio === 'custom'
-        ? customRatio.width / customRatio.height
-        : ASPECT_RATIO_OPTIONS.find((o) => o.value === newRatio)?.ratio;
+    const ratio = getCropRatio(newRatio, customRatio);
     if (ratio) applyRatio(ratio);
   };
 

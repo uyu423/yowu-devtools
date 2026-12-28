@@ -52,6 +52,22 @@ const blockOf = (label: string, levels = 1) => {
   return node.textContent;
 };
 
+it('shows the units and limits in the language of the page', () => {
+  const KO = '/ko-KR/api-burst-test/';
+  const cards = renderApp(<SummaryCards results={results} />, KO);
+  expect(cards.container.textContent).toContain('500.00/초');
+  cards.unmount();
+  const noCards = renderApp(<SummaryCards results={null} />, KO);
+  expect(noCards.container.textContent).toContain('—/초');
+  noCards.unmount();
+  const latency = renderApp(<LatencyDistribution latency={results.latency} />, KO);
+  expect(blockOf('50%')).toBe('50%100ms 이내');
+  latency.unmount();
+  const point = { timestamp: 1000, rps: 40, avgLatencyMs: 1, errorCount: 0 };
+  renderApp(<TimeSeriesChart data={[point, { ...point, timestamp: 2000 }]} metric="rps" />, KO);
+  expect(screen.getByText(/^최대: 40/)).toBeTruthy();
+});
+
 describe('SummaryCards', () => {
   it('shows totals, throughput, p95 and the error rate', () => {
     renderApp(<SummaryCards results={results} />);

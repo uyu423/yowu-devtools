@@ -8,6 +8,7 @@ import type {
   CronSpec,
   ParsedCronResult,
   ParsedCronField,
+  CronFieldDescription,
   CronFieldType,
   CronWarning,
 } from '../types';
@@ -67,11 +68,17 @@ export function normalizeCronExpression(expression: string): {
  * Detect cron spec from expression
  */
 export function detectCronSpec(expression: string): CronSpec {
-  const { normalized, isAwsWrapper } = normalizeCronExpression(expression);
+  const { normalized, isAwsWrapper, isJenkinsPipeline } =
+    normalizeCronExpression(expression);
+  const hasHashToken = /\bH\b|\bH\s*\(/.test(normalized);
 
-  // AWS wrapper detected
+  // Jenkins Pipeline has the same wrapper as AWS, with quotes: cron('H 4 * * *').
+  // AWS knows no H and always has six fields.
   if (isAwsWrapper) {
-    return 'aws';
+    const hasAwsFieldCount = normalized.split(/\s+/).length === 6;
+    return hasHashToken || (isJenkinsPipeline && !hasAwsFieldCount)
+      ? 'jenkins'
+      : 'aws';
   }
 
   // Check for K8s macros
@@ -83,7 +90,7 @@ export function detectCronSpec(expression: string): CronSpec {
   }
 
   // Check for Jenkins H token
-  if (/\bH\b|\bH\s*\(/.test(normalized)) {
+  if (hasHashToken) {
     return 'jenkins';
   }
 
@@ -172,51 +179,52 @@ export function parseField(
 }
 
 /**
- * Get human-readable description for a field value
+ * Describe a field value. Returns null when the value needs no explanation.
  */
-function getFieldDescription(value: string, type: CronFieldType): string {
+function getFieldDescription(
+  value: string,
+  type: CronFieldType
+): CronFieldDescription | null {
   if (value === '*') {
-    return 'every';
+    return { code: 'every' };
   }
   if (value === '?') {
-    return 'no specific value';
+    return { code: 'noSpecificValue' };
   }
   if (value.startsWith('*/')) {
-    const interval = value.slice(2);
-    return `every ${interval}`;
+    return { code: 'everyN', params: { n: value.slice(2) } };
   }
   if (value.includes(',')) {
-    return value.split(',').join(', ');
+    return null;
   }
   const tokens = withoutNames(value);
   if (tokens.includes('H')) {
-    return 'hash-distributed value';
+    return { code: 'hash' };
   }
   if (value === 'LW') {
-    return 'last weekday of month';
+    return { code: 'lastWeekdayOfMonth' };
   }
   if (/^L-\d+$/.test(value)) {
-    return `${value.slice(2)} days before the last day of month`;
+    return { code: 'beforeLastDayOfMonth', params: { n: value.slice(2) } };
   }
   if (value.includes('-')) {
     const [start, end] = value.split('-');
-    return `${start} through ${end}`;
+    return { code: 'range', params: { start, end } };
   }
   if (value === 'L') {
-    return type === 'dayOfMonth' ? 'last day of month' : 'last day of week';
+    return { code: type === 'dayOfMonth' ? 'lastDayOfMonth' : 'lastDayOfWeek' };
   }
   if (tokens.includes('W')) {
-    return `nearest weekday to ${value.replace('W', '')}`;
+    return { code: 'nearestWeekday', params: { day: value.replace('W', '') } };
   }
-  if (value.includes('#')) {
-    const [day, nth] = value.split('#');
-    const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[nth] ?? 'th';
-    return `${nth}${suffix} occurrence of day ${day}`;
+  const [, day, nth] = /^(.*)#([1-5])$/.exec(value) ?? [];
+  if (nth) {
+    return { code: `nth${nth as '1' | '2' | '3' | '4' | '5'}`, params: { day } };
   }
   if (/.L$/.test(tokens) || (tokens === 'L' && value !== 'L')) {
-    return `last occurrence of day ${value.slice(0, -1)}`;
+    return { code: 'lastOccurrence', params: { day: value.slice(0, -1) } };
   }
-  return value;
+  return null;
 }
 
 /**
@@ -343,24 +351,15 @@ export function parseCronExpression(
   requestedSpec: CronSpec = 'auto'
 ): ParsedCronResult {
   try {
-    const { normalized, isAwsWrapper } = normalizeCronExpression(expression);
-
-    // Handle macros
-    const expandedMacro = expandMacro(normalized, requestedSpec);
-    const effectiveExpression = expandedMacro || normalized;
+    const { normalized } = normalizeCronExpression(expression);
 
     // Detect or use specified spec
-    let detectedSpec: CronSpec;
-    if (requestedSpec === 'auto') {
-      detectedSpec = detectCronSpec(expression);
-    } else {
-      detectedSpec = requestedSpec;
-    }
+    const detectedSpec =
+      requestedSpec === 'auto' ? detectCronSpec(expression) : requestedSpec;
 
-    // If AWS wrapper was detected, override spec
-    if (isAwsWrapper && requestedSpec === 'auto') {
-      detectedSpec = 'aws';
-    }
+    // Handle macros
+    const expandedMacro = expandMacro(normalized, detectedSpec);
+    const effectiveExpression = expandedMacro || normalized;
 
     // Split into fields
     const fieldValues = effectiveExpression.split(/\s+/);

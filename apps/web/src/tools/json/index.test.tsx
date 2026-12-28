@@ -395,6 +395,16 @@ describe('large documents', () => {
     expect(button('Download Pretty').disabled).toBe(true);
   });
 
+  it('explains a crashed worker in the language of the page', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    seed({ input: large });
+    renderApp(<jsonTool.Component />, '/ko-KR/json/');
+    act(() => void FakeWorker.all.at(-1)!.dispatchEvent(new ErrorEvent('error')));
+    expect(
+      screen.getByText('백그라운드 처리가 예기치 않게 중단되었습니다. 다시 시도해 주세요.')
+    ).toBeTruthy();
+  });
+
   it('accepts a large document that is null', () => {
     vi.stubGlobal('Worker', FakeWorker);
     open({ input: `${'\n'.repeat(10_001)}null` });

@@ -21,7 +21,7 @@ import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTitle } from '@/hooks/useTitle';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
-import { useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
+import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import 'react-json-view-lite/dist/index.css';
@@ -124,6 +124,7 @@ const JsonTool: React.FC = () => {
     requestId,
     timeout: 10_000, // 10 seconds timeout
   });
+  const workerErrorText = describeWorkerError(workerError, t);
 
   // Worker 결과를 파싱 결과 형식으로 변환
   const workerParseResult = React.useMemo(() => {
@@ -132,9 +133,9 @@ const JsonTool: React.FC = () => {
       data: workerResult?.data ?? null,
       formatted: workerResult?.formatted ?? '',
       minified: workerResult?.minified ?? '',
-      error: workerError,
+      error: workerErrorText,
     };
-  }, [workerResult, workerError]);
+  }, [workerResult, workerErrorText]);
 
   // 메인 스레드 파싱 (작은 데이터용)
   const mainThreadParseResult = useMemo(() => {

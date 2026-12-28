@@ -85,7 +85,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ results }) => {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card icon={Activity} label={t('tool.apiBurstTest.results.totalRequests')} value="—" />
-        <Card icon={Zap} label={t('tool.apiBurstTest.results.rps')} value="—" suffix="/sec" tooltip={t('tool.apiBurstTest.tooltip.rps')} />
+        <Card icon={Zap} label={t('tool.apiBurstTest.results.rps')} value="—" suffix={t('tool.apiBurstTest.results.perSecond')} tooltip={t('tool.apiBurstTest.tooltip.rps')} />
         <Card icon={Clock} label={t('tool.apiBurstTest.results.p95Latency')} value="—" suffix="ms" tooltip={t('tool.apiBurstTest.tooltip.p95')} />
         <Card icon={AlertCircle} label={t('tool.apiBurstTest.results.errorRate')} value="—" suffix="%" tooltip={t('tool.apiBurstTest.tooltip.errorRate')} />
       </div>
@@ -109,7 +109,7 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ results }) => {
         icon={Zap}
         label={t('tool.apiBurstTest.results.rps')}
         value={results.rps.toFixed(2)}
-        suffix="/sec"
+        suffix={t('tool.apiBurstTest.results.perSecond')}
         tooltip={t('tool.apiBurstTest.tooltip.rps')}
       />
       <Card

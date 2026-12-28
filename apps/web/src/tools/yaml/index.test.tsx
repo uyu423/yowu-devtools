@@ -265,7 +265,26 @@ describe('large input', () => {
       FakeWorker.latest.dispatchEvent(new ErrorEvent('error', { message: 'out of memory' }));
     });
     expect(screen.getByText('Conversion failed')).toBeTruthy();
-    expect(screen.getByText('out of memory')).toBeTruthy();
+    expect(
+      screen.getByText('Background processing stopped unexpectedly. Please try again. (out of memory)')
+    ).toBeTruthy();
+  });
+
+  it('explains a crash and a timeout in the language of the page', () => {
+    vi.useFakeTimers();
+    renderApp(<yamlTool.Component />, '/ko-KR/yaml/');
+    type(large);
+    act(() => {
+      FakeWorker.latest.dispatchEvent(new ErrorEvent('error'));
+    });
+    expect(
+      screen.getByText('백그라운드 처리가 예기치 않게 중단되었습니다. 다시 시도해 주세요.')
+    ).toBeTruthy();
+    type(large + '- 2\n');
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(
+      screen.getByText('처리가 10초를 넘겨 중단했습니다. 입력이 너무 클 수 있습니다.')
+    ).toBeTruthy();
   });
 
   it('reports a conversion that takes longer than ten seconds', () => {

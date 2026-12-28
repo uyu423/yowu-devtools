@@ -482,6 +482,16 @@ describe('large texts', () => {
     expect(screen.queryByText('Could not compare the texts')).toBeNull();
   });
 
+  it('explains a crashed worker in the language of the page', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    seed({ left: `x${manyLines}old`, right: `x${manyLines}new`, view: 'split' });
+    renderApp(<diffTool.Component />, '/ko-KR/diff/');
+    act(() => void FakeWorker.all.at(-1)!.dispatchEvent(new ErrorEvent('error')));
+    expect(
+      screen.getByText('백그라운드 처리가 예기치 않게 중단되었습니다. 다시 시도해 주세요.')
+    ).toBeTruthy();
+  });
+
   it('applies the ignore options to the answer of the worker', () => {
     vi.stubGlobal('Worker', FakeWorker);
     const left = `A b${manyLines}one`;

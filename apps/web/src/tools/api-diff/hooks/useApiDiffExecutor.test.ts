@@ -319,9 +319,24 @@ describe('extension requests', () => {
     expect(responseA).toMatchObject({
       ok: false,
       status: null,
-      error: { code: 'PERMISSION_DENIED', message: expect.stringContaining('https://a.dev') },
+      error: { code: 'PERMISSION_DENIED', origin: 'https://a.dev' },
     });
     expect(specs()).toEqual([]);
+  });
+
+  it('recognises a timeout and a missing permission reported by the extension', async () => {
+    installExtension({
+      respond: ({ url }) => ({
+        ok: false,
+        error: url.includes('a.dev')
+          ? { code: 'TIMEOUT', message: 'Request timeout after 10000ms' }
+          : { code: 'PERMISSION_DENIED', message: 'Permission not granted' },
+      }),
+    });
+    const { run } = await setup('connected');
+    const { responseA, responseB } = await run();
+    expect(responseA.error).toEqual({ code: 'TIMEOUT' });
+    expect(responseB.error).toEqual({ code: 'PERMISSION_DENIED', origin: 'https://b.dev' });
   });
 
   it('reports errors returned by the extension', async () => {

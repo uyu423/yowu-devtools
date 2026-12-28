@@ -391,6 +391,22 @@ describe('settings', () => {
     });
   });
 
+  it.each([
+    ['16:9', { cropAspectRatio: '16:9' }, 16 / 9],
+    ['a custom ratio', { cropAspectRatio: 'custom', cropCustomRatio: { width: 1, height: 2 } }, 0.5],
+    // 1000 x 500, 300 narrower and 100 lower
+    ['no ratio', { cropAspectRatio: 'free' }, 700 / 400],
+  ] as const)('resizes the crop frame with %s', async (_name, settings, ratio) => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 500));
+    const { container } = await setup({ cropEnabled: true, ...settings });
+    fireEvent.mouseDown(container.querySelector('.cursor-se-resize')!, { clientX: 1000, clientY: 500 });
+    fireEvent.mouseMove(document, { clientX: 700, clientY: 400 });
+    fireEvent.mouseUp(document);
+    await waitFor(() => expect(stored().cropArea!.width).toBeLessThan(1000));
+    const { width, height } = stored().cropArea!;
+    expect(width / height).toBeCloseTo(ratio, 10);
+  });
+
   it('saves a preset and applies it again later', async () => {
     const { user } = await setup();
     await user.click(step('Resize').getByTitle('Enable'));

@@ -106,6 +106,17 @@ const getStartDate = (value: string | undefined, utc: boolean): Date => {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 };
 
+const describeField = (
+  { raw, description }: ParsedCronField,
+  t: (key: string) => string
+): string => {
+  if (!description) return raw.split(',').join(', ');
+  return Object.entries(description.params ?? {}).reduce(
+    (text, [name, value]) => text.replace(`{${name}}`, () => value),
+    t(`tool.cron.fieldDescription.${description.code}`)
+  );
+};
+
 const CronTool: React.FC = () => {
   const { locale } = useI18n();
   const {
@@ -141,7 +152,7 @@ const CronTool: React.FC = () => {
 
     // Handle macros
     const { normalized } = normalizeCronExpression(state.expression);
-    const expandedMacro = expandMacro(normalized, state.spec);
+    const expandedMacro = expandMacro(normalized, parseResult.detectedSpec);
     const effectiveExpression = expandedMacro || normalized;
 
     try {
@@ -537,7 +548,7 @@ const CronTool: React.FC = () => {
                       {field.raw}
                     </div>
                     <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {field.description}
+                      {describeField(field, t)}
                     </div>
                     {field.hasSpecialTokens && (
                       <div className="mt-1 flex flex-wrap gap-1">

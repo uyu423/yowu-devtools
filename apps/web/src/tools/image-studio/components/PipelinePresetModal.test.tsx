@@ -162,7 +162,7 @@ describe('files', () => {
   });
 
   it.each([
-    ['Invalid file format', 'Invalid file format'],
+    ['common.preset.invalidFormat', 'invalidFormat'],
     [undefined, 'importFailed'],
   ])('reports a failed import (%s)', async (error, message) => {
     const onImport = vi.fn().mockResolvedValue({ success: false, count: 0, error });

@@ -171,6 +171,12 @@ describe('LoadModeForm', () => {
     expect(onLoadModeChange).toHaveBeenCalledWith(expect.objectContaining({ n: 10 }));
   });
 
+  it('names the concurrency limit in the language of the page', () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'ko-KR');
+    setup({ useHttp2: true });
+    expect(screen.getByText('(최대: 50)')).toBeTruthy();
+  });
+
   it('raises the concurrency limit with HTTP/2', () => {
     const { onConcurrencyChange } = setup({ useHttp2: true });
     expect(screen.getByText('(max: 50)')).toBeTruthy();
@@ -434,6 +440,19 @@ describe('TabVisibilityWarning', () => {
     visibility.mockReturnValue('visible');
     fireEvent(document, new Event('visibilitychange'));
     expect(screen.queryByText(/tab is hidden/)).toBeNull();
+  });
+
+  it.each([
+    ['en-US', /slower/, /paused/i],
+    ['ko-KR', /느리게/, /일시정지|중지/],
+    ['ja-JP', /遅く/, /停止/],
+    ['zh-CN', /变慢/, /暂停|停止/],
+    ['es-ES', /más lento/, /pausad/i],
+  ])('says in %s that the test runs slower, not that it is paused', (locale, slower, paused) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const { container } = renderApp(<TabVisibilityWarning isRunning />, `/${locale}/api-burst-test/`);
+    expect(container.textContent).toMatch(slower);
+    expect(container.textContent).not.toMatch(paused);
   });
 
   it('knows the tab became visible before the test started', () => {

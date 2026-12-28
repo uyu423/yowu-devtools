@@ -131,39 +131,15 @@ async function sleepUntil(time: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Default fetch-based request executor with timeout
+ * Default fetch-based request executor. The timeout reaches it through options.signal.
  */
-async function defaultRequestExecutor(
-  url: string,
-  options: RequestInit,
-  timeoutMs: number
-): Promise<Response> {
-  // Create timeout abort controller
-  const timeoutController = new AbortController();
-  const timeoutId = setTimeout(
-    () => timeoutController.abort(new DOMException('Request timed out', 'TimeoutError')),
-    timeoutMs
-  );
-
-  // Combine with existing signal if present
-  const signal = options.signal;
-  if (signal) {
-    signal.addEventListener('abort', () => timeoutController.abort());
-  }
-
-  try {
-    const response = await fetch(url, {
-      ...options,
-      // Every request must reach the server exactly once. With the cache, Chrome repeats
-      // requests whose body was cancelled and queues requests to the same URL.
-      cache: 'no-store',
-      signal: timeoutController.signal,
-    });
-    return response;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
+const defaultRequestExecutor: RequestExecutor = (url, options) =>
+  fetch(url, {
+    ...options,
+    // Every request must reach the server exactly once. With the cache, Chrome repeats
+    // requests whose body was cancelled and queues requests to the same URL.
+    cache: 'no-store',
+  });
 
 /**
  * Build request headers from state
@@ -327,16 +303,18 @@ async function executeRequest(
   let dataBytes = 0;
   let networkTiming: NetworkTimingSample | null = null;
 
-  try {
-    if (abortSignal.aborted) {
-      throw new DOMException('Aborted', 'AbortError');
-    }
+  // One time limit for the whole exchange: the wait for the headers and the body
+  const controller = new AbortController();
+  const { signal } = controller;
+  const stop = () => controller.abort();
+  const timeoutId = setTimeout(
+    () => controller.abort(new DOMException('Request timed out', 'TimeoutError')),
+    timeoutMs
+  );
+  abortSignal.addEventListener('abort', stop);
 
-    const response = await executor(
-      url,
-      { ...options, signal: abortSignal },
-      timeoutMs
-    );
+  const exchange = async (): Promise<void> => {
+    const response = await executor(url, { ...options, signal }, timeoutMs);
 
     status = response.status;
 
@@ -391,13 +369,32 @@ async function executeRequest(
         }
         break;
     }
-    
+  };
+
+  try {
+    if (abortSignal.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+
+    // The extension does not react to the signal, so do not wait for its answer
+    await Promise.race([
+      exchange(),
+      new Promise<never>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+      }),
+    ]);
+    // exchange() ignores a body that breaks off, but not one that was cut off here
+    if (signal.aborted) throw signal.reason;
+
     // Try to get network timing from Resource Timing API
     networkTiming = getNetworkTiming(url);
-    
+
   } catch (error) {
     const classified = classifyError(error, abortSignal.aborted);
     errorType = classified.type;
+  } finally {
+    clearTimeout(timeoutId);
+    abortSignal.removeEventListener('abort', stop);
   }
 
   const latencyMs = performance.now() - startTime;

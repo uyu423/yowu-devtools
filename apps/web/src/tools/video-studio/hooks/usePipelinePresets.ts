@@ -198,7 +198,7 @@ export function usePipelinePresets() {
     URL.revokeObjectURL(url);
   }, [presets]);
 
-  // Import presets from JSON
+  // Import presets from JSON. error is the i18n key of the reason.
   const importPresets = useCallback(
     (file: File): Promise<{ success: boolean; count: number; error?: string }> => {
       return new Promise((resolve) => {
@@ -217,7 +217,7 @@ export function usePipelinePresets() {
                 settings: p.settings,
               }));
               if (imported.length === 0) {
-                resolve({ success: false, count: 0, error: 'Invalid file format' });
+                resolve({ success: false, count: 0, error: 'common.preset.invalidFormat' });
                 return;
               }
               // Add to the current presets instead of replacing them
@@ -225,14 +225,14 @@ export function usePipelinePresets() {
               setPresets((prev) => [...prev, ...added]);
               resolve({ success: true, count: added.length });
             } else {
-              resolve({ success: false, count: 0, error: 'Invalid file format' });
+              resolve({ success: false, count: 0, error: 'common.preset.invalidFormat' });
             }
           } catch {
-            resolve({ success: false, count: 0, error: 'Failed to parse JSON' });
+            resolve({ success: false, count: 0, error: 'common.preset.invalidJson' });
           }
         };
         reader.onerror = () => {
-          resolve({ success: false, count: 0, error: 'Failed to read file' });
+          resolve({ success: false, count: 0, error: 'common.fileReadFailed' });
         };
         reader.readAsText(file);
       });

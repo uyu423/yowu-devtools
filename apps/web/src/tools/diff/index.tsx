@@ -15,7 +15,7 @@ import { Select } from '@/components/ui/Select';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
+import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -128,7 +128,7 @@ const DiffTool: React.FC = () => {
 
   // The worker only serves the character views; lines are compared below
   const usesWorkerResult = shouldUseWorker && hasDiff && state.view !== 'hunk';
-  const characterError = usesWorkerResult && !isProcessing ? workerError : null;
+  const characterError = usesWorkerResult && !isProcessing ? describeWorkerError(workerError, t) : null;
   const isCalculating =
     usesWorkerResult && !characterError && (isProcessing || !workerResult);
 
