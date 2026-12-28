@@ -29,6 +29,52 @@ const DEFAULT_STATE: JwtEncoderState = {
   secretKey: '',
 };
 
+const HMAC_HASHES: Record<string, string> = {
+  HS256: 'SHA-256',
+  HS384: 'SHA-384',
+  HS512: 'SHA-512',
+};
+
+function parseJson(json: string): { value?: unknown; isValid: boolean } {
+  try {
+    return { value: JSON.parse(json), isValid: true };
+  } catch {
+    return { isValid: false };
+  }
+}
+
+function parseHeader(json: string): Record<string, unknown> | null {
+  const { value } = parseJson(json);
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+async function signHmac(message: string, hash: string, secretKey: string) {
+  const encoder = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secretKey),
+    { name: 'HMAC', hash },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    cryptoKey,
+    encoder.encode(message)
+  );
+  // Uint8Array를 Base64로 직접 변환 (더 안전하고 효율적)
+  const binary = Array.from(new Uint8Array(signature), (byte) =>
+    String.fromCharCode(byte)
+  ).join('');
+  const signatureB64 = btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `${message}.${signatureB64}`;
+}
+
 const JwtEncoderTool: React.FC = () => {
   const { t } = useI18n();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
@@ -44,127 +90,81 @@ const JwtEncoderTool: React.FC = () => {
   
   useTitle(t('tool.jwtEncoder.title'));
 
-  // Encoding logic
-  const encodedToken = useMemo((): string | null => {
-    try {
-      const header = JSON.parse(state.headerJson);
-      const payload = JSON.parse(state.payloadJson);
+  const header = useMemo(() => parseHeader(state.headerJson), [state.headerJson]);
+  const payload = useMemo(() => parseJson(state.payloadJson), [state.payloadJson]);
 
-      const headerB64 = base64UrlEncode(JSON.stringify(header));
-      const payloadB64 = base64UrlEncode(JSON.stringify(payload));
+  // The header decides how the token is signed, so the form follows it.
+  // Without "alg" in the header, the selected algorithm applies.
+  const algorithm =
+    header?.alg === undefined ? state.algorithm : String(header.alg);
+  const isUnsigned = algorithm === 'none';
+  const hash = Object.hasOwn(HMAC_HASHES, algorithm)
+    ? HMAC_HASHES[algorithm]
+    : null;
+  const isSupported = isUnsigned || hash !== null;
 
-      if (state.algorithm === 'none') {
-        return `${headerB64}.${payloadB64}.`;
-      }
-
-      // HMAC signing
-      if (state.algorithm.startsWith('HS') && state.secretKey) {
-        // This will be handled by async function
-        return null; // Will be set by useEffect
-      }
-
-      return `${headerB64}.${payloadB64}.`;
-    } catch {
-      return null;
+  const inputError = useMemo((): {
+    field?: 'header' | 'payload';
+    message: string;
+  } | null => {
+    if (!header) {
+      return { field: 'header', message: t('tool.jwtEncoder.invalidHeaderJson') };
     }
-  }, [state.headerJson, state.payloadJson, state.algorithm, state.secretKey]);
+    if (!payload.isValid) {
+      return { field: 'payload', message: t('tool.jwtEncoder.invalidPayloadJson') };
+    }
+    if (!isSupported) {
+      return {
+        field: 'header',
+        message: t('tool.jwtEncoder.unsupportedAlgorithm').replace(
+          '{alg}',
+          () => algorithm
+        ),
+      };
+    }
+    if (!isUnsigned && !state.secretKey) {
+      return { message: t('tool.jwtEncoder.secretKeyRequired') };
+    }
+    return null;
+  }, [header, payload, isSupported, isUnsigned, algorithm, state.secretKey, t]);
 
-  const [signedToken, setSignedToken] = React.useState<string | null>(null);
+  const message = useMemo(
+    () =>
+      inputError
+        ? null
+        : `${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(
+            JSON.stringify(payload.value)
+          )}`,
+    [inputError, header, payload]
+  );
+
+  const [signing, setSigning] = React.useState<{
+    token: string | null;
+    failed: boolean;
+  }>({ token: null, failed: false });
 
   React.useEffect(() => {
-    // Header의 alg 필드를 확인하여 서명 필요 여부 결정
-    try {
-      const header = JSON.parse(state.headerJson);
-      const alg = (header.alg as string) || state.algorithm;
-      // HMAC 알고리즘인데 secretKey가 없으면 대기
-      if (alg.startsWith('HS') && !state.secretKey) {
-        setSignedToken(null);
-        return;
-      }
-    } catch {
-      // Header JSON 파싱 실패 시 기본 동작
-      if (state.algorithm.startsWith('HS') && !state.secretKey) {
-        setSignedToken(null);
-        return;
-      }
-    }
+    if (message === null || hash === null) return;
 
-    const signToken = async () => {
-      try {
-        const header = JSON.parse(state.headerJson);
-        const payload = JSON.parse(state.payloadJson);
-
-        // Header의 alg 필드를 우선적으로 사용 (JWT 표준 준수)
-        // 별도 폼의 algorithm은 편의를 위한 것이지만, 실제 서명은 Header의 alg를 사용
-        const alg = (header.alg as string) || state.algorithm;
-        
-        // alg가 'none'이면 서명 없이 반환
-        if (alg === 'none') {
-          const headerB64 = base64UrlEncode(JSON.stringify(header));
-          const payloadB64 = base64UrlEncode(JSON.stringify(payload));
-          setSignedToken(`${headerB64}.${payloadB64}.`);
-          return;
-        }
-
-        // HMAC 알고리즘인지 확인
-        if (!alg.startsWith('HS')) {
-          throw new Error(`Unsupported algorithm: ${alg}. Only HS256, HS384, HS512, and 'none' are supported.`);
-        }
-
-        const headerB64 = base64UrlEncode(JSON.stringify(header));
-        const payloadB64 = base64UrlEncode(JSON.stringify(payload));
-        const message = `${headerB64}.${payloadB64}`;
-
-        const hashName = alg === 'HS256' ? 'SHA-256' : alg === 'HS384' ? 'SHA-384' : 'SHA-512';
-        const encoder = new TextEncoder();
-        const keyData = encoder.encode(state.secretKey);
-        const messageData = encoder.encode(message);
-
-        const cryptoKey = await crypto.subtle.importKey(
-          'raw',
-          keyData,
-          { name: 'HMAC', hash: hashName },
-          false,
-          ['sign']
-        );
-
-        const signature = await crypto.subtle.sign('HMAC', cryptoKey, messageData);
-        const signatureArray = new Uint8Array(signature);
-        // Uint8Array를 Base64로 직접 변환 (더 안전하고 효율적)
-        const binary = Array.from(signatureArray, byte => String.fromCharCode(byte)).join('');
-        const base64 = btoa(binary);
-        const signatureB64 = base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-
-        setSignedToken(`${message}.${signatureB64}`);
-      } catch {
-        setSignedToken(null);
-      }
+    // An older signature must not replace a newer one
+    let isCurrent = true;
+    signHmac(message, hash, state.secretKey).then(
+      (token) => isCurrent && setSigning({ token, failed: false }),
+      () => isCurrent && setSigning({ token: null, failed: true })
+    );
+    return () => {
+      isCurrent = false;
     };
+  }, [message, hash, state.secretKey]);
 
-    signToken();
-  }, [state.headerJson, state.payloadJson, state.algorithm, state.secretKey]);
-
-  const finalToken = state.algorithm === 'none' ? encodedToken : signedToken;
-
-  const encodeError = useMemo((): string | null => {
-    try {
-      JSON.parse(state.headerJson);
-    } catch {
-      return t('tool.jwtEncoder.invalidHeaderJson');
-    }
-
-    try {
-      JSON.parse(state.payloadJson);
-    } catch {
-      return t('tool.jwtEncoder.invalidPayloadJson');
-    }
-
-    if (state.algorithm !== 'none' && !state.secretKey) {
-      return t('tool.jwtEncoder.secretKeyRequired');
-    }
-
-    return null;
-  }, [state.headerJson, state.payloadJson, state.algorithm, state.secretKey, t]);
+  let finalToken: string | null = null;
+  if (message !== null) {
+    finalToken = isUnsigned ? `${message}.` : signing.token;
+  }
+  const signingFailed = message !== null && !isUnsigned && signing.failed;
+  const encodeError =
+    inputError?.message ??
+    (signingFailed ? t('tool.jwtEncoder.signingFailed') : null);
 
   const handleCopyToken = () => {
     if (finalToken) {
@@ -198,7 +198,7 @@ const JwtEncoderTool: React.FC = () => {
             onChange={(val) => updateState({ headerJson: val })}
             placeholder='{"alg":"HS256","typ":"JWT"}'
             className="h-32"
-            status={encodeError?.includes('header') ? 'error' : 'default'}
+            status={inputError?.field === 'header' ? 'error' : 'default'}
           />
         </div>
 
@@ -218,7 +218,7 @@ const JwtEncoderTool: React.FC = () => {
             onChange={(val) => updateState({ payloadJson: val })}
             placeholder='{"sub":"1234567890","name":"John Doe"}'
             className="h-32"
-            status={encodeError?.includes('payload') ? 'error' : 'default'}
+            status={inputError?.field === 'payload' ? 'error' : 'default'}
           />
         </div>
 
@@ -234,7 +234,7 @@ const JwtEncoderTool: React.FC = () => {
             </span>
           </label>
           <select
-            value={state.algorithm}
+            value={algorithm}
             onChange={(e) => {
               const newAlg = e.target.value as JwtEncoderState['algorithm'];
               updateState({ algorithm: newAlg });
@@ -249,6 +249,11 @@ const JwtEncoderTool: React.FC = () => {
             }}
             className="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 dark:text-gray-100"
           >
+            {!isSupported && (
+              <option value={algorithm} disabled>
+                {algorithm}
+              </option>
+            )}
             <option value="none">{t('tool.jwtEncoder.noneUnsigned')}</option>
             <option value="HS256">HS256</option>
             <option value="HS384">HS384</option>
@@ -257,7 +262,7 @@ const JwtEncoderTool: React.FC = () => {
         </div>
 
         {/* Secret Key Input (for HMAC) */}
-        {state.algorithm !== 'none' && (
+        {hash !== null && (
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
               <span>{t('tool.jwtEncoder.secretKey')}</span>

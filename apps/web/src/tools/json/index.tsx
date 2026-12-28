@@ -31,11 +31,16 @@ interface JsonToolState {
   indent: 2 | 4;
   sortKeys: boolean;
   viewMode: 'tree' | 'pretty' | 'minified';
-  expandLevel: number | typeof Infinity;
+  /** null opens every level: JSON cannot store Infinity */
+  expandLevel: number | null;
   search: string;
 }
 
-const JSON_WORKER_URL = new URL('../../workers/json-parser.worker.ts', import.meta.url);
+// Vite only bundles a worker when "new Worker(new URL(...))" is written in one piece
+const createJsonWorker = () =>
+  new Worker(new URL('../../workers/json-parser.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
 const DEFAULT_STATE: JsonToolState = {
   input: '',
@@ -85,6 +90,7 @@ const JsonTool: React.FC = () => {
   );
 
   const isDark = resolvedTheme === 'dark';
+  const expandLevel = state.expandLevel ?? Infinity;
 
   // Request ID for Worker response ordering (v1.2.0)
   const [requestId, setRequestId] = React.useState<number | undefined>(undefined);
@@ -108,11 +114,11 @@ const JsonTool: React.FC = () => {
   }, [shouldUseWorker, debouncedInput, state.indent, state.sortKeys]);
 
   // Worker를 사용한 파싱
-  const { result: workerResult, isProcessing } = useWebWorker<
+  const { result: workerResult, isProcessing, error: workerError } = useWebWorker<
     { input: string; indent: 2 | 4; sortKeys: boolean },
     { success: boolean; data?: unknown; formatted?: string; minified?: string; error?: string }
   >({
-    workerUrl: JSON_WORKER_URL,
+    workerUrl: createJsonWorker,
     shouldUseWorker: shouldUseWorker && !!debouncedInput.trim(),
     request: workerRequest,
     requestId,
@@ -121,31 +127,14 @@ const JsonTool: React.FC = () => {
 
   // Worker 결과를 파싱 결과 형식으로 변환
   const workerParseResult = React.useMemo(() => {
-    if (!workerResult) {
-      return {
-        data: null,
-        formatted: '',
-        minified: '',
-        error: null as string | null,
-      };
-    }
-
-    if (workerResult.success) {
-      return {
-        data: workerResult.data ?? null,
-        formatted: workerResult.formatted ?? '',
-        minified: workerResult.minified ?? '',
-        error: null,
-      };
-    }
-
+    // The hook reports failures and timeouts through error, not through result
     return {
-      data: null,
-      formatted: '',
-      minified: '',
-      error: workerResult.error ?? 'Unknown error',
+      data: workerResult?.data ?? null,
+      formatted: workerResult?.formatted ?? '',
+      minified: workerResult?.minified ?? '',
+      error: workerError,
     };
-  }, [workerResult]);
+  }, [workerResult, workerError]);
 
   // 메인 스레드 파싱 (작은 데이터용)
   const mainThreadParseResult = useMemo(() => {
@@ -183,7 +172,8 @@ const JsonTool: React.FC = () => {
   }, [parseResult.formatted, state.search]);
 
   const hasInput = Boolean(state.input.trim());
-  const isValid = !!parseResult.data && !parseResult.error;
+  // Every valid document has text, even if its value is 0, false, null or ""
+  const isValid = !!parseResult.formatted && !parseResult.error;
 
   return (
     <div className="flex min-h-full flex-col p-4 md:p-6 max-w-[90rem] mx-auto overflow-hidden">
@@ -244,33 +234,29 @@ const JsonTool: React.FC = () => {
                   type="range"
                   min={1}
                   max={6}
-                  value={
-                    state.expandLevel === Infinity
-                      ? 6
-                      : Math.min(state.expandLevel, 6)
-                  }
+                  value={Math.min(expandLevel, 6)}
                   onChange={(e) => {
                     const value = Number(e.target.value);
                     updateState({ expandLevel: value });
                   }}
                 />
                 <span className="tabular-nums text-xs text-gray-500 dark:text-gray-400 min-w-[3ch] text-right">
-                  {state.expandLevel === Infinity ? '∞' : state.expandLevel}
+                  {expandLevel === Infinity ? '∞' : expandLevel}
                 </span>
                 <button
                   type="button"
                   onClick={() =>
                     updateState({
-                      expandLevel: state.expandLevel === Infinity ? 6 : Infinity,
+                      expandLevel: expandLevel === Infinity ? 6 : null,
                     })
                   }
                   className={`text-xs px-2 py-0.5 rounded transition ${
-                    state.expandLevel === Infinity
+                    expandLevel === Infinity
                       ? 'bg-blue-600 dark:bg-blue-700 text-white'
                       : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30'
                   }`}
                   title={
-                    state.expandLevel === Infinity
+                    expandLevel === Infinity
                       ? t('tool.json.setToLevel').replace('{n}', '6')
                       : t('tool.json.expandAllLevels')
                   }
@@ -370,9 +356,8 @@ const JsonTool: React.FC = () => {
                   />
                 </div>
               )}
-              {!parseResult.error &&
-                state.viewMode === 'tree' &&
-                parseResult.data && (
+              {isValid &&
+                state.viewMode === 'tree' && (
                   <div className="flex flex-col flex-1 min-h-0">
                     <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -405,9 +390,9 @@ const JsonTool: React.FC = () => {
                     </div>
                     <div className="flex-1 min-h-0 overflow-auto p-4 json-tree-view text-sm font-mono">
                       <JsonTreeView
-                        key={`json-view-${isDark ? 'dark' : 'light'}-${state.expandLevel}`}
+                        key={`json-view-${isDark ? 'dark' : 'light'}-${expandLevel}`}
                         data={parseResult.data}
-                        expandLevel={state.expandLevel}
+                        expandLevel={expandLevel}
                         isDark={isDark}
                       />
                     </div>
@@ -500,12 +485,15 @@ function sortJsonKeys(value: unknown): unknown {
     return value.map(sortJsonKeys);
   }
   if (value && typeof value === 'object') {
-    return Object.keys(value as Record<string, unknown>)
-      .sort((a, b) => a.localeCompare(b))
-      .reduce<Record<string, unknown>>((acc, key) => {
-        acc[key] = sortJsonKeys((value as Record<string, unknown>)[key]);
-        return acc;
-      }, {});
+    // Code unit order, as in json-parser.worker.ts. fromEntries keeps "__proto__".
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [
+          key,
+          sortJsonKeys((value as Record<string, unknown>)[key]),
+        ])
+    );
   }
   return value;
 }

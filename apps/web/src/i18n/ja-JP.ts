@@ -431,7 +431,8 @@ export const jaJP = {
       hunkView: 'Hunk View',
       ignoreWhitespace: '空白を無視',
       ignoreCase: '大文字小文字を無視',
-      ignoreWhitespaceTooltip: '空白のみの変更を無視します。',
+      ignoreWhitespaceTooltip:
+        '行内の空白の変更を無視します。改行の追加や削除は変更として扱います。',
       ignoreCaseTooltip: '大文字小文字を区別せずに比較します。',
       downloadUnified: 'Unifiedをダウンロード',
       diffResult: 'Diff結果',
@@ -441,6 +442,7 @@ export const jaJP = {
       removedLines: '-{n}行',
       bothIdentical: '両方の入力が同一です。',
       calculatingDiff: '大きなテキストのdiffを計算中...',
+      comparisonFailed: 'テキストを比較できませんでした',
       copiedUnifiedDiff: 'Unified diff出力をコピーしました。',
       contextLines: 'コンテキスト',
       contextLinesTooltip: '各変更の周囲に表示する変更されていない行数。',
@@ -1015,6 +1017,8 @@ export const jaJP = {
         'JWT Header Decode失敗。無効なBase64URLエンコーディングです。',
       failedToDecodePayload:
         'JWT Payload Decode失敗。無効なBase64URLエンコーディングです。',
+      headerNotObject: 'JWT HeaderはJSONオブジェクトである必要があります。',
+      payloadNotObject: 'JWT PayloadはJSONオブジェクトである必要があります。',
       failedToDecodeToken: 'JWTトークンのデコードに失敗しました。',
       enterJwtToDecode: 'DecodeするJWT Tokenを入力してください。',
       enterTokenToDecode: 'DecodeするJWT Tokenを入力してください。',
@@ -1074,6 +1078,7 @@ export const jaJP = {
       invalidHeaderJson: 'Headerに無効なJSON',
       invalidPayloadJson: 'Payloadに無効なJSON',
       secretKeyRequired: '署名にはSecret Keyが必要です',
+      signingFailed: 'Tokenに署名できませんでした',
       unsupportedAlgorithm:
         'サポートされていないアルゴリズム: {alg}。HS256、HS384、HS512、noneのみサポートされています。',
     },

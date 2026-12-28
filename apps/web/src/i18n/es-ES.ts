@@ -439,7 +439,7 @@ export const esES = {
       ignoreWhitespace: 'Ignorar espacios',
       ignoreCase: 'Ignorar mayúsculas',
       ignoreWhitespaceTooltip:
-        'Ignora cambios que solo involucran espacios en blanco.',
+        'Ignora los cambios de espacios dentro de las líneas. Los saltos de línea añadidos o eliminados sí cuentan.',
       ignoreCaseTooltip: 'Compara sin distinguir mayúsculas de minúsculas.',
       downloadUnified: 'Descargar Unified',
       diffResult: 'Resultado del Diff',
@@ -449,6 +449,7 @@ export const esES = {
       removedLines: '-{n} líneas',
       bothIdentical: 'Ambas entradas son idénticas.',
       calculatingDiff: 'Calculando diff para texto grande...',
+      comparisonFailed: 'No se pudieron comparar los textos',
       copiedUnifiedDiff: 'Salida unified diff copiada.',
       contextLines: 'Contexto',
       contextLinesTooltip:
@@ -1061,6 +1062,8 @@ export const esES = {
         'Error al decodificar header JWT. Codificación Base64URL inválida.',
       failedToDecodePayload:
         'Error al decodificar payload JWT. Codificación Base64URL inválida.',
+      headerNotObject: 'El header JWT debe ser un objeto JSON.',
+      payloadNotObject: 'El payload JWT debe ser un objeto JSON.',
       failedToDecodeToken: 'Error al decodificar token JWT.',
       enterJwtToDecode: 'Ingresa un token JWT para decodificarlo.',
       enterTokenToDecode: 'Ingresa un token JWT para decodificarlo.',
@@ -1119,6 +1122,7 @@ export const esES = {
       invalidHeaderJson: 'JSON inválido en header',
       invalidPayloadJson: 'JSON inválido en payload',
       secretKeyRequired: 'Se requiere secret key para firmar',
+      signingFailed: 'No se pudo firmar el token',
       unsupportedAlgorithm:
         'Algoritmo no soportado: {alg}. Solo se soportan HS256, HS384, HS512, none.',
     },

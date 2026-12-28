@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { createHmac } from 'node:crypto';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
@@ -145,6 +147,111 @@ describe('JWT encoder', () => {
     await Promise.resolve();
     expect(token()).toBeNull();
     expect(importKey).not.toHaveBeenCalled();
+  });
+
+  /** The token as Node's own HMAC makes it */
+  const signed = (hash: string, headerJson: string, payloadJson: string) => {
+    const message = [headerJson, payloadJson]
+      .map((part) => Buffer.from(part).toString('base64url'))
+      .join('.');
+    const signature = createHmac(hash, SECRET).update(message).digest('base64url');
+    return `${message}.${signature}`;
+  };
+  const algorithm = () => screen.getByRole<HTMLSelectElement>('combobox');
+
+  it('signs when the header names an algorithm but "None" was selected', async () => {
+    const { user } = renderApp(<jwtEncoderTool.Component />);
+    fireEvent.change(header(), { target: { value: '{"alg":"HS384"}' } });
+    // The form follows the header, and there is no token without a key
+    expect(algorithm().value).toBe('HS384');
+    expect(token()).toBeNull();
+    expect(screen.getByText('Secret key is required for signing')).toBeTruthy();
+    fireEvent.change(payload(), { target: { value: '{"a":1}' } });
+    fireEvent.change(secret(), { target: { value: SECRET } });
+    await waitFor(() =>
+      expect(token()).toBe(signed('sha384', '{"alg":"HS384"}', '{"a":1}'))
+    );
+    await user.selectOptions(algorithm(), 'none');
+    expect(JSON.parse(header().value)).toEqual({ alg: 'none' });
+    expect(token()).toMatch(/\.$/);
+  });
+
+  it('says "None" when the header says none, whatever was selected', () => {
+    seed({ headerJson: '{"alg":"none"}', payloadJson: '{}', algorithm: 'HS256', secretKey: SECRET });
+    renderApp(<jwtEncoderTool.Component />);
+    expect(algorithm().value).toBe('none');
+    expect(token()).toBe('eyJhbGciOiJub25lIn0.e30.');
+  });
+
+  it('uses the selected algorithm when the header has none', async () => {
+    seed({ headerJson: '{"typ":"JWT"}', payloadJson: '{}', algorithm: 'HS512', secretKey: SECRET });
+    renderApp(<jwtEncoderTool.Component />);
+    expect(algorithm().value).toBe('HS512');
+    await waitFor(() =>
+      expect(token()).toBe(signed('sha512', '{"typ":"JWT"}', '{}'))
+    );
+  });
+
+  it.each([
+    ['HS999', '"HS999"'],
+    ['RS256', '"RS256"'],
+    ['hs256', '"hs256"'],
+    ['NONE', '"NONE"'],
+    ['', '""'],
+    ['256', '256'],
+    ['null', 'null'],
+  ])('names the unsupported algorithm "%s" and signs nothing', async (name, json) => {
+    const sign = vi.spyOn(crypto.subtle, 'sign');
+    seed({ headerJson: `{"alg":${json}}`, payloadJson: '{}', algorithm: 'HS256', secretKey: SECRET });
+    const { user } = renderApp(<jwtEncoderTool.Component />);
+    expect(
+      screen.getByText(
+        `Unsupported algorithm: ${name}. Only HS256, HS384, HS512, none are supported.`
+      )
+    ).toBeTruthy();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(token()).toBeNull();
+    expect(sign).not.toHaveBeenCalled();
+    // The algorithm selected before can be chosen again to repair the header
+    await user.selectOptions(algorithm(), 'HS256');
+    expect(JSON.parse(header().value)).toEqual({ alg: 'HS256' });
+    await waitFor(() =>
+      expect(token()).toBe(signed('sha256', '{"alg":"HS256"}', '{}'))
+    );
+  });
+
+  it.each(['null', '[]', '5'])('does not accept %s as a header', (headerJson) => {
+    seed({ headerJson, payloadJson: '{}', algorithm: 'none' });
+    renderApp(<jwtEncoderTool.Component />);
+    expect(screen.getByText('Invalid JSON in header')).toBeTruthy();
+    expect(token()).toBeNull();
+  });
+
+  it('says when signing fails', async () => {
+    vi.spyOn(crypto.subtle, 'importKey').mockRejectedValue(new Error('no crypto'));
+    seed({ headerJson: '{"alg":"HS256"}', payloadJson: '{}', algorithm: 'HS256', secretKey: SECRET });
+    renderApp(<jwtEncoderTool.Component />);
+    expect(await screen.findByText('Could not sign the token')).toBeTruthy();
+    expect(token()).toBeNull();
+  });
+
+  it('ignores a signature that arrives after the input changed', async () => {
+    const real = crypto.subtle.sign.bind(crypto.subtle);
+    let release = () => {};
+    const slow = new Promise<void>((done) => (release = done));
+    vi.spyOn(crypto.subtle, 'sign').mockImplementationOnce(async (...args) => {
+      await slow;
+      return real(...args);
+    });
+    seed({ headerJson: '{"alg":"HS256"}', payloadJson: '{"n":1}', algorithm: 'HS256', secretKey: SECRET });
+    renderApp(<jwtEncoderTool.Component />);
+    await waitFor(() => expect(crypto.subtle.sign).toHaveBeenCalledTimes(1));
+    fireEvent.change(payload(), { target: { value: '{"n":2}' } });
+    const expected = signed('sha256', '{"alg":"HS256"}', '{"n":2}');
+    await waitFor(() => expect(token()).toBe(expected));
+    release();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(token()).toBe(expected);
   });
 
   it('copies the token and returns to the example on reset', async () => {

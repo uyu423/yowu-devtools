@@ -433,7 +433,8 @@ export const enUS = {
       hunkView: 'Hunk View',
       ignoreWhitespace: 'Ignore Whitespace',
       ignoreCase: 'Ignore Case',
-      ignoreWhitespaceTooltip: 'Ignore changes that only involve whitespace.',
+      ignoreWhitespaceTooltip:
+        'Ignore whitespace changes within lines. Added or removed line breaks still count.',
       ignoreCaseTooltip: 'Compare case-insensitively.',
       downloadUnified: 'Download Unified',
       diffResult: 'Diff Result',
@@ -443,6 +444,7 @@ export const enUS = {
       removedLines: '-{n} lines',
       bothIdentical: 'Both inputs are identical.',
       calculatingDiff: 'Calculating diff for large text...',
+      comparisonFailed: 'Could not compare the texts',
       copiedUnifiedDiff: 'Unified diff output copied.',
       contextLines: 'Context',
       contextLinesTooltip:
@@ -1036,6 +1038,8 @@ export const enUS = {
         'Failed to decode JWT header. Invalid Base64URL encoding.',
       failedToDecodePayload:
         'Failed to decode JWT payload. Invalid Base64URL encoding.',
+      headerNotObject: 'The JWT header must be a JSON object.',
+      payloadNotObject: 'The JWT payload must be a JSON object.',
       failedToDecodeToken: 'Failed to decode JWT token.',
       enterJwtToDecode: 'Enter a JWT token to decode it.',
       enterTokenToDecode: 'Enter a JWT token to decode it.',
@@ -1070,6 +1074,7 @@ export const enUS = {
       invalidHeaderJson: 'Invalid JSON in header',
       invalidPayloadJson: 'Invalid JSON in payload',
       secretKeyRequired: 'Secret key is required for signing',
+      signingFailed: 'Could not sign the token',
       unsupportedAlgorithm:
         'Unsupported algorithm: {alg}. Only HS256, HS384, HS512, none are supported.',
     },
