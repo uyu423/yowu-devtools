@@ -183,4 +183,11 @@ Include:
 
 ---
 
+## 11) Page URL Rules
+
+- Page URLs end with a slash (`/json/`, `/ko-KR/json/`). GitHub Pages answers the slashless form with a 301, so canonical, hreflang, sitemap and internal links must never use it.
+- Build internal links with `buildLocalePath()`; build SEO URLs with `getPageUrl()` in `apps/web/vite-plugin-generate-routes.ts`.
+
+---
+
 If this repository’s workflow changes (scripts, structure, i18n conventions), **update this file immediately** so it remains accurate.

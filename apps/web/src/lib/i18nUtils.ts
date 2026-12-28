@@ -110,7 +110,7 @@ export function saveLocale(locale: LocaleCode): void {
  * Extract tool path from URL (removes locale prefix if present)
  * Examples:
  * - /ko-KR/json -> /json
- * - /json -> /json
+ * - /json/ -> /json
  * - /ko-KR/ -> /
  * - / -> /
  */
@@ -129,31 +129,24 @@ export function getToolPathFromUrl(pathname: string): string {
     return toolSegments.length === 0 ? '/' : `/${toolSegments.join('/')}`;
   }
 
-  // No locale prefix, return as is
-  return pathname;
+  // No locale prefix; drop any trailing slash so the result matches tool.path
+  return `/${segments.join('/')}`;
 }
 
 /**
- * Build URL path with locale prefix
+ * Build URL path with locale prefix.
+ * Paths end with a slash because GitHub Pages serves `/json/index.html` at
+ * `/json/` and answers `/json` with a 301.
  * Examples:
- * - buildLocalePath('en-US', '/json') -> '/json' (en-US is default, no prefix)
- * - buildLocalePath('ko-KR', '/json') -> '/ko-KR/json'
- * - buildLocalePath('ko-KR', '/') -> '/ko-KR'
+ * - buildLocalePath('en-US', '/json') -> '/json/' (en-US is default, no prefix)
+ * - buildLocalePath('ko-KR', '/json') -> '/ko-KR/json/'
+ * - buildLocalePath('ko-KR', '/') -> '/ko-KR/'
  */
 export function buildLocalePath(locale: LocaleCode, toolPath: string): string {
-  if (locale === DEFAULT_LOCALE) {
-    // Default locale (en-US) doesn't need prefix for backward compatibility
-    return toolPath;
+  const segments = toolPath.split('/').filter(Boolean);
+  if (locale !== DEFAULT_LOCALE) {
+    // Default locale (en-US) has no prefix for backward compatibility
+    segments.unshift(locale);
   }
-  
-  // Ensure toolPath starts with /
-  const normalizedPath = toolPath.startsWith('/') ? toolPath : `/${toolPath}`;
-  
-  // Handle root path
-  if (normalizedPath === '/') {
-    return `/${locale}`;
-  }
-  
-  return `/${locale}${normalizedPath}`;
+  return segments.length === 0 ? '/' : `/${segments.join('/')}/`;
 }
-
