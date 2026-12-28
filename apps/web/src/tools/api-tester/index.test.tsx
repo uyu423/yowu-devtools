@@ -432,6 +432,29 @@ describe('history', () => {
     ]);
   });
 
+  it('repeats a sent request including its query', async () => {
+    const { user } = setup({
+      url: 'https://api.test/ping',
+      queryParams: [kv('tag', 'a'), kv('tag', 'b')],
+    });
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    fireEvent.change(urlInput(), { target: { value: 'https://api.test/other' } });
+    await user.click(button(/^History/));
+    await user.click(screen.getByText('/ping?tag=a&tag=b'));
+    await user.click(button('Hide History'));
+    await user.click(button('Send'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls[1][0]).toBe('https://api.test/ping?tag=a&tag=b');
+    expect(storedHistory()).toHaveLength(1);
+  });
+
+  it('opens when the stored history is null', () => {
+    localStorage.setItem(STORAGE_KEYS.apiTester.history, 'null');
+    setup();
+    expect(button(/^History/)).toBeTruthy();
+  });
+
   it('replaces parameters and headers the saved request does not have', async () => {
     const { user } = await open(saved({}));
     expect(values('Parameter')).toEqual(['']);
@@ -645,7 +668,7 @@ describe('sharing', () => {
     });
     expect(body).toMatchObject({
       kind: 'multipart',
-      items: [{ key: 'title', textValue: 'Hi' }],
+      items: [{ key: 'title', type: 'text', textValue: 'Hi' }],
     });
     expect(JSON.stringify(body)).not.toContain('c2VjcmV0');
   });
@@ -655,6 +678,63 @@ describe('sharing', () => {
     { kind: 'multipart', items: [{ id: '1', key: 'doc', type: 'file' }] },
   ])('leaves out a $kind body without shareable fields', async (body) => {
     expect(await share({ method: 'POST', body })).not.toHaveProperty('body');
+  });
+
+  it('opens shared form fields that can be edited one by one', async () => {
+    const hash = buildShareHash({
+      tool: 'api-tester',
+      state: {
+        method: 'POST',
+        url: 'https://api.test/x',
+        body: {
+          kind: 'urlencoded',
+          items: [
+            { key: 'a', value: '1', enabled: true },
+            { key: 'b', value: '2', enabled: true },
+          ],
+        },
+      },
+    });
+    const { user } = setup({}, `${PATH}${hash}`);
+    fireEvent.change(screen.getAllByPlaceholderText('Key')[0], {
+      target: { value: 'first' },
+    });
+    expect(values('Key')).toEqual(['first', 'b']);
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    expect(String(fetchMock.mock.calls[0][1]!.body)).toBe('first=1&b=2');
+  });
+
+  it.each([
+    ['current', { type: 'text' }],
+    ['older', {}],
+  ])('opens multipart text of %s links as text', async (_name, type) => {
+    const hash = buildShareHash({
+      tool: 'api-tester',
+      state: {
+        method: 'POST',
+        url: 'https://api.test/x',
+        body: {
+          kind: 'multipart',
+          items: [
+            { key: 'title', textValue: 'Hi', ...type },
+            { key: 'note', textValue: 'Yo', ...type },
+          ],
+        },
+      },
+    });
+    const { user } = setup({}, `${PATH}${hash}`);
+    expect(screen.getAllByDisplayValue('Text')).toHaveLength(2);
+    fireEvent.change(screen.getAllByPlaceholderText('Key')[0], {
+      target: { value: 'first' },
+    });
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    const form = fetchMock.mock.calls[0][1]!.body as FormData;
+    expect([...form.entries()]).toEqual([
+      ['first', 'Hi'],
+      ['note', 'Yo'],
+    ]);
   });
 
   it('opens a shared request whose rows can be edited one by one', async () => {

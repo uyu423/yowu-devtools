@@ -10,6 +10,7 @@ import type {
   HistoryItem,
   HttpMethod,
   KeyValueItem,
+  RequestBody,
 } from './types';
 import {
   BODY_SUPPORTED_METHODS,
@@ -85,6 +86,27 @@ const DEFAULT_STATE: ApiTesterState = {
   selectedMode: 'direct',
   activeTab: 'params',
   responseTab: 'body',
+};
+
+const withId = <T extends { id: string }>(item: T): T =>
+  item.id ? item : { ...item, id: crypto.randomUUID() };
+
+const withItemIds = (body: RequestBody): RequestBody => {
+  switch (body.kind) {
+    case 'urlencoded':
+      return { ...body, items: body.items.map(withId) };
+    case 'multipart':
+      return {
+        ...body,
+        // Older share links have no type; they only ever contained text
+        items: body.items.map((item) => ({
+          ...withId(item),
+          type: item.type ?? 'text',
+        })),
+      };
+    default:
+      return body;
+  }
 };
 
 const ApiTesterTool: React.FC = () => {
@@ -175,8 +197,9 @@ const ApiTesterTool: React.FC = () => {
           if (textItems.length > 0) {
             shareState.body = {
               kind: 'multipart',
-              items: textItems.map(({ key, textValue }) => ({
+              items: textItems.map(({ key, type, textValue }) => ({
                 key,
+                type,
                 textValue,
               })),
             };
@@ -238,32 +261,21 @@ const ApiTesterTool: React.FC = () => {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Ensure all KeyValueItems have IDs (for URL share restoration)
-  // This fixes the checkbox issue when state is restored from shared URL
-  const hasEnsuredIds = useRef(false);
+  // Ensure all rows have IDs (share links leave them out). Without them,
+  // editing one row would change all rows.
   useEffect(() => {
-    if (hasEnsuredIds.current) return;
-
-    const needsIdUpdate =
-      state.queryParams.some((item) => !item.id) ||
-      state.headers.some((item) => !item.id);
-
-    if (needsIdUpdate) {
-      const updatedQueryParams = state.queryParams.map((item) =>
-        item.id ? item : { ...item, id: crypto.randomUUID() }
-      );
-      const updatedHeaders = state.headers.map((item) =>
-        item.id ? item : { ...item, id: crypto.randomUUID() }
-      );
-
-      updateState({
-        queryParams: updatedQueryParams,
-        headers: updatedHeaders,
-      });
-
-      hasEnsuredIds.current = true;
+    const { queryParams, headers, body } = state;
+    const bodyItems: { id?: string }[] = 'items' in body ? body.items : [];
+    if ([...queryParams, ...headers, ...bodyItems].every((item) => item.id)) {
+      return;
     }
-  }, [state.queryParams, state.headers, updateState]);
+
+    updateState({
+      queryParams: queryParams.map(withId),
+      headers: headers.map(withId),
+      body: withItemIds(body),
+    });
+  }, [state, updateState]);
 
   // Check if response has CORS error (only for direct/cors mode requests)
   const hasCorsError =
