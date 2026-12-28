@@ -130,6 +130,51 @@ describe('ResizablePanels', () => {
     expect(widths()).toEqual([40, 60]);
   });
 
+  it('is resized with single clicks, without dragging', async () => {
+    const user = userEvent.setup();
+    const { widths } = renderPanels({
+      initialLeftWidth: 40,
+      minLeftWidth: 25,
+      maxLeftWidth: 60,
+    });
+    const left = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Move divider left',
+    });
+    const right = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Move divider right',
+    });
+
+    await user.click(right);
+    expect(widths()).toEqual([50, 50]);
+    // The click must not start a drag
+    fireEvent.mouseMove(document, { clientX: 400 });
+    expect(widths()).toEqual([50, 50]);
+
+    await user.click(right);
+    expect(widths()).toEqual([60, 40]);
+    expect(right.disabled).toBe(true);
+
+    await user.click(left);
+    await user.click(left);
+    await user.click(left);
+    expect(widths()).toEqual([30, 70]);
+    await user.click(left);
+    expect(widths()).toEqual([25, 75]);
+    expect(left.disabled).toBe(true);
+    expect(right.disabled).toBe(false);
+  });
+
+  it('keeps the divider a single tab stop and its buttons outside of it', async () => {
+    const user = userEvent.setup();
+    renderPanels({ rightPanel: <button>Next</button> });
+    const separator = screen.getByRole('separator');
+    expect(separator.querySelector('button')).toBeNull();
+    await user.tab();
+    expect(document.activeElement).toBe(separator);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByText('Next'));
+  });
+
   it('explains the divider in the current language', () => {
     renderApp(
       <ResizablePanels leftPanel={null} rightPanel={null} />,

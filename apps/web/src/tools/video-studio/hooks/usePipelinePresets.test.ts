@@ -211,7 +211,7 @@ describe('import', () => {
     await expect(importing(hook, [{ name: 'Broken', settings: broken }])).resolves.toEqual({
       success: false,
       count: 0,
-      error: 'Invalid file format',
+      error: 'common.preset.invalidFormat',
     });
     expect(stored().presets).toEqual([first]);
   });
@@ -229,9 +229,9 @@ describe('import', () => {
   });
 
   it.each([
-    ['a file of another version', '{"version":2,"presets":[]}', 'Invalid file format'],
-    ['a file without presets', '{"version":1}', 'Invalid file format'],
-    ['text that is not JSON', 'hello', 'Failed to parse JSON'],
+    ['a file of another version', '{"version":2,"presets":[]}', 'common.preset.invalidFormat'],
+    ['a file without presets', '{"version":1}', 'common.preset.invalidFormat'],
+    ['text that is not JSON', 'hello', 'common.preset.invalidJson'],
   ])('rejects %s and keeps the current presets', async (_, content, error) => {
     const hook = setup([first]);
     await expect(hook.current.importPresets(jsonFile(content))).resolves.toEqual({
@@ -251,7 +251,7 @@ describe('import', () => {
     await expect(setup().current.importPresets(jsonFile('{}'))).resolves.toEqual({
       success: false,
       count: 0,
-      error: 'Failed to read file',
+      error: 'common.fileReadFailed',
     });
   });
 });

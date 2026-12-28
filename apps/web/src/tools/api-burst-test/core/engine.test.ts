@@ -561,6 +561,73 @@ describe('built-in fetch', () => {
     expect(result.errors).toMatchObject({ timeout: 1, aborted: 0 });
     expect(result.totalTimeMs).toBeCloseTo(200);
   });
+
+  /** Headers after 150 ms and one chunk, then the rest of the body after `restMs` (or never) */
+  const slowBody = (restMs?: number, status = 200) => async (_url: string, init: RequestInit) => {
+    await sleep(150);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(3));
+        init.signal!.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')));
+        if (restMs !== undefined) {
+          setTimeout(() => {
+            controller.enqueue(new Uint8Array(4));
+            controller.close();
+          }, restMs);
+        }
+      },
+    });
+    return new Response(body, { status });
+  };
+
+  it.each(['stream', 'full'] as const)('gives up on a body that stalls in %s mode', async (bodyHandling) => {
+    vi.stubGlobal('fetch', slowBody(undefined, 500));
+    const result = await run({ bodyHandling, timeoutMs: 200, loadMode: requests(2) });
+    expect(result).toMatchObject({ totalRequests: 2, successRequests: 0, failedRequests: 2 });
+    expect(result.errors).toMatchObject({ timeout: 2, aborted: 0, http5xx: 0 });
+    // The 200 ms include the wait for the headers
+    expect(result.totalTimeMs).toBeCloseTo(400);
+  });
+
+  it.each(['stream', 'full'] as const)('accepts a slow body within the timeout in %s mode', async (bodyHandling) => {
+    vi.stubGlobal('fetch', slowBody(40));
+    const result = await run({ bodyHandling, timeoutMs: 200 });
+    expect(result).toMatchObject({ successRequests: 1, failedRequests: 0, totalDataBytes: 7 });
+    expect(result.totalTimeMs).toBeCloseTo(190);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['stream', 'full'] as const)('counts a request stopped during its body as aborted in %s mode', async (bodyHandling) => {
+    vi.stubGlobal('fetch', slowBody());
+    const abortController = new AbortController();
+    const pending = runBurstTest({ state: makeState({ bodyHandling, loadMode: requests(5) }), abortController });
+    await vi.advanceTimersByTimeAsync(180);
+    abortController.abort();
+    const result = await pending;
+    expect(result).toMatchObject({ totalRequests: 1, successRequests: 0, failedRequests: 1 });
+    expect(result.errors).toMatchObject({ aborted: 1, timeout: 0 });
+  });
+});
+
+describe('extension requests that never end', () => {
+  const stalled: RequestExecutor = () => new Promise(() => {});
+
+  it('gives up on them after the timeout', async () => {
+    const result = await run({ timeoutMs: 200, loadMode: requests(2) }, stalled);
+    expect(result).toMatchObject({ totalRequests: 2, failedRequests: 2, statusCodes: {} });
+    expect(result.errors.timeout).toBe(2);
+    expect(result.totalTimeMs).toBeCloseTo(400);
+  });
+
+  it('does not wait for them after Stop', async () => {
+    const abortController = new AbortController();
+    const pending = runBurstTest({ state: makeState({}), requestExecutor: stalled, abortController });
+    await vi.advanceTimersByTimeAsync(50);
+    abortController.abort();
+    const result = await pending;
+    expect(result.errors.aborted).toBe(1);
+    expect(result.totalTimeMs).toBeCloseTo(50);
+  });
 });
 
 describe('network timing', () => {

@@ -204,8 +204,9 @@ const ApiDiffTool: React.FC = () => {
         // Add to history on success
         addHistoryItem(requestState);
       } catch (error) {
-        console.error('Request execution failed:', error);
-        toast.error(error instanceof Error ? error.message : 'Request failed');
+        // The message can quote the URL or a header
+        console.error('Request execution failed:', error instanceof Error ? error.name : 'Unknown error');
+        toast.error(t('tool.apiTester.errorUnknown'));
       }
     },
     [

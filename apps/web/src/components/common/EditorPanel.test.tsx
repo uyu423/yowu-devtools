@@ -165,6 +165,44 @@ describe('resizing', () => {
     expect(separator.getAttribute('aria-valuenow')).toBe('400');
   });
 
+  it.each([
+    ['with', 'Input'],
+    ['without', undefined],
+  ])('is resized with single clicks %s a title', async (_name, title) => {
+    const { user, height } = renderEditor({
+      title,
+      resizable: true,
+      minHeight: 150,
+      maxHeight: 300,
+    });
+    const button = (name: string) =>
+      screen.getByRole<HTMLButtonElement>('button', { name });
+    const shorter = button('Make editor shorter');
+    const taller = button('Make editor taller');
+
+    await user.click(taller);
+    expect(height()).toBe('252px');
+    // The click must not start a drag
+    fireEvent.mouseMove(document, { clientY: 200 });
+    expect(height()).toBe('252px');
+    await user.click(taller);
+    expect(height()).toBe('300px');
+    expect(taller.disabled).toBe(true);
+
+    await user.click(shorter);
+    expect(height()).toBe('240px');
+    await user.click(shorter);
+    await user.click(shorter);
+    expect(height()).toBe('150px');
+    expect(shorter.disabled).toBe(true);
+    expect(taller.disabled).toBe(false);
+  });
+
+  it('offers no resize buttons unless resizable', () => {
+    renderEditor({ title: 'Input' });
+    expect(screen.queryByRole('button', { name: /make editor/i })).toBeNull();
+  });
+
   it('explains the handle in the current language', () => {
     renderApp(<EditorPanel value="" resizable />, '/ja-JP/');
     expect(

@@ -6,7 +6,8 @@
 import { useState, useCallback, useRef } from 'react';
 import type { ApiDiffState, ResponseSide, HttpMethod, KeyValuePair, ResponseError } from '../types';
 import { generateId, DEFAULT_TIMEOUT_MS } from '../constants';
-import { useExtension } from '../../api-tester/hooks/useExtension';
+import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
+import { useExtension } from '@/hooks/useExtension';
 import type { RequestSpec } from '@yowu-devtools/shared';
 
 interface UseApiDiffExecutorReturn {
@@ -133,8 +134,8 @@ const executeDirectFetch = async (
 
     if (controller.signal.aborted) {
       const error: ResponseError = cancelSignal.aborted
-        ? { code: 'CANCELLED', message: 'Request cancelled' }
-        : { code: 'TIMEOUT', message: `Request timeout after ${timeoutMs}ms` };
+        ? { code: 'CANCELLED' }
+        : { code: 'TIMEOUT' };
       return {
         ok: false,
         status: null,
@@ -149,11 +150,7 @@ const executeDirectFetch = async (
     if (err instanceof Error) {
       // CORS error check
       if (err.message === 'Failed to fetch' || err.message.includes('NetworkError')) {
-        const error: ResponseError = {
-          code: 'CORS_ERROR',
-          message: 'Request failed due to CORS restrictions.',
-          details: 'The browser blocked this request. Use the CORS Bypass extension to make cross-origin requests.',
-        };
+        const error: ResponseError = { code: 'CORS_ERROR' };
         return {
           ok: false,
           status: null,
@@ -180,10 +177,7 @@ const executeDirectFetch = async (
       };
     }
 
-    const error: ResponseError = {
-      code: 'UNKNOWN',
-      message: 'An unknown error occurred',
-    };
+    const error: ResponseError = { code: 'UNKNOWN' };
     return {
       ok: false,
       status: null,
@@ -202,6 +196,7 @@ const executeDirectFetch = async (
 export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  useAbortOnLeave(abortControllerRef);
 
   const {
     status: extensionStatus,
@@ -221,6 +216,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
       method: HttpMethod,
       headers: Record<string, string>,
       body: string | undefined,
+      signal: AbortSignal,
       timeoutMs: number,
       includeCookies: boolean
     ): Promise<ResponseSide> => {
@@ -234,10 +230,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
         if (!hasPermission) {
           const granted = await requestPermission(targetOrigin);
           if (!granted) {
-            const error: ResponseError = {
-              code: 'PERMISSION_DENIED',
-              message: `Permission denied for ${targetOrigin}. Please grant permission and try again.`,
-            };
+            const error: ResponseError = { code: 'PERMISSION_DENIED', origin: targetOrigin };
             return {
               ok: false,
               status: null,
@@ -269,15 +262,18 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
           },
         };
 
-        const result = await executeViaExtension(spec);
+        const result = await executeViaExtension(spec, signal);
         const elapsedMs = result.timingMs || Math.round(performance.now() - startTime);
 
         // Handle error response
         if (result.error) {
-          const error: ResponseError = {
-            code: 'NETWORK_ERROR',
-            message: result.error.message,
-          };
+          const { code, message } = result.error;
+          const error: ResponseError =
+            code === 'TIMEOUT'
+              ? { code }
+              : code === 'PERMISSION_DENIED'
+                ? { code, origin: targetOrigin }
+                : { code: 'NETWORK_ERROR', message };
           return {
             ok: false,
             status: result.status || null,
@@ -324,10 +320,9 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
         };
       } catch (err) {
         const elapsedMs = Math.round(performance.now() - startTime);
-        const error: ResponseError = {
-          code: 'UNKNOWN',
-          message: err instanceof Error ? err.message : 'Extension request failed',
-        };
+        const error: ResponseError = signal.aborted
+          ? { code: 'CANCELLED' }
+          : { code: 'UNKNOWN', message: err instanceof Error ? err.message : undefined };
         return {
           ok: false,
           status: null,
@@ -357,7 +352,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
       includeCookies: boolean
     ): Promise<ResponseSide> => {
       if (useExtension && isExtensionAvailable) {
-        const response = await executeExtensionFetch(url, method, headers, body, timeoutMs, includeCookies);
+        const response = await executeExtensionFetch(url, method, headers, body, signal, timeoutMs, includeCookies);
         return { ...response, method: 'extension' };
       }
       const response = await executeDirectFetch(url, method, headers, body, signal, timeoutMs);

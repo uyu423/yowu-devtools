@@ -21,8 +21,8 @@ Specifically, it:
 
 **Key points:**
 
-- Header modifications are applied using **dynamic rules** that are created only when a user grants permission for a specific domain
-- Rules are automatically removed when permission is revoked
+- Header modifications are applied using **dynamic rules** that exist only while the extension is running a request to a domain the user has granted permission for
+- A rule is created just before the request is sent and automatically removed when the last running request to that domain has ended
 - **No rules are applied to other websites** - only domains explicitly approved by the user are affected
 - This is a common requirement for API testing tools to function properly
 
@@ -61,4 +61,4 @@ For questions about this privacy policy, please visit: https://tools.yowu.dev
 
 ---
 
-Last updated: 2025-12-18
+Last updated: 2026-12-29

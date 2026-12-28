@@ -52,6 +52,22 @@ const blockOf = (label: string, levels = 1) => {
   return node.textContent;
 };
 
+it('shows the units and limits in the language of the page', () => {
+  const KO = '/ko-KR/api-burst-test/';
+  const cards = renderApp(<SummaryCards results={results} />, KO);
+  expect(cards.container.textContent).toContain('500.00/초');
+  cards.unmount();
+  const noCards = renderApp(<SummaryCards results={null} />, KO);
+  expect(noCards.container.textContent).toContain('—/초');
+  noCards.unmount();
+  const latency = renderApp(<LatencyDistribution latency={results.latency} />, KO);
+  expect(blockOf('50%')).toBe('50%100ms 이내');
+  latency.unmount();
+  const point = { timestamp: 1000, rps: 40, avgLatencyMs: 1, errorCount: 0 };
+  renderApp(<TimeSeriesChart data={[point, { ...point, timestamp: 2000 }]} metric="rps" />, KO);
+  expect(screen.getByText(/^최대: 40/)).toBeTruthy();
+});
+
 describe('SummaryCards', () => {
   it('shows totals, throughput, p95 and the error rate', () => {
     renderApp(<SummaryCards results={results} />);
@@ -76,6 +92,16 @@ describe('SummaryCards', () => {
   it('shows very large throughput completely', () => {
     renderApp(<SummaryCards results={{ ...results, rps: 1_234_567.5 }} />);
     expect(screen.getByText('1234567.50')).toBeTruthy();
+  });
+
+  // jsdom has no layout, so this checks the rules that decide it
+  it.each([['results', results], ['placeholders', null]])('fits %s to the column without cutting them off', (_name, value) => {
+    const { container } = renderApp(<SummaryCards results={value} />);
+    const classes = [...container.querySelectorAll('[class]')].flatMap((node) => [...node.classList]);
+    expect(classes.filter((name) => /^(truncate|overflow-hidden|whitespace-nowrap)$/.test(name))).toEqual([]);
+    // The width of the window says nothing about the width of the column
+    expect(classes.filter((name) => /^(sm|md|lg|xl|2xl):/.test(name))).toEqual([]);
+    expect(classes.filter((name) => name.includes('auto-fit'))).toHaveLength(3);
   });
 });
 

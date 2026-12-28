@@ -192,10 +192,10 @@ describe('files', () => {
   });
 
   it.each([
-    [{ version: 1, presets: [{ name: 'a', settings: null }] }, 'Invalid file format'],
-    ['not JSON', 'Failed to parse JSON'],
-    [{ version: 2, presets: [] }, 'Invalid file format'],
-    [{ version: 1 }, 'Invalid file format'],
+    [{ version: 1, presets: [{ name: 'a', settings: null }] }, 'common.preset.invalidFormat'],
+    ['not JSON', 'common.preset.invalidJson'],
+    [{ version: 2, presets: [] }, 'common.preset.invalidFormat'],
+    [{ version: 1 }, 'common.preset.invalidFormat'],
   ])('rejects %j and keeps the current presets', async (content, error) => {
     const hook = setup();
     act(() => void hook.current.addPreset('mine', '', settings));
@@ -216,6 +216,6 @@ describe('files', () => {
       this.dispatchEvent(new ProgressEvent('error'));
     });
     const result = await setup().current.importPresets(jsonFile('{}'));
-    expect(result).toEqual({ success: false, count: 0, error: 'Failed to read file' });
+    expect(result).toEqual({ success: false, count: 0, error: 'common.fileReadFailed' });
   });
 });

@@ -71,7 +71,7 @@ describe('startPwa', () => {
     );
     expect(locks.request).toHaveBeenCalledExactlyOnceWith(
       TAB_LOCK,
-      { mode: 'shared' },
+      { mode: 'shared', signal: expect.any(AbortSignal) },
       expect.any(Function)
     );
     expect(deleteCache.mock.calls.flat()).toEqual([
@@ -93,6 +93,105 @@ describe('startPwa', () => {
     void hold().then(released, released);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(released).not.toHaveBeenCalled();
+  });
+
+  describe('in the back/forward cache', () => {
+    /** Lock manager shared by all tabs, following the Web Locks specification */
+    function lockManager() {
+      const held: { name: string }[] = [];
+      const waiting: (() => void)[] = [];
+      let isBlocked = false;
+      const request = (
+        name: string,
+        { signal }: { signal: AbortSignal },
+        callback: () => unknown
+      ) =>
+        new Promise((resolve, reject) => {
+          const grant = async () => {
+            signal.removeEventListener('abort', drop);
+            const lock = { name };
+            held.push(lock);
+            const result = await callback();
+            held.splice(held.indexOf(lock), 1);
+            resolve(result);
+          };
+          const drop = () => {
+            waiting.splice(waiting.indexOf(grant), 1);
+            reject(signal.reason);
+          };
+          signal.addEventListener('abort', drop);
+          if (isBlocked) waiting.push(grant);
+          else void grant();
+        });
+      return {
+        held,
+        waiting,
+        locks: { request, query: async () => ({ held: [...held] }) },
+        /** Requests have to wait, as behind an exclusive lock */
+        block: () => void (isBlocked = true),
+        unblock: () => {
+          isBlocked = false;
+          waiting.splice(0).forEach((grant) => grant());
+        },
+      };
+    }
+    const firePage = async (type: 'pagehide' | 'pageshow', persisted: boolean) => {
+      window.dispatchEvent(Object.assign(new Event(type), { persisted }));
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const openPage = (locks: object) => {
+      const { container, waiting } = fakeServiceWorker();
+      return open({ serviceWorker: container, locks }).then((pwa) => ({ ...pwa, waiting }));
+    };
+
+    it('does not count as an open tab, so the next page applies the update', async () => {
+      const { held, locks } = lockManager();
+      await openPage(locks);
+      expect(held).toEqual([{ name: TAB_LOCK }]);
+      await firePage('pagehide', true);
+      expect(held).toEqual([]);
+
+      sessionStorage.clear();
+      const next = await openPage(locks);
+      expect(next.waiting.postMessage).toHaveBeenCalledOnce();
+    });
+
+    it('counts again when the page returns, each time', async () => {
+      const { held, locks } = lockManager();
+      await openPage(locks);
+      for (let visit = 0; visit < 2; visit++) {
+        await firePage('pagehide', true);
+        expect(held).toHaveLength(0);
+        await firePage('pageshow', true);
+        expect(held).toHaveLength(1);
+      }
+    });
+
+    it('takes no second lock when the page is shown for the first time', async () => {
+      const { held, locks } = lockManager();
+      await openPage(locks);
+      await firePage('pageshow', false);
+      expect(held).toHaveLength(1);
+    });
+
+    it('drops a request that is still waiting when the page is left', async () => {
+      const { held, waiting, locks, block, unblock } = lockManager();
+      block();
+      await openPage(locks);
+      expect(waiting).toHaveLength(1);
+      await firePage('pagehide', true);
+      expect(waiting).toHaveLength(0);
+      unblock();
+      expect(held).toHaveLength(0);
+    });
+
+    it('gives the lock back at once when it is granted too late', async () => {
+      const request = vi.fn(() => new Promise(() => {}));
+      await openPage({ request, query: async () => ({ held: [] }) });
+      await firePage('pagehide', true);
+      const [, , hold] = request.mock.calls[0] as unknown as [string, object, () => unknown];
+      expect(hold()).toBeUndefined();
+    });
   });
 
   it('switches to a waiting update in the only tab and reloads', async () => {

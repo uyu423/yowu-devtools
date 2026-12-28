@@ -185,7 +185,9 @@ describe('export and import', () => {
   });
 
   it.each([
-    ['Invalid file format', 'Invalid file format'],
+    ['common.preset.invalidFormat', 'Invalid file format'],
+    ['common.preset.invalidJson', 'Failed to parse JSON'],
+    ['common.fileReadFailed', 'Failed to read file'],
     [undefined, 'Failed to import presets'],
   ])('shows why an import failed (%s)', async (error, message) => {
     const { user, onImport, container } = setup();

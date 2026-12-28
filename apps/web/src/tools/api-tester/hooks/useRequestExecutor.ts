@@ -11,10 +11,10 @@ import {
   getBaseUrl,
   generateId,
   headersWithContentType,
-  isTextContentType,
 } from '../utils';
-import { useExtension } from '@/hooks/useExtension';
-import type { RequestSpec } from '@yowu-devtools/shared';
+import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
+import { untilAborted, useExtension } from '@/hooks/useExtension';
+import { isTextContentType, type RequestSpec } from '@yowu-devtools/shared';
 
 interface UseRequestExecutorReturn {
   /** Current response data */
@@ -92,7 +92,7 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
  */
 const buildRequestSpec = (state: ApiTesterState): RequestSpec => {
   const fullUrl = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
-  // The extension sends every form field it gets, also unticked ones
+  // Extensions before 1.1.0 also send disabled rows, so leave them out here
   const body =
     state.body.kind === 'urlencoded'
       ? { ...state.body, items: state.body.items.filter((i) => i.enabled && i.key) }
@@ -107,7 +107,7 @@ const buildRequestSpec = (state: ApiTesterState): RequestSpec => {
       value: h.value,
       enabled: h.enabled,
     })),
-    body: body as RequestSpec['body'],
+    body,
     options: {
       timeoutMs: state.timeoutMs,
       redirect: state.followRedirects ? 'follow' : 'manual',
@@ -132,6 +132,7 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
   const [response, setResponse] = useState<ResponseData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  useAbortOnLeave(abortControllerRef);
 
   const {
     status: extensionStatus,
@@ -145,16 +146,16 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
    * Execute request via direct fetch
    */
   const executeDirectFetch = useCallback(
-    async (state: ApiTesterState): Promise<ResponseData> => {
+    async (
+      state: ApiTesterState,
+      controller: AbortController
+    ): Promise<ResponseData> => {
       const requestId = generateId();
       const startTime = performance.now();
 
       // Build URL with query params
       const fullUrl = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
 
-      // Create AbortController for timeout
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
       let timedOut = false;
       const timeoutId = setTimeout(() => {
         timedOut = true;
@@ -270,8 +271,7 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
    * Execute request via extension
    */
   const executeExtensionFetch = useCallback(
-    async (state: ApiTesterState): Promise<ResponseData> => {
-      console.log('[executeExtensionFetch] Starting extension fetch...');
+    async (state: ApiTesterState, signal: AbortSignal): Promise<ResponseData> => {
       const requestId = generateId();
       const startTime = performance.now();
 
@@ -279,21 +279,15 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
         // Get target origin
         const url = new URL(buildUrlWithParams(getBaseUrl(state.url), state.queryParams));
         const targetOrigin = url.origin;
-        console.log('[executeExtensionFetch] Target origin:', targetOrigin);
 
         // Check permission
-        console.log('[executeExtensionFetch] Checking permission...');
-        const hasPermission = await checkPermission(targetOrigin);
-        console.log('[executeExtensionFetch] Has permission:', hasPermission);
+        const hasPermission = await untilAborted(checkPermission(targetOrigin), signal);
 
         if (!hasPermission) {
           // Request permission
-          console.log('[executeExtensionFetch] Requesting permission...');
-          const granted = await requestPermission(targetOrigin);
-          console.log('[executeExtensionFetch] Permission granted:', granted);
+          const granted = await untilAborted(requestPermission(targetOrigin), signal);
 
           if (!granted) {
-            console.log('[executeExtensionFetch] Permission denied, returning error');
             return {
               id: requestId,
               ok: false,
@@ -308,13 +302,7 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
         }
 
         // Execute request
-        console.log('[executeExtensionFetch] Building request spec...');
-        const spec = buildRequestSpec(state);
-        console.log('[executeExtensionFetch] Request spec:', spec);
-        
-        console.log('[executeExtensionFetch] Executing via extension...');
-        const result = await executeViaExtension(spec);
-        console.log('[executeExtensionFetch] Extension result:', result);
+        const result = await executeViaExtension(buildRequestSpec(state), signal);
 
         return {
           ...result,
@@ -322,9 +310,19 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
           method: 'extension',
         };
       } catch (err) {
-        console.error('[executeExtensionFetch] Error:', err);
+        if (signal.aborted) {
+          return {
+            id: requestId,
+            ok: false,
+            timingMs: Math.round(performance.now() - startTime),
+            method: 'extension',
+            error: { code: 'CANCELLED', message: 'Request cancelled' },
+          };
+        }
         const errorMessage = err instanceof Error ? err.message : 'Extension request failed';
         const errorCode = (err as { code?: string })?.code || 'EXTENSION_ERROR';
+        // Only the code: the message can contain the URL
+        console.error('[useRequestExecutor] Extension request failed:', errorCode);
         const errorDetails = (err as { details?: string })?.details;
         const errorStack = err instanceof Error ? err.stack : undefined;
         
@@ -360,30 +358,25 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
    */
   const executeRequest = useCallback(
     async (state: ApiTesterState): Promise<ResponseData> => {
-      console.log('[useRequestExecutor] executeRequest called with mode:', state.selectedMode);
       setIsLoading(true);
       setResponse(null);
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      // A cancelled request can end after the next one has started
+      const isCurrent = () => abortControllerRef.current === controller;
 
       try {
-        let result: ResponseData;
-
-        if (state.selectedMode === 'extension') {
-          console.log('[useRequestExecutor] Using extension mode');
-          result = await executeExtensionFetch(state);
-        } else {
-          console.log('[useRequestExecutor] Using direct mode');
-          result = await executeDirectFetch(state);
-        }
-
-        console.log('[useRequestExecutor] Result:', result);
-        setResponse(result);
+        const result =
+          state.selectedMode === 'extension'
+            ? await executeExtensionFetch(state, controller.signal)
+            : await executeDirectFetch(state, controller);
+        if (isCurrent()) setResponse(result);
         return result;
-      } catch (err) {
-        console.error('[useRequestExecutor] Error:', err);
-        throw err;
       } finally {
-        setIsLoading(false);
-        abortControllerRef.current = null;
+        if (isCurrent()) {
+          setIsLoading(false);
+          abortControllerRef.current = null;
+        }
       }
     },
     [executeDirectFetch, executeExtensionFetch]

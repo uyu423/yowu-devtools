@@ -130,9 +130,11 @@ describe('useHistory', () => {
   });
 
   it('starts empty when storage is damaged or has an old version', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     localStorage.setItem(KEY, '{broken');
     expect(renderHook(() => useHistory()).result.current.items).toEqual([]);
+    // A parse error would quote the stored requests
+    expect(log.mock.calls).toEqual([['Failed to load history from localStorage']]);
     localStorage.setItem(KEY, JSON.stringify({ version: 1, items: [{ id: 'old' }] }));
     expect(renderHook(() => useHistory()).result.current.items).toEqual([]);
   });

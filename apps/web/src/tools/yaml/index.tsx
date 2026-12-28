@@ -12,7 +12,7 @@ import { getMimeType } from '@/lib/fileUtils';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
 import { useToolSetup } from '@/hooks/useToolSetup';
-import { useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
+import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -89,6 +89,7 @@ const YamlTool: React.FC = () => {
     requestId,
     timeout: 10_000, // 10 seconds timeout
   });
+  const workerErrorText = describeWorkerError(workerError, t);
 
   // 메인 스레드 변환 (작은 데이터용)
   const mainThreadConversion = useMemo(() => {
@@ -113,10 +114,10 @@ const YamlTool: React.FC = () => {
   const conversion = React.useMemo(() => {
     if (shouldUseWorker) {
       // The hook reports failed conversions, crashes and timeouts as `error`
-      return { output: workerResult?.output ?? '', error: workerError };
+      return { output: workerResult?.output ?? '', error: workerErrorText };
     }
     return mainThreadConversion;
-  }, [shouldUseWorker, workerResult, workerError, mainThreadConversion]);
+  }, [shouldUseWorker, workerResult, workerErrorText, mainThreadConversion]);
 
   const handleSwap = () => {
     if (conversion.error || !conversion.output) return;

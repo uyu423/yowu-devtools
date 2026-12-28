@@ -3,6 +3,13 @@ import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
+/** Pause in ms after which typed letters start a new search */
+const TYPING_PAUSE = 500;
+
+/** The key belongs to an input method (Korean, Japanese, Chinese) */
+const isImeEvent = (event: KeyboardEvent) =>
+  event.isComposing || event.keyCode === 229;
+
 export interface SelectOption<T extends string = string> {
   value: T;
   label: string;
@@ -43,11 +50,22 @@ export function Select<T extends string = string>({
 }: SelectProps<T>) {
   const { t } = useOptionalI18n();
   const [isOpen, setIsOpen] = useState(false);
+  /** Option with the focus while the list is open */
+  const [activeIndex, setActiveIndex] = useState(-1);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const typed = useRef({ text: '', time: 0 });
   const triggerId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const items =
+      listRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
+    items?.[activeIndex]?.focus();
+  }, [isOpen, activeIndex]);
 
   // 외부 클릭 감지
   useEffect(() => {
@@ -64,10 +82,10 @@ export function Select<T extends string = string>({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // ESC 키로 닫기 + 키보드 네비게이션
+  // ESC 키로 닫기
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isImeEvent(event)) {
         // Only close the list, not a dialog around it
         event.stopPropagation();
         setIsOpen(false);
@@ -82,20 +100,80 @@ export function Select<T extends string = string>({
     }
   }, [isOpen]);
 
-  const handleSelect = (newValue: T) => {
-    onChange(newValue);
+  const close = () => {
     setIsOpen(false);
     triggerRef.current?.focus();
   };
 
-  const handleKeyDownTrigger = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      setIsOpen(!isOpen);
-    } else if (event.key === 'ArrowDown' && !isOpen) {
-      event.preventDefault();
-      setIsOpen(true);
+  const handleSelect = (newValue: T) => {
+    onChange(newValue);
+    close();
+  };
+
+  /** Indexes of the options that can be chosen */
+  const enabled = [...options.keys()].filter((i) => !options[i].disabled);
+  const startIndex =
+    enabled.find((i) => options[i].value === value) ?? enabled[0] ?? -1;
+
+  const openAt = (index: number) => {
+    setActiveIndex(index);
+    setIsOpen(true);
+  };
+
+  /** Finds the option for the letters typed so far */
+  const findTyped = (key: string, time: number) => {
+    const isSameSearch = time - typed.current.time < TYPING_PAUSE;
+    const text = (isSameSearch ? typed.current.text : '') + key.toLowerCase();
+    typed.current = { text, time };
+
+    const current = isOpen ? activeIndex : startIndex;
+    /** Searches from an index to the end, then from the beginning */
+    const find = (prefix: string, from: number) => {
+      const matches = enabled.filter((i) =>
+        options[i].label.toLowerCase().startsWith(prefix)
+      );
+      return matches.find((i) => i >= from) ?? matches[0];
+    };
+
+    // More letters refine the current match, the first one looks further
+    if (text.length === 1) return find(text, current + 1);
+    const isRepeated = [...text].every((letter) => letter === text[0]);
+    return (
+      find(text, current) ??
+      (isRepeated ? find(text[0], current + 1) : undefined)
+    );
+  };
+
+  // Enter and Space are left to the buttons, which turn them into clicks
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (isImeEvent(event.nativeEvent)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (event.key === 'Tab') {
+      // The browser moves on from the trigger
+      if (isOpen) close();
+      return;
     }
+
+    let target: number | undefined;
+    if (event.key === 'Home') {
+      target = enabled[0];
+    } else if (event.key === 'End') {
+      target = enabled.at(-1);
+    } else if (event.key === 'ArrowDown') {
+      target = isOpen ? enabled.find((i) => i > activeIndex) : startIndex;
+    } else if (event.key === 'ArrowUp') {
+      target = isOpen
+        ? enabled.filter((i) => i < activeIndex).at(-1)
+        : startIndex;
+    } else if (event.key.length === 1 && event.key !== ' ') {
+      target = findTyped(event.key, event.timeStamp);
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    if (target !== undefined) openAt(target);
   };
 
   const sizeClasses = {
@@ -114,8 +192,8 @@ export function Select<T extends string = string>({
         ref={triggerRef}
         id={triggerId}
         type="button"
-        onClick={() => !disabled && setIsOpen(!isOpen)}
-        onKeyDown={handleKeyDownTrigger}
+        onClick={() => (isOpen ? close() : openAt(startIndex))}
+        onKeyDown={handleKeyDown}
         disabled={disabled}
         className={cn(
           'flex items-center justify-between gap-2 rounded-md',
@@ -150,6 +228,8 @@ export function Select<T extends string = string>({
       {/* 드롭다운 메뉴 */}
       {isOpen && (
         <div
+          ref={listRef}
+          onKeyDown={handleKeyDown}
           className={cn(
             'absolute left-0 right-0 z-50',
             dropdownPosition,
@@ -168,11 +248,13 @@ export function Select<T extends string = string>({
             <button
               key={option.value}
               type="button"
-              onClick={() => !option.disabled && handleSelect(option.value)}
+              tabIndex={-1}
+              onClick={() => handleSelect(option.value)}
               disabled={option.disabled}
               className={cn(
                 'w-full flex items-center justify-between gap-2 text-sm',
                 'text-left transition-colors',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
                 sizeClasses[size],
                 option.disabled
                   ? 'opacity-50 cursor-not-allowed'

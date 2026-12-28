@@ -9,6 +9,7 @@ import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 const HISTORY_STORAGE_KEY = STORAGE_KEYS.apiTester.history;
 const FAVORITES_STORAGE_KEY = STORAGE_KEYS.apiTester.favorites;
+/** Limit for requests without a star; starred ones are always kept */
 const MAX_HISTORY_ITEMS = 30;
 
 interface UseApiHistoryReturn {
@@ -49,8 +50,9 @@ const loadHistory = (): HistoryItem[] => {
         return items.filter((item: HistoryItem | null) => item?.request);
       }
     }
-  } catch (e) {
-    console.error('Failed to load API history:', e);
+  } catch {
+    // The message of a parse error quotes the stored requests
+    console.error('Failed to load API history');
   }
   return [];
 };
@@ -116,6 +118,15 @@ export const useApiHistory = (): UseApiHistoryReturn => {
     []
   );
 
+  // A request can finish after a star was set, so addHistory needs the latest marks
+  const favoritesRef = useRef(favorites);
+  const updateFavorites = useCallback((update: (next: Set<string>) => void) => {
+    const next = new Set(favoritesRef.current);
+    update(next);
+    favoritesRef.current = next;
+    setFavorites(next);
+  }, []);
+
   /**
    * Add a new history item. A repeated request (same method + URL) replaces the
    * earlier one and keeps its ID and name, and with the ID its favorite mark.
@@ -148,13 +159,14 @@ export const useApiHistory = (): UseApiHistoryReturn => {
           : undefined,
       };
 
-      // Add new item at the beginning and limit to max items
-      updateHistory((prev) =>
-        [newItem, ...prev.filter((item) => item !== previous)].slice(
-          0,
-          MAX_HISTORY_ITEMS
-        )
-      );
+      // Add new item at the beginning and drop the oldest ones without a star
+      updateHistory((prev) => {
+        let unstarred = 0;
+        return [newItem, ...prev.filter((item) => item !== previous)].filter(
+          (item) =>
+            favoritesRef.current.has(item.id) || ++unstarred <= MAX_HISTORY_ITEMS
+        );
+      });
 
       return newItem;
     },
@@ -167,12 +179,8 @@ export const useApiHistory = (): UseApiHistoryReturn => {
   const removeHistory = useCallback((id: string) => {
     updateHistory((prev) => prev.filter((item) => item.id !== id));
     // Also remove from favorites if present
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  }, [updateHistory]);
+    updateFavorites((next) => next.delete(id));
+  }, [updateHistory, updateFavorites]);
 
   /**
    * Clear all history (preserves favorites)
@@ -187,16 +195,10 @@ export const useApiHistory = (): UseApiHistoryReturn => {
    * Toggle favorite status
    */
   const toggleFavorite = useCallback((id: string) => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
+    updateFavorites((next) => {
+      if (!next.delete(id)) next.add(id);
     });
-  }, []);
+  }, [updateFavorites]);
 
   /**
    * Check if item is favorited

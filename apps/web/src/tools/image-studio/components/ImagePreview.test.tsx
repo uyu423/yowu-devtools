@@ -261,6 +261,80 @@ describe('dragging the crop frame', () => {
     expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 10, y: 10, width: 20, height: 30 });
   });
 
+  describe('with an aspect ratio', () => {
+    // 2:1, like the start area. The corner follows the point of the diagonal next to the
+    // pointer: 20 right and 40 down are (20 * 2 + 40) / 5 = 16 in height and 32 in width.
+    it.each([
+      ['se', { x: 200, y: 300, width: 432, height: 216 }],
+      ['nw', { x: 232, y: 316, width: 368, height: 184 }],
+      ['ne', { x: 200, y: 300, width: 400, height: 200 }], // 20 wider, 40 lower: no change
+      ['sw', { x: 200, y: 300, width: 400, height: 200 }],
+    ])('keeps it when the %s corner is dragged', (corner, expected) => {
+      const { onCropAreaChange } = setup({ cropArea: start, cropRatio: 2 });
+      drag(handle(corner), [10, 20]);
+      expect(onCropAreaChange).toHaveBeenLastCalledWith(expected);
+    });
+
+    it('ends at the same size whichever way the pointer goes', () => {
+      const { onCropAreaChange } = setup({ cropArea: start, cropRatio: 2 });
+      drag(handle('se'), [-10, 0], [-10, -20], [-20, -20], [-20, -40]);
+      // 40 left and 80 up: (40 * 2 + 80) / 5 = 32
+      const { width, height, ...position } = onCropAreaChange.mock.lastCall![0];
+      expect(position).toEqual({ x: 200, y: 300 });
+      expect(width).toBeCloseTo(336);
+      expect(height).toBeCloseTo(168);
+    });
+
+    it.each([
+      // The side that reaches the image border first limits the other one
+      ['se', 2, [400, 400], { x: 200, y: 300, width: 800, height: 400 }],
+      ['se', 1, [400, 400], { x: 200, y: 300, width: 700, height: 700 }],
+      ['nw', 2, [-400, -400], { x: 0, y: 200, width: 600, height: 300 }],
+      ['nw', 0.5, [-400, -400], { x: 350, y: 0, width: 250, height: 500 }],
+      ['ne', 2, [400, -400], { x: 200, y: 100, width: 800, height: 400 }],
+      ['sw', 1, [-400, 400], { x: 0, y: 300, width: 600, height: 600 }],
+      // Neither side gets shorter than 50
+      ['se', 2, [-400, -400], { x: 200, y: 300, width: 100, height: 50 }],
+      ['nw', 0.5, [400, 400], { x: 550, y: 400, width: 50, height: 100 }],
+    ] as const)('keeps it when %s at %d:1 is dragged by %j', (corner, cropRatio, [x, y], expected) => {
+      const { onCropAreaChange } = setup({ cropArea: start, cropRatio });
+      drag(handle(corner), [x, y]);
+      expect(onCropAreaChange).toHaveBeenLastCalledWith(expected);
+    });
+
+    // The pointer moves 20 right and 40 down on screen. In the unrotated image that is:
+    it.each([
+      [{ rotation: 90 as const }, { x: 200, y: 300, width: 424, height: 212 }], // 40, -20
+      [{ rotation: 180 as const }, { x: 200, y: 300, width: 368, height: 184 }], // -20, -40
+      [{ rotation: 270 as const }, { x: 200, y: 300, width: 376, height: 188 }], // -40, 20
+      [{ flipHorizontal: true }, { x: 200, y: 300, width: 400, height: 200 }], // -20, 40
+      [{ rotation: 90 as const, flipVertical: true }, { x: 200, y: 300, width: 440, height: 220 }], // 40, 20
+    ])('keeps it on an image with %j', (props, expected) => {
+      const { onCropAreaChange } = setup({ cropArea: start, cropRatio: 2, ...props });
+      drag(handle('se'), [10, 20]);
+      expect(onCropAreaChange).toHaveBeenLastCalledWith(expected);
+    });
+
+    it('applies it to a selection that has another shape', () => {
+      const { onCropAreaChange } = setup({
+        cropArea: { x: 0, y: 0, width: 1000, height: 1000 },
+        cropRatio: 2,
+      });
+      drag(handle('se'), [-100, 0]);
+      // 800 x 1000: (800 * 2 + 1000) / 5 = 520, but the width ends at the border
+      expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 1000, height: 500 });
+    });
+
+    it('does not enlarge a selection that is already below the minimum', () => {
+      const { onCropAreaChange } = setup({
+        cropArea: { x: 10, y: 10, width: 40, height: 20 },
+        cropRatio: 2,
+      });
+      drag(handle('se'), [-50, -50]);
+      expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 10, y: 10, width: 40, height: 20 });
+    });
+  });
+
   // 1000 x 500 shown at 400 x 200 inside a padded 600 x 384 box: one pixel is 2.5
   it.each([
     [0, 400, 200, { x: 225, y: 150 }],

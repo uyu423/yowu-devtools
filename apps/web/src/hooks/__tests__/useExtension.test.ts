@@ -206,6 +206,52 @@ describe('executeRequest', () => {
   });
 });
 
+describe('cancelling a request', () => {
+  const RESPONSE = { type: 'RESPONSE', payload: { id: '1', ok: true, status: 200 } };
+  const UNKNOWN_MESSAGE = {
+    type: 'ERROR',
+    error: { code: 'UNKNOWN_MESSAGE_TYPE', message: 'Unknown message type' },
+  };
+  const messages = () => send.mock.calls.map(([, { type }]) => type);
+
+  it.each([
+    ['1.1.0', { type: 'REQUEST_CANCELLED', payload: { id: '1', cancelled: true } }],
+    ['1.0.5', UNKNOWN_MESSAGE],
+    ['that is gone', undefined],
+  ])('fails at once and ignores the late answer of extension %s', async (_name, reply) => {
+    let answerRequest!: (response: unknown) => void;
+    send.mockImplementation((_id, message, callback) => {
+      if (message.type === 'EXECUTE_REQUEST') answerRequest = callback;
+      else callback(reply);
+    });
+    const controller = new AbortController();
+    const outcome = setup()
+      .current.executeRequest(SPEC, controller.signal)
+      .catch((error) => error);
+    controller.abort();
+    expect(await outcome).toMatchObject({ code: 'CANCELLED', message: 'Request cancelled' });
+    expect(messages()).toEqual(['EXECUTE_REQUEST', 'CANCEL_REQUEST']);
+    expect(send.mock.lastCall![1]).toMatchObject({ payload: { id: '1' } });
+    answerRequest(RESPONSE);
+    expect(messages()).toHaveLength(2);
+  });
+
+  it('sends nothing when it was cancelled before', async () => {
+    await expect(
+      setup().current.executeRequest(SPEC, AbortSignal.abort())
+    ).rejects.toMatchObject({ code: 'CANCELLED' });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not cancel a finished request', async () => {
+    answer(RESPONSE);
+    const controller = new AbortController();
+    await setup().current.executeRequest(SPEC, controller.signal);
+    controller.abort();
+    expect(messages()).toEqual(['EXECUTE_REQUEST']);
+  });
+});
+
 describe.each([
   ['checkPermission', 'CHECK_PERMISSION'],
   ['requestPermission', 'REQUEST_PERMISSION'],

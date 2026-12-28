@@ -115,7 +115,7 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
               'text-gray-900 dark:text-gray-100',
               row.highlighted && 'font-semibold'
             )}>
-              in {formatDuration(row.value)}
+              {t('tool.apiBurstTest.results.withinDuration').replace('{duration}', formatDuration(row.value))}
             </span>
           </div>
         ))}

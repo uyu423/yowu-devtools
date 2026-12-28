@@ -167,6 +167,11 @@ describe('CookiesView', () => {
     ],
   };
 
+  it('counts the characters in the language of the page', () => {
+    renderApp(<CookiesView cookies={{ raw: 'sid=abc', items: [] }} />, '/ko-KR/curl/');
+    expect(screen.getByText('(7자)')).toBeTruthy();
+  });
+
   it('lists cookies and reveals the raw header on demand', async () => {
     const { user } = renderApp(<CookiesView cookies={cookies} />);
     expect(cells(/^sid/)).toEqual(['sid', 'abc']);
@@ -291,10 +296,15 @@ describe('OptionsView', () => {
         }}
       />
     );
-    for (const text of ['-L:', '-k:', '--compressed:', '-u:', 'Basic Auth: kim']) {
+    for (const text of ['-L:', '-k:', '--compressed:', 'Compressed', '-u:', 'Basic Auth: kim']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(container.textContent).not.toContain('hunter2');
+  });
+
+  it('explains --compressed in the language of the page', () => {
+    renderApp(<OptionsView options={{ compressed: true }} />, '/ko-KR/curl/');
+    expect(screen.getByText('응답 압축')).toBeTruthy();
   });
 });
 

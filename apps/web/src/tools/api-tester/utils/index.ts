@@ -294,12 +294,6 @@ export const minifyJson = (text: string): string => {
 };
 
 /**
- * Check if a response of this content type is readable text
- */
-export const isTextContentType = (contentType: string): boolean =>
-  /^text\/|json|\b(?:xml|ya?ml|javascript|ecmascript)\b/i.test(contentType);
-
-/**
  * Decode base64 to bytes
  */
 export const base64ToBytes = (base64: string): Uint8Array<ArrayBuffer> =>

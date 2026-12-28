@@ -6,7 +6,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 export default defineConfig([
   globalIgnores(['dist', 'node_modules', 'public']),
   {
-    files: ['src/**/*.ts', 'vite.config.ts', 'eslint.config.js'],
+    files: ['src/**/*.ts', 'vite.config.ts', 'vitest.config.ts', 'eslint.config.js'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,

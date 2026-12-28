@@ -65,6 +65,27 @@ export type CronFieldType =
   | 'year';
 
 /**
+ * Meaning of a field value. The text is `tool.cron.fieldDescription.<code>`
+ * in the locale files, with the params filled in.
+ */
+export interface CronFieldDescription {
+  code:
+    | 'every'
+    | 'noSpecificValue'
+    | 'everyN'
+    | 'hash'
+    | 'lastWeekdayOfMonth'
+    | 'beforeLastDayOfMonth'
+    | 'range'
+    | 'lastDayOfMonth'
+    | 'lastDayOfWeek'
+    | 'nearestWeekday'
+    | `nth${1 | 2 | 3 | 4 | 5}`
+    | 'lastOccurrence';
+  params?: Record<string, string>;
+}
+
+/**
  * Parsed cron field with metadata
  */
 export interface ParsedCronField {
@@ -72,8 +93,8 @@ export interface ParsedCronField {
   type: CronFieldType;
   /** Original raw value */
   raw: string;
-  /** Human-readable description */
-  description: string;
+  /** Meaning of the value; null for plain values and lists */
+  description: CronFieldDescription | null;
   /** Whether this field uses spec-specific tokens */
   hasSpecialTokens: boolean;
   /** Special tokens found in this field */

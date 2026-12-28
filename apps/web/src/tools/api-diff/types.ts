@@ -39,8 +39,10 @@ export interface TestConfig {
 
 export interface ResponseError {
   code: 'CORS_ERROR' | 'TIMEOUT' | 'CANCELLED' | 'NETWORK_ERROR' | 'PERMISSION_DENIED' | 'UNKNOWN';
-  message: string;
-  details?: string;
+  /** Technical message of the browser or the extension, not translated */
+  message?: string;
+  /** Origin the permission is missing for */
+  origin?: string;
 }
 
 export interface ResponseSide {

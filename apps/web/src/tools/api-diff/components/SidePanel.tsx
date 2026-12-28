@@ -7,7 +7,7 @@ import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { Check, Copy, Download, AlertCircle, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
-import type { ResponseSide, ResponseTab, HttpMethod, KeyValuePair, DifferentField } from '../types';
+import type { ResponseError, ResponseSide, ResponseTab, HttpMethod, KeyValuePair, DifferentField } from '../types';
 import { getStatusColor, formatBytes, formatMs } from '../types';
 import { DEFAULT_TIMEOUT_MS } from '../constants';
 import { generateCurl, getResponseJson, joinPath, stringifyJson } from '../utils';
@@ -16,6 +16,15 @@ import { toast } from 'sonner';
 import { useI18n } from '@/hooks/useI18nHooks';
 
 type ViewMode = 'tree' | 'pretty' | 'raw';
+
+const ERROR_KEYS: Record<ResponseError['code'], string> = {
+  CORS_ERROR: 'tool.apiTester.errorCors',
+  TIMEOUT: 'tool.apiDiff.timeout',
+  CANCELLED: 'tool.apiTester.errorCancelled',
+  NETWORK_ERROR: 'tool.apiTester.errorNetwork',
+  PERMISSION_DENIED: 'tool.apiTester.errorPermissionDenied',
+  UNKNOWN: 'tool.apiTester.errorUnknown',
+};
 
 interface SidePanelProps {
   side: 'A' | 'B';
@@ -233,12 +242,12 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </div>
               <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
                 <div className="text-sm text-red-600 dark:text-red-400">
-                  {response.error.code === 'TIMEOUT'
-                    ? t('tool.apiDiff.timeout').replace('{seconds}', String(DEFAULT_TIMEOUT_MS / 1000))
-                    : response.error.message}
+                  {t(ERROR_KEYS[response.error.code])
+                    .replace('{seconds}', String(DEFAULT_TIMEOUT_MS / 1000))
+                    .replace('{origin}', response.error.origin ?? domain)}
                 </div>
-                {/* Error Details - show error details or raw body if available */}
-                {(response.error.details || response.rawBody) && (
+                {/* Error Details - show the technical message or raw body if available */}
+                {(response.error.message || response.rawBody) && (
                   <div className="mt-3">
                     <button
                       onClick={() => setShowErrorDetails(!showErrorDetails)}
@@ -258,7 +267,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                     </button>
                     {showErrorDetails && (
                       <pre className="mt-2 p-2 bg-red-100 dark:bg-red-900/30 rounded text-xs font-mono text-red-800 dark:text-red-200 overflow-auto">
-                        {response.error.details || response.rawBody}
+                        {response.error.message || response.rawBody}
                       </pre>
                     )}
                   </div>

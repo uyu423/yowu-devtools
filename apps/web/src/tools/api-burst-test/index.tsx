@@ -49,6 +49,7 @@ import type { ToolDefinition } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
+import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 // Import extension hook from shared hooks
 import { useExtension } from '@/hooks/useExtension';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -164,7 +165,7 @@ const ApiBurstTestTool: React.FC = () => {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Stop sending requests when the user leaves the page
-  useEffect(() => () => abortControllerRef.current?.abort(), []);
+  useAbortOnLeave(abortControllerRef);
 
   // Validation errors
   const validationError = React.useMemo(() => {
@@ -250,7 +251,7 @@ const ApiBurstTestTool: React.FC = () => {
           credentials: state.includeCookies ? 'include' : 'omit',
           includeCookies: state.includeCookies,
         },
-      });
+      }, options.signal ?? undefined);
 
       // The extension reports failed requests as a response without a status
       if (responseSpec.error) {
@@ -378,7 +379,8 @@ const ApiBurstTestTool: React.FC = () => {
 
       setResults(testResults);
     } catch (error) {
-      console.error('Burst test error:', error);
+      // The message can quote the URL or a header
+      console.error('Burst test failed:', error instanceof Error ? error.name : 'Unknown error');
       setRunFailed(true);
     } finally {
       setIsRunning(false);

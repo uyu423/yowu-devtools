@@ -13,7 +13,7 @@ import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { toast } from 'sonner';
 
 import type { ImageStudioState, ImageMetadata, CropArea, ExportFormat } from './types';
-import { DEFAULT_STATE, MAX_FILE_SIZE, SUPPORTED_INPUT_FORMATS } from './constants';
+import { DEFAULT_STATE, getCropRatio, MAX_FILE_SIZE, SUPPORTED_INPUT_FORMATS } from './constants';
 import {
   buildOutputFileName,
   executeAndDownload,
@@ -510,6 +510,7 @@ const ImageStudioTool: React.FC = () => {
             imageUrl={imageUrl}
             metadata={imageMetadata}
             cropArea={state.cropArea}
+            cropRatio={getCropRatio(state.cropAspectRatio, state.cropCustomRatio)}
             rotation={state.rotateEnabled ? state.rotation : 0}
             flipHorizontal={state.rotateEnabled && state.flipHorizontal}
             flipVertical={state.rotateEnabled && state.flipVertical}
