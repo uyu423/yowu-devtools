@@ -3,7 +3,9 @@
  *
  * Only the tool, the UI language and the fact that a tool was used are sent.
  * Tool input and shared links must never reach this module: page addresses are
- * rebuilt from the path alone, without query or fragment.
+ * rebuilt from the path alone, without query or fragment. The one exception is
+ * the page load that gtag.js reports on its own; the inline script in index.html
+ * has removed shared input from the address by then.
  */
 const MEASUREMENT_ID = 'G-SFW7N50CKL';
 const PRODUCTION_HOST = 'tools.yowu.dev';
@@ -25,6 +27,7 @@ declare global {
 }
 
 let enabled = false;
+let firstViewSent = false;
 const usedTools = new Set<string>();
 
 function gtag(...args: unknown[]) {
@@ -59,7 +62,6 @@ export function startAnalytics(): void {
   });
   gtag('js', new Date());
   gtag('config', MEASUREMENT_ID, {
-    send_page_view: false,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
     page_location: withoutPayload(window.location.href),
@@ -82,6 +84,11 @@ export function trackPageView(toolId: string, locale: string): void {
   };
   // `set` also covers events that gtag.js sends on its own
   gtag('set', page);
+  if (!firstViewSent) {
+    // gtag.js reports the page load itself, whatever `send_page_view` says
+    firstViewSent = true;
+    return;
+  }
   gtag('event', 'page_view', page);
 }
 
