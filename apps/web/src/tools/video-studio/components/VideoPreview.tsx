@@ -12,6 +12,8 @@ interface VideoPreviewProps {
   showCropOverlay: boolean;
   showTrimOverlay: boolean;
   thumbnailTime: number | null;
+  /** Moves the preview there whenever a new object is passed */
+  seekTo?: { time: number } | null;
   onFileSelect: (file: File) => void;
   onCropAreaChange?: (area: CropArea) => void;
   onTimeUpdate?: (currentTime: number) => void;
@@ -27,6 +29,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
   showCropOverlay,
   showTrimOverlay,
   thumbnailTime,
+  seekTo,
   onFileSelect,
   onCropAreaChange,
   onTimeUpdate,
@@ -66,6 +69,8 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    // Also fired when the pointer moves onto a child element
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
     setIsDragging(false);
   };
 
@@ -139,6 +144,12 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       videoRef.current.currentTime = thumbnailTime;
     }
   }, [thumbnailTime]);
+
+  React.useEffect(() => {
+    if (seekTo && videoRef.current) {
+      videoRef.current.currentTime = seekTo.time;
+    }
+  }, [seekTo]);
 
   // Calculate trim overlay position
   const getTrimOverlayStyle = () => {
@@ -301,7 +312,12 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
   }
 
   return (
-    <div className="relative w-full bg-gray-900 rounded-lg overflow-hidden">
+    <div
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className="relative w-full bg-gray-900 rounded-lg overflow-hidden"
+    >
       {/* Hidden file input for replacing video */}
       <input
         type="file"
@@ -480,8 +496,8 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
 
       {/* Drag overlay */}
       {isDragging && (
-        <div className="absolute inset-0 flex items-center justify-center bg-blue-500/20 border-2 border-dashed border-blue-500">
-          <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-blue-900/70 border-2 border-dashed border-blue-500 pointer-events-none">
+          <p className="text-sm font-medium text-white">
             {t('tool.videoStudio.dropToReplace')}
           </p>
         </div>
