@@ -4,6 +4,7 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
 import type { ExportFormat } from '../types';
 import { EXPORT_FORMAT_OPTIONS } from '../constants';
+import { buildOutputFileName } from '../processing';
 
 interface ExportPanelProps {
   format: ExportFormat;
@@ -31,12 +32,6 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
   disabled = false,
 }) => {
   const showQualitySlider = format === 'jpeg' || format === 'webp';
-
-  const getOutputFileName = () => {
-    const baseName = originalFileName.replace(/\.[^/.]+$/, '') || 'image';
-    const extension = EXPORT_FORMAT_OPTIONS.find((o) => o.value === format)?.extension || '.png';
-    return `${baseName}${suffix}${extension}`;
-  };
 
   return (
     <div className={cn('space-y-4', disabled && 'opacity-50 pointer-events-none')} data-step="export">
@@ -125,7 +120,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
           {t('tool.imageStudio.export.outputFileName')}
         </label>
         <div className="text-sm text-gray-900 dark:text-gray-100 font-mono truncate">
-          {getOutputFileName()}
+          {buildOutputFileName(originalFileName, suffix, format)}
         </div>
       </div>
 

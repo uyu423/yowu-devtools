@@ -76,6 +76,15 @@ describe('storage', () => {
     expect(setup().current.presets).toEqual([]);
   });
 
+  it('drops stored presets that would break the window', () => {
+    const good = { id: 'g', name: 'good', createdAt: 5, settings };
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ version: 1, presets: [{ id: 'b', name: 'bad', settings: null }, good] })
+    );
+    expect(setup().current.presets).toEqual([good]);
+  });
+
   it('keeps working in memory when storage is full', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
@@ -131,6 +140,8 @@ describe('files', () => {
         { id: 'x', name: 'no date', createdAt: 'yesterday', settings },
         { name: 7, settings },
         { name: 'no settings' },
+        { name: 'null settings', settings: null },
+        { name: 'list settings', settings: [] },
         null,
         'text',
       ],
@@ -144,7 +155,44 @@ describe('files', () => {
     expect(first.id).not.toBe(second.id);
   });
 
+  it('adds imported presets to the existing ones, without duplicates', async () => {
+    const hook = setup();
+    act(() => void hook.current.addPreset('mine', 'note', settings));
+    const [mine] = hook.current.presets;
+    const file = jsonFile({ version: 1, presets: [mine, { name: 'theirs', createdAt: 5, settings }] });
+    await act(async () => {
+      expect(await hook.current.importPresets(file)).toEqual({ success: true, count: 2 });
+    });
+    expect(hook.current.presets.map((p) => p.name)).toEqual(['mine', 'theirs']);
+    expect(hook.current.presets[0]).toEqual(mine);
+  });
+
+  it('replaces missing and unknown settings with the defaults', async () => {
+    const hook = setup();
+    const partial = {
+      resizeWidth: 300,
+      resizeHeight: 'tall',
+      cropCustomRatio: null,
+      exportFormat: 'tiff',
+      rotation: 45,
+    };
+    await act(async () => {
+      await hook.current.importPresets(
+        jsonFile({ version: 1, presets: [{ name: 'old', settings: partial }] })
+      );
+    });
+    expect(hook.current.presets[0].settings).toMatchObject({
+      resizeWidth: 300,
+      resizeHeight: 1080,
+      cropCustomRatio: { width: 16, height: 9 },
+      exportFormat: 'png',
+      rotation: 0,
+      cropEnabled: false,
+    });
+  });
+
   it.each([
+    [{ version: 1, presets: [{ name: 'a', settings: null }] }, 'Invalid file format'],
     ['not JSON', 'Failed to parse JSON'],
     [{ version: 2, presets: [] }, 'Invalid file format'],
     [{ version: 1 }, 'Invalid file format'],

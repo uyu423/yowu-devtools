@@ -54,20 +54,19 @@ export function applyCrop(
  * Clamp crop area to valid bounds within source image
  */
 function clampCropArea(area: CropArea, maxWidth: number, maxHeight: number): CropArea {
-  // Ensure non-negative position
-  const x = Math.max(0, Math.round(area.x));
-  const y = Math.max(0, Math.round(area.y));
-  
-  // Ensure minimum size of 1px
-  const width = Math.max(1, Math.round(area.width));
-  const height = Math.max(1, Math.round(area.height));
-  
-  // Clamp to source bounds
+  const left = Math.round(area.x);
+  const top = Math.round(area.y);
+  const right = left + Math.round(area.width);
+  const bottom = top + Math.round(area.height);
+
+  // Clamp the edges to the source bounds, keeping at least one pixel
+  const x = Math.min(Math.max(0, left), maxWidth - 1);
+  const y = Math.min(Math.max(0, top), maxHeight - 1);
   return {
-    x: Math.min(x, maxWidth - 1),
-    y: Math.min(y, maxHeight - 1),
-    width: Math.min(width, maxWidth - x),
-    height: Math.min(height, maxHeight - y),
+    x,
+    y,
+    width: Math.min(maxWidth, Math.max(x + 1, right)) - x,
+    height: Math.min(maxHeight, Math.max(y + 1, bottom)) - y,
   };
 }
 

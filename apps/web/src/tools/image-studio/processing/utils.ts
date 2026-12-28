@@ -136,6 +136,19 @@ export function getFileExtension(format: string): string {
 }
 
 /**
+ * Name of the exported file. An empty suffix stands for `_edited`,
+ * so that the result does not look like the original.
+ */
+export function buildOutputFileName(
+  originalFileName: string,
+  suffix: string,
+  format: string
+): string {
+  const baseName = originalFileName.replace(/\.[^/.]+$/, '') || 'image';
+  return `${baseName}${suffix || '_edited'}${getFileExtension(format)}`;
+}
+
+/**
  * Download blob as file
  */
 export function downloadBlob(blob: Blob, fileName: string): void {

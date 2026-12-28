@@ -24,6 +24,7 @@ export {
 
 // Utilities
 export {
+  buildOutputFileName,
   loadImage,
   createCanvas,
   canvasToBlob,
