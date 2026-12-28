@@ -13,6 +13,8 @@ import type {
  * Pipeline step configuration
  */
 export interface VideoPipelineConfig {
+  /** Size of the input, when known */
+  source?: { width: number; height: number };
   trim: {
     enabled: boolean;
     start: number; // seconds

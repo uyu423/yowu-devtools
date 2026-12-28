@@ -1,4 +1,4 @@
-import type { VideoStudioState, QualityPreset, PipelineStep } from './types';
+import type { VideoStudioState, ExportFormat, QualityPreset, PipelineStep } from './types';
 import { Scissors, ScissorsLineDashed, Crop, Maximize2, Download } from 'lucide-react';
 
 export const DEFAULT_STATE: VideoStudioState = {
@@ -92,34 +92,40 @@ export const RESIZE_PRESETS = [
   { label: '2160p (4K)', width: 3840, height: 2160 },
 ];
 
-// Time format helpers
-export const formatTime = (seconds: number): string => {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  const ms = Math.floor((seconds % 1) * 100);
-  
-  if (h > 0) {
-    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${ms.toString().padStart(2, '0')}`;
-  }
-  return `${m}:${s.toString().padStart(2, '0')}.${ms.toString().padStart(2, '0')}`;
+// Video encoders work on 2x2 blocks: H.264 rejects odd sizes
+export const toEven = (size: number): number => Math.max(2, Math.round(size / 2) * 2);
+
+// Name of the exported file; an empty suffix would suggest the original was replaced
+export const buildOutputFileName = (
+  originalFileName: string,
+  suffix: string,
+  format: ExportFormat
+): string => {
+  const baseName = originalFileName.replace(/\.[^/.]+$/, '') || 'video';
+  const extension = EXPORT_FORMAT_OPTIONS.find((f) => f.value === format)?.extension || '.mp4';
+  return `${baseName}${suffix || '_edited'}${extension}`;
 };
 
+// Time format helpers
+export const formatTime = (seconds: number): string => {
+  // Rounded down, so that the printed duration never exceeds the real one.
+  // The tiny addend absorbs floating point error (2.3 * 100 = 229.99999999999997).
+  const hundredths = Math.floor(seconds * 100 + 1e-6);
+  const h = Math.floor(hundredths / 360000);
+  const m = Math.floor((hundredths % 360000) / 6000);
+  const s = Math.floor((hundredths % 6000) / 100);
+  const pad = (value: number) => value.toString().padStart(2, '0');
+
+  const rest = `${pad(s)}.${pad(hundredths % 100)}`;
+  return h > 0 ? `${h}:${pad(m)}:${rest}` : `${m}:${rest}`;
+};
+
+/** Reads "h:mm:ss.xx", "m:ss" or "ss"; NaN when the text is not a time. */
 export const parseTime = (timeStr: string): number => {
-  const parts = timeStr.split(':').reverse();
-  let seconds = 0;
-  
-  if (parts[0]) {
-    const secParts = parts[0].split('.');
-    seconds += parseFloat(secParts[0]) || 0;
-    if (secParts[1]) {
-      seconds += parseFloat(`0.${secParts[1]}`) || 0;
-    }
-  }
-  if (parts[1]) seconds += (parseInt(parts[1]) || 0) * 60;
-  if (parts[2]) seconds += (parseInt(parts[2]) || 0) * 3600;
-  
-  return seconds;
+  const match = /^(?:(?:(\d*):)?(\d*):)?(\d*(?:\.\d*)?)$/.exec(timeStr.trim());
+  if (!match) return NaN;
+  const [h, m, s] = match.slice(1).map((part) => Number(part || 0));
+  return h * 3600 + m * 60 + s;
 };
 
 // Processing stage messages

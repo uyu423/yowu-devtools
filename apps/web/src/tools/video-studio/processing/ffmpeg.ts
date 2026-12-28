@@ -17,6 +17,10 @@ let isLoading = false;
 let isLoaded = false;
 let isCancelled = false;
 
+// Receives log lines of the running operation. The instance is reused, so it gets a single
+// listener that forwards here instead of one more listener per operation.
+let logHandler: ((message: string) => void) | null = null;
+
 // AbortController for cancelling operations
 let currentAbortController: AbortController | null = null;
 
@@ -71,7 +75,7 @@ export async function getFFmpeg(
   if (ffmpegInstance && isLoaded) {
     // Re-setup progress handler with new duration
     if (onProgress && totalDuration) {
-      setupProgressHandler(ffmpegInstance, onProgress, totalDuration);
+      setupProgressHandler(onProgress, totalDuration);
     }
     return ffmpegInstance;
   }
@@ -83,7 +87,7 @@ export async function getFFmpeg(
         if (isLoaded && ffmpegInstance) {
           clearInterval(checkInterval);
           if (onProgress && totalDuration) {
-            setupProgressHandler(ffmpegInstance, onProgress, totalDuration);
+            setupProgressHandler(onProgress, totalDuration);
           }
           resolve(ffmpegInstance);
         } else if (!isLoading && !isLoaded) {
@@ -105,10 +109,11 @@ export async function getFFmpeg(
     });
 
     ffmpegInstance = new FFmpeg();
+    ffmpegInstance.on('log', ({ message }) => logHandler?.(message));
 
     // Set up progress handler with duration-based tracking
     if (onProgress && totalDuration) {
-      setupProgressHandler(ffmpegInstance, onProgress, totalDuration);
+      setupProgressHandler(onProgress, totalDuration);
     }
 
     onProgress?.({
@@ -242,19 +247,19 @@ export async function exec(ffmpeg: FFmpeg, args: string[]): Promise<number> {
     throw error;
   } finally {
     currentAbortController = null;
+    logHandler = null;
   }
 }
 
 /**
- * Set up progress handler for FFmpeg instance
+ * Report the progress of the next operation
  */
 function setupProgressHandler(
-  ffmpeg: FFmpeg,
   onProgress: (progress: VideoProcessingProgress) => void,
   totalDuration: number
 ): void {
   // Use log parsing for more accurate progress
-  ffmpeg.on('log', ({ message }) => {
+  logHandler = (message) => {
     // Parse time from log message
     const currentTime = parseFFmpegLogProgress(message);
     if (currentTime !== null && totalDuration > 0) {
@@ -265,7 +270,7 @@ function setupProgressHandler(
         message: `Processing: ${formatDuration(currentTime)} / ${formatDuration(totalDuration)}`,
       });
     }
-  });
+  };
 }
 
 /**

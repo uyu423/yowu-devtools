@@ -25,10 +25,12 @@ import {
   DEFAULT_STATE,
   MAX_FILE_SIZE,
   SUPPORTED_INPUT_FORMATS,
-  EXPORT_FORMAT_OPTIONS,
+  buildOutputFileName,
+  toEven,
 } from './constants';
 import {
   executeVideoPipeline,
+  getOutputDuration,
   extractThumbnail,
   downloadResult,
   downloadThumbnail,
@@ -57,6 +59,7 @@ import {
   usePipelinePresets,
   type VideoPipelinePreset,
 } from './hooks/usePipelinePresets';
+import { setPopStateGuard } from './popStateGuard';
 
 const INITIAL_PROCESSING_STATE: ProcessingState = {
   isProcessing: false,
@@ -66,6 +69,9 @@ const INITIAL_PROCESSING_STATE: ProcessingState = {
   error: null,
   canCancel: false,
 };
+
+// About one frame at 20 fps
+const MIN_OUTPUT_SECONDS = 0.05;
 
 const VideoStudioTool: React.FC = () => {
   const { t } = useI18n();
@@ -197,6 +203,9 @@ const VideoStudioTool: React.FC = () => {
   // Block SPA navigation when processing (intercept link clicks)
   React.useEffect(() => {
     if (!isProcessingAny) return;
+    isIntentionalNavigationRef.current = false;
+    const { href } = window.location;
+    const historyState: unknown = window.history.state;
 
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -226,19 +235,23 @@ const VideoStudioTool: React.FC = () => {
     };
 
     // Handle browser back/forward buttons
-    const handlePopState = () => {
-      // Immediately push current state back to prevent navigation
-      window.history.pushState(null, '', location.pathname);
+    const handlePopState = (e: PopStateEvent) => {
+      // The user already confirmed leaving
+      if (isIntentionalNavigationRef.current) return;
+
+      // Keep the router from showing the other page, and put this one back
+      e.stopImmediatePropagation();
+      window.history.pushState(historyState, '', href);
       setPendingNavigation({ type: 'popstate' });
       setLeaveModalOpen(true);
     };
 
     document.addEventListener('click', handleClick, true);
-    window.addEventListener('popstate', handlePopState);
+    setPopStateGuard(handlePopState);
 
     return () => {
       document.removeEventListener('click', handleClick, true);
-      window.removeEventListener('popstate', handlePopState);
+      setPopStateGuard(null);
     };
   }, [isProcessingAny, location.pathname]);
 
@@ -288,12 +301,8 @@ const VideoStudioTool: React.FC = () => {
         return;
       }
 
-      // Revoke old URL if exists
-      if (videoUrl) {
-        URL.revokeObjectURL(videoUrl);
-      }
-
-      // Create object URL for preview
+      // Create object URL for preview. The current one stays valid until this one is
+      // known to work; the cleanup effect below revokes it then.
       const url = URL.createObjectURL(file);
 
       // Load video to get metadata
@@ -320,10 +329,12 @@ const VideoStudioTool: React.FC = () => {
             width: video.videoWidth,
             height: video.videoHeight,
           },
-          resizeWidth: video.videoWidth,
-          resizeHeight: video.videoHeight,
+          resizeWidth: toEven(video.videoWidth),
+          resizeHeight: toEven(video.videoHeight),
           trimStart: 0,
           trimEnd: video.duration,
+          // Segments of another video would remove arbitrary parts of this one
+          cutSegments: [],
           // Reset thumbnail time to start of new video
           thumbnailTime: 0,
         });
@@ -340,7 +351,7 @@ const VideoStudioTool: React.FC = () => {
 
       video.src = url;
     },
-    [videoUrl, t, updateState]
+    [t, updateState]
   );
 
   // Cleanup on unmount
@@ -403,8 +414,8 @@ const VideoStudioTool: React.FC = () => {
           }
         : DEFAULT_STATE.cropArea,
       // Resize settings
-      resizeWidth: videoMetadata?.width || DEFAULT_STATE.resizeWidth,
-      resizeHeight: videoMetadata?.height || DEFAULT_STATE.resizeHeight,
+      resizeWidth: toEven(videoMetadata?.width || DEFAULT_STATE.resizeWidth),
+      resizeHeight: toEven(videoMetadata?.height || DEFAULT_STATE.resizeHeight),
       resizeLockAspect: DEFAULT_STATE.resizeLockAspect,
       resizeMode: DEFAULT_STATE.resizeMode,
       // Export settings
@@ -421,11 +432,9 @@ const VideoStudioTool: React.FC = () => {
     updateState({ cutSegments: segments });
   };
 
-  // Handle seek
-  const handleSeek = (time: number) => {
-    // Video preview component handles seeking internally
-    console.log('Seek to:', time);
-  };
+  // Move the preview to a time chosen in one of the panels
+  const [seekTo, setSeekTo] = React.useState<{ time: number } | null>(null);
+  const handleSeek = (time: number) => setSeekTo({ time });
 
   // Extract thumbnail (separate from pipeline - outputs image)
   const handleExtractThumbnail = async () => {
@@ -502,17 +511,6 @@ const VideoStudioTool: React.FC = () => {
     return `${baseName}_thumbnail${timeStr}${extension}`;
   }, [videoMetadata?.fileName, state.thumbnailFormat, state.thumbnailTime]);
 
-  // Build output file name
-  const buildOutputFileName = React.useCallback(() => {
-    const baseName =
-      videoMetadata?.fileName.replace(/\.[^/.]+$/, '') || 'video';
-    const suffix = state.exportSuffix || '_edited';
-    const extension =
-      EXPORT_FORMAT_OPTIONS.find((f) => f.value === state.exportFormat)
-        ?.extension || '.mp4';
-    return `${baseName}${suffix}${extension}`;
-  }, [videoMetadata?.fileName, state.exportSuffix, state.exportFormat]);
-
   // Get localized progress message
   const getProgressMessage = React.useCallback(
     (progress: VideoProcessingProgress): string => {
@@ -521,12 +519,17 @@ const VideoStudioTool: React.FC = () => {
           return t('tool.videoStudio.loadingEngine');
         case 'preparing':
           return t('tool.videoStudio.preparing');
-        case 'processing':
-          return `${t('tool.videoStudio.processing')} ${progress.progress}%`;
+        case 'processing': {
+          // Once FFmpeg reports times, the message ends with "0:15 / 1:00"
+          const time = progress.message.split('Processing: ')[1];
+          return time
+            ? t('tool.videoStudio.processingTime').replace('{time}', time)
+            : t('tool.videoStudio.processing');
+        }
         case 'finalizing':
           return t('tool.videoStudio.finalizing');
         case 'complete':
-          return 'Complete!';
+          return t('tool.videoStudio.complete');
         case 'error':
           return progress.message;
         case 'cancelled':
@@ -551,6 +554,48 @@ const VideoStudioTool: React.FC = () => {
       return;
     }
 
+    // Build pipeline configuration from current state
+    const config: VideoPipelineConfig = {
+      source: videoMetadata,
+      trim: {
+        enabled: state.trimEnabled,
+        start: state.trimStart,
+        end: state.trimEnd || videoMetadata.duration,
+      },
+      cut: {
+        enabled: state.cutEnabled,
+        segments: state.cutSegments,
+      },
+      crop: {
+        enabled: state.cropEnabled,
+        area: state.cropArea,
+      },
+      resize: {
+        enabled: state.resizeEnabled,
+        width: state.resizeWidth,
+        height: state.resizeHeight,
+        mode: state.resizeMode,
+      },
+      export: {
+        format: state.exportFormat,
+        qualityPreset: state.qualityPreset,
+        fileName: buildOutputFileName(
+          videoMetadata.fileName,
+          state.exportSuffix,
+          state.exportFormat
+        ),
+      },
+    };
+
+    // Less than one frame would remain
+    if (
+      state.cutEnabled &&
+      getOutputDuration(config, videoMetadata.duration) < MIN_OUTPUT_SECONDS
+    ) {
+      setError(t('tool.videoStudio.cut.nothingLeft'));
+      return;
+    }
+
     // Reset cancelled state before starting new operation
     resetCancelledState();
 
@@ -565,41 +610,13 @@ const VideoStudioTool: React.FC = () => {
     setError(null);
 
     try {
-      // Build pipeline configuration from current state
-      const config: VideoPipelineConfig = {
-        trim: {
-          enabled: state.trimEnabled,
-          start: state.trimStart,
-          end: state.trimEnd || videoMetadata.duration,
-        },
-        cut: {
-          enabled: state.cutEnabled,
-          segments: state.cutSegments,
-        },
-        crop: {
-          enabled: state.cropEnabled,
-          area: state.cropArea,
-        },
-        resize: {
-          enabled: state.resizeEnabled,
-          width: state.resizeWidth,
-          height: state.resizeHeight,
-          mode: state.resizeMode,
-        },
-        export: {
-          format: state.exportFormat,
-          qualityPreset: state.qualityPreset,
-          fileName: buildOutputFileName(),
-        },
-      };
-
       // Progress handler
       const handleProgress = (progress: VideoProcessingProgress) => {
         setProcessingState((prev) => ({
           ...prev,
           progress: progress.progress,
           stage: progress.stage,
-          message: progress.message || getProgressMessage(progress),
+          message: getProgressMessage(progress),
         }));
       };
 
@@ -649,7 +666,6 @@ const VideoStudioTool: React.FC = () => {
     videoMetadata,
     isExtractingThumbnail,
     state,
-    buildOutputFileName,
     getProgressMessage,
     t,
   ]);
@@ -700,9 +716,9 @@ const VideoStudioTool: React.FC = () => {
       // Cmd/Ctrl + O: Open file
       if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
         e.preventDefault();
-        const input = document.getElementById(
-          'video-studio-file-input'
-        ) as HTMLInputElement;
+        const input =
+          document.getElementById('video-studio-file-input') ??
+          document.getElementById('video-studio-replace-input');
         input?.click();
         return;
       }
@@ -722,24 +738,15 @@ const VideoStudioTool: React.FC = () => {
       }
 
       // Cmd/Ctrl + Shift + R: Reset pipeline
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'r') {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
         e.preventDefault();
         handleResetPipeline();
         return;
       }
 
-      // Esc: Close modal or show cancel confirmation
-      if (e.key === 'Escape') {
-        if (cancelConfirmModalOpen) {
-          e.preventDefault();
-          handleCancelConfirmClose();
-          return;
-        }
-        if (leaveModalOpen) {
-          e.preventDefault();
-          handleLeaveCancel();
-          return;
-        }
+      // Esc: Close the preset modal or show cancel confirmation.
+      // The confirmation dialogs handle the key themselves and mark it as used.
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         if (presetModalOpen) {
           e.preventDefault();
           setPresetModalOpen(false);
@@ -761,11 +768,7 @@ const VideoStudioTool: React.FC = () => {
     videoMetadata,
     processingState.isProcessing,
     isExtractingThumbnail,
-    cancelConfirmModalOpen,
-    leaveModalOpen,
     presetModalOpen,
-    handleCancelConfirmClose,
-    handleLeaveCancel,
     handleResetPipeline,
     handleShowCancelConfirm,
     handleExport,
@@ -839,11 +842,11 @@ const VideoStudioTool: React.FC = () => {
             showCropOverlay={state.cropEnabled}
             showTrimOverlay={state.trimEnabled}
             thumbnailTime={state.thumbnailTime}
+            seekTo={seekTo}
             onFileSelect={handleFileSelect}
             onCropAreaChange={
               state.cropEnabled ? handleCropAreaChange : undefined
             }
-            onSeek={handleSeek}
             t={t}
           />
 

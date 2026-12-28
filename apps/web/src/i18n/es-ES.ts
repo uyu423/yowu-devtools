@@ -1488,7 +1488,9 @@ export const esES = {
       loadingEngine: 'Cargando motor de procesamiento de video...',
       preparing: 'Preparando video...',
       processing: 'Procesando...',
+      processingTime: 'Procesando: {time}',
       finalizing: 'Finalizando salida...',
+      complete: 'Procesamiento completado',
       cancelled: 'Procesamiento cancelado',
       exportNotImplemented:
         'La funcionalidad de exportación se implementará con la integración de ffmpeg.wasm',
@@ -1537,6 +1539,8 @@ export const esES = {
         addSegment: 'Añadir segmento',
         noSegments:
           'No hay segmentos añadidos. Haz clic en "Añadir segmento" para eliminar partes del video.',
+        nothingLeft:
+          'Los segmentos cubren todo el video, por lo que no queda nada que exportar.',
         numberOfClips: 'Número de clips',
         clips: 'clips',
         eachClipDuration: 'Duración de cada clip',

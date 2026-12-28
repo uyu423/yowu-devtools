@@ -1458,7 +1458,9 @@ export const enUS = {
       loadingEngine: 'Loading video processing engine...',
       preparing: 'Preparing video...',
       processing: 'Processing...',
+      processingTime: 'Processing: {time}',
       finalizing: 'Finalizing output...',
+      complete: 'Processing complete',
       cancelled: 'Processing cancelled',
       exportNotImplemented:
         'Export functionality will be implemented with ffmpeg.wasm integration',
@@ -1506,6 +1508,8 @@ export const enUS = {
         addSegment: 'Add Segment',
         noSegments:
           'No segments added. Click "Add Segment" to remove parts of the video.',
+        nothingLeft:
+          'The segments cover the whole video, so there is nothing left to export.',
         numberOfClips: 'Number of Clips',
         clips: 'clips',
         eachClipDuration: 'Each clip duration',

@@ -47,6 +47,19 @@ describe('stored presets', () => {
     expect(setup().current.presets).toEqual([]);
   });
 
+  it('drops stored presets whose settings are broken and keeps the others', () => {
+    const broken = { id: 'x', name: 'Broken', createdAt: 3, settings: null };
+    expect(setup([broken as never, first]).current.presets).toEqual([first]);
+    expect(stored().presets).toEqual([first]);
+  });
+
+  it('completes stored presets that lack newer settings', () => {
+    const old: Partial<typeof settings> = { ...settings };
+    delete old.exportSuffix;
+    const hook = setup([{ ...first, settings: old as typeof settings }]);
+    expect(hook.current.presets).toEqual([{ ...first, settings: { ...settings, exportSuffix: '' } }]);
+  });
+
   it('keeps presets in memory when the browser refuses to store them', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
@@ -175,6 +188,44 @@ describe('import', () => {
     const ids = hook.current.presets.map((p) => p.id);
     expect(ids).not.toContain('b');
     expect(new Set(ids).size).toBe(2);
+  });
+
+  const importing = async (hook: ReturnType<typeof setup>, presets: unknown[]) => {
+    let result;
+    await act(async () => {
+      result = await hook.current.importPresets(jsonFile(JSON.stringify({ version: 1, presets })));
+    });
+    return result;
+  };
+
+  it.each([
+    ['null', null],
+    ['a list', []],
+    ['a non-positive size', { ...settings, resizeWidth: 0 }],
+    ['a wrong type', { ...settings, exportFormat: 5 }],
+    ['an unknown format', { ...settings, exportFormat: 'png' }],
+    ['an unknown mode', { ...settings, resizeMode: 'fill' }],
+    ['an unknown quality', { ...settings, qualityPreset: 'best' }],
+  ])('rejects a preset whose settings are or have %s', async (_, broken) => {
+    const hook = setup([first]);
+    await expect(importing(hook, [{ name: 'Broken', settings: broken }])).resolves.toEqual({
+      success: false,
+      count: 0,
+      error: 'Invalid file format',
+    });
+    expect(stored().presets).toEqual([first]);
+  });
+
+  it('adds to the current presets, without repeating those already there', async () => {
+    const hook = setup([first]);
+    const file = [{ ...first, id: 'other' }, second];
+    await expect(importing(hook, file)).resolves.toEqual({ success: true, count: 1 });
+    expect(hook.current.presets.map((p) => p.name)).toEqual(['First', 'Second']);
+    expect(hook.current.presets[0]).toEqual(first);
+    // Same name with other settings is a different preset
+    const changed = { ...first, settings: { ...settings, resizeWidth: 640 } };
+    await expect(importing(hook, [changed])).resolves.toEqual({ success: true, count: 1 });
+    expect(stored().presets).toHaveLength(3);
   });
 
   it.each([

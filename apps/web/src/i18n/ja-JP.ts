@@ -1438,7 +1438,9 @@ export const jaJP = {
       loadingEngine: '動画処理エンジンを読み込み中...',
       preparing: '動画を準備中...',
       processing: '処理中...',
+      processingTime: '処理中: {time}',
       finalizing: '出力を完了中...',
+      complete: '処理完了',
       cancelled: '処理がキャンセルされました',
       exportNotImplemented: 'エクスポート機能はffmpeg.wasm統合で実装されます',
       presetNotImplemented: 'プリセット機能は次のフェーズで実装されます',
@@ -1483,6 +1485,8 @@ export const jaJP = {
         addSegment: 'セグメント追加',
         noSegments:
           'セグメントが追加されていません。「セグメント追加」をクリックして動画の一部を削除してください。',
+        nothingLeft:
+          '削除するセグメントが動画全体を占めているため、エクスポートする内容がありません。',
         numberOfClips: 'クリップ数',
         clips: 'クリップ',
         eachClipDuration: '各クリップの長さ',
