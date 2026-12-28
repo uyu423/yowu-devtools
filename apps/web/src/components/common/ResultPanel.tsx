@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react';
 import { EditorPanel } from './EditorPanel';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/hooks/useI18nHooks';
 
 interface ResultPanelProps {
   /** Title displayed in the header */
@@ -51,6 +52,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
   mode = 'text',
   disabled = false,
 }) => {
+  const { t } = useI18n();
   const canCopy = Boolean(value) && !disabled;
 
   return (
@@ -69,7 +71,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
           onClick={() => canCopy && copyToClipboard(value, copyMessage)}
           disabled={!canCopy}
           className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          title={copyTooltip}
+          title={copyTooltip ?? t('common.copy')}
         >
           <Copy className="w-4 h-4" />
         </button>

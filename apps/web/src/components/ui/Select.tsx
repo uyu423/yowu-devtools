@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useId } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -30,7 +31,7 @@ export function Select<T extends string = string>({
   value,
   onChange,
   options,
-  placeholder = 'Select...',
+  placeholder,
   disabled = false,
   className,
   triggerClassName,
@@ -40,10 +41,11 @@ export function Select<T extends string = string>({
   renderValue,
   title,
 }: SelectProps<T>) {
+  const { t } = useOptionalI18n();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const id = useId();
+  const triggerId = useId();
 
   const selectedOption = options.find((opt) => opt.value === value);
 
@@ -66,14 +68,17 @@ export function Select<T extends string = string>({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Only close the list, not a dialog around it
+        event.stopPropagation();
         setIsOpen(false);
         triggerRef.current?.focus();
       }
     };
 
     if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
+      document.addEventListener('keydown', handleKeyDown, true);
+      return () =>
+        document.removeEventListener('keydown', handleKeyDown, true);
     }
   }, [isOpen]);
 
@@ -107,6 +112,7 @@ export function Select<T extends string = string>({
       {/* 트리거 버튼 */}
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         onKeyDown={handleKeyDownTrigger}
@@ -126,12 +132,12 @@ export function Select<T extends string = string>({
         title={title}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-labelledby={`${id}-label`}
       >
         <span className="truncate">
           {renderValue
             ? renderValue(selectedOption)
-            : selectedOption?.label || placeholder}
+            : selectedOption?.label ||
+              (placeholder ?? t('common.selectPlaceholder'))}
         </span>
         <ChevronDown
           className={cn(
@@ -156,7 +162,7 @@ export function Select<T extends string = string>({
             dropdownClassName
           )}
           role="listbox"
-          aria-labelledby={`${id}-label`}
+          aria-labelledby={triggerId}
         >
           {options.map((option) => (
             <button

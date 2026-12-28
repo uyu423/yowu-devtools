@@ -1,6 +1,7 @@
-import React, { useState, useRef, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useRef, useLayoutEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
+import { FOCUSABLE } from './focusable';
 
 interface TooltipProps {
   content: string;
@@ -33,6 +34,19 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const [tooltipPosition, setTooltipPosition] = useState<TooltipPosition | null>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  const tooltipId = useId();
+
+  // Without a control inside or around it, the target itself has to take the
+  // focus. Checked after each render because the children may change.
+  useLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    if (trigger.querySelector(FOCUSABLE) || trigger.closest('a, button')) {
+      trigger.removeAttribute('tabindex');
+    } else {
+      trigger.tabIndex = 0;
+    }
+  });
 
   const calculatePosition = useCallback(() => {
     if (!triggerRef.current) return null;
@@ -163,13 +177,22 @@ export const Tooltip: React.FC<TooltipProps> = ({
     };
   }, [isVisible, calculatePosition]);
 
-  const handleMouseEnter = () => {
+  const show = () => {
     setIsVisible(true);
   };
 
-  const handleMouseLeave = () => {
+  const hide = () => {
     setIsVisible(false);
     setTooltipPosition(null);
+  };
+
+  const handleFocus = (event: React.FocusEvent) => {
+    // Not after a mouse click, which also moves the focus
+    if (event.target.matches(':focus-visible')) show();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') hide();
   };
 
   // Get arrow styles based on placement
@@ -231,6 +254,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const tooltipContent = isVisible && (
     <div
       ref={tooltipRef}
+      id={tooltipId}
+      role="tooltip"
       className={cn(
         "fixed z-[9999] px-4 py-2.5 text-sm text-white bg-gray-900 dark:bg-gray-700 rounded-md shadow-lg pointer-events-none",
         nowrap ? "whitespace-nowrap w-max" : "whitespace-normal max-w-[calc(100vw-16px)] sm:max-w-lg",
@@ -258,9 +283,16 @@ export const Tooltip: React.FC<TooltipProps> = ({
   return (
     <div 
       ref={triggerRef}
-      className={cn("relative inline-flex", className)}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      className={cn(
+        "relative inline-flex rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+        className
+      )}
+      aria-describedby={isVisible ? tooltipId : undefined}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={handleFocus}
+      onBlur={hide}
+      onKeyDown={handleKeyDown}
     >
       {children}
       {typeof document !== 'undefined' && createPortal(tooltipContent, document.body)}

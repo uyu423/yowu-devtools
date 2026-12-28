@@ -69,6 +69,15 @@ export const esES = {
     allTextFiles: 'Todos los archivos de texto',
     max: 'Máx',
     chooseFile: 'Elegir archivo',
+    fileTypeNotAccepted: 'Tipo de archivo no admitido. Aceptados: {types}',
+    // Shared controls
+    selectPlaceholder: 'Seleccionar...',
+    resizePanels: 'Cambiar el tamaño de los paneles',
+    resizeEditor: 'Cambiar el tamaño del editor',
+    dragToResize: 'Arrastra para cambiar el tamaño',
+    dragToResizeOrReset: 'Arrastra para cambiar el tamaño, haz doble clic para restablecer',
+    jsonItems: '{count} elementos',
+    jsonKeys: '{count} claves',
     // Share/clipboard
     shareLinkCopied: 'Enlace de compartir copiado.',
     unableToCopyShareLink: 'No se pudo copiar el enlace de compartir.',
@@ -244,6 +253,8 @@ export const esES = {
     // Collapse/Expand
     collapseSidebar: 'Contraer barra lateral',
     expandSidebar: 'Expandir barra lateral',
+    openMenu: 'Abrir menú',
+    closeMenu: 'Cerrar menú',
     // Beta badge
     beta: 'Beta',
     betaTooltip:

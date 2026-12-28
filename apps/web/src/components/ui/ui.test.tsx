@@ -157,6 +157,33 @@ describe('Select', () => {
     expect(list()).toBeNull();
   });
 
+  it('refers only to labels that exist', async () => {
+    const { user, container } = renderSelect();
+    await user.click(trigger());
+    for (const element of container.querySelectorAll('[aria-labelledby]')) {
+      const id = element.getAttribute('aria-labelledby')!;
+      expect(document.getElementById(id)).not.toBeNull();
+    }
+    expect(screen.getByRole('listbox', { name: 'JSON' })).toBeTruthy();
+  });
+
+  it('keeps Escape to itself only while open', async () => {
+    const onEscape = vi.fn();
+    window.addEventListener('keydown', onEscape);
+    const { user } = renderSelect();
+    await user.click(trigger());
+    await user.keyboard('{Escape}');
+    expect(onEscape).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onEscape).toHaveBeenCalledOnce();
+    window.removeEventListener('keydown', onEscape);
+  });
+
+  it('shows the default placeholder in the current language', () => {
+    renderApp(<Select value="" onChange={() => {}} options={options} />, '/ko-KR/');
+    expect(trigger('선택...')).toBeTruthy();
+  });
+
   it('closes on a click outside', async () => {
     const { user, onChange } = renderSelect();
     await user.click(trigger());
@@ -242,6 +269,80 @@ describe('Tooltip', () => {
     ['inside the bottom screen edge', 400, 780, { position: 'right' }, [508, 752]],
   ])('is placed %s', (_name, x, y, props, expected) => {
     expect(hoverAt(x, y, props)).toEqual(expected);
+  });
+
+  it('appears for a focused control and closes with Escape', async () => {
+    anchor = new DOMRect(400, 400, 100, 20);
+    const { user } = renderApp(
+      <Tooltip content="Help">
+        <button>Run</button>
+      </Tooltip>
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByText('Run'));
+    expect(screen.getByRole('tooltip').textContent).toBe('Help');
+    await user.keyboard('a');
+    expect(screen.queryByRole('tooltip')).not.toBeNull();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(screen.queryByRole('tooltip')).not.toBeNull();
+    await user.tab();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('makes an icon without a control reachable and describes it', async () => {
+    anchor = new DOMRect(400, 400, 100, 20);
+    const { user } = renderApp(
+      <Tooltip content="Help">
+        <svg />
+      </Tooltip>
+    );
+    await user.tab();
+    const target = document.activeElement as HTMLElement;
+    expect(target.querySelector('svg')).not.toBeNull();
+
+    // jsdom only treats form controls as visibly focused
+    vi.spyOn(target, 'matches').mockReturnValue(true);
+    act(() => target.blur());
+    act(() => target.focus());
+    const id = target.getAttribute('aria-describedby')!;
+    expect(document.getElementById(id)).toBe(screen.getByRole('tooltip'));
+  });
+
+  it('adds no second tab stop inside another control', async () => {
+    anchor = new DOMRect(400, 400, 100, 20);
+    const { user } = renderApp(
+      <>
+        <button>
+          <Tooltip content="Help">
+            <svg />
+          </Tooltip>
+          First
+        </button>
+        <button>Second</button>
+      </>
+    );
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByText('Second'));
+  });
+
+  it('stays hidden when a click moves the focus', () => {
+    anchor = new DOMRect(400, 400, 100, 20);
+    renderApp(
+      <Tooltip content="Help">
+        <button>Run</button>
+      </Tooltip>
+    );
+    const button = screen.getByText('Run');
+    // jsdom treats every focus as visible; browsers do not after a click
+    const matches = vi.spyOn(button, 'matches').mockReturnValue(false);
+    act(() => button.focus());
+    expect(matches).toHaveBeenCalledWith(':focus-visible');
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('follows its target when the page scrolls', async () => {

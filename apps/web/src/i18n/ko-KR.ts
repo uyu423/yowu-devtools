@@ -68,6 +68,15 @@ export const koKR = {
     allTextFiles: '모든 텍스트 파일',
     max: '최대',
     chooseFile: '파일 선택',
+    fileTypeNotAccepted: '지원하지 않는 파일 형식입니다. 허용 형식: {types}',
+    // Shared controls
+    selectPlaceholder: '선택...',
+    resizePanels: '패널 크기 조절',
+    resizeEditor: '편집기 크기 조절',
+    dragToResize: '드래그하여 크기 조절',
+    dragToResizeOrReset: '드래그하여 크기 조절, 더블 클릭하여 초기화',
+    jsonItems: '{count}개 항목',
+    jsonKeys: '{count}개 키',
     // Share/clipboard
     shareLinkCopied: '공유 링크가 복사되었습니다.',
     unableToCopyShareLink: '공유 링크를 복사할 수 없습니다.',
@@ -240,6 +249,8 @@ export const koKR = {
     // Collapse/Expand
     collapseSidebar: '사이드바 접기',
     expandSidebar: '사이드바 펼치기',
+    openMenu: '메뉴 열기',
+    closeMenu: '메뉴 닫기',
     // Beta badge
     beta: 'Beta',
     betaTooltip:

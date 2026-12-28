@@ -68,6 +68,15 @@ export const jaJP = {
     allTextFiles: 'すべてのテキストファイル',
     max: '最大',
     chooseFile: 'ファイルを選択',
+    fileTypeNotAccepted: '対応していないファイル形式です。許可された形式: {types}',
+    // Shared controls
+    selectPlaceholder: '選択...',
+    resizePanels: 'パネルのサイズを変更',
+    resizeEditor: 'エディターのサイズを変更',
+    dragToResize: 'ドラッグしてサイズを変更',
+    dragToResizeOrReset: 'ドラッグしてサイズを変更、ダブルクリックでリセット',
+    jsonItems: '{count} 項目',
+    jsonKeys: '{count} キー',
     // Share/clipboard
     shareLinkCopied: '共有リンクがコピーされました。',
     unableToCopyShareLink: '共有リンクをコピーできません。',
@@ -241,6 +250,8 @@ export const jaJP = {
     // Collapse/Expand
     collapseSidebar: 'サイドバーを折りたたむ',
     expandSidebar: 'サイドバーを展開',
+    openMenu: 'メニューを開く',
+    closeMenu: 'メニューを閉じる',
     // Beta badge
     beta: 'ベータ',
     betaTooltip:
