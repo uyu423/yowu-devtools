@@ -1,7 +1,7 @@
 // Video Processing Module
 
 // Pipeline
-export { executeVideoPipeline, downloadResult, downloadMultiple } from './pipeline';
+export { executeVideoPipeline, getOutputDuration, downloadResult, downloadMultiple } from './pipeline';
 
 // Types
 export type {

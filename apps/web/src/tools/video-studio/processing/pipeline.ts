@@ -12,6 +12,7 @@
 // - Proper cleanup of virtual filesystem
 
 import type { VideoPipelineConfig, VideoProcessingProgress, VideoProcessingResult } from './types';
+import { toEven } from '../constants';
 import { QUALITY_CRF_MAP, QUALITY_PRESET_MAP } from './types';
 import {
   getFFmpeg,
@@ -39,11 +40,7 @@ export async function executeVideoPipeline(
   const inputFileName = 'input' + getInputExtension(videoFile.type);
   const outputFileName = `output${getFileExtension(config.export.format)}`;
 
-  // Calculate expected output duration based on trim settings
-  let expectedDuration = videoDuration || 0;
-  if (config.trim.enabled && config.trim.end > config.trim.start) {
-    expectedDuration = config.trim.end - config.trim.start;
-  }
+  const expectedDuration = getOutputDuration(config, videoDuration || 0);
 
   try {
     // Get FFmpeg instance with duration for progress tracking
@@ -156,6 +153,74 @@ export async function executeVideoPipeline(
   }
 }
 
+interface Range {
+  start: number;
+  end: number;
+}
+
+/** The part of the input that trimming keeps. */
+function getTrimmedRange({ trim }: VideoPipelineConfig, videoDuration: number): Range {
+  return trim.enabled && trim.end > trim.start
+    ? { start: trim.start, end: trim.end }
+    : { start: 0, end: videoDuration };
+}
+
+/**
+ * The parts to remove, in order and without overlaps.
+ * Times count from the start of the trimmed video, like the timestamps FFmpeg filters see.
+ */
+function getRemovedRanges(config: VideoPipelineConfig, trimmed: Range): Range[] {
+  if (!config.cut.enabled) return [];
+
+  const ranges = config.cut.segments
+    .map(({ start, end }) => ({
+      start: Math.max(start, trimmed.start) - trimmed.start,
+      end: Math.min(end, trimmed.end) - trimmed.start,
+    }))
+    .filter(({ start, end }) => end > start)
+    .sort((a, b) => a.start - b.start);
+
+  const merged: Range[] = [];
+  for (const range of ranges) {
+    const last = merged.at(-1);
+    if (last && range.start <= last.end) {
+      last.end = Math.max(last.end, range.end);
+    } else {
+      merged.push(range);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Length of the exported video in seconds, after trimming and removing segments
+ */
+export function getOutputDuration(config: VideoPipelineConfig, videoDuration: number): number {
+  const trimmed = getTrimmedRange(config, videoDuration);
+  return getRemovedRanges(config, trimmed).reduce(
+    (duration, { start, end }) => duration - (end - start),
+    trimmed.end - trimmed.start
+  );
+}
+
+/**
+ * Build the filters that remove segments from picture and sound.
+ * Both use the same expressions, so they stay in sync and the frame rate may vary.
+ */
+function buildCutFilters(removed: Range[]): { video: string; audio: string } {
+  const isRemoved = removed.map(({ start, end }) => `gte(t,${start})*lt(t,${end})`).join('+');
+  const removedBefore = removed
+    .map(({ start, end }) => `gte(T,${end})*${end - start}`)
+    .join('+');
+  const kept = `not(${isRemoved})`;
+  const time = `PTS-(${removedBefore})/TB`;
+  return {
+    video: `select='${kept}',setpts='${time}'`,
+    // Sound is selected in blocks; small ones make the cut accurate to about 3 ms
+    audio: `asetnsamples=n=128:p=0,aselect='${kept}',asetpts='${time}'`,
+  };
+}
+
 /**
  * Build FFmpeg arguments from pipeline config
  */
@@ -174,6 +239,15 @@ function buildFFmpegArgs(
     args.unshift('-ss', config.trim.start.toString());
   }
 
+  // Remove segments first: the other filters do not have to process dropped frames
+  const removed = getRemovedRanges(config, getTrimmedRange(config, Infinity));
+  if (removed.length > 0) {
+    const cut = buildCutFilters(removed);
+    filters.push(cut.video);
+    // Ignored by FFmpeg when the video has no sound
+    args.push('-af', cut.audio);
+  }
+
   // Crop filter
   if (config.crop.enabled && config.crop.area) {
     const { x, y, width, height } = config.crop.area;
@@ -184,6 +258,13 @@ function buildFFmpegArgs(
   if (config.resize.enabled) {
     const scaleFilter = buildScaleFilter(config.resize.width, config.resize.height, config.resize.mode);
     filters.push(scaleFilter);
+  } else if (config.export.format === 'mp4' && !config.crop.enabled && config.source) {
+    // The crop filter rounds down to even sizes by itself; without it, drop the odd line here
+    const width = Math.floor(config.source.width / 2) * 2;
+    const height = Math.floor(config.source.height / 2) * 2;
+    if (width !== config.source.width || height !== config.source.height) {
+      filters.push(`crop=${width}:${height}:0:0`);
+    }
   }
 
   // Add filter complex if any filters are present
@@ -224,7 +305,10 @@ function buildFFmpegArgs(
 /**
  * Build scale filter based on resize mode
  */
-function buildScaleFilter(width: number, height: number, mode: string): string {
+function buildScaleFilter(requestedWidth: number, requestedHeight: number, mode: string): string {
+  const width = toEven(requestedWidth);
+  const height = toEven(requestedHeight);
+
   switch (mode) {
     case 'contain':
       // Scale to fit within bounds, preserving aspect ratio
@@ -233,7 +317,7 @@ function buildScaleFilter(width: number, height: number, mode: string): string {
     
     case 'cover':
       // Scale to fill bounds, cropping if necessary
-      return `scale='if(gt(iw/ih,${width}/${height}),${width},-2)':'if(gt(iw/ih,${width}/${height}),-2,${height})',crop=${width}:${height}`;
+      return `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
     
     case 'stretch':
     default:

@@ -4,6 +4,7 @@ import {
   cleanupFFmpeg,
   downloadMultiple,
   executeVideoPipeline,
+  getOutputDuration,
   isFFmpegLoaded,
   resetCancelledState,
   type VideoPipelineConfig,
@@ -118,6 +119,100 @@ describe('FFmpeg command', () => {
         'force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2 ' +
         MP4
     );
+  });
+
+  it('cover fills the box before cropping the overflow', async () => {
+    await run({ resize: { enabled: true, width: 720, height: 720, mode: 'cover' } });
+    expect(command()).toBe(
+      '-i input.mp4 -vf scale=720:720:force_original_aspect_ratio=increase,crop=720:720 ' + MP4
+    );
+  });
+
+  it.each([
+    ['stretch', 'scale=854:480'],
+    ['cover', 'scale=854:480:force_original_aspect_ratio=increase,crop=854:480'],
+  ] as const)('rounds an odd %s size to even numbers', async (mode, filter) => {
+    await run({ resize: { enabled: true, width: 853, height: 479.6, mode } });
+    expect(command()).toBe(`-i input.mp4 -vf ${filter} ${MP4}`);
+  });
+
+  it('never scales to nothing', async () => {
+    await run({ resize: { enabled: true, width: 1, height: 0, mode: 'stretch' } });
+    expect(command()).toContain('scale=2:2 ');
+  });
+
+  it.each([
+    ['an odd source for MP4', 'mp4', 853, '-vf crop=852:480:0:0 '],
+    ['not an even source', 'mp4', 854, ''],
+    ['not an odd source for WebM', 'webm', 853, ''],
+  ] as const)('drops the odd pixel column: %s', async (_, format, width, filter) => {
+    await run({ source: { width, height: 480 }, export: { ...base.export, format } });
+    expect(command()).toContain(`-i input.mp4 ${filter}-c:v`);
+  });
+
+  describe('removing segments', () => {
+    const cut = (...ranges: [number, number][]) => ({
+      enabled: true,
+      segments: ranges.map(([start, end], i) => ({ id: String(i), start, end })),
+    });
+    const filters = (kept: string, time: string) => [
+      `select='${kept}',setpts='${time}'`,
+      `asetnsamples=n=128:p=0,aselect='${kept}',asetpts='${time}'`,
+    ];
+    const option = (name: string) => {
+      const args = fake.exec.mock.lastCall![0] as string[];
+      return args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
+    };
+
+    it('drops picture and sound and closes the gaps', async () => {
+      await run({ cut: cut([5, 6.5], [2, 3]) });
+      const [video, audio] = filters(
+        'not(gte(t,2)*lt(t,3)+gte(t,5)*lt(t,6.5))',
+        'PTS-(gte(T,3)*1+gte(T,6.5)*1.5)/TB'
+      );
+      expect(option('-vf')).toBe(video);
+      expect(option('-af')).toBe(audio);
+    });
+
+    it('joins overlapping segments and ignores empty or reversed ones', async () => {
+      await run({ cut: cut([2, 4], [3, 6], [3, 3.5], [8, 8], [9, 7]) });
+      expect(option('-vf')).toBe(filters('not(gte(t,2)*lt(t,6))', 'PTS-(gte(T,6)*4)/TB')[0]);
+    });
+
+    it('counts from the trimmed start, and cuts before crop and resize', async () => {
+      await run({
+        trim: { enabled: true, start: 4, end: 9 },
+        cut: cut([1, 3], [2, 5], [6, 7]),
+        crop: { enabled: true, area: { x: 0, y: 0, width: 640, height: 360 } },
+        resize: { enabled: true, width: 320, height: 180, mode: 'stretch' },
+      });
+      // Source 1-5 is second 0-1 of the trimmed video, 6-7 is 2-3
+      const [video, audio] = filters(
+        'not(gte(t,0)*lt(t,1)+gte(t,2)*lt(t,3))',
+        'PTS-(gte(T,1)*1+gte(T,3)*1)/TB'
+      );
+      expect(option('-vf')).toBe(`${video},crop=640:360:0:0,scale=320:180`);
+      expect(option('-af')).toBe(audio);
+      expect(command()).toMatch(/^-ss 4 -to 9 -i /);
+    });
+
+    it.each([
+      ['the step is off', { ...cut([1, 2]), enabled: false }],
+      ['there are no segments', cut()],
+      ['the segments are outside the trimmed range', cut([0, 1], [9, 10])],
+    ])('changes nothing when %s', async (_, segments) => {
+      await run({ trim: { enabled: true, start: 2, end: 8 }, cut: segments });
+      expect(command()).toBe(`-ss 2 -to 8 -i input.mp4 ${MP4}`);
+    });
+
+    it('knows how long the result will be', () => {
+      const trim = { enabled: true, start: 4, end: 9 };
+      expect(getOutputDuration(base, 60)).toBe(60);
+      expect(getOutputDuration({ ...base, trim }, 60)).toBe(5);
+      expect(getOutputDuration({ ...base, cut: cut([0, 10], [55, 70]) }, 60)).toBe(45);
+      expect(getOutputDuration({ ...base, trim, cut: cut([1, 5], [6, 7]) }, 60)).toBe(3);
+      expect(getOutputDuration({ ...base, cut: cut([0, 40], [30, 60]) }, 60)).toBe(0);
+    });
   });
 
   it('combines trim, crop and resize, cropping before scaling', async () => {
