@@ -10,7 +10,7 @@ import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { format, formatISO } from 'date-fns';
-import { format as formatTz } from 'date-fns-tz';
+import { formatLocalIso, formatZoned, getTimezoneAbbr } from './utils';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -150,7 +150,7 @@ const TimeTool: React.FC = () => {
     const isoValue =
       state.timezone === 'utc'
         ? new Date(now).toISOString()
-        : formatISO(new Date(now));
+        : formatLocalIso(new Date(now));
     setEpochError(null);
     setIsoError(null);
     setState((prev) => ({
@@ -160,7 +160,7 @@ const TimeTool: React.FC = () => {
     }));
   };
 
-  // Helper functions for various time formats using date-fns and date-fns-tz
+  // Helper functions for various time formats using date-fns
   const formatRFC2822 = (date: Date): string => {
     // RFC 2822 format: "Mon, 01 Jan 2024 00:00:00 GMT"
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -191,31 +191,6 @@ const TimeTool: React.FC = () => {
   const formatRFC3339 = (date: Date): string => {
     // RFC 3339 is essentially ISO 8601 format
     return formatISO(date);
-  };
-
-  // Timezone-specific formatting using date-fns-tz
-  const formatInTimezone = (
-    date: Date,
-    timeZone: string,
-    formatStr: string
-  ): string => {
-    return formatTz(date, formatStr, { timeZone });
-  };
-
-  // Format timezone abbreviation
-  const getTimezoneAbbr = (date: Date, timeZone: string): string => {
-    try {
-      const formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        timeZoneName: 'short',
-      });
-      const parts = formatter.formatToParts(date);
-      const tzName =
-        parts.find((part) => part.type === 'timeZoneName')?.value || '';
-      return tzName;
-    } catch {
-      return '';
-    }
   };
 
   return (
@@ -460,11 +435,7 @@ const TimeTool: React.FC = () => {
               })`}
               value={
                 derivedDate
-                  ? `${formatInTimezone(
-                      derivedDate,
-                      'America/New_York',
-                      'yyyy-MM-dd HH:mm:ss'
-                    )} ${getTimezoneAbbr(derivedDate, 'America/New_York')}`
+                  ? formatZoned(derivedDate, 'America/New_York')
                   : '-'
               }
             />
@@ -476,11 +447,7 @@ const TimeTool: React.FC = () => {
               })`}
               value={
                 derivedDate
-                  ? `${formatInTimezone(
-                      derivedDate,
-                      'America/Los_Angeles',
-                      'yyyy-MM-dd HH:mm:ss'
-                    )} ${getTimezoneAbbr(derivedDate, 'America/Los_Angeles')}`
+                  ? formatZoned(derivedDate, 'America/Los_Angeles')
                   : '-'
               }
             />
@@ -492,11 +459,7 @@ const TimeTool: React.FC = () => {
               })`}
               value={
                 derivedDate
-                  ? `${formatInTimezone(
-                      derivedDate,
-                      'Europe/London',
-                      'yyyy-MM-dd HH:mm:ss'
-                    )} ${getTimezoneAbbr(derivedDate, 'Europe/London')}`
+                  ? formatZoned(derivedDate, 'Europe/London')
                   : '-'
               }
             />
@@ -508,11 +471,7 @@ const TimeTool: React.FC = () => {
               })`}
               value={
                 derivedDate
-                  ? `${formatInTimezone(
-                      derivedDate,
-                      'Asia/Seoul',
-                      'yyyy-MM-dd HH:mm:ss'
-                    )} ${getTimezoneAbbr(derivedDate, 'Asia/Seoul')}`
+                  ? formatZoned(derivedDate, 'Asia/Seoul')
                   : '-'
               }
             />
@@ -524,11 +483,7 @@ const TimeTool: React.FC = () => {
               })`}
               value={
                 derivedDate
-                  ? `${formatInTimezone(
-                      derivedDate,
-                      'Asia/Shanghai',
-                      'yyyy-MM-dd HH:mm:ss'
-                    )} ${getTimezoneAbbr(derivedDate, 'Asia/Shanghai')}`
+                  ? formatZoned(derivedDate, 'Asia/Shanghai')
                   : '-'
               }
             />
@@ -559,7 +514,7 @@ function convertEpoch(
   if (Number.isNaN(date.getTime())) {
     return { iso: '', error: t('tool.time.epochValueInvalid') };
   }
-  const iso = timezone === 'utc' ? date.toISOString() : formatISO(date);
+  const iso = timezone === 'utc' ? date.toISOString() : formatLocalIso(date);
   return { iso, error: null };
 }
 
