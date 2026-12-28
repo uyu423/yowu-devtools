@@ -320,6 +320,40 @@ describe('dialects', () => {
   });
 });
 
+describe('field breakdown texts', () => {
+  it.each([
+    ['0 0 12 ? * 2#1', 'Day of Week', '1st occurrence of day 2', '요일', '1번째 지정 요일(2)'],
+    ['0 0 12 ? * 2#2', 'Day of Week', '2nd occurrence of day 2', '요일', '2번째 지정 요일(2)'],
+    ['0 0 12 ? * 2#3', 'Day of Week', '3rd occurrence of day 2', '요일', '3번째 지정 요일(2)'],
+    ['0 0 12 ? * 2#4', 'Day of Week', '4th occurrence of day 2', '요일', '4번째 지정 요일(2)'],
+    ['0 0 12 ? * 2#5', 'Day of Week', '5th occurrence of day 2', '요일', '5번째 지정 요일(2)'],
+    ['0 0 12 ? * 6L', 'Day of Week', 'last occurrence of day 6', '요일', '마지막 지정 요일(6)'],
+    ['0 0 12 ? * L', 'Day of Week', 'last day of week', '요일', '한 주의 마지막 날'],
+    ['0 0 12 ? * MON,FRI', 'Day of Week', 'MON, FRI', '요일', 'MON, FRI'],
+    ['0 0 12 L * ?', 'Day of Month', 'last day of month', '일(월 기준)', '그 달의 마지막 날'],
+    ['0 0 12 LW * ?', 'Day of Month', 'last weekday of month', '일(월 기준)', '그 달의 마지막 평일'],
+    ['0 0 12 L-3 * ?', 'Day of Month', '3 days before the last day of month', '일(월 기준)', '그 달의 마지막 날 3일 전'],
+    ['0 0 12 15W * ?', 'Day of Month', 'nearest weekday to 15', '일(월 기준)', '15일에 가장 가까운 평일'],
+    ['0 0 12 ? * 2', 'Day of Month', 'no specific value', '일(월 기준)', '지정하지 않음'],
+    ['0 0 9-17 * * ?', 'Hours', '9 through 17', '시', '9부터 17까지'],
+    ['0 */15 * * * ?', 'Minutes', 'every 15', '분', '15마다'],
+    ['0 0 12 1 * ?', 'Month', 'every', '월', '모든 값'],
+    ['H 4 * * *', 'Minutes', 'hash-distributed value', '분', '해시로 분산된 값'],
+  ])('explains %s in English and Korean', async (expression, enLabel, en, koLabel, ko) => {
+    const meaning = async (path: string, toggle: string, label: string) => {
+      const { user, unmount } = open({ expression, spec: 'auto' }, path);
+      await user.click(screen.getByRole('button', { name: toggle }));
+      const text = screen
+        .getAllByText(label)
+        .map((node) => node.parentElement!.children[2]?.textContent);
+      unmount();
+      return text;
+    };
+    expect(await meaning('/cron/', 'Field Breakdown', enLabel)).toContain(en);
+    expect(await meaning('/ko-KR/cron/', '필드 분해', koLabel)).toContain(ko);
+  });
+});
+
 describe('language and reset', () => {
   it('explains the schedule in the page language', () => {
     clock(Date.UTC(2026, 0, 15, 10, 7, 30));
@@ -469,6 +503,21 @@ describe('start time in UTC', () => {
 
 describe('Jenkins', () => {
   beforeEach(() => clock(Date.UTC(2026, 0, 15, 10, 7, 30)));
+
+  it.each([
+    ["cron('H 4 * * *')", 'H 4 * * *'],
+    ["cron('@midnight')", 'H H(0-2) * * *'],
+  ])('reads the Pipeline form %s', (expression, normalized) => {
+    const { unmount } = open({ expression: normalized, spec: 'jenkins', timezone: 'utc' });
+    const expected = nextRuns();
+    expect(expected).toHaveLength(10);
+    unmount();
+    open({ expression, timezone: 'utc' });
+    expect(screen.queryByText('Cron parsing error')).toBeNull();
+    expect(screen.getByText('Spec: Jenkins')).toBeTruthy();
+    expect(screen.getByText(normalized)).toBeTruthy();
+    expect(nextRuns()).toEqual(expected);
+  });
 
   it('keeps the hashed time when options change or the page opens again', async () => {
     const { user, unmount } = open({ expression: 'H H * * *', timezone: 'utc' });
