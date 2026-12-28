@@ -360,6 +360,33 @@ describe('extension requests', () => {
     });
   });
 
+  it.each([
+    ['cancels', (view: Awaited<ReturnType<typeof setup>>) => view.result.current.cancelRequests()],
+    ['leaves the tool', (view: Awaited<ReturnType<typeof setup>>) => view.unmount()],
+  ])('stops both requests in the extension when the user %s', async (_name, stop) => {
+    const { messages, specs } = installExtension();
+    const { runtime } = (globalThis as unknown as { chrome: { runtime: { sendMessage: unknown } } })
+      .chrome;
+    const send = runtime.sendMessage as (...args: unknown[]) => void;
+    runtime.sendMessage = (id: string, message: Message, reply: unknown) =>
+      // Never answers the requests themselves
+      send(id, message, message.type === 'EXECUTE_REQUEST' ? () => {} : reply);
+    const view = await setup('connected');
+    let pending!: ReturnType<typeof view.result.current.executeRequests>;
+    act(() => void (pending = view.result.current.executeRequests(state())));
+    await waitFor(() => expect(specs()).toHaveLength(2));
+    await act(async () => {
+      stop(view);
+      await pending;
+    });
+    const { cancelled, responseA, responseB } = await pending;
+    expect(cancelled).toBe(true);
+    expect([responseA.error?.code, responseB.error?.code]).toEqual(['CANCELLED', 'CANCELLED']);
+    expect(messages.filter((m) => m.type === 'CANCEL_REQUEST').map((m) => m.payload)).toEqual(
+      specs().map(({ id }) => ({ id }))
+    );
+  });
+
   it('reports a domain that is not a valid URL', async () => {
     const { specs } = installExtension({ respond: () => ({ status: 200 }) });
     const { run } = await setup('connected');

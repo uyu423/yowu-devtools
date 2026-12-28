@@ -418,6 +418,35 @@ describe('with the Chrome extension', () => {
     expect(screen.getByRole('row', { name: row })).toBeTruthy();
   });
 
+  it.each([
+    ['stops the test', () => fireEvent.click(screen.getByRole('button', { name: 'Stop' }))],
+    ['leaves the page', () => fireEvent(window, new Event('pagehide'))],
+  ])('stops the running requests when the user %s', async (_name, stop) => {
+    const messages: WebAppMessage[] = [];
+    vi.stubGlobal('chrome', {
+      runtime: {
+        // Answers nothing but the connection check
+        sendMessage: (_id: string, message: WebAppMessage, callback: (value: unknown) => void) => {
+          if (message.type === 'PING') callback({ type: 'PONG' });
+          else messages.push(message);
+        },
+      },
+    });
+    store({ concurrency: 2, loadMode: { type: 'requests', n: 10, durationMs: 1000 } });
+    renderApp(<Tool />);
+    await screen.findByRole('checkbox', { name: 'Cookies' });
+    startRun();
+    await waitFor(() => expect(messages).toHaveLength(2));
+    stop();
+    await waitFor(() => expect(runButton().disabled).toBe(false));
+    const ids = (type: string) => messages.flatMap((message) =>
+      message.type === type && 'payload' in message && 'id' in message.payload ? [message.payload.id] : []);
+    expect(ids('EXECUTE_REQUEST')).toHaveLength(2);
+    expect(ids('CANCEL_REQUEST')).toEqual(ids('EXECUTE_REQUEST'));
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('row', { name: 'Aborted 2 100.00%' })).toBeTruthy();
+  });
+
   it('counts extension errors as failed requests', async () => {
     await connect({}, { type: 'ERROR', error: { code: 'NETWORK_ERROR', message: 'unreachable host' } } as ExtensionResponse);
     await finish();

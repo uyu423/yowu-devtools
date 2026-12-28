@@ -7,17 +7,22 @@
 // =============================================================================
 
 /**
- * HTTP Body specification for requests
+ * HTTP Body specification for requests.
+ * Rows without `enabled` count as enabled, because older clients leave it out.
  */
 export type RequestBody =
   | { kind: 'none' }
   | { kind: 'text'; text: string }
   | { kind: 'json'; text: string }
-  | { kind: 'urlencoded'; items: Array<{ key: string; value: string }> }
+  | {
+      kind: 'urlencoded';
+      items: Array<{ key: string; value: string; enabled?: boolean }>;
+    }
   | {
       kind: 'multipart';
       items: Array<{
         key: string;
+        enabled?: boolean;
         type: 'text' | 'file';
         textValue?: string;
         fileData?: string; // Base64 encoded
@@ -87,6 +92,11 @@ export type WebAppMessage = BaseMessage &
     | { type: 'PING' }
     | { type: 'HANDSHAKE' }
     | { type: 'EXECUTE_REQUEST'; payload: RequestSpec }
+    /**
+     * Abort the running request with this ID, which then fails with CANCELLED.
+     * Extensions before 1.1.0 answer with UNKNOWN_MESSAGE_TYPE.
+     */
+    | { type: 'CANCEL_REQUEST'; payload: { id: string } }
     | { type: 'CHECK_PERMISSION'; payload: { origin: string } }
     | { type: 'REQUEST_PERMISSION'; payload: { origin: string } }
     | { type: 'GET_GRANTED_ORIGINS' }
@@ -105,6 +115,8 @@ export type ExtensionResponse =
       extensionId: string;
     }
   | { type: 'RESPONSE'; payload: ResponseSpec }
+  /** `cancelled` is false when no request with this ID was running */
+  | { type: 'REQUEST_CANCELLED'; payload: { id: string; cancelled: boolean } }
   | { type: 'PERMISSION_STATUS'; payload: { granted: boolean; origin: string } }
   | { type: 'GRANTED_ORIGINS'; payload: { origins: string[] } }
   | {
@@ -128,6 +140,7 @@ export const PROTOCOL_VERSION = '1.0.0';
 export const SUPPORTED_FEATURES = [
   'EXECUTE_REQUEST',
   'PERMISSION_MANAGEMENT',
+  'CANCEL_REQUEST',
 ] as const;
 
 /**
@@ -140,6 +153,7 @@ export const ERROR_CODES = {
   PERMISSION_REQUEST_FAILED: 'PERMISSION_REQUEST_FAILED',
   NETWORK_ERROR: 'NETWORK_ERROR',
   TIMEOUT: 'TIMEOUT',
+  CANCELLED: 'CANCELLED',
   INVALID_URL: 'INVALID_URL',
   FORBIDDEN_HEADER: 'FORBIDDEN_HEADER',
   ORIGIN_NOT_ALLOWED: 'ORIGIN_NOT_ALLOWED',

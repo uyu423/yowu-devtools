@@ -46,6 +46,9 @@ jobs:
       - name: Run tests and check coverage
         run: pnpm --filter @yowu-devtools/web test:coverage
 
+      - name: Run extension tests and check coverage
+        run: pnpm --filter @yowu-devtools/extension test:coverage
+
       - name: Build project
         env:
           VITE_EXTENSION_ID: ${{ secrets.VITE_EXTENSION_ID }}

@@ -6,7 +6,8 @@
 import { useState, useCallback, useRef } from 'react';
 import type { ApiDiffState, ResponseSide, HttpMethod, KeyValuePair, ResponseError } from '../types';
 import { generateId, DEFAULT_TIMEOUT_MS } from '../constants';
-import { useExtension } from '../../api-tester/hooks/useExtension';
+import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
+import { useExtension } from '@/hooks/useExtension';
 import type { RequestSpec } from '@yowu-devtools/shared';
 
 interface UseApiDiffExecutorReturn {
@@ -195,6 +196,7 @@ const executeDirectFetch = async (
 export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  useAbortOnLeave(abortControllerRef);
 
   const {
     status: extensionStatus,
@@ -214,6 +216,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
       method: HttpMethod,
       headers: Record<string, string>,
       body: string | undefined,
+      signal: AbortSignal,
       timeoutMs: number,
       includeCookies: boolean
     ): Promise<ResponseSide> => {
@@ -259,7 +262,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
           },
         };
 
-        const result = await executeViaExtension(spec);
+        const result = await executeViaExtension(spec, signal);
         const elapsedMs = result.timingMs || Math.round(performance.now() - startTime);
 
         // Handle error response
@@ -317,10 +320,9 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
         };
       } catch (err) {
         const elapsedMs = Math.round(performance.now() - startTime);
-        const error: ResponseError = {
-          code: 'UNKNOWN',
-          message: err instanceof Error ? err.message : undefined,
-        };
+        const error: ResponseError = signal.aborted
+          ? { code: 'CANCELLED' }
+          : { code: 'UNKNOWN', message: err instanceof Error ? err.message : undefined };
         return {
           ok: false,
           status: null,
@@ -350,7 +352,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
       includeCookies: boolean
     ): Promise<ResponseSide> => {
       if (useExtension && isExtensionAvailable) {
-        const response = await executeExtensionFetch(url, method, headers, body, timeoutMs, includeCookies);
+        const response = await executeExtensionFetch(url, method, headers, body, signal, timeoutMs, includeCookies);
         return { ...response, method: 'extension' };
       }
       const response = await executeDirectFetch(url, method, headers, body, signal, timeoutMs);

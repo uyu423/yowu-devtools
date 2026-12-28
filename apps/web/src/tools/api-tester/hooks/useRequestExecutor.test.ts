@@ -219,6 +219,9 @@ describe('direct requests', () => {
     'application/javascript',
     'Application/JSON',
     'image/svg+xml',
+    'application/x-ndjson',
+    'application/x-amz-json-1.1',
+    'application/x-www-form-urlencoded',
     'text/csv',
   ])('reads %s as text', async (type) => {
     fetchMock.mockResolvedValue(
@@ -230,6 +233,8 @@ describe('direct requests', () => {
   it.each([
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.oasis.opendocument.text',
+    'application/vnd.sun.xml.writer',
+    'application/pdf; name="text.json"',
     'application/octet-stream',
   ])('keeps %s as binary data', async (type) => {
     fetchMock.mockResolvedValue(
@@ -458,7 +463,7 @@ describe('requests through the extension', () => {
     );
   });
 
-  it('leaves out unticked form fields', async () => {
+  it('leaves out disabled form fields, which extension 1.0.5 would send', async () => {
     const sent = installExtension({
       CHECK_PERMISSION: permission(true),
       EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
@@ -469,15 +474,115 @@ describe('requests through the extension', () => {
       body: {
         kind: 'urlencoded',
         items: [
-          createKeyValueItem('a', '1'),
+          createKeyValueItem('on', '1'),
           createKeyValueItem('off', '2', false),
-          createKeyValueItem('', ''),
+          createKeyValueItem('', '3'),
         ],
       },
     });
     expect((sent[1].payload as RequestSpec).body).toMatchObject({
       kind: 'urlencoded',
-      items: [{ key: 'a', value: '1' }],
+      items: [{ key: 'on', value: '1', enabled: true }],
+    });
+  });
+
+  describe('cancelling', () => {
+    const CANCELLED = { code: 'CANCELLED', message: 'Request cancelled' };
+
+    /** Extension whose answers to one message type arrive when told to */
+    function holdAnswers(type: string) {
+      const answers: Array<(response: unknown) => void> = [];
+      const sent: Message[] = [];
+      vi.stubGlobal('chrome', {
+        runtime: {
+          sendMessage: (
+            _id: string,
+            message: Message,
+            callback: (response: unknown) => void
+          ) => {
+            if (message.type !== 'PING') sent.push(message);
+            if (message.type === type) return void answers.push(callback);
+            const replies: Record<string, unknown> = {
+              PING: { type: 'PONG' },
+              CHECK_PERMISSION: permission(type !== 'REQUEST_PERMISSION'),
+            };
+            callback(
+              replies[message.type] ?? {
+                type: 'ERROR',
+                error: { code: 'UNKNOWN_MESSAGE_TYPE', message: 'Unknown' },
+              }
+            );
+          },
+        },
+      });
+      const types = () => sent.map((message) => message.type);
+      return { answers, sent, types };
+    }
+    const start = (result: Awaited<ReturnType<typeof setup>>) => {
+      let pending!: Promise<ResponseData>;
+      act(() => {
+        pending = result.current.executeRequest(request(extension));
+      });
+      return pending;
+    };
+
+    it('stops the request in the extension and keeps the next one', async () => {
+      const { answers, sent } = holdAnswers('EXECUTE_REQUEST');
+      const result = await setup();
+      const first = start(result);
+      await waitFor(() => expect(answers).toHaveLength(1));
+
+      // The next request starts before the cancelled one has ended
+      act(() => result.current.cancelRequest());
+      const second = start(result);
+      expect((await first).error).toEqual(CANCELLED);
+      await waitFor(() => expect(answers).toHaveLength(2));
+      expect(result.current.isLoading).toBe(true);
+      expect(result.current.response).toBeNull();
+      const cancelMessage = sent.find(({ type }) => type === 'CANCEL_REQUEST');
+      const request = sent.find(({ type }) => type === 'EXECUTE_REQUEST');
+      expect(cancelMessage!.payload).toEqual({ id: (request!.payload as RequestSpec).id });
+
+      await act(async () => {
+        answers[0]({ type: 'RESPONSE', payload: { ...answer, status: 500 } });
+        answers[1]({ type: 'RESPONSE', payload: answer });
+        await second;
+      });
+      expect(result.current.response?.status).toBe(200);
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it.each(['CHECK_PERMISSION', 'REQUEST_PERMISSION'])(
+      'sends nothing when cancelled during %s',
+      async (step) => {
+        const { answers, types } = holdAnswers(step);
+        const result = await setup();
+        const pending = start(result);
+        await waitFor(() => expect(answers).toHaveLength(1));
+        await act(async () => {
+          result.current.cancelRequest();
+          await pending;
+        });
+        expect(result.current.response?.error).toEqual(CANCELLED);
+        await act(async () => answers[0](permission(true)));
+        expect(types()).not.toContain('EXECUTE_REQUEST');
+      }
+    );
+
+    it.each([
+      ['the tool', (view: { unmount: () => void }) => view.unmount()],
+      ['the page', () => window.dispatchEvent(new Event('pagehide'))],
+    ])('stops the request when the user leaves %s', async (_name, leave) => {
+      const { answers, types } = holdAnswers('EXECUTE_REQUEST');
+      const view = renderHook(() => useRequestExecutor());
+      await waitFor(() => expect(view.result.current.extensionStatus).toBe('connected'));
+      const pending = start(view.result);
+      await waitFor(() => expect(answers).toHaveLength(1));
+      await act(async () => {
+        leave(view);
+        await pending;
+      });
+      expect(types().at(-1)).toBe('CANCEL_REQUEST');
     });
   });
 
