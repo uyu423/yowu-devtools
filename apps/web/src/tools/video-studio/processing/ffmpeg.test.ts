@@ -166,6 +166,22 @@ describe('progress from FFmpeg log lines', () => {
   });
 });
 
+it('reports only to the latest caller, through one listener', async () => {
+  const first = vi.fn();
+  const second = vi.fn();
+  await getFFmpeg(first, 10);
+  const ffmpeg = await getFFmpeg(second, 10);
+  first.mockClear();
+  log('time=00:00:05.00');
+  expect(fake.logHandlers).toHaveLength(1);
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledTimes(1);
+
+  await exec(ffmpeg, []);
+  log('time=00:00:06.00');
+  expect(second).toHaveBeenCalledTimes(1);
+});
+
 describe('running commands', () => {
   it('passes the arguments on without a timeout', async () => {
     const ffmpeg = await getFFmpeg();
