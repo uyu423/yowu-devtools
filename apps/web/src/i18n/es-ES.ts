@@ -546,6 +546,13 @@ export const esES = {
       hmacKey: 'Key HMAC',
       hmacKeyPlaceholder: 'Ingresa key HMAC...',
       enterHmacKeyPlaceholder: 'Ingresa key HMAC...',
+      hmacKeyRequired: 'Ingresa una key para calcular el HMAC.',
+      invalidHexKey:
+        'Codificación de key no válida: la key hex solo admite 0-9 y a-f',
+      oddHexKey:
+        'Codificación de key no válida: la longitud de la key hex debe ser par',
+      invalidBase64Key:
+        'Codificación de key no válida: la key Base64 no es correcta',
       verification: 'Verificación',
       verificationTooltip: 'Verifica hash/HMAC contra un valor esperado.',
       expectedMacPlaceholder: 'Ingresa MAC esperado para verificar...',

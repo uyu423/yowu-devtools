@@ -537,6 +537,12 @@ export const enUS = {
       hmacKey: 'HMAC Key',
       hmacKeyPlaceholder: 'Enter HMAC key...',
       enterHmacKeyPlaceholder: 'Enter HMAC key...',
+      hmacKeyRequired: 'Enter a key to calculate the HMAC.',
+      invalidHexKey:
+        'Invalid key encoding: Invalid hex key: only 0-9 and a-f are allowed',
+      oddHexKey:
+        'Invalid key encoding: Invalid hex key: length must be even',
+      invalidBase64Key: 'Invalid key encoding: Invalid Base64 key',
       verification: 'Verification',
       verificationTooltip: 'Verify hash/HMAC against an expected value.',
       expectedMacPlaceholder: 'Enter expected MAC to verify...',
