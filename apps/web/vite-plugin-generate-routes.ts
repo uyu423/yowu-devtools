@@ -66,6 +66,17 @@ const toolIdToI18nKey: Record<string, string> = {
   'api-burst-test': 'apiBurstTest',
 };
 
+const SITE_URL = 'https://tools.yowu.dev';
+
+// 페이지의 최종 URL 생성.
+// GitHub Pages는 /json 요청을 /json/ 으로 301 리다이렉트하므로
+// canonical, hreflang, sitemap은 반드시 끝에 슬래시가 있는 주소를 사용해야 함
+function getPageUrl(locale: LocaleCode, toolPath = '/'): string {
+  const prefix = locale === DEFAULT_LOCALE ? '' : `/${locale}`;
+  const suffix = toolPath === '/' ? '/' : `${toolPath}/`;
+  return `${SITE_URL}${prefix}${suffix}`;
+}
+
 // Tool ID에서 i18n meta key 가져오기
 function getI18nMetaKey(toolId: string): string {
   return toolIdToI18nKey[toolId] || toolId;
@@ -700,6 +711,7 @@ const tools: ToolInfo[] = [
 export function generateRoutes(): Plugin {
   return {
     name: 'generate-routes',
+    apply: 'build',
     closeBundle() {
       // 빌드 출력 디렉토리 찾기
       const distDir = path.resolve(process.cwd(), 'dist');
@@ -718,10 +730,7 @@ export function generateRoutes(): Plugin {
         baseHtml: string,
         locale: LocaleCode = DEFAULT_LOCALE
       ): string {
-        // URL 경로 생성 (en-US는 prefix 없음, 다른 locale은 prefix 추가)
-        const toolPath =
-          locale === DEFAULT_LOCALE ? tool.path : `/${locale}${tool.path}`;
-        const toolUrl = `https://tools.yowu.dev${toolPath}`;
+        const toolUrl = getPageUrl(locale, tool.path);
         const keywordsStr = tool.keywords.join(', ');
 
         // i18n 리소스에서 locale별 SEO 정보 가져오기
@@ -792,9 +801,7 @@ export function generateRoutes(): Plugin {
         const hreflangLinks = SUPPORTED_LOCALES.map((loc) => {
           const hrefLang =
             loc.code === DEFAULT_LOCALE ? 'en' : loc.code.split('-')[0].toLowerCase();
-          const hrefUrl =
-            loc.code === DEFAULT_LOCALE ? tool.path : `/${loc.code}${tool.path}`;
-          return `<link rel="alternate" hreflang="${hrefLang}" href="https://tools.yowu.dev${hrefUrl}" />`;
+          return `<link rel="alternate" hreflang="${hrefLang}" href="${getPageUrl(loc.code, tool.path)}" />`;
         }).join('\n    ');
 
         // 메타 태그 생성
@@ -805,7 +812,7 @@ export function generateRoutes(): Plugin {
     <meta name="naver-site-verification" content="864d7acc0fcc19f0e3da6dc2422c36f1be1f4e95" />
     <link rel="canonical" href="${toolUrl}" />
     ${hreflangLinks}
-    <link rel="alternate" hreflang="x-default" href="https://tools.yowu.dev${tool.path}" />
+    <link rel="alternate" hreflang="x-default" href="${getPageUrl(DEFAULT_LOCALE, tool.path)}" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="${toolUrl}" />
     <meta property="og:title" content="${seoTitle}" />
@@ -852,11 +859,11 @@ export function generateRoutes(): Plugin {
             // 즉시 실행되어야 하므로 head에 배치 (React Router 로드 전)
             const urlNormalizeScript = `
     <script>
-      // /json/index.html -> /json으로 URL 변경 (React Router가 올바르게 작동하도록)
+      // /json/index.html -> /json/ 으로 URL 변경 (React Router가 올바르게 작동하도록)
       // 즉시 실행하여 React Router가 로드되기 전에 URL을 정규화
       (function() {
         if (window.location.pathname.endsWith('/index.html')) {
-          var newPath = window.location.pathname.replace(/\\/index\\.html$/, '');
+          var newPath = window.location.pathname.replace(/index\\.html$/, '');
           window.history.replaceState(null, '', newPath + window.location.search + window.location.hash);
         }
       })();
@@ -885,8 +892,7 @@ export function generateRoutes(): Plugin {
         baseHtml: string,
         locale: LocaleCode = DEFAULT_LOCALE
       ): string {
-        const homePath = locale === DEFAULT_LOCALE ? '/' : `/${locale}`;
-        const homeUrl = `https://tools.yowu.dev${homePath}`;
+        const homeUrl = getPageUrl(locale);
         // HTML lang 속성용 locale 코드 (BCP 47: en-US, ko-KR, ja-JP 등)
         const htmlLang = locale;
 
@@ -903,8 +909,7 @@ export function generateRoutes(): Plugin {
         const hreflangLinks = SUPPORTED_LOCALES.map((loc) => {
           const hrefLang =
             loc.code === DEFAULT_LOCALE ? 'en' : loc.code.split('-')[0].toLowerCase();
-          const hrefUrl = loc.code === DEFAULT_LOCALE ? '/' : `/${loc.code}`;
-          return `<link rel="alternate" hreflang="${hrefLang}" href="https://tools.yowu.dev${hrefUrl}" />`;
+          return `<link rel="alternate" hreflang="${hrefLang}" href="${getPageUrl(loc.code)}" />`;
         }).join('\n    ');
 
         const metaTags = `
@@ -1041,7 +1046,8 @@ export function generateRoutes(): Plugin {
       // 알려진 경로 목록 (모든 locale 포함)
       var knownPaths = ${JSON.stringify(knownPaths)};
       
-      var path = window.location.pathname;
+      // 끝 슬래시를 제거해 /json/ 도 /json 과 같은 경로로 인식
+      var path = window.location.pathname.replace(/\\/+$/, '') || '/';
       var search = window.location.search;
       var hash = window.location.hash;
       
@@ -1089,16 +1095,14 @@ export function generateRoutes(): Plugin {
       const homeHreflangLinks = SUPPORTED_LOCALES.map((loc) => {
         const hrefLang =
           loc.code === DEFAULT_LOCALE ? 'en' : loc.code.split('-')[0].toLowerCase();
-        const hrefUrl = loc.code === DEFAULT_LOCALE ? '/' : `/${loc.code}`;
-        return `    <xhtml:link rel="alternate" hreflang="${hrefLang}" href="https://tools.yowu.dev${hrefUrl}"/>`;
+        return `    <xhtml:link rel="alternate" hreflang="${hrefLang}" href="${getPageUrl(loc.code)}"/>`;
       }).join('\n');
 
       // 홈 페이지 (모든 locale) - priority: 0.8
       SUPPORTED_LOCALES.forEach((localeInfo) => {
         const locale = localeInfo.code;
-        const homePath = locale === DEFAULT_LOCALE ? '/' : `/${locale}`;
         sitemapUrls.push(`  <url>
-    <loc>https://tools.yowu.dev${homePath}</loc>
+    <loc>${getPageUrl(locale)}</loc>
 ${homeHreflangLinks}
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tools.yowu.dev/"/>
     <lastmod>${lastmod}</lastmod>
@@ -1115,21 +1119,17 @@ ${homeHreflangLinks}
         const toolHreflangLinks = SUPPORTED_LOCALES.map((loc) => {
           const hrefLang =
             loc.code === DEFAULT_LOCALE ? 'en' : loc.code.split('-')[0].toLowerCase();
-          const hrefUrl =
-            loc.code === DEFAULT_LOCALE ? tool.path : `/${loc.code}${tool.path}`;
-          return `    <xhtml:link rel="alternate" hreflang="${hrefLang}" href="https://tools.yowu.dev${hrefUrl}"/>`;
+          return `    <xhtml:link rel="alternate" hreflang="${hrefLang}" href="${getPageUrl(loc.code, tool.path)}"/>`;
         }).join('\n');
 
         SUPPORTED_LOCALES.forEach((localeInfo) => {
           const locale = localeInfo.code;
           const priority =
             locale === DEFAULT_LOCALE ? TOOL_PRIORITY : TOOL_LOCALE_PRIORITY;
-          const toolPath =
-            locale === DEFAULT_LOCALE ? tool.path : `/${locale}${tool.path}`;
           sitemapUrls.push(`  <url>
-    <loc>https://tools.yowu.dev${toolPath}</loc>
+    <loc>${getPageUrl(locale, tool.path)}</loc>
 ${toolHreflangLinks}
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://tools.yowu.dev${tool.path}"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="${getPageUrl(DEFAULT_LOCALE, tool.path)}"/>
     <lastmod>${lastmod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>${priority.toFixed(1)}</priority>

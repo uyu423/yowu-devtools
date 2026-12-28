@@ -73,7 +73,7 @@ export default defineConfig({
             name: 'JSON Viewer',
             short_name: 'JSON',
             description: 'Pretty print and traverse JSON',
-            url: '/json',
+            url: '/json/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -85,7 +85,7 @@ export default defineConfig({
             name: 'URL Encoder',
             short_name: 'URL',
             description: 'Encode/Decode URL strings',
-            url: '/url',
+            url: '/url/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -97,7 +97,7 @@ export default defineConfig({
             name: 'Base64 Converter',
             short_name: 'Base64',
             description: 'Encode/Decode Base64 strings',
-            url: '/base64',
+            url: '/base64/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -109,7 +109,7 @@ export default defineConfig({
             name: 'YAML Converter',
             short_name: 'YAML',
             description: 'Convert YAML to JSON and vice versa',
-            url: '/yaml',
+            url: '/yaml/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -121,7 +121,7 @@ export default defineConfig({
             name: 'Text Diff',
             short_name: 'Diff',
             description: 'Compare two text files',
-            url: '/diff',
+            url: '/diff/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -133,7 +133,7 @@ export default defineConfig({
             name: 'Time Converter',
             short_name: 'Time',
             description: 'Convert between time formats',
-            url: '/time',
+            url: '/time/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -145,7 +145,7 @@ export default defineConfig({
             name: 'Cron Parser',
             short_name: 'Cron',
             description: 'Parse and validate cron expressions',
-            url: '/cron',
+            url: '/cron/',
             icons: [
               {
                 src: '/icon-192.png',
@@ -157,7 +157,7 @@ export default defineConfig({
             name: 'JWT Decoder',
             short_name: 'JWT',
             description: 'Decode and verify JWT tokens',
-            url: '/jwt',
+            url: '/jwt-decoder/',
             icons: [
               {
                 src: '/icon-192.png',
