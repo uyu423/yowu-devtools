@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOCALE_STORAGE_KEY } from '@/lib/constants';
 import { renderApp } from '@/test/renderApp';
@@ -414,6 +415,20 @@ describe('ExportButtons', () => {
       await act(() => vi.advanceTimersByTimeAsync(200));
       expect(check()).toBeNull();
     }
+  });
+
+  it('shows an error and no check mark when copying fails', async () => {
+    const error = vi.spyOn(toast, 'error');
+    const success = vi.spyOn(toast, 'success');
+    const { user, hey, summary } = setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    for (const button of [hey, summary]) {
+      error.mockClear();
+      await user.click(button);
+      expect(error).toHaveBeenCalledExactlyOnceWith('Unable to copy to clipboard.');
+      expect(button.querySelector('.lucide-check')).toBeNull();
+    }
+    expect(success).not.toHaveBeenCalled();
   });
 
   describe('downloads', () => {

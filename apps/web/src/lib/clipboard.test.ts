@@ -14,7 +14,7 @@ describe('copyToClipboard', () => {
 
   it('copies the text and confirms it', async () => {
     writeText.mockResolvedValue(undefined);
-    await copyToClipboard('a\nb', 'done');
+    expect(await copyToClipboard('a\nb', 'done', 'failed')).toBe(true);
     expect(writeText).toHaveBeenCalledExactlyOnceWith('a\nb');
     expect(toast.success).toHaveBeenCalledExactlyOnceWith('done');
     expect(toast.error).not.toHaveBeenCalled();
@@ -23,7 +23,7 @@ describe('copyToClipboard', () => {
   it('reports a missing clipboard, as on pages without HTTPS', async () => {
     vi.stubGlobal('navigator', {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await copyToClipboard('a', 'done', 'failed');
+    expect(await copyToClipboard('a', 'done', 'failed')).toBe(false);
     expect(toast.error).toHaveBeenCalledExactlyOnceWith('failed');
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -32,7 +32,7 @@ describe('copyToClipboard', () => {
     const refusal = new DOMException('denied', 'NotAllowedError');
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     writeText.mockRejectedValue(refusal);
-    await copyToClipboard('a', 'done', 'failed');
+    expect(await copyToClipboard('a', 'done', 'failed')).toBe(false);
     expect(toast.error).toHaveBeenCalledExactlyOnceWith('failed');
     expect(toast.success).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalledWith(expect.any(String), refusal);

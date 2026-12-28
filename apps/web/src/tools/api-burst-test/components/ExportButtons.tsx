@@ -114,12 +114,18 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     return parts.join(' ');
   };
 
-  const handleCopyHeyCommand = async () => {
-    const command = generateHeyCommand();
-    await copyToClipboard(command);
-    setCopied('hey');
+  const copy = async (text: string, button: 'summary' | 'hey') => {
+    const isCopied = await copyToClipboard(
+      text,
+      t('common.copiedToClipboard'),
+      t('common.unableToCopy')
+    );
+    if (!isCopied) return;
+    setCopied(button);
     setTimeout(() => setCopied(null), 2000);
   };
+
+  const handleCopyHeyCommand = () => copy(generateHeyCommand(), 'hey');
 
   const handleCopySummary = async () => {
     if (!results) return;
@@ -147,9 +153,7 @@ ${Object.entries(results.statusCodes)
   .join('\n')}
 `.trim();
 
-    await copyToClipboard(summary);
-    setCopied('summary');
-    setTimeout(() => setCopied(null), 2000);
+    await copy(summary, 'summary');
   };
 
   const handleExportJson = () => {
