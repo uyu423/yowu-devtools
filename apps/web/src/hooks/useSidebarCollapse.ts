@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+import { storeItem } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 const STORAGE_KEY = STORAGE_KEYS.common.sidebarCollapsed;
@@ -28,9 +29,7 @@ function subscribe(listener: () => void): () => void {
 
 function setSidebarCollapsed(value: boolean): void {
   sidebarCollapsed = value;
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(STORAGE_KEY, String(value));
-  }
+  storeItem(STORAGE_KEY, String(value));
   listeners.forEach((listener) => listener());
 }
 

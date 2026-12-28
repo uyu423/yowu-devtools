@@ -14,6 +14,14 @@ function writeElsewhere(key: string, value: string | null) {
   act(() => void window.dispatchEvent(new StorageEvent('storage', { key })));
 }
 
+/** The browser refuses to store anything more */
+function fillStorage() {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+}
+
 describe('useLocalStorage', () => {
   const setup = (syncEventName?: string) =>
     renderHook(() => useLocalStorage('k', ['initial'], { syncEventName }))
@@ -39,6 +47,17 @@ describe('useLocalStorage', () => {
     act(() => result.current[1]((prev) => [...prev, 'b']));
     expect(result.current[0]).toEqual(['a', 'b']);
     expect(stored('k')).toEqual(['a', 'b']);
+  });
+
+  it('keeps values in memory and in step when the storage is full', () => {
+    const one = setup('k-changed');
+    const two = setup('k-changed');
+    fillStorage();
+    act(() => one.current[1](['a']));
+    act(() => one.current[1]((prev) => [...prev, 'b']));
+    expect(one.current[0]).toEqual(['a', 'b']);
+    expect(two.current[0]).toEqual(['a', 'b']);
+    expect(localStorage.getItem('k')).toBeNull();
   });
 
   it('removes the entry and returns to the initial value', () => {

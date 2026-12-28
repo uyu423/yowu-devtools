@@ -97,6 +97,28 @@ describe('setLocale', () => {
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('ko-KR');
   });
 
+  it('keeps router state, where the content of a shared link lives', () => {
+    const state = { sharedPayload: 'abc' };
+    const result = setup({ pathname: '/json/', state });
+    act(() => result.current.setLocale('ko-KR'));
+    expect(result.current.location).toMatchObject({
+      pathname: '/ko-KR/json/',
+      hash: '',
+      search: '',
+      state,
+    });
+  });
+
+  it('works when the choice cannot be stored', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    const result = setup('/json/');
+    act(() => result.current.setLocale('ko-KR'));
+    expect(result.current.locale).toBe('ko-KR');
+  });
+
   it('returns to the address without prefix for English and stays there', () => {
     const result = setup('/ko-KR/');
     act(() => result.current.setLocale('en-US'));

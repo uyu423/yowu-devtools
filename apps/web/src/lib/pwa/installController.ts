@@ -1,3 +1,4 @@
+import { storeItem } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 /** Not in lib.dom yet */
@@ -30,7 +31,7 @@ export function createInstallController(target: Window = window) {
   };
 
   const dismiss = () => {
-    localStorage.setItem(
+    storeItem(
       STORAGE_KEYS.common.pwaInstallDismissed,
       String(Date.now() + DISMISS_MS)
     );

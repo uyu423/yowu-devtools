@@ -1,6 +1,7 @@
 // i18n utility functions
 import type { LocaleCode } from './constants';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, LOCALE_STORAGE_KEY } from './constants';
+import { storeItem } from './safeStorage';
 
 /**
  * Extract locale from URL path
@@ -101,9 +102,7 @@ export function detectLocale(pathname: string): LocaleCode {
  * Save locale to localStorage
  */
 export function saveLocale(locale: LocaleCode): void {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-  }
+  storeItem(LOCALE_STORAGE_KEY, locale);
 }
 
 /**

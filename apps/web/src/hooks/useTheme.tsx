@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './themeContext';
+import { storeItem } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 export type Theme = 'light' | 'dark' | 'system';
@@ -58,9 +59,7 @@ function useProvideTheme(): ThemeContextValue {
 
   // Sync DOM + localStorage whenever theme changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-    }
+    storeItem(THEME_STORAGE_KEY, theme);
     applyThemeClass(resolvedTheme);
   }, [theme, resolvedTheme]);
 

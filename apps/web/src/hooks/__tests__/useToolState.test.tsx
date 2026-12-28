@@ -3,6 +3,7 @@ import { compressToEncodedURIComponent } from 'lz-string';
 import type { ReactNode } from 'react';
 import {
   MemoryRouter,
+  useLocation,
   useNavigate,
   type InitialEntry,
 } from 'react-router-dom';
@@ -16,6 +17,7 @@ import {
   decodeSharePayload,
   readSharePayload,
 } from '@/lib/shareUrl';
+import { useI18n } from '../useI18nHooks';
 import { useToolState } from '../useToolState';
 
 vi.mock('@/lib/analytics', () => ({ trackToolUse: vi.fn() }));
@@ -44,6 +46,8 @@ function setup(entry: InitialEntry = '/json/', options?: Options) {
     () => ({
       ...useToolState('json', DEFAULTS, options),
       navigate: useNavigate(),
+      location: useLocation(),
+      setLocale: useI18n().setLocale,
     }),
     { wrapper }
   );
@@ -66,6 +70,14 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'clipboard');
   Reflect.deleteProperty(navigator, 'share');
 });
+
+/** The browser refuses to store anything more */
+function fillStorage() {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+}
 
 describe('initial state', () => {
   it('starts with the defaults and stores nothing until something changes', () => {
@@ -168,7 +180,92 @@ describe('navigation while the tool is open', () => {
   );
 });
 
+describe('opening more content in the same tool', () => {
+  it('loads every new router state, even an equal one after edits', () => {
+    const result = setup();
+    const send = (input: string) =>
+      act(() => void result.current.navigate('/json/', { state: { tool: 'json', input } }));
+    send('one');
+    send('two');
+    expect(result.current.state.input).toBe('two');
+    act(() => result.current.updateState({ input: 'edited' }));
+    send('two');
+    expect(result.current.state.input).toBe('two');
+  });
+
+  it('returns to the saved state when the shared link is left', () => {
+    store({ input: 'saved' });
+    const result = setup(`/json/${sharedHash({ input: 'shared' })}`);
+    act(() => void result.current.navigate('/json/'));
+    expect(result.current.state.input).toBe('saved');
+  });
+
+  it('keeps edits of shared content when the shared link is left', () => {
+    const result = setup(`/json/${sharedHash({ input: 'shared' })}`);
+    fillStorage();
+    act(() => result.current.updateState({ input: 'edited' }));
+    act(() => void result.current.navigate('/json/'));
+    expect(result.current.state.input).toBe('edited');
+  });
+
+  it('keeps the state when a link opened within the page is broken', () => {
+    store({ input: 'saved' });
+    const result = setup();
+    act(() => void result.current.navigate('/json/#d=%%%'));
+    expect(result.current.state.input).toBe('saved');
+    expect(toast.error).toHaveBeenCalledOnce();
+    act(() => result.current.setLocale('ko-KR'));
+    expect(toast.error).toHaveBeenCalledOnce();
+  });
+});
+
+describe('language switch', () => {
+  it.each([
+    ['fragment', { hash: sharedHash({ input: 'shared' }) }],
+    ['router state', { state: sharedState({ input: 'shared' }) }],
+    ['another tool', { state: { tool: 'json', input: 'shared' } }],
+  ])('keeps content opened from the %s, and later edits', (_, opened) => {
+    store({ input: 'saved' });
+    const result = setup({ pathname: '/json/', ...opened });
+    act(() => result.current.setLocale('ko-KR'));
+    expect(result.current.location.pathname).toBe('/ko-KR/json/');
+    expect(result.current.state.input).toBe('shared');
+    act(() => result.current.updateState({ input: 'edited' }));
+    act(() => result.current.setLocale('ja-JP'));
+    expect(result.current.state.input).toBe('edited');
+    expect(stored().state.input).toBe('edited');
+  });
+
+  it('loads other content that comes with another language', () => {
+    const result = setup({ pathname: '/json/', state: { input: 'one' } });
+    act(
+      () => void result.current.navigate('/ko-KR/json/', { state: { input: 'two' } })
+    );
+    expect(result.current.state.input).toBe('two');
+  });
+
+  it('removes router state from the history entry again', () => {
+    const state = { tool: 'json', input: 'sent' };
+    const result = setup({ pathname: '/json/', state });
+    window.history.replaceState({ usr: state }, '');
+    act(() => result.current.setLocale('ko-KR'));
+    expect(window.history.state).toEqual({});
+  });
+});
+
 describe('changes', () => {
+  it('keeps edits in memory when the storage is full', () => {
+    store({ input: 'saved' });
+    const result = setup();
+    fillStorage();
+    act(() => result.current.updateState({ input: 'a' }));
+    act(() => result.current.updateState({ indent: 4 }));
+    act(() => result.current.setLocale('ko-KR'));
+    expect(result.current.state).toEqual({ ...DEFAULTS, input: 'a', indent: 4 });
+    expect(stored().state.input).toBe('saved');
+  });
+
+
   it('stores every change under the key of the tool', () => {
     vi.useFakeTimers({ now: 1234 });
     const result = setup();
@@ -260,6 +357,16 @@ describe('sharing', () => {
     expect(await copyShareLink()).toBe(generateShareUrl());
     expect(writeText).toHaveBeenCalledExactlyOnceWith(generateShareUrl());
     expect(toast.success).toHaveBeenCalledWith(enUS.common.shareLinkCopied);
+  });
+
+  it('reports when there is no clipboard', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { copyShareLink, shareViaWebShare } = setup().current;
+    expect(await copyShareLink()).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith(enUS.common.unableToCopyShareLink);
+    expect(await shareViaWebShare()).toBeNull();
+    expect(toast.error).toHaveBeenCalledWith(enUS.common.unableToShare);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('reports when the link cannot be copied', async () => {
