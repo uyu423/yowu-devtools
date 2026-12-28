@@ -109,7 +109,7 @@ describe('FFmpeg command', () => {
 
   it('stretches to the exact size', async () => {
     await run({ resize: { enabled: true, width: 640, height: 480, mode: 'stretch' } });
-    expect(command()).toBe(`-i input.mp4 -vf scale=640:480 ${MP4}`);
+    expect(command()).toBe(`-i input.mp4 -vf scale=640:480,setsar=1 ${MP4}`);
   });
 
   it('contain shrinks into the box and centres the picture with padding', async () => {
@@ -129,7 +129,7 @@ describe('FFmpeg command', () => {
   });
 
   it.each([
-    ['stretch', 'scale=854:480'],
+    ['stretch', 'scale=854:480,setsar=1'],
     ['cover', 'scale=854:480:force_original_aspect_ratio=increase,crop=854:480'],
   ] as const)('rounds an odd %s size to even numbers', async (mode, filter) => {
     await run({ resize: { enabled: true, width: 853, height: 479.6, mode } });
@@ -138,7 +138,7 @@ describe('FFmpeg command', () => {
 
   it('never scales to nothing', async () => {
     await run({ resize: { enabled: true, width: 1, height: 0, mode: 'stretch' } });
-    expect(command()).toContain('scale=2:2 ');
+    expect(command()).toContain('scale=2:2,setsar=1 ');
   });
 
   it.each([
@@ -191,7 +191,7 @@ describe('FFmpeg command', () => {
         'not(gte(t,0)*lt(t,1)+gte(t,2)*lt(t,3))',
         'PTS-(gte(T,1)*1+gte(T,3)*1)/TB'
       );
-      expect(option('-vf')).toBe(`${video},crop=640:360:0:0,scale=320:180`);
+      expect(option('-vf')).toBe(`${video},crop=640:360:0:0,scale=320:180,setsar=1`);
       expect(option('-af')).toBe(audio);
       expect(command()).toMatch(/^-ss 4 -to 9 -i /);
     });
@@ -223,7 +223,7 @@ describe('FFmpeg command', () => {
       export: { format: 'webm', qualityPreset: 'fast', fileName: 'x.webm' },
     });
     expect(command()).toBe(
-      '-ss 0 -to 12.5 -i input.mp4 -vf crop=1920:960:0:60,scale=960:480 ' +
+      '-ss 0 -to 12.5 -i input.mp4 -vf crop=1920:960:0:60,scale=960:480,setsar=1 ' +
         '-c:v libvpx -crf 28 -b:v 1M -c:a libvorbis -b:a 128k -y output.webm'
     );
   });

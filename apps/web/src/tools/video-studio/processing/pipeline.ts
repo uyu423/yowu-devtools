@@ -321,8 +321,9 @@ function buildScaleFilter(requestedWidth: number, requestedHeight: number, mode:
     
     case 'stretch':
     default:
-      // Stretch to exact dimensions, ignoring aspect ratio
-      return `scale=${width}:${height}`;
+      // Stretch to exact dimensions, ignoring aspect ratio. scale alone changes the
+      // pixel shape so that players keep the old ratio; setsar makes pixels square.
+      return `scale=${width}:${height},setsar=1`;
   }
 }
 

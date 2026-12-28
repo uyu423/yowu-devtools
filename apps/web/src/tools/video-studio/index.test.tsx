@@ -305,7 +305,7 @@ describe('exporting', () => {
     await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(command()).toBe(
-      '-ss 5 -to 30 -i input.mov -vf crop=1280:720:100:40,scale=640:480 ' +
+      '-ss 5 -to 30 -i input.mov -vf crop=1280:720:100:40,scale=640:480,setsar=1 ' +
         '-c:v libvpx -crf 18 -b:v 1M -c:a libvorbis -b:a 128k -y output.webm'
     );
     expect(downloads[0].name).toBe('holiday_web.webm');
