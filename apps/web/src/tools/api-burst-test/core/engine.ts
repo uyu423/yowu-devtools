@@ -376,7 +376,7 @@ async function executeRequest(
       throw new DOMException('Aborted', 'AbortError');
     }
 
-    // The extension does not react to the signal, so do not wait for its answer
+    // Ends with the reason of the signal, whatever error the executor makes of it
     await Promise.race([
       exchange(),
       new Promise<never>((_resolve, reject) => {

@@ -191,6 +191,20 @@ describe('stopping a test', () => {
     expect(screen.getByRole('row', { name: 'Aborted 1 100.00%' })).toBeTruthy();
   });
 
+  it('closes an open dialog with Escape without stopping the run', async () => {
+    vi.stubGlobal('fetch', hangingFetch());
+    store({});
+    const { user } = renderApp(<Tool />);
+    startRun();
+    await user.click(screen.getByRole('button', { name: 'Share State' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(runButton().disabled).toBe(false));
+  });
+
   it('locks the form and asks before leaving the page only during a run', async () => {
     vi.stubGlobal('fetch', hangingFetch());
     store({ method: 'DELETE' });
@@ -419,9 +433,10 @@ describe('with the Chrome extension', () => {
   });
 
   it.each([
-    ['stops the test', () => fireEvent.click(screen.getByRole('button', { name: 'Stop' }))],
-    ['leaves the page', () => fireEvent(window, new Event('pagehide'))],
-  ])('stops the running requests when the user %s', async (_name, stop) => {
+    ['the user stops the test', 'Aborted', {}, () => fireEvent.click(screen.getByRole('button', { name: 'Stop' }))],
+    ['the user leaves the page', 'Aborted', {}, () => fireEvent(window, new Event('pagehide'))],
+    ['they take too long', 'Timeout', { timeoutMs: 100, loadMode: { type: 'requests', n: 2, durationMs: 1000 } }, () => {}],
+  ] as const)('stops the running requests when %s', async (_name, error, settings, stop) => {
     const messages: WebAppMessage[] = [];
     vi.stubGlobal('chrome', {
       runtime: {
@@ -432,11 +447,11 @@ describe('with the Chrome extension', () => {
         },
       },
     });
-    store({ concurrency: 2, loadMode: { type: 'requests', n: 10, durationMs: 1000 } });
+    store({ concurrency: 2, loadMode: { type: 'requests', n: 10, durationMs: 1000 }, ...settings });
     renderApp(<Tool />);
     await screen.findByRole('checkbox', { name: 'Cookies' });
     startRun();
-    await waitFor(() => expect(messages).toHaveLength(2));
+    await waitFor(() => expect(messages.length).toBeGreaterThanOrEqual(2));
     stop();
     await waitFor(() => expect(runButton().disabled).toBe(false));
     const ids = (type: string) => messages.flatMap((message) =>
@@ -444,7 +459,7 @@ describe('with the Chrome extension', () => {
     expect(ids('EXECUTE_REQUEST')).toHaveLength(2);
     expect(ids('CANCEL_REQUEST')).toEqual(ids('EXECUTE_REQUEST'));
     fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-    expect(screen.getByRole('row', { name: 'Aborted 2 100.00%' })).toBeTruthy();
+    expect(screen.getByRole('row', { name: `${error} 2 100.00%` })).toBeTruthy();
   });
 
   it('counts extension errors as failed requests', async () => {
