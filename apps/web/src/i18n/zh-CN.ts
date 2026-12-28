@@ -433,6 +433,8 @@ export const zhCN = {
       cronParsingError: 'Cron解析错误',
       pleaseEnterCron: '请输入Cron表达式。',
       expectedFields: '期望{n}个字段，但收到{m}个字段。',
+      invalidField: '“{field}”字段的值“{value}”无效。',
+      noUpcomingRuns: '此计划没有即将执行的时间。',
       secondsTooltip: '切换到包含秒列的6字段cron格式。',
       timezoneTooltip: '选择用于计算下次执行的时区。',
       nextRunsTooltip: '设置要预览的未来执行次数。',
@@ -477,6 +479,7 @@ export const zhCN = {
       warningAwsDomDow:
         'AWS EventBridge：不能在日（月）和星期中同时使用*。请在一个字段中使用?。',
       warningJenkinsHash: 'Jenkins H令牌：短间隔可能导致月末执行不规则。',
+      jenkinsHashSample: 'Jenkins根据Job名称确定H的值。此处显示的时间使用固定的示例值。',
       warningAwsTz: 'AWS EventBridge调度默认使用UTC。如需要，请指定时区。',
       warningK8sTz: 'Kubernetes CronJob：使用.spec.timeZone字段支持时区。',
       // Special tokens

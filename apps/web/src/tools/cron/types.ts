@@ -144,6 +144,19 @@ export const CRON_MACROS: Record<
 };
 
 /**
+ * Jenkins reads the same macros as hashed times (hudson.scheduler.CrontabParser)
+ */
+export const JENKINS_MACROS: Record<string, string> = {
+  '@yearly': 'H H H H *',
+  '@annually': 'H H H H *',
+  '@monthly': 'H H H * *',
+  '@weekly': 'H H * * H',
+  '@daily': 'H H * * *',
+  '@midnight': 'H H(0-2) * * *',
+  '@hourly': 'H * * * *',
+};
+
+/**
  * Spec information with metadata
  */
 export interface CronSpecInfo {
@@ -196,7 +209,7 @@ export const CRON_SPECS: Record<CronSpec, CronSpecInfo> = {
     name: 'AWS EventBridge',
     description: 'AWS cron format with cron(...) wrapper and year field',
     fieldCount: 6,
-    specialTokens: ['?', 'L', 'W'],
+    specialTokens: ['?', 'L', 'W', '#'],
     domDowRule: 'exclusive', // Cannot use * in both DOM and DOW
   },
   k8s: {
@@ -213,7 +226,7 @@ export const CRON_SPECS: Record<CronSpec, CronSpecInfo> = {
     description: 'Jenkins Pipeline cron with H hash token',
     fieldCount: 5,
     specialTokens: ['H'],
-    domDowRule: 'or',
+    domDowRule: 'and',
   },
 };
 

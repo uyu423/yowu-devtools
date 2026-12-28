@@ -444,6 +444,8 @@ export const koKR = {
       cronParsingError: 'Cron 파싱 오류',
       pleaseEnterCron: 'Cron 표현식을 입력해 주세요.',
       expectedFields: '{n}개의 필드가 필요하지만 {m}개가 입력되었습니다.',
+      invalidField: '"{field}" 필드의 값 "{value}"이(가) 올바르지 않습니다.',
+      noUpcomingRuns: '이 스케줄에는 예정된 실행이 없습니다.',
       secondsTooltip: '초 컬럼을 포함하는 6필드 cron 형식으로 전환합니다.',
       timezoneTooltip: '다음 실행 계산에 사용할 타임존을 선택합니다.',
       nextRunsTooltip: '미리 볼 향후 실행 횟수를 설정합니다.',
@@ -490,6 +492,8 @@ export const koKR = {
         'AWS EventBridge: 일(월 기준)과 요일에 동시에 *를 사용할 수 없습니다. 한쪽에 ?를 사용하세요.',
       warningJenkinsHash:
         'Jenkins H 토큰: 짧은 간격은 월말에 불규칙한 실행을 유발할 수 있습니다.',
+      jenkinsHashSample:
+        'Jenkins는 Job 이름으로 H 값을 정합니다. 여기에 표시된 시간은 고정된 예시 값을 사용합니다.',
       warningAwsTz:
         'AWS EventBridge 스케줄은 기본적으로 UTC를 사용합니다. 필요한 경우 타임존을 지정하세요.',
       warningK8sTz:

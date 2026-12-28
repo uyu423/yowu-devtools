@@ -449,6 +449,8 @@ export const jaJP = {
       pleaseEnterCron: 'Cron式を入力してください。',
       expectedFields:
         '{n}フィールドが必要ですが、{m}フィールドが入力されました。',
+      invalidField: '「{field}」フィールドの値「{value}」が無効です。',
+      noUpcomingRuns: 'このスケジュールには今後の実行予定がありません。',
       secondsTooltip: '秒カラムを含む6フィールドcron形式に切り替えます。',
       timezoneTooltip: '次の実行計算に使用するタイムゾーンを選択します。',
       nextRunsTooltip: 'プレビューする将来の実行回数を設定します。',
@@ -495,6 +497,7 @@ export const jaJP = {
         'AWS EventBridge: 日（月基準）と曜日に同時に*を使用できません。片方に?を使用してください。',
       warningJenkinsHash:
         'Jenkins Hトークン: 短い間隔は月末に不規則な実行を引き起こす可能性があります。',
+      jenkinsHashSample: 'JenkinsはJob名からHの値を決定します。ここに表示される時刻は固定のサンプル値を使用しています。',
       warningAwsTz:
         'AWS EventBridgeスケジュールはデフォルトでUTCを使用します。必要に応じてタイムゾーンを指定してください。',
       warningK8sTz:

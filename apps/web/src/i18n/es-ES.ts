@@ -457,6 +457,8 @@ export const esES = {
       cronParsingError: 'Error de análisis Cron',
       pleaseEnterCron: 'Por favor ingresa una expresión cron.',
       expectedFields: 'Se esperaban {n} campos pero se recibieron {m}.',
+      invalidField: 'Valor "{value}" no válido en el campo "{field}".',
+      noUpcomingRuns: 'Esta programación no tiene próximas ejecuciones.',
       secondsTooltip:
         'Cambia al formato cron de 6 campos que incluye una columna de segundos.',
       timezoneTooltip:
@@ -507,6 +509,8 @@ export const esES = {
         'AWS EventBridge: No se puede usar * en ambos campos. Use ? en uno de ellos.',
       warningJenkinsHash:
         'Token H de Jenkins: Intervalos cortos pueden causar ejecuciones irregulares al final del mes.',
+      jenkinsHashSample:
+        'Jenkins obtiene H del nombre del job. Las horas mostradas aquí usan valores de ejemplo fijos.',
       warningAwsTz:
         'AWS EventBridge usa UTC por defecto. Especifica una zona horaria si es necesario.',
       warningK8sTz:

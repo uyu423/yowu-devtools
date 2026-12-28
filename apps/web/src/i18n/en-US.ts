@@ -451,6 +451,8 @@ export const enUS = {
       cronParsingError: 'Cron parsing error',
       pleaseEnterCron: 'Enter a cron expression.',
       expectedFields: 'Expected {n} fields but received {m}.',
+      invalidField: 'Invalid value "{value}" in the "{field}" field.',
+      noUpcomingRuns: 'This schedule has no upcoming runs.',
       secondsTooltip:
         'Switch to 6-field cron format with a leading seconds column.',
       timezoneTooltip: 'Choose the timezone for calculating upcoming runs.',
@@ -498,6 +500,8 @@ export const enUS = {
         'AWS EventBridge: Cannot use * in both day-of-month and day-of-week. Use ? in one field.',
       warningJenkinsHash:
         'Jenkins H token: Short intervals may cause irregular execution at month boundaries.',
+      jenkinsHashSample:
+        'Jenkins derives H from the job name. The times shown here use fixed sample values.',
       warningAwsTz:
         'AWS EventBridge schedules use UTC by default. Specify a timezone in the schedule if needed.',
       warningK8sTz:
