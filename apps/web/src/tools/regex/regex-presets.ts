@@ -18,7 +18,7 @@ export const REGEX_PRESETS: RegexPreset[] = [
   {
     id: 'email',
     name: 'Email Address',
-    pattern: '\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}\\b',
+    pattern: '\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b',
     description: 'Matches email addresses',
     exampleText: 'Contact us at support@example.com or sales@company.co.uk',
     flags: { g: true },

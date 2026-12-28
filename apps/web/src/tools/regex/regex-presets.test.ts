@@ -40,6 +40,7 @@ const REJECTED: [string, string][] = [
   ['zipcode-us', '1234'],
   ['credit-card-visa', '5532123456789010'],
   ['email', 'no-at-sign.example.com'],
+  ['email', 'a@example.c|m'],
 ];
 
 function find(id: string, text: string) {

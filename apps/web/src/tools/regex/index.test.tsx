@@ -153,7 +153,59 @@ describe('flags', () => {
   });
 });
 
+describe('zero-length matches', () => {
+  it.each([
+    ['x*', 'g', 'abc'],
+    ['a*', 'g', 'baac'],
+    ['', 'g', 'ab'],
+    ['$', 'gm', 'a\nb'],
+    ['\\b', 'g', 'one two'],
+    ['(?=b)', 'g', 'abab'],
+    ['a*', 'gy', 'aab'],
+    ['x*', 'gu', '😀a'],
+    ['x*', 'g', '😀a'],
+  ])('finds what matchAll finds for /%s/%s in %j', async (pattern, flags, text) => {
+    const expected = Array.from(
+      text.matchAll(new RegExp(pattern || '(?:)', flags)),
+      (match) => `${match[0]}@${match.index}`
+    );
+    open(pattern || '(?:)', flags, text);
+    await waitFor(() => expect(matches()).toEqual(expected));
+  });
+
+  it('stops after 1000 matches', async () => {
+    open('x*', 'g', 'a'.repeat(1500));
+    await waitFor(() => expect(matches()).toHaveLength(1000));
+  });
+
+  it('gives the editor no empty highlight, which CodeMirror rejects', async () => {
+    const { user } = open('(x*)', 'g', 'axb');
+    await waitFor(() => expect(matches()).toEqual(['@0', 'x@1', '@2', '@3']));
+    expect(marks()).toEqual([['x', 'yellow']]);
+    await user.click(screen.getByText(/^Match #1 /));
+    expect(marks()).toEqual([['x', 'yellow']]);
+  });
+});
+
+describe('white space', () => {
+  it('runs a pattern that is one space', async () => {
+    open(' ', 'g', 'a b c');
+    await waitFor(() => expect(matches()).toEqual([' @1', ' @3']));
+  });
+
+  it('searches a text that is only white space', async () => {
+    open('\\s', 'g', ' \t');
+    await waitFor(() => expect(matches()).toEqual([' @0', '\t@1']));
+  });
+});
+
 describe('groups', () => {
+  it('keeps the number of a group after one that did not take part', async () => {
+    open('(a)|(b)', '', 'b');
+    await waitFor(() => expect(matches()).toEqual(['b@0']));
+    expect(screen.getByText('Groups: $2=b')).toBeTruthy();
+  });
+
   it('lists numbered and named groups of a single match', async () => {
     open('(?<year>\\d{4})-(\\d\\d)', '', 'on 2026-01-15');
     await waitFor(() => expect(matches()).toEqual(['2026-01@3']));
@@ -210,6 +262,49 @@ describe('highlighting', () => {
   });
 });
 
+describe('group positions', () => {
+  it.each([
+    ['a group whose text also occurs earlier', 'a(\\w)c(a)', 'aaca', 2],
+    ['the last round of a repeated group', '(\\w)+', 'aaa', 1],
+    ['a group after an equal character', '\\w-(\\w)', 'b-b', 1],
+  ])('marks %s', async (_name, pattern, text, group) => {
+    const { user } = open(pattern, '', text);
+    await waitFor(() => expect(matches()).toEqual([`${text}@0`]));
+    await user.click(screen.getByText(/^Match #1 /));
+    const [from, to] = new RegExp(pattern, 'd').exec(text)!.indices![group]!;
+    // Marks are adjacent and start with the match, so their lengths give positions
+    let position = 0;
+    const ranges = marks().map(([content, colour]) => {
+      position += content!.length;
+      return [position - content!.length, position, colour];
+    });
+    expect(ranges).toContainEqual([from, to, group === 1 ? 'blue' : 'green']);
+    expect(position).toBe(text.length);
+  });
+
+  it('shows a nested group inside its parent, in order', async () => {
+    const { user } = open('((a)b(c))d', '', 'abcd');
+    await waitFor(() => expect(matches()).toEqual(['abcd@0']));
+    await user.click(screen.getByText(/^Match #1 /));
+    expect(marks()).toEqual([
+      ['a', 'green'],
+      ['b', 'blue'],
+      ['c', 'yellow'], // third group colour
+      ['d', 'yellow'],
+    ]);
+  });
+
+  it('does not mark a group in a lookahead outside the match', async () => {
+    const { user } = open('a(?=(b))', 'g', 'abab');
+    await waitFor(() => expect(matches()).toEqual(['a@0', 'a@2']));
+    await user.click(screen.getByText(/^Match #1 /));
+    expect(marks()).toEqual([
+      ['a', 'yellow'],
+      ['a', 'yellow'],
+    ]);
+  });
+});
+
 describe('invalid patterns', () => {
   it.each([
     ['an open group', '(a', ''],
@@ -250,6 +345,42 @@ describe('replacement', () => {
   ])('replaces %s', async (_name, pattern, flags, text, replacement, expected) => {
     open(pattern, flags, text, { replacementEnabled: true, replacement });
     await waitFor(() => expect(replaced()).toBe(expected));
+  });
+
+  it.each([
+    ['a', 'y', 'aab', 'X'],
+    ['a', 'gy', 'aaba', 'X'],
+    ['a|b', 'iy', 'Aab', '[$&]'],
+    ['x*', 'g', 'abc', '-'],
+  ])('replaces /%s/%s in %s like String.replace', async (pattern, flags, text, replacement) => {
+    open(pattern, flags, text, { replacementEnabled: true, replacement });
+    const expected = text.replace(new RegExp(pattern, flags), replacement);
+    await waitFor(() => expect(replaced()).toBe(expected));
+  });
+
+  it('deletes the matches when the replacement is empty', async () => {
+    open('a', 'g', 'banana', { replacementEnabled: true, replacement: '' });
+    await waitFor(() => expect(replaced()).toBe('bnn'));
+  });
+
+  it('shows an empty result when everything is deleted', async () => {
+    open('.+', '', 'gone', { replacementEnabled: true, replacement: '' });
+    await waitFor(() => expect(replaced()).toBe(''));
+  });
+
+  it('replaces all matches without the g flag when "All" is chosen', async () => {
+    const { user } = open('a', '', 'banana', {
+      replacementEnabled: true,
+      replacement: 'o',
+    });
+    await waitFor(() => expect(replaced()).toBe('bonana'));
+    await user.click(screen.getByLabelText('All'));
+    await waitFor(() => expect(replaced()).toBe('bonono'));
+    expect(screen.getByLabelText<HTMLInputElement>('All').checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('g').checked).toBe(false);
+    expect(matches()).toEqual(['a@1']);
+    await user.click(screen.getByLabelText('First'));
+    await waitFor(() => expect(replaced()).toBe('bonana'));
   });
 
   it('appears when enabled, follows the g flag and can be copied', async () => {
@@ -327,6 +458,22 @@ describe('pattern features', () => {
     for (const text of ['Digit', 'Whitespace', 'Positive Lookahead', 'Sticky']) {
       expect(screen.queryByText(text)).toBeNull();
     }
+  });
+
+  it.each([
+    ['abc', false, false],
+    ['^abc', true, false],
+    ['abc$', false, true],
+    ['(^a|b$)', true, true],
+    ['[^a]', false, false],
+    ['[$^]', false, false],
+    ['\\^\\$', false, false],
+    ['\\\\$', false, true],
+    ['[\\]^]$', false, true],
+  ])('lists the anchors of %s', (pattern, start, end) => {
+    open(pattern, '', 'x');
+    expect(screen.queryByText('Start of String') !== null).toBe(start);
+    expect(screen.queryByText('End of String') !== null).toBe(end);
   });
 
   it('is empty without a pattern', () => {

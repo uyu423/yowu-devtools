@@ -131,13 +131,13 @@
       "description": "Assert positions in the string without consuming characters",
       "patterns": [
         {
-          "pattern": "^",
+          "pattern": "^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)*\\])*?\\^",
           "name": "Start of String",
           "description": "Matches the start of the string (or start of line with 'm' flag).",
           "example": "^abc matches 'abc' at the start of the string"
         },
         {
-          "pattern": "$",
+          "pattern": "^(?:[^\\\\\\[]|\\\\.|\\[(?:[^\\]\\\\]|\\\\.)*\\])*?\\$",
           "name": "End of String",
           "description": "Matches the end of the string (or end of line with 'm' flag).",
           "example": "abc$ matches 'abc' at the end of the string"
