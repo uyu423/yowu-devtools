@@ -697,6 +697,7 @@ export const enUS = {
       copiedHost: 'Host copied.',
       copiedPath: 'Path copied.',
       copiedFragment: 'Fragment copied.',
+      copyQueryString: 'Copy query string',
       copiedQueryString: 'Query string copied.',
       copiedParameter: 'Parameter "{key}" copied.',
     },

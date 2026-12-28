@@ -684,6 +684,7 @@ export const koKR = {
       copiedHost: 'Host가 복사되었습니다.',
       copiedPath: 'Path가 복사되었습니다.',
       copiedFragment: 'Fragment가 복사되었습니다.',
+      copyQueryString: 'Query String 복사',
       copiedQueryString: 'Query String이 복사되었습니다.',
       copiedParameter: '"{key}" 파라미터가 복사되었습니다.',
     },

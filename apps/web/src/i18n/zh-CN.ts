@@ -655,6 +655,7 @@ export const zhCN = {
       copiedHost: 'Host已复制。',
       copiedPath: 'Path已复制。',
       copiedFragment: 'Fragment已复制。',
+      copyQueryString: '复制Query String',
       copiedQueryString: 'Query String已复制。',
       copiedParameter: '参数"{key}"已复制。',
     },

@@ -708,6 +708,7 @@ export const esES = {
       copiedHost: 'Host copiado.',
       copiedPath: 'Path copiado.',
       copiedFragment: 'Fragment copiado.',
+      copyQueryString: 'Copiar Query String',
       copiedQueryString: 'Query String copiado.',
       copiedParameter: 'Parámetro "{key}" copiado.',
     },

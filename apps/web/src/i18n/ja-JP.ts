@@ -690,6 +690,7 @@ export const jaJP = {
       copiedHost: 'Hostをコピーしました。',
       copiedPath: 'Pathをコピーしました。',
       copiedFragment: 'Fragmentをコピーしました。',
+      copyQueryString: 'Query Stringをコピー',
       copiedQueryString: 'Query Stringをコピーしました。',
       copiedParameter: '"{key}"パラメータをコピーしました。',
     },
