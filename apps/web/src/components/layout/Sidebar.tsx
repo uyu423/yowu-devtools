@@ -45,6 +45,35 @@ interface SidebarProps {
   onToggleCollapse: () => void;
 }
 
+// Collapsed 상태에서 아이콘만 렌더링하는 NavItem
+const CollapsedNavItem: React.FC<{
+  tool: (typeof tools)[0];
+  to: string;
+  onClick: () => void;
+  isStarred?: boolean;
+}> = ({ tool, to, onClick, isStarred = false }) => (
+  <Tooltip content={tool.title} position="right" nowrap>
+    <NavLink
+      to={to}
+      onClick={onClick}
+      aria-label={tool.title}
+      className={({ isActive }) =>
+        cn(
+          'group flex items-center justify-center w-10 h-10 rounded-md transition-colors relative',
+          isActive
+            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+            : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
+        )
+      }
+    >
+      {tool.icon && <tool.icon className="w-5 h-5" />}
+      {isStarred && (
+        <Star className="w-2 h-2 fill-yellow-400 text-yellow-400 absolute -top-0.5 -right-0.5" />
+      )}
+    </NavLink>
+  </Tooltip>
+);
+
 export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   isCollapsed,
@@ -58,12 +87,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
   const [isStorageModalOpen, setIsStorageModalOpen] = React.useState(false);
   const settingsRef = React.useRef<HTMLDivElement>(null);
+  const settingsButtonRef = React.useRef<HTMLButtonElement>(null);
 
   // 정렬 상태 (localStorage에서 초기값 로드, 기본값: newest)
   const [sortType, setSortType] = React.useState<SortType>(() => {
     if (typeof window === 'undefined') return 'newest';
     const saved = localStorage.getItem(SORT_STORAGE_KEY);
-    return (saved as SortType) || 'newest';
+    return SORT_CYCLE.find((type) => type === saved) ?? 'newest';
   });
 
   // 정렬 순환 함수
@@ -113,6 +143,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsSettingsOpen(false);
+        settingsButtonRef.current?.focus();
       }
     };
     if (isSettingsOpen) {
@@ -148,32 +179,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   }, [sortType]);
 
-  // Collapsed 상태에서 아이콘만 렌더링하는 NavItem
-  const CollapsedNavItem: React.FC<{
-    tool: (typeof tools)[0];
-    showFavoriteStar?: boolean;
-  }> = ({ tool, showFavoriteStar }) => (
-    <Tooltip content={tool.title} position="right" nowrap>
-      <NavLink
-        to={getLocalePath(tool.path)}
-        onClick={onCloseMobile}
-        className={({ isActive }) =>
-          cn(
-            'group flex items-center justify-center w-10 h-10 rounded-md transition-colors relative',
-            isActive
-              ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-              : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
-          )
-        }
-      >
-        {tool.icon && <tool.icon className="w-5 h-5" />}
-        {showFavoriteStar && isFavorite(tool.id) && (
-          <Star className="w-2 h-2 fill-yellow-400 text-yellow-400 absolute -top-0.5 -right-0.5" />
-        )}
-      </NavLink>
-    </Tooltip>
-  );
-
   // Collapsed 상태의 사이드바 렌더링
   if (isCollapsed) {
     return (
@@ -200,6 +205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <Tooltip content={t('sidebar.expandSidebar')} position="right" nowrap>
             <button
               onClick={onToggleCollapse}
+              aria-label={t('sidebar.expandSidebar')}
               className="p-1.5 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
@@ -224,7 +230,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </Tooltip>
                 <div className="space-y-1 mt-1 flex flex-col items-center">
                   {favoriteTools.map((tool) => (
-                    <CollapsedNavItem key={tool.id} tool={tool} />
+                    <CollapsedNavItem
+                      key={tool.id}
+                      tool={tool}
+                      to={getLocalePath(tool.path)}
+                      onClick={onCloseMobile}
+                    />
                   ))}
                 </div>
               </div>
@@ -247,7 +258,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <CollapsedNavItem
                       key={tool.id}
                       tool={tool}
-                      showFavoriteStar
+                      to={getLocalePath(tool.path)}
+                      onClick={onCloseMobile}
+                      isStarred={isFavorite(tool.id)}
                     />
                   ))}
                 </div>
@@ -271,7 +284,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <CollapsedNavItem
                       key={tool.id}
                       tool={tool}
-                      showFavoriteStar
+                      to={getLocalePath(tool.path)}
+                      onClick={onCloseMobile}
+                      isStarred={isFavorite(tool.id)}
                     />
                   ))}
                 </div>
@@ -312,6 +327,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="relative" ref={settingsRef}>
             <Tooltip content={t('sidebar.settings')} position="bottom" nowrap>
               <button
+                ref={settingsButtonRef}
+                aria-label={t('sidebar.settings')}
                 onClick={() => setIsSettingsOpen((prev) => !prev)}
                 className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                 aria-haspopup="menu"
@@ -324,6 +341,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden z-50">
                 <button
                   onClick={() => {
+                    // The dialog returns the focus here; this item is gone by then
+                    settingsButtonRef.current?.focus();
                     setIsSettingsOpen(false);
                     setIsStorageModalOpen(true);
                   }}
@@ -357,6 +376,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <button
               onClick={onToggleCollapse}
+              aria-label={t('sidebar.collapseSidebar')}
               className="hidden lg:flex p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -364,6 +384,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </Tooltip>
           <button
             onClick={onCloseMobile}
+            aria-label={t('sidebar.closeMenu')}
             className="lg:hidden p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
           >
             <X className="w-5 h-5" />
@@ -407,7 +428,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         e.stopPropagation();
                         toggleFavorite(tool.id);
                       }}
-                      className="opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0"
+                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0"
                       title={t('sidebar.removeFromFavorites')}
                     >
                       <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
@@ -452,7 +473,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         toggleFavorite(tool.id);
                       }}
                       className={cn(
-                        'opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0',
+                        'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0',
                         isFavorite(tool.id) && 'opacity-100'
                       )}
                       title={
@@ -493,6 +514,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   <button
                     onClick={cycleSortType}
+                    aria-label={sortConfig[sortType].label}
                     className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                   >
                     {React.createElement(sortConfig[sortType].icon, {
@@ -528,7 +550,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         toggleFavorite(tool.id);
                       }}
                       className={cn(
-                        'opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0',
+                        'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0',
                         isFavorite(tool.id) && 'opacity-100'
                       )}
                       title={
@@ -615,6 +637,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 rounded-lg p-1 flex-1">
             <button
               onClick={() => setTheme('light')}
+              aria-pressed={theme === 'light'}
               className={cn(
                 'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
                 theme === 'light'
@@ -627,6 +650,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
             <button
               onClick={() => setTheme('system')}
+              aria-pressed={theme === 'system'}
               className={cn(
                 'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
                 theme === 'system'
@@ -639,6 +663,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
             <button
               onClick={() => setTheme('dark')}
+              aria-pressed={theme === 'dark'}
               className={cn(
                 'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
                 theme === 'dark'

@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Share2, AlertTriangle } from 'lucide-react';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { useDialog } from '@/components/ui/useDialog';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -37,6 +38,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   isUrlTooLong = false,
 }) => {
   const { t } = useI18n();
+  const dialogRef = useDialog(isOpen, onClose);
+  const titleId = React.useId();
 
   if (!isOpen) return null;
 
@@ -50,20 +53,26 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
       {/* Modal */}
       <div
-        className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative w-full max-w-md outline-none bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <Share2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            <h2 id={titleId} className="text-lg font-semibold text-gray-900 dark:text-white">
               {t('shareModal.title').replace('{toolName}', toolName)}
             </h2>
           </div>
           <button
             onClick={onClose}
             className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+            aria-label={t('common.close')}
           >
             <X className="w-5 h-5 text-gray-400" />
           </button>

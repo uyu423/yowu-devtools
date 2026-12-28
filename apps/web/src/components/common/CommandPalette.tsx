@@ -14,6 +14,7 @@ import { useRecentTools } from '@/hooks/useRecentTools';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { BetaBadge } from '@/components/ui/BetaBadge';
+import { useDialog } from '@/components/ui/useDialog';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -58,12 +59,18 @@ function fuzzyMatch(query: string, text: string): number {
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   isOpen,
   onClose,
+}) => (isOpen ? <OpenCommandPalette onClose={onClose} /> : null);
+
+/** Mounted only while open, so every opening starts with a fresh state */
+const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
+  onClose,
 }) => {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialog(true, onClose, inputRef);
   const { favorites, toggleFavorite, isFavorite } = useFavorites();
   const { recentTools } = useRecentTools();
   const { locale, t } = useI18n();
@@ -111,8 +118,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       let maxScore = 0;
       let matchType: 'title' | 'keyword' | 'description' = 'title';
 
-      // Match title
-      const titleScore = fuzzyMatch(queryLower, tool.title);
+      // Match title, in English and in the displayed language
+      const i18nKey = `tool.${getToolI18nKey(tool)}`;
+      const titleScore = Math.max(
+        fuzzyMatch(queryLower, tool.title),
+        fuzzyMatch(queryLower, t(`${i18nKey}.title`))
+      );
       if (titleScore > maxScore) {
         maxScore = titleScore;
         matchType = 'title';
@@ -129,8 +140,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         }
       }
 
-      // Match description
-      const descScore = fuzzyMatch(queryLower, tool.description);
+      // Match description, in English and in the displayed language. Scattered
+      // letters occur in any longer text, so the latter must contain the query.
+      const shown = t(`${i18nKey}.description`).toLowerCase();
+      const descScore = Math.max(
+        fuzzyMatch(queryLower, tool.description),
+        shown.includes(queryLower) ? 60 : 0
+      );
       if (descScore > maxScore) {
         maxScore = descScore;
         matchType = 'description';
@@ -150,16 +166,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     // Sort by score (descending)
     return scored.sort((a, b) => b.matchScore - a.matchScore);
-  }, [query, favorites, recentTools]);
-
-  // Reset selected index when results change
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [results.length, query]);
+  }, [query, favorites, recentTools, t]);
 
   // Scroll selected item into view
   useEffect(() => {
-    if (!isOpen || !listRef.current) return;
+    if (!listRef.current) return;
 
     const selectedItem = listRef.current.querySelector(
       `[data-index="${selectedIndex}"]`
@@ -171,29 +182,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         behavior: 'smooth',
       });
     }
-  }, [selectedIndex, isOpen]);
+  }, [selectedIndex]);
 
-  // Focus input when opened
+  // Keyboard navigation (Escape and Tab are handled by useDialog)
   useEffect(() => {
-    if (isOpen) {
-      inputRef.current?.focus();
-      // Reset query when opening
-      if (query) {
-        setQuery('');
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    if (!isOpen) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
+      // The key belongs to an input method that is still composing text
+      if (e.isComposing || e.keyCode === 229) return;
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -209,7 +204,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         return;
       }
 
-      if (e.key === 'Enter' && results.length > 0) {
+      // Enter on a focused button must press that button
+      const isOnButton = e.target instanceof Element && e.target.closest('button');
+      if (e.key === 'Enter' && !isOnButton && results.length > 0) {
         e.preventDefault();
         const selected = results[selectedIndex];
         if (selected) {
@@ -222,9 +219,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, results, selectedIndex, navigate, onClose, getLocalePath]);
-
-  if (!isOpen) return null;
+  }, [results, selectedIndex, navigate, onClose, getLocalePath]);
 
   const handleToolClick = (tool: (typeof tools)[0]) => {
     navigate(getLocalePath(tool.path));
@@ -250,7 +245,12 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
       {/* Palette */}
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('commandPalette.searchTools')}
+        tabIndex={-1}
+        className="relative w-full max-w-2xl outline-none bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
@@ -260,13 +260,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
             placeholder={t('commandPalette.searchTools')}
             className="flex-1 bg-transparent border-none outline-none text-gray-900 dark:text-white placeholder-gray-400 text-lg"
           />
           <button
             onClick={onClose}
             className="ml-2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+            aria-label={t('common.close')}
           >
             <X className="w-5 h-5 text-gray-400" />
           </button>

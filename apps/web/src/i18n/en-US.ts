@@ -66,6 +66,15 @@ export const enUS = {
     allTextFiles: 'All text files',
     max: 'Max',
     chooseFile: 'Choose File',
+    fileTypeNotAccepted: 'File type not supported. Accepted: {types}',
+    // Shared controls
+    selectPlaceholder: 'Select...',
+    resizePanels: 'Resize panels',
+    resizeEditor: 'Resize editor',
+    dragToResize: 'Drag to resize',
+    dragToResizeOrReset: 'Drag to resize, double-click to reset',
+    jsonItems: '{count} items',
+    jsonKeys: '{count} keys',
     // Share/clipboard
     shareLinkCopied: 'Share link copied.',
     unableToCopyShareLink: 'Unable to copy share link.',
@@ -238,6 +247,8 @@ export const enUS = {
     // Collapse/Expand
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
     // Beta badge
     beta: 'Beta',
     betaTooltip:

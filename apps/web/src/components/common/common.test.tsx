@@ -101,6 +101,12 @@ describe('ModeToggle', () => {
       />
     );
     expect(screen.getByRole('img', { name: 'lock' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Encode/, pressed: true })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Decode', pressed: false })
+    ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Decode' }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith('decode');
   });
@@ -224,6 +230,11 @@ describe('FileDownload', () => {
 });
 
 describe('ResultPanel', () => {
+  it('names the copy button without a tooltip text', () => {
+    renderApp(<ResultPanel title="Result" value="a" copyMessage="Done" />);
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
+  });
+
   const copyButton = () =>
     screen.getByRole<HTMLButtonElement>('button', { name: 'Copy result' });
   const panel = (value: string, disabled = false) => (

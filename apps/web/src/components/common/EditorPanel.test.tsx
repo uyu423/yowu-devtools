@@ -142,6 +142,36 @@ describe('resizing', () => {
     expect(height()).toBe('400px');
   });
 
+  it('is resized with the keyboard', async () => {
+    const { user, height } = renderEditor({
+      resizable: true,
+      minHeight: 150,
+      maxHeight: 400,
+    });
+    const separator = screen.getByRole('separator', { name: 'Resize editor' });
+    act(() => separator.focus());
+    expect(document.activeElement).toBe(separator);
+    expect(separator.getAttribute('aria-valuenow')).toBe('192');
+    await user.keyboard('{ArrowDown}');
+    expect(height()).toBe('212px');
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(height()).toBe('172px');
+    await user.keyboard('{Home}{ArrowUp}');
+    expect(height()).toBe('150px');
+    await user.keyboard('{End}{ArrowDown}');
+    expect(height()).toBe('400px');
+    await user.keyboard('x');
+    expect(height()).toBe('400px');
+    expect(separator.getAttribute('aria-valuenow')).toBe('400');
+  });
+
+  it('explains the handle in the current language', () => {
+    renderApp(<EditorPanel value="" resizable />, '/ja-JP/');
+    expect(
+      screen.getByRole('separator', { name: 'エディターのサイズを変更' }).title
+    ).toBe('ドラッグしてサイズを変更');
+  });
+
   it('follows a finger until release', () => {
     const { height } = renderEditor({ resizable: true });
     fireEvent.touchStart(handle());

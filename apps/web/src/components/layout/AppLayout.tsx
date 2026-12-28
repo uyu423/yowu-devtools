@@ -3,9 +3,11 @@ import { Sidebar } from './Sidebar';
 import { Menu } from 'lucide-react';
 import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 
 export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useI18n();
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
   const { isCollapsed, toggleCollapse } = useSidebarCollapse();
 
@@ -44,6 +46,8 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         <div className="h-14 border-b dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center px-4 lg:hidden shrink-0">
           <button 
             onClick={() => setIsSidebarOpen(true)}
+            aria-label={t('sidebar.openMenu')}
+            aria-expanded={isSidebarOpen}
             className="p-2 -ml-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white"
           >
             <Menu className="w-6 h-6" />

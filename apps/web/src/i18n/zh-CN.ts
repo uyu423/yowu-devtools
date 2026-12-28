@@ -68,6 +68,15 @@ export const zhCN = {
     allTextFiles: '所有文本文件',
     max: '最大',
     chooseFile: '选择文件',
+    fileTypeNotAccepted: '不支持的文件类型。允许的格式: {types}',
+    // Shared controls
+    selectPlaceholder: '请选择...',
+    resizePanels: '调整面板大小',
+    resizeEditor: '调整编辑器大小',
+    dragToResize: '拖动以调整大小',
+    dragToResizeOrReset: '拖动以调整大小，双击重置',
+    jsonItems: '{count} 项',
+    jsonKeys: '{count} 个键',
     // Share/clipboard
     shareLinkCopied: '分享链接已复制。',
     unableToCopyShareLink: '无法复制分享链接。',
@@ -238,6 +247,8 @@ export const zhCN = {
     // Collapse/Expand
     collapseSidebar: '折叠侧边栏',
     expandSidebar: '展开侧边栏',
+    openMenu: '打开菜单',
+    closeMenu: '关闭菜单',
     // Beta badge
     beta: '测试版',
     betaTooltip: '此功能仍处于实验阶段，可能不稳定。我们正在积极测试和改进中。',

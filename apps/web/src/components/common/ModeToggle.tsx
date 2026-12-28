@@ -63,6 +63,7 @@ export function ModeToggle<T extends string>({
         <button
           key={option.value}
           type="button"
+          aria-pressed={value === option.value}
           className={buttonClasses(value === option.value)}
           onClick={() => onChange(option.value)}
         >
