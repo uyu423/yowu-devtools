@@ -8,13 +8,38 @@ const AUTO_APPLY_GAP_MS = 60 * 1000;
 /** Runtime caches of the service worker shipped up to v1.5.2 */
 const LEGACY_CACHES = ['tools-yowu-dev-cache', 'image-cache'];
 
-/** Every tab holds a shared lock, so counting holders counts open tabs. */
+/**
+ * Every tab holds a shared lock, so counting holders counts open tabs.
+ *
+ * A page in the back/forward cache keeps its locks but is not an open tab, so
+ * the lock is given back when the page is left and taken again when it returns.
+ */
 function holdTabLock() {
-  void navigator.locks?.request(
-    TAB_LOCK,
-    { mode: 'shared' },
-    () => new Promise(() => {})
-  );
+  const { locks } = navigator;
+  if (!locks) return;
+
+  let controller: AbortController;
+  const acquire = () => {
+    controller = new AbortController();
+    const { signal } = controller;
+    // The signal drops a request that is still waiting. Once the lock is held
+    // the signal has no effect on it, so the holder has to listen itself.
+    const hold = () =>
+      signal.aborted
+        ? undefined
+        : new Promise<void>((resolve) => {
+            signal.addEventListener('abort', () => resolve());
+          });
+    locks.request(TAB_LOCK, { mode: 'shared', signal }, hold).catch(() => {
+      // Dropped while waiting, or locks are not allowed here
+    });
+  };
+
+  acquire();
+  window.addEventListener('pagehide', () => controller.abort());
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) acquire();
+  });
 }
 
 async function isOnlyTab(): Promise<boolean> {
