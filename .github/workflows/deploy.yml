@@ -43,6 +43,9 @@ jobs:
       - name: Lint code
         run: pnpm run lint
 
+      - name: Run tests
+        run: pnpm run test
+
       - name: Build project
         env:
           VITE_EXTENSION_ID: ${{ secrets.VITE_EXTENSION_ID }}
