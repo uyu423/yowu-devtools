@@ -62,6 +62,13 @@ it('switches the URL between readable and original form', async () => {
   expect(saved().displayOptions.urlDecodeInDisplay).toBe(false);
 });
 
+it('decodes query values once, whichever way the URL is shown', async () => {
+  const { user } = setup("curl 'https://a.dev/?rate=100%2525'");
+  expect(screen.getByRole('row', { name: /^rate/ }).textContent).toBe('rate100%25');
+  await user.click(screen.getByRole('checkbox'));
+  expect(screen.getByRole('row', { name: /^rate/ }).textContent).toBe('rate100%25');
+});
+
 it('explains why a text cannot be parsed and recovers', async () => {
   const { container } = setup('wget https://a.dev');
   expect(screen.getByText('Failed to parse cURL command')).toBeTruthy();

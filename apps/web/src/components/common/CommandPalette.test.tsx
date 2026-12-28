@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
@@ -10,6 +10,16 @@ function openPalette(entry = '/') {
   const onClose = vi.fn();
   const view = renderApp(<CommandPalette isOpen onClose={onClose} />, entry);
   return { onClose, ...view };
+}
+
+function Host() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setIsOpen(true)}>Open</button>
+      <CommandPalette isOpen={isOpen} onClose={() => setIsOpen(false)} />
+    </>
+  );
 }
 
 const titles = new Set(tools.map((tool) => tool.title));
@@ -104,15 +114,6 @@ describe('search', () => {
   });
 
   it('starts with an empty search box when opened again', async () => {
-    function Host() {
-      const [isOpen, setIsOpen] = useState(false);
-      return (
-        <>
-          <button onClick={() => setIsOpen(true)}>Open</button>
-          <CommandPalette isOpen={isOpen} onClose={() => setIsOpen(false)} />
-        </>
-      );
-    }
     const { user } = renderApp(<Host />);
     await user.click(screen.getByRole('button', { name: 'Open' }));
     await user.type(searchBox(), 'hash{Escape}');
@@ -125,7 +126,64 @@ describe('search', () => {
   });
 });
 
+describe('search in another language', () => {
+  it.each([
+    ['/ko-KR/', '비밀번호', 'Password Generator'],
+    ['/ko-KR/', 'pretty print', 'JSON Viewer'],
+    ['/ja-JP/', 'パスワード', 'Password Generator'],
+    ['/es-ES/', 'contraseñas', 'Password Generator'],
+  ])('on %s "%s" finds %s', async (entry, query, expected) => {
+    const { user } = openPalette(entry);
+    await user.type(screen.getByRole('textbox'), query);
+    expect(listed()[0]).toBe(expected);
+  });
+});
+
+describe('keyboard use of the other controls', () => {
+  it('Enter on a star changes the favorite and stays open', async () => {
+    const { user, onClose, location } = openPalette();
+    act(() =>
+      within(row('Hash Generator'))
+        .getByRole('button', { name: 'Add to favorites' })
+        .focus()
+    );
+    await user.keyboard('{Enter}');
+    expect(localStorage.getItem(STORAGE_KEYS.common.favorites)).toBe('["hash"]');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(location().pathname).toBe('/');
+  });
+
+  it('Enter on the close button only closes', async () => {
+    const { user, onClose, location } = openPalette();
+    act(() => screen.getByRole('button', { name: 'Close' }).focus());
+    await user.keyboard('{Enter}');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(location().pathname).toBe('/');
+  });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'leaves keys to the input method while it composes text: %o',
+    (init) => {
+      const { onClose, location } = openPalette();
+      for (const key of ['ArrowDown', 'Enter', 'Escape']) {
+        expect(fireEvent.keyDown(searchBox(), { key, ...init })).toBe(true);
+      }
+      expect(onClose).not.toHaveBeenCalled();
+      expect(location().pathname).toBe('/');
+    }
+  );
+});
+
 describe('opening a tool', () => {
+  it('starts at the first result when opened again', async () => {
+    const { user, location } = renderApp(<Host />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.keyboard('{ArrowDown}{ArrowDown}{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.keyboard('{Enter}');
+    expect(location().pathname).toBe(`${tools[0].path}/`);
+  });
+
   it('opens the best match with Enter and closes', async () => {
     const { user, onClose, location } = openPalette();
     await user.type(searchBox(), 'yaml{Enter}');
@@ -171,6 +229,16 @@ describe('opening a tool', () => {
     expect(location().pathname).toBe('/ko-KR/diff/');
     expect(onClose).toHaveBeenCalledOnce();
   });
+});
+
+it('is a named dialog that returns the focus', async () => {
+  const { user } = renderApp(<Host />);
+  const opener = screen.getByRole('button', { name: 'Open' });
+  await user.click(opener);
+  expect(screen.getByRole('dialog', { name: 'Search tools...' })).toBeTruthy();
+  expect(document.activeElement).toBe(searchBox());
+  await user.keyboard('{Escape}');
+  expect(document.activeElement).toBe(opener);
 });
 
 describe('closing', () => {

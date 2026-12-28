@@ -49,6 +49,14 @@ describe('AppLayout', () => {
     expect(location().pathname).toBe('/hash/');
   });
 
+  it('names the menu button and tells whether the menu is open', async () => {
+    const { user } = renderLayout();
+    const button = screen.getByRole('button', { name: 'Open menu' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    await user.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('closes the mobile menu with a click on the backdrop', async () => {
     const { user, container } = renderLayout();
     await user.click(menuButton());

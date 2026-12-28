@@ -77,22 +77,27 @@ export function useNavigationProgress(): NavigationProgressState {
   // Listen for internal link clicks
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
-      const target = (e.target as Element).closest('a');
-      if (!target) return;
+      // A button inside a link (such as the favorite star) does not navigate
+      const target = (e.target as Element).closest('a, button');
+      if (!(target instanceof HTMLAnchorElement)) return;
       
       const href = target.getAttribute('href');
       if (!href) return;
       
-      // Skip external links, hash links, and links with modifiers
+      // Skip external links, downloads, hash links, and links with modifiers
       if (
         href.startsWith('http') ||
         href.startsWith('mailto:') ||
         href.startsWith('tel:') ||
+        href.startsWith('blob:') ||
+        href.startsWith('data:') ||
         href.startsWith('#') ||
+        target.hasAttribute('download') ||
         target.getAttribute('target') === '_blank' ||
         e.metaKey ||
         e.ctrlKey ||
-        e.shiftKey
+        e.shiftKey ||
+        e.altKey
       ) {
         return;
       }

@@ -22,11 +22,17 @@ const formatTime = (ms: number): string => {
 };
 
 export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
-  data,
+  data: allData,
   metric,
   height = 120,
 }) => {
   const { t } = useI18n();
+
+  // Seconds without a response have no latency to show
+  const data = useMemo(
+    () => (metric === 'latency' ? allData.filter((d) => d.avgLatencyMs !== null) : allData),
+    [allData, metric]
+  );
 
   const { values, maxValue, points, labels } = useMemo(() => {
     if (data.length === 0) {
@@ -37,7 +43,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
     const vals = data.map(d => {
       switch (metric) {
         case 'rps': return d.rps;
-        case 'latency': return d.avgLatencyMs;
+        case 'latency': return d.avgLatencyMs ?? 0;
         case 'errors': return d.errorCount;
         default: return 0;
       }

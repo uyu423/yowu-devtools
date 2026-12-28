@@ -12,7 +12,8 @@ vi.mock('@/lib/pwa', async (importOriginal) => ({
   startPwa: vi.fn(),
 }));
 
-it('starts the services and shows the page for the current address', async () => {
+// Importing main loads every tool, which takes over 20 s on a busy machine
+it('starts the services and shows the page for the current address', { timeout: 120_000 }, async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   window.history.replaceState(null, '', '/ko-KR/url/');
   const root = document.createElement('div');

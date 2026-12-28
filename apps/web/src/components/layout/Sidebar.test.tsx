@@ -122,6 +122,20 @@ describe('sorting', () => {
   });
 });
 
+it.each([
+  ['sort order', STORAGE_KEYS.common.toolSort, 'by-color'],
+  ['sort order from an object key', STORAGE_KEYS.common.toolSort, 'toString'],
+  ['favorites', STORAGE_KEYS.common.favorites, 'null'],
+  ['favorites', STORAGE_KEYS.common.favorites, '{"json":true}'],
+  ['recent tools', STORAGE_KEYS.common.recentTools, '[null]'],
+])('still lists the tools when the saved %s is unusable', (_name, key, value) => {
+  localStorage.setItem(key, value);
+  renderSidebar();
+  expect(hrefs(linksIn('All Tools'))).toEqual(
+    tools.map((tool) => `${tool.path}/`).reverse()
+  );
+});
+
 describe('favorites and recent tools', () => {
   it('lists favorites in the order they were added', () => {
     seedFavorites('yaml', 'json');
@@ -188,6 +202,31 @@ describe('favorites and recent tools', () => {
 });
 
 describe('collapsed mode', () => {
+  it('names every link and button', () => {
+    seedFavorites('hash');
+    renderSidebar({ isCollapsed: true });
+    expect(screen.getAllByRole('link', { name: 'Hash Generator' })).toHaveLength(
+      2
+    );
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeTruthy();
+    for (const control of screen.queryAllByRole('link', { name: '' })) {
+      throw new Error(`Link without a name: ${control.outerHTML}`);
+    }
+  });
+
+  it('keeps the focus on a link while the sidebar updates', () => {
+    const { container } = renderSidebar({ isCollapsed: true });
+    const link = container.querySelector<HTMLAnchorElement>('a[href="/hash/"]')!;
+    act(() => link.focus());
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('favorites-changed', { detail: ['json'] })
+      );
+    });
+    expect(container.querySelectorAll('a[href="/json/"]')).toHaveLength(2);
+    expect(document.activeElement).toBe(link);
+  });
+
   it('shows a tooltip with the tool name instead of text', async () => {
     const { user, container } = renderSidebar({ isCollapsed: true });
     expect(screen.queryByText('Hash Generator')).toBeNull();
@@ -227,6 +266,29 @@ describe('collapsed mode', () => {
     await expanded.user.click(buttonWithTooltip('Collapse sidebar'));
     expect(expanded.onToggleCollapse).toHaveBeenCalledOnce();
   });
+});
+
+it('names the icon buttons of the expanded sidebar', async () => {
+  const { user, onToggleCollapse, onCloseMobile } = renderSidebar();
+  expect(screen.queryAllByRole('button', { name: '' })).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+  expect(onToggleCollapse).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button', { name: 'Close menu' }));
+  expect(onCloseMobile).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button', { name: 'Newest first' }));
+  expect(screen.getByRole('button', { name: 'Alphabetical' })).toBeTruthy();
+});
+
+it('shows the current theme to assistive technology', async () => {
+  const { user } = renderSidebar();
+  await user.click(screen.getByRole('button', { name: 'Dark Mode' }));
+  expect(
+    screen.getByRole('button', { name: 'Dark Mode', pressed: true })
+  ).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Light Mode', pressed: false })
+  ).toBeTruthy();
 });
 
 describe('settings menu', () => {
@@ -277,6 +339,25 @@ describe('settings menu', () => {
     expect(
       screen.queryByRole('heading', { name: 'Local storage manager' })
     ).toBeNull();
+  });
+
+  it('returns the focus to the settings button', async () => {
+    const { user } = renderSidebar();
+    const button = settings();
+    await user.click(button);
+    await user.tab();
+    expect(document.activeElement).toBe(storageItem());
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(button);
+
+    await user.click(button);
+    await user.click(storageItem()!);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
+      true
+    );
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   it('offers installation only when the browser supports it', async () => {

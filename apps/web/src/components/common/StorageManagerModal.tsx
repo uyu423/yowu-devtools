@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Trash2, X, RefreshCcw, Settings } from 'lucide-react';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { Select } from '@/components/ui/Select';
+import { useDialog } from '@/components/ui/useDialog';
 import { getToolById } from '@/tools';
 
 interface StorageEntry {
@@ -34,6 +35,8 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
 }) => {
   const VALUE_PREVIEW_LIMIT = 400;
   const { t } = useI18n();
+  const dialogRef = useDialog(isOpen, onClose);
+  const titleId = React.useId();
   const [entries, setEntries] = React.useState<StorageEntry[]>([]);
   const [groupFilter, setGroupFilter] = React.useState<string>('all');
 
@@ -75,7 +78,10 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
 
       return {
         groupId: `tool:${toolId}`,
-        groupLabel: t('sidebar.storageGroupTool').replace('{tool}', toolTitle),
+        groupLabel: t('sidebar.storageGroupTool').replace(
+          '{tool}',
+          () => toolTitle
+        ),
       };
     },
     [t]
@@ -117,18 +123,6 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
     }
   }, [isOpen, parseEntries]);
 
-  React.useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      return () => document.removeEventListener('keydown', handleEscape);
-    }
-  }, [isOpen, onClose]);
-
   const groups = Array.from(
     new Map(entries.map((entry) => [entry.groupId, entry.groupLabel])).entries()
   ).map(([groupId, groupLabel]) => ({ groupId, groupLabel }));
@@ -138,16 +132,20 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
     return a.groupLabel.localeCompare(b.groupLabel);
   });
 
+  // The chosen group disappears when its last entry is deleted
+  const activeFilter = groups.some((group) => group.groupId === groupFilter)
+    ? groupFilter
+    : 'all';
   const filteredEntries =
-    groupFilter === 'all'
+    activeFilter === 'all'
       ? entries
-      : entries.filter((entry) => entry.groupId === groupFilter);
+      : entries.filter((entry) => entry.groupId === activeFilter);
 
   const handleDeleteKey = (key: string) => {
     const target = entries.find((entry) => entry.key === key);
     const confirmMessage = t('sidebar.storageDeleteKeyConfirm').replace(
       '{key}',
-      key
+      () => key
     );
     if (target && window.confirm(confirmMessage)) {
       localStorage.removeItem(key);
@@ -160,7 +158,7 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
     if (targets.length === 0) return;
     const confirmMessage = t('sidebar.storageDeleteMenuConfirm')
       .replace('{count}', targets.length.toString())
-      .replace('{menu}', groupLabel);
+      .replace('{menu}', () => groupLabel);
     if (window.confirm(confirmMessage)) {
       targets.forEach((entry) => localStorage.removeItem(entry.key));
       parseEntries();
@@ -203,14 +201,22 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
     >
       <div className="fixed inset-0 bg-black/40 dark:bg-black/60" />
       <div
-        className="relative w-full max-w-5xl bg-white dark:bg-gray-800 rounded-lg shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative w-full max-w-5xl outline-none bg-white dark:bg-gray-800 rounded-lg shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <Settings className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h2
+                id={titleId}
+                className="text-lg font-semibold text-gray-900 dark:text-white"
+              >
                 {t('sidebar.storageManager')}
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -244,7 +250,7 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
                   {t('sidebar.storageMenuLabel')}
                 </span>
                 <Select
-                  value={groupFilter}
+                  value={activeFilter}
                   onChange={setGroupFilter}
                   className="min-w-60"
                   options={[

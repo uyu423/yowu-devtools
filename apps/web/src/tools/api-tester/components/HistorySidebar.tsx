@@ -160,7 +160,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           </span>
 
           {/* Status */}
-          {item.response?.status && (
+          {!!item.response?.status && (
             <span
               className={cn(
                 'text-xs px-1.5 py-0.5 rounded',
@@ -235,7 +235,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
 
         {/* Timing and timestamp */}
         <div className="mt-1 flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
-          {item.response?.timingMs && <span>{item.response.timingMs}ms</span>}
+          {item.response?.timingMs !== undefined && <span>{item.response.timingMs}ms</span>}
           <span className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
             {formatRelativeTime(item.timestamp)}
@@ -346,7 +346,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                     : 'text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400'
                 )}
               >
-                {confirmClear ? t('common.confirmDelete') : t('tool.apiTester.clearHistory')}
+                {confirmClear ? t('common.preset.confirmClear') : t('tool.apiTester.clearHistory')}
               </button>
             )}
             <button

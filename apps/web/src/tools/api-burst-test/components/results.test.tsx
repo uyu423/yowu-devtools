@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LOCALE_STORAGE_KEY } from '@/lib/constants';
 import { renderApp } from '@/test/renderApp';
 import { createEmptyErrorBreakdown } from '../core';
 import {
@@ -110,6 +112,16 @@ describe('LatencyDistribution', () => {
     expect(blockOf('99%')).toBe('99%in 1.20s');
   });
 
+  it('shows lower percentiles only when they were measured', () => {
+    const { unmount } = renderApp(<LatencyDistribution latency={{ ...results.latency, p10: 20, p25: 45, p75: 180 }} />);
+    expect(blockOf('10%')).toBe('10%in 20ms');
+    expect(blockOf('25%')).toBe('25%in 45ms');
+    expect(blockOf('75%')).toBe('75%in 180ms');
+    unmount();
+    renderApp(<LatencyDistribution latency={results.latency} />);
+    ['10%', '25%', '75%'].forEach((label) => expect(screen.queryByText(label)).toBeNull());
+  });
+
   it('says when there is no data', () => {
     renderApp(<LatencyDistribution latency={null} />);
     expect(screen.getByText('No data available')).toBeTruthy();
@@ -123,6 +135,12 @@ describe('LatencyHistogram', () => {
     renderApp(<LatencyHistogram buckets={[bucket('0.010s', 20), bucket('0.020s', 5)]} />);
     expect(blockOf('0.010s')).toBe(`0.010s[20]${'■'.repeat(40)}`);
     expect(blockOf('0.020s')).toBe(`0.020s[5]${'■'.repeat(10)}`);
+  });
+
+  it('draws no bar for an empty bucket and at least one for a filled one', () => {
+    renderApp(<LatencyHistogram buckets={[bucket('0.010s', 1000), bucket('0.020s', 1), bucket('0.030s', 0)]} />);
+    expect(blockOf('0.020s')).toBe('0.020s[1]■');
+    expect(blockOf('0.030s')).toBe('0.030s[0]');
   });
 
   it('scales bars to a given maximum', () => {
@@ -218,6 +236,14 @@ describe('TimeSeriesChart', () => {
     expect(container.querySelector('polyline')!.getAttribute('points')!.split(' ')).toHaveLength(21);
   });
 
+  it('skips seconds without a response in the latency graph only', () => {
+    const gap = [point(1000, 10), { timestamp: 2000, rps: 0, avgLatencyMs: null, errorCount: 0 }, point(3000, 20)];
+    const latency = renderApp(<TimeSeriesChart data={gap} metric="latency" />);
+    expect(circles(latency.container)).toHaveLength(2);
+    latency.unmount();
+    expect(circles(renderApp(<TimeSeriesChart data={gap} metric="rps" />).container)).toHaveLength(3);
+  });
+
   it('says when there is no data', () => {
     renderApp(<TimeSeriesChart data={[]} metric="errors" />);
     expect(screen.getByText('Errors Over Time')).toBeTruthy();
@@ -252,6 +278,14 @@ describe('NetworkTimingInfo', () => {
     expect(screen.getByText('10ms')).toBeTruthy();
     expect(screen.queryByText('High queue time')).toBeNull();
     expect(screen.getByText(/missing Timing-Allow-Origin/)).toBeTruthy();
+  });
+
+  it('is translated', () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'ko-KR');
+    show({ avgStalledMs: 40, sampleCount: 3 });
+    expect(screen.getByText('대기 시간이 깁니다')).toBeTruthy();
+    expect(screen.getByText(/Timing-Allow-Origin 없음/)).toBeTruthy();
+    expect(screen.queryByText(/High queue time|limited data/)).toBeNull();
   });
 
   it.each([['http/1.1', 'HTTP/1.1'], ['H3', 'HTTP/3'], ['spdy', 'SPDY']])('names the protocol %s as %s', (protocol, name) => {
@@ -327,6 +361,37 @@ describe('ExportButtons', () => {
     expect(command).toContain('-a "me:"');
   });
 
+  it('protects special characters from the shell', async () => {
+    const command = await heyCommand({
+      url: 'https://a.test/$HOME?a=`id`',
+      method: 'POST',
+      headers: [createBurstHeaderItem('X-A', '$(id) wow!')],
+      body: { mode: 'raw', text: '`id` $PATH \\' },
+    });
+    expect(command).toContain(String.raw`-H "X-A: \$(id) wow"'!'""`);
+    expect(command).toContain('-d "\\`id\\` \\$PATH \\\\"');
+    expect(command).toContain('"https://a.test/\\$HOME?a=\\`id\\`"');
+  });
+
+  it('rounds the timeout up to whole seconds, which is all hey accepts', async () => {
+    expect(await heyCommand({ timeoutMs: 2500 })).toContain(' -t 3 ');
+    // -t 0 would mean no timeout
+    expect(await heyCommand({ timeoutMs: 100 })).toContain(' -t 1 ');
+  });
+
+  it('never exceeds the global rate', async () => {
+    const rate = async (qps: number, concurrency: number) =>
+      / -q (\S+) /.exec(await heyCommand({ rateLimit: { type: 'global', qps }, concurrency }))![1];
+    expect(await rate(10, 4)).toBe('2.5');
+    expect(await rate(10, 6)).toBe('1.666666');
+    expect(await rate(1, 50)).toBe('0.02');
+  });
+
+  it('puts parameters before a fragment', async () => {
+    expect(await heyCommand({ url: 'https://a.test/x#top', params: [createBurstParamItem('q', '1')] }))
+      .toContain('"https://a.test/x?q=1#top"');
+  });
+
   it('copies a readable summary', async () => {
     const { user, summary } = setup();
     await user.click(summary);
@@ -350,6 +415,20 @@ describe('ExportButtons', () => {
       await act(() => vi.advanceTimersByTimeAsync(200));
       expect(check()).toBeNull();
     }
+  });
+
+  it('shows an error and no check mark when copying fails', async () => {
+    const error = vi.spyOn(toast, 'error');
+    const success = vi.spyOn(toast, 'success');
+    const { user, hey, summary } = setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    for (const button of [hey, summary]) {
+      error.mockClear();
+      await user.click(button);
+      expect(error).toHaveBeenCalledExactlyOnceWith('Unable to copy to clipboard.');
+      expect(button.querySelector('.lucide-check')).toBeNull();
+    }
+    expect(success).not.toHaveBeenCalled();
   });
 
   describe('downloads', () => {

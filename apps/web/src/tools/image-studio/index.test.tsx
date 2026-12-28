@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
@@ -181,6 +181,21 @@ describe('export', () => {
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.6);
   });
 
+  it('shows the name the download will have', async () => {
+    const { user } = await setup();
+    expect(screen.getByText('photo_edited.png')).toBeTruthy();
+    await user.click(button('Download'));
+    await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
+  });
+
+  it('previews the rotation only while its step is on', async () => {
+    const { user } = await setup({ rotateEnabled: true, rotation: 90, flipVertical: true });
+    const transform = () => screen.getByAltText('Preview').parentElement!.style.transform;
+    expect(transform()).toBe('rotate(90deg) scaleY(-1)');
+    await user.click(step('Rotate / Flip').getByTitle('Disable'));
+    expect(transform()).toBe('');
+  });
+
   it('shows progress, reports a failure and allows another try', async () => {
     let finish: BlobCallback = () => {};
     toBlob.mockImplementationOnce((callback) => void (finish = callback));
@@ -239,6 +254,8 @@ describe('copying to the clipboard', () => {
     expect(await screen.findByText('Write permission denied.')).toBeTruthy();
     expect(toast.error).toHaveBeenCalledWith('Failed to copy image to clipboard');
 
+    // The message is visible before the shortcut is available again
+    await act(async () => {});
     toBlob.mockImplementation((callback) => callback(null));
     pressCopy();
     expect(await screen.findByText('Failed to create blob from canvas')).toBeTruthy();
@@ -276,6 +293,21 @@ describe('keyboard shortcuts', () => {
       .mockImplementation(() => {});
     expect(fireEvent.keyDown(window, { key: 'o', ctrlKey: true })).toBe(false);
     expect(picker).toHaveBeenCalledOnce();
+  });
+
+  it('opens the file picker with Ctrl+O when an image is loaded', async () => {
+    await setup();
+    const picker = vi
+      .spyOn(screen.getByLabelText('Change File'), 'click')
+      .mockImplementation(() => {});
+    expect(fireEvent.keyDown(window, { key: 'o', ctrlKey: true })).toBe(false);
+    expect(picker).toHaveBeenCalledOnce();
+  });
+
+  it('resets the pipeline with Ctrl+Shift+R, which reports a capital letter', async () => {
+    await setup({ rotation: 90, rotateEnabled: true });
+    expect(fireEvent.keyDown(window, { key: 'R', ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(stored()).toMatchObject({ rotation: 0, rotateEnabled: false });
   });
 
   it('resets the pipeline with ⌘⇧R instead of reloading', async () => {

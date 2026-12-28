@@ -49,6 +49,15 @@ interface ParseResult {
   error: string | null;
 }
 
+/** Query strings write a space as + (WHATWG URL, form-urlencoded parsing) */
+const decodeComponent = (text: string): string => {
+  try {
+    return decodeURIComponent(text.replace(/\+/g, ' '));
+  } catch {
+    return text;
+  }
+};
+
 const QueryStringTool: React.FC = () => {
   const { t } = useI18n();
   useTitle(t('tool.urlParser.title'));
@@ -99,7 +108,7 @@ const QueryStringTool: React.FC = () => {
           const url = new URL(urlToParse);
           urlInfo = {
             protocol: url.protocol.replace(':', ''),
-            host: url.hostname,
+            host: url.host,
             path: url.pathname,
             fragment,
           };
@@ -114,7 +123,7 @@ const QueryStringTool: React.FC = () => {
                 const url = new URL(firstPart);
                 urlInfo = {
                   protocol: url.protocol.replace(':', ''),
-                  host: url.hostname,
+                  host: url.host,
                   path: url.pathname,
                   fragment,
                 };
@@ -164,15 +173,8 @@ const QueryStringTool: React.FC = () => {
           rawValue = pair.substring(equalIndex + 1);
         }
 
-        let decodedKey: string;
-        let decodedValue: string;
-        try {
-          decodedKey = decodeURIComponent(key);
-          decodedValue = decodeURIComponent(rawValue);
-        } catch {
-          decodedKey = key;
-          decodedValue = rawValue;
-        }
+        const decodedKey = decodeComponent(key);
+        const decodedValue = decodeComponent(rawValue);
 
         const isEncoded = rawValue !== decodedValue || rawValue.includes('%');
 
@@ -188,26 +190,29 @@ const QueryStringTool: React.FC = () => {
         params,
         queryString,
         urlInfo,
-        error: params.length === 0 && !urlInfo ? t('tool.urlParser.noParamsFound') : null,
+        error: params.length === 0 && !urlInfo ? t('tool.urlParser.noParametersFound') : null,
       };
     } catch (error) {
       return {
         params: [],
         queryString: '',
         urlInfo: null,
-        error: `${t('tool.urlParser.failedToParse')}: ${(error as Error).message}`,
+        error: (error as Error).message,
       };
     }
   }, [debouncedInput, t]);
 
+  const copy = (text: string, successMessage: string) =>
+    copyToClipboard(text, successMessage, t('common.unableToCopy'));
+
   const handleCopyParam = (param: ParsedParam) => {
     const value = state.showDecoded ? param.decodedValue : param.rawValue;
-    copyToClipboard(value, t('tool.urlParser.copiedParam').replace('{key}', param.key));
+    copy(value, t('tool.urlParser.copiedParameter').replace('{key}', () => param.key));
   };
 
   const handleCopyAll = () => {
     if (!parseResult.queryString) return;
-    copyToClipboard(parseResult.queryString, t('tool.urlParser.copiedQueryString'));
+    copy(parseResult.queryString, t('tool.urlParser.copiedQueryString'));
   };
 
   return (
@@ -284,7 +289,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.protocol}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.protocol!, t('tool.urlParser.copiedProtocol'))}
+                      onClick={() => copy(parseResult.urlInfo!.protocol!, t('tool.urlParser.copiedProtocol'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -301,7 +306,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.host}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.host!, t('tool.urlParser.copiedHost'))}
+                      onClick={() => copy(parseResult.urlInfo!.host!, t('tool.urlParser.copiedHost'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -318,7 +323,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.path || <span className="text-gray-400 dark:text-gray-500 italic">/</span>}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.path || '/', t('tool.urlParser.copiedPath'))}
+                      onClick={() => copy(parseResult.urlInfo!.path || '/', t('tool.urlParser.copiedPath'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -335,7 +340,7 @@ const QueryStringTool: React.FC = () => {
                       {parseResult.urlInfo.fragment}
                     </span>
                     <button
-                      onClick={() => copyToClipboard(parseResult.urlInfo!.fragment!, t('tool.urlParser.copiedFragment'))}
+                      onClick={() => copy(parseResult.urlInfo!.fragment!, t('tool.urlParser.copiedFragment'))}
                       className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
                       title={t('common.copy')}
                     >
@@ -386,18 +391,18 @@ const QueryStringTool: React.FC = () => {
                     {parseResult.params.map((param, index) => (
                       <tr key={`${param.key}-${index}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                         <td className="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-mono text-gray-900 dark:text-gray-100">
-                          {param.key || <span className="text-gray-400 dark:text-gray-500 italic">({t('tool.urlParser.empty')})</span>}
+                          {param.key || <span className="text-gray-400 dark:text-gray-500 italic">{t('tool.urlParser.empty')}</span>}
                         </td>
                         <td className="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm">
                           <div className="flex flex-col gap-1">
                             {state.showDecoded && (
                               <div className="font-mono text-gray-900 dark:text-gray-100 break-all">
-                                {param.decodedValue || <span className="text-gray-400 dark:text-gray-500 italic">({t('tool.urlParser.empty')})</span>}
+                                {param.decodedValue || <span className="text-gray-400 dark:text-gray-500 italic">{t('tool.urlParser.empty')}</span>}
                               </div>
                             )}
                             {state.showRaw && (
                               <div className="font-mono text-gray-600 dark:text-gray-400 text-xs break-all">
-                                Raw: {param.rawValue || <span className="text-gray-400 dark:text-gray-500 italic">({t('tool.urlParser.empty')})</span>}
+                                Raw: {param.rawValue || <span className="text-gray-400 dark:text-gray-500 italic">{t('tool.urlParser.empty')}</span>}
                               </div>
                             )}
                             {param.isEncoded && (
@@ -422,13 +427,6 @@ const QueryStringTool: React.FC = () => {
                 </table>
               </div>
             </div>
-          </div>
-        )}
-
-        {!parseResult.error && parseResult.params.length === 0 && !parseResult.urlInfo && debouncedInput.trim() && (
-          <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-            <p>{t('tool.urlParser.noQueryParamsFound')}</p>
-            <p className="text-sm mt-2">{t('tool.urlParser.enterUrlWithParams')}</p>
           </div>
         )}
       </div>

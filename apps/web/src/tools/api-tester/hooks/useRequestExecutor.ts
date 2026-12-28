@@ -5,7 +5,14 @@
 
 import { useState, useCallback, useRef } from 'react';
 import type { ApiTesterState, ResponseData } from '../types';
-import { buildUrlWithParams, getBaseUrl, getContentTypeForBody, generateId } from '../utils';
+import {
+  base64ToBytes,
+  buildUrlWithParams,
+  getBaseUrl,
+  generateId,
+  headersWithContentType,
+  isTextContentType,
+} from '../utils';
 import { useExtension } from '@/hooks/useExtension';
 import type { RequestSpec } from '@yowu-devtools/shared';
 
@@ -39,17 +46,11 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
 
   // Add headers
   const headers: Record<string, string> = {};
-  state.headers
+  headersWithContentType(state.headers, state.body)
     .filter((h) => h.enabled && h.key)
     .forEach((h) => {
       headers[h.key] = h.value;
     });
-
-  // Add Content-Type if not present and body needs it
-  const contentType = getContentTypeForBody(state.body);
-  if (contentType && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {
-    headers['Content-Type'] = contentType;
-  }
 
   options.headers = headers;
 
@@ -72,18 +73,12 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
             formData.append(item.key, item.textValue || '');
           } else if (item.fileData && item.fileName) {
             // Convert base64 to Blob
-            const binary = atob(item.fileData);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) {
-              bytes[i] = binary.charCodeAt(i);
-            }
-            const blob = new Blob([bytes], { type: item.mimeType || 'application/octet-stream' });
+            const blob = new Blob([base64ToBytes(item.fileData)], { type: item.mimeType || 'application/octet-stream' });
             formData.append(item.key, blob, item.fileName);
           }
         });
+        // The headers have no Content-Type, the browser sets it with boundary
         options.body = formData;
-        // Don't set Content-Type for multipart, browser will set it with boundary
-        delete (options.headers as Record<string, string>)['Content-Type'];
         break;
       }
     }
@@ -97,17 +92,22 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
  */
 const buildRequestSpec = (state: ApiTesterState): RequestSpec => {
   const fullUrl = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
+  // The extension sends every form field it gets, also unticked ones
+  const body =
+    state.body.kind === 'urlencoded'
+      ? { ...state.body, items: state.body.items.filter((i) => i.enabled && i.key) }
+      : state.body;
 
   return {
     id: generateId(),
     method: state.method,
     url: fullUrl,
-    headers: state.headers.map((h) => ({
+    headers: headersWithContentType(state.headers, state.body).map((h) => ({
       key: h.key,
       value: h.value,
       enabled: h.enabled,
     })),
-    body: state.body as RequestSpec['body'],
+    body: body as RequestSpec['body'],
     options: {
       timeoutMs: state.timeoutMs,
       redirect: state.followRedirects ? 'follow' : 'manual',
@@ -116,6 +116,17 @@ const buildRequestSpec = (state: ApiTesterState): RequestSpec => {
     },
   };
 };
+
+/**
+ * The extension returns some text types, such as YAML, as binary data
+ */
+const decodeTextBody = ({
+  body,
+  headers,
+}: Pick<ResponseData, 'body' | 'headers'>): ResponseData['body'] =>
+  body?.kind === 'base64' && isTextContentType(headers?.['content-type'] ?? '')
+    ? { kind: 'text', data: new TextDecoder().decode(base64ToBytes(body.data)) }
+    : body;
 
 export const useRequestExecutor = (): UseRequestExecutorReturn => {
   const [response, setResponse] = useState<ResponseData | null>(null);
@@ -142,14 +153,17 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
       const fullUrl = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
 
       // Create AbortController for timeout
-      abortControllerRef.current = new AbortController();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      let timedOut = false;
       const timeoutId = setTimeout(() => {
-        abortControllerRef.current?.abort();
+        timedOut = true;
+        controller.abort();
       }, state.timeoutMs);
 
       try {
         const options = buildFetchOptions(state);
-        options.signal = abortControllerRef.current.signal;
+        options.signal = controller.signal;
 
         const res = await fetch(fullUrl, options);
         clearTimeout(timeoutId);
@@ -166,11 +180,7 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
         const contentType = res.headers.get('content-type') || '';
         let body: ResponseData['body'];
 
-        if (
-          contentType.includes('text') ||
-          contentType.includes('json') ||
-          contentType.includes('xml')
-        ) {
+        if (isTextContentType(contentType)) {
           const text = await res.text();
           body = { kind: 'text', data: text };
         } else {
@@ -205,10 +215,12 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
               ok: false,
               timingMs,
               method: 'cors',
-              error: {
-                code: 'TIMEOUT',
-                message: `Request timeout after ${state.timeoutMs}ms`,
-              },
+              error: timedOut
+                ? {
+                    code: 'TIMEOUT',
+                    message: `Request timeout after ${state.timeoutMs}ms`,
+                  }
+                : { code: 'CANCELLED', message: 'Request cancelled' },
             };
           }
 
@@ -306,6 +318,7 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
 
         return {
           ...result,
+          body: decodeTextBody(result),
           method: 'extension',
         };
       } catch (err) {

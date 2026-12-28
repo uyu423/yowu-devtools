@@ -8,6 +8,10 @@ import { cn } from '@/lib/utils';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { buildUiKey } from '@/lib/storageKeys';
+import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+
+/** Change per arrow key press, in pixels */
+const KEYBOARD_STEP = 20;
 
 // We'll add more extensions later based on mode
 interface HighlightRange {
@@ -143,6 +147,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   maxHeight = 800,
   heightStorageKey,
 }) => {
+  const { t } = useOptionalI18n();
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
   const editorContainerRef = React.useRef<HTMLDivElement>(null);
@@ -249,6 +254,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     };
   }, [isResizing, handleTouchMove, handleTouchEnd]);
 
+  const handleResizeKeyDown = (e: React.KeyboardEvent) => {
+    const heights: Record<string, number> = {
+      ArrowUp: panelHeight - KEYBOARD_STEP,
+      ArrowDown: panelHeight + KEYBOARD_STEP,
+      Home: minHeight,
+      End: maxHeight,
+    };
+    if (!(e.key in heights)) return;
+    e.preventDefault();
+    setPanelHeight(Math.max(minHeight, Math.min(maxHeight, heights[e.key])));
+  };
+
   // Create highlight extension when highlights change
   const highlightExtension = React.useMemo(() => {
     if (highlights.length === 0) {
@@ -345,7 +362,16 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       {/* Resize Handle */}
       {resizable && (
         <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="horizontal"
+          aria-label={t('common.resizeEditor')}
+          aria-valuenow={Math.round(panelHeight)}
+          aria-valuemin={minHeight}
+          aria-valuemax={maxHeight}
+          onKeyDown={handleResizeKeyDown}
           className={cn(
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
             'absolute bottom-0 left-0 right-0 h-2 cursor-row-resize select-none',
             'flex items-center justify-center',
             'group hover:bg-blue-500/20 active:bg-blue-500/30 transition-colors',
@@ -353,7 +379,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           )}
           onMouseDown={handleMouseDown}
           onTouchStart={handleTouchStart}
-          title="Drag to resize"
+          title={t('common.dragToResize')}
         >
           <div
             className={cn(

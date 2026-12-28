@@ -11,7 +11,7 @@ import { useToolSetup } from '@/hooks/useToolSetup';
 import { format, formatDistanceToNow } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { enUS as enUSLocale, ko, ja, zhCN, es } from 'date-fns/locale';
-import CronExpressionParser, { type CronExpressionOptions } from 'cron-parser';
+import CronExpressionParser from 'cron-parser';
 import cronstrue from 'cronstrue';
 // cronstrue locales
 import 'cronstrue/locales/ko';
@@ -21,7 +21,6 @@ import 'cronstrue/locales/es';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { toast } from 'sonner';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +33,15 @@ import {
   detectCronSpec,
   expandMacro,
   toAwsFormat,
+  getFieldOrder,
+  withoutNames,
 } from './parsers';
+import {
+  CronFieldError,
+  DayFieldsError,
+  getNextRuns,
+  parseSchedule,
+} from './parsers/schedule';
 
 // Map our locale codes to cronstrue locale codes
 const CRONSTRUE_LOCALE_MAP: Record<string, string> = {
@@ -91,6 +98,14 @@ const getCurrentDateTimeString = (timezone: 'local' | 'utc'): string => {
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
 
+// The "From" field has no zone: it is a time in the selected timezone.
+// Older saved values may be full ISO strings.
+const getStartDate = (value: string | undefined, utc: boolean): Date => {
+  const hasZone = /T.*(Z|[+-]\d{2}:?\d{2})$/i.test(value ?? '');
+  const date = new Date(value && utc && !hasZone ? `${value}Z` : (value ?? NaN));
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+};
+
 const CronTool: React.FC = () => {
   const { locale } = useI18n();
   const {
@@ -126,7 +141,7 @@ const CronTool: React.FC = () => {
 
     // Handle macros
     const { normalized } = normalizeCronExpression(state.expression);
-    const expandedMacro = expandMacro(normalized);
+    const expandedMacro = expandMacro(normalized, state.spec);
     const effectiveExpression = expandedMacro || normalized;
 
     try {
@@ -147,7 +162,8 @@ const CronTool: React.FC = () => {
       }
 
       // For hasSeconds option, override field count expectation
-      const actualExpected = state.hasSeconds ? 6 : expectedMin;
+      const actualExpected =
+        state.hasSeconds && detectedSpec !== 'jenkins' ? 6 : expectedMin;
       
       if (parts.length < expectedMin || parts.length > expectedMax) {
         if (state.spec !== 'auto' || parts.length !== actualExpected) {
@@ -162,27 +178,45 @@ const CronTool: React.FC = () => {
         }
       }
 
-      // Parse with cron-parser
-      const options: CronExpressionOptions = {
-        currentDate: state.fromDateTime ? new Date(state.fromDateTime) : new Date(),
-        tz: state.timezone === 'utc' ? 'UTC' : undefined,
-      };
+      const utc = state.timezone === 'utc';
+      const from = getStartDate(state.fromDateTime, utc);
+      let runs: Date[] = [];
+      let describedExpression = effectiveExpression;
 
-      // For cron-parser, we need to handle the expression based on hasSeconds
-      const expression = CronExpressionParser.parse(effectiveExpression, options);
-      const runs: Date[] = [];
-      for (let i = 0; i < state.nextCount; i++) {
-        runs.push(expression.next().toDate());
+      if (
+        detectedSpec === 'quartz' ||
+        detectedSpec === 'aws' ||
+        detectedSpec === 'jenkins'
+      ) {
+        const schedule = parseSchedule(parts, detectedSpec);
+        runs = getNextRuns(schedule, from, utc, state.nextCount);
+        if (runs.length === 0) throw new Error(t('tool.cron.noUpcomingRuns'));
+        describedExpression = Object.values(schedule.fields).join(' ');
+      } else {
+        // cron-parser would pick a new random time for H on every call
+        const hashIndex = parts.findIndex((part) => /H/i.test(withoutNames(part)));
+        if (hashIndex >= 0) {
+          const order = getFieldOrder('auto', parts.length);
+          throw new CronFieldError(order[hashIndex], parts[hashIndex]);
+        }
+        const expression = CronExpressionParser.parse(effectiveExpression, {
+          currentDate: from,
+          tz: utc ? 'UTC' : undefined,
+        });
+        for (let i = 0; i < state.nextCount; i++) {
+          runs.push(expression.next().toDate());
+        }
       }
 
       // Generate human-readable description with cronstrue
       const cronstrueLocale = CRONSTRUE_LOCALE_MAP[locale] || 'en';
       let description = '';
       try {
-        description = cronstrue.toString(effectiveExpression, {
+        description = cronstrue.toString(describedExpression, {
           use24HourTimeFormat: true,
           throwExceptionOnParseError: false,
           locale: cronstrueLocale,
+          dayOfWeekStartIndexZero: detectedSpec !== 'quartz' && detectedSpec !== 'aws',
         });
       } catch {
         description = '';
@@ -202,10 +236,18 @@ const CronTool: React.FC = () => {
         warnings: parseResult.warnings,
       };
     } catch (error) {
+      let message = (error as Error).message;
+      if (error instanceof CronFieldError) {
+        message = t('tool.cron.invalidField')
+          .replace('{value}', () => error.value)
+          .replace('{field}', t(`tool.cron.${FIELD_I18N_MAP[error.field]}`));
+      } else if (error instanceof DayFieldsError) {
+        message = t('tool.cron.warningDomDowExclusive');
+      }
       return {
         description: '',
         nextRuns: [],
-        error: (error as Error).message,
+        error: message,
         normalized: effectiveExpression,
         awsFormat: undefined,
         detectedSpec: parseResult.detectedSpec,
@@ -250,8 +292,11 @@ const CronTool: React.FC = () => {
           return date.toISOString();
       }
     });
-    copyToClipboard(formatted.join('\n'));
-    toast.success(t('tool.cron.copiedNextRuns'));
+    copyToClipboard(
+      formatted.join('\n'),
+      t('tool.cron.copiedNextRuns'),
+      t('common.unableToCopy')
+    );
   };
 
   return (
@@ -417,9 +462,10 @@ const CronTool: React.FC = () => {
                   <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
                   <span>
                     {warning.type === 'dom-dow-or' && t('tool.cron.warningDomDowOr')}
-                    {warning.type === 'dom-dow-exclusive' && 
-                      (state.spec === 'aws' 
-                        ? t('tool.cron.warningAwsDomDow') 
+                    {warning.type === 'dom-dow-exclusive' &&
+                      (cronResult.detectedSpec === 'aws' &&
+                      cronResult.fields.filter((field) => field.raw === '*' && /^day/.test(field.type)).length === 2
+                        ? t('tool.cron.warningAwsDomDow')
                         : t('tool.cron.warningDomDowExclusive'))}
                     {warning.type === 'jenkins-hash' && t('tool.cron.warningJenkinsHash')}
                     {warning.type === 'aws-tz' && t('tool.cron.warningAwsTz')}
@@ -440,6 +486,11 @@ const CronTool: React.FC = () => {
             <p className="text-lg text-blue-800 dark:text-blue-200 font-semibold">
               {cronResult.description}
             </p>
+            {cronResult.detectedSpec === 'jenkins' && cronResult.normalized.includes('H') && (
+              <p className="mt-1 text-sm text-blue-800 dark:text-blue-200">
+                {t('tool.cron.jenkinsHashSample')}
+              </p>
+            )}
 
             {/* Detected spec badge */}
             {state.spec === 'auto' && (

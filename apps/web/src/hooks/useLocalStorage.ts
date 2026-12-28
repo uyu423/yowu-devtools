@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { storeItem } from '@/lib/safeStorage';
 
 /**
  * Options for useLocalStorage hook
@@ -92,7 +93,7 @@ export function useLocalStorage<T>(
 
           // Save to localStorage
           if (typeof window !== 'undefined') {
-            localStorage.setItem(key, JSON.stringify(valueToStore));
+            storeItem(key, JSON.stringify(valueToStore));
 
             // Dispatch custom event for same-tab synchronization
             if (syncEventName) {

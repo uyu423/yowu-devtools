@@ -68,6 +68,15 @@ export const koKR = {
     allTextFiles: '모든 텍스트 파일',
     max: '최대',
     chooseFile: '파일 선택',
+    fileTypeNotAccepted: '지원하지 않는 파일 형식입니다. 허용 형식: {types}',
+    // Shared controls
+    selectPlaceholder: '선택...',
+    resizePanels: '패널 크기 조절',
+    resizeEditor: '편집기 크기 조절',
+    dragToResize: '드래그하여 크기 조절',
+    dragToResizeOrReset: '드래그하여 크기 조절, 더블 클릭하여 초기화',
+    jsonItems: '{count}개 항목',
+    jsonKeys: '{count}개 키',
     // Share/clipboard
     shareLinkCopied: '공유 링크가 복사되었습니다.',
     unableToCopyShareLink: '공유 링크를 복사할 수 없습니다.',
@@ -240,6 +249,8 @@ export const koKR = {
     // Collapse/Expand
     collapseSidebar: '사이드바 접기',
     expandSidebar: '사이드바 펼치기',
+    openMenu: '메뉴 열기',
+    closeMenu: '메뉴 닫기',
     // Beta badge
     beta: 'Beta',
     betaTooltip:
@@ -327,6 +338,7 @@ export const koKR = {
       useSpacePlus: '공백에 + 사용',
       useSpacePlusTooltip: "HTML 폼처럼 공백을 '%20' 대신 '+'로 인코딩합니다.",
       inputOutputSwap: '입력/출력 전환',
+      encodingFailed: 'Encode 실패',
       decodingFailed: 'Decode 실패',
     },
     base64: {
@@ -343,6 +355,8 @@ export const koKR = {
         'URL에 안전한 Base64 알파벳(- 및 _)을 사용하고 패딩을 생략합니다.',
       inputOutputSwap: '입력/출력 전환',
       conversionFailed: 'Base64 변환 실패',
+      notUtf8:
+        '이 데이터는 올바른 UTF-8 텍스트가 아닙니다. 읽을 수 없는 바이트는 \uFFFD로 표시됩니다.',
     },
     time: {
       title: 'Epoch / ISO Converter',
@@ -413,7 +427,8 @@ export const koKR = {
       hunkView: 'Hunk View',
       ignoreWhitespace: '공백 무시',
       ignoreCase: '대소문자 무시',
-      ignoreWhitespaceTooltip: '공백만 있는 변경 사항을 무시합니다.',
+      ignoreWhitespaceTooltip:
+        '줄 안의 공백 변경을 무시합니다. 줄바꿈 추가나 삭제는 변경으로 표시합니다.',
       ignoreCaseTooltip: '대소문자를 구분하지 않고 비교합니다.',
       downloadUnified: 'Unified 다운로드',
       diffResult: 'Diff 결과',
@@ -423,6 +438,7 @@ export const koKR = {
       removedLines: '-{n}줄',
       bothIdentical: '두 입력이 동일합니다.',
       calculatingDiff: '대용량 텍스트 diff 계산 중...',
+      comparisonFailed: '텍스트를 비교하지 못했습니다',
       copiedUnifiedDiff: 'Unified diff 출력이 복사되었습니다.',
       contextLines: '컨텍스트',
       contextLinesTooltip: '각 변경 주변에 표시할 변경되지 않은 줄 수입니다.',
@@ -444,6 +460,8 @@ export const koKR = {
       cronParsingError: 'Cron 파싱 오류',
       pleaseEnterCron: 'Cron 표현식을 입력해 주세요.',
       expectedFields: '{n}개의 필드가 필요하지만 {m}개가 입력되었습니다.',
+      invalidField: '"{field}" 필드의 값 "{value}"이(가) 올바르지 않습니다.',
+      noUpcomingRuns: '이 스케줄에는 예정된 실행이 없습니다.',
       secondsTooltip: '초 컬럼을 포함하는 6필드 cron 형식으로 전환합니다.',
       timezoneTooltip: '다음 실행 계산에 사용할 타임존을 선택합니다.',
       nextRunsTooltip: '미리 볼 향후 실행 횟수를 설정합니다.',
@@ -490,6 +508,8 @@ export const koKR = {
         'AWS EventBridge: 일(월 기준)과 요일에 동시에 *를 사용할 수 없습니다. 한쪽에 ?를 사용하세요.',
       warningJenkinsHash:
         'Jenkins H 토큰: 짧은 간격은 월말에 불규칙한 실행을 유발할 수 있습니다.',
+      jenkinsHashSample:
+        'Jenkins는 Job 이름으로 H 값을 정합니다. 여기에 표시된 시간은 고정된 예시 값을 사용합니다.',
       warningAwsTz:
         'AWS EventBridge 스케줄은 기본적으로 UTC를 사용합니다. 필요한 경우 타임존을 지정하세요.',
       warningK8sTz:
@@ -524,6 +544,10 @@ export const koKR = {
       hmacKey: 'HMAC Key',
       hmacKeyPlaceholder: 'HMAC Key를 입력하세요...',
       enterHmacKeyPlaceholder: 'HMAC Key를 입력하세요...',
+      hmacKeyRequired: 'HMAC을 계산하려면 Key를 입력하세요.',
+      invalidHexKey: '잘못된 Key 인코딩: Hex Key에는 0-9와 a-f만 사용할 수 있습니다',
+      oddHexKey: '잘못된 Key 인코딩: Hex Key의 길이는 짝수여야 합니다',
+      invalidBase64Key: '잘못된 Key 인코딩: 올바른 Base64 Key가 아닙니다',
       verification: '검증',
       verificationTooltip: '예상 값과 Hash/HMAC를 검증합니다.',
       expectedMacPlaceholder: '검증할 예상 MAC를 입력하세요...',
@@ -676,6 +700,7 @@ export const koKR = {
       copiedHost: 'Host가 복사되었습니다.',
       copiedPath: 'Path가 복사되었습니다.',
       copiedFragment: 'Fragment가 복사되었습니다.',
+      copyQueryString: 'Query String 복사',
       copiedQueryString: 'Query String이 복사되었습니다.',
       copiedParameter: '"{key}" 파라미터가 복사되었습니다.',
     },
@@ -959,7 +984,7 @@ export const koKR = {
       hmacKeyPlaceholder:
         'HMAC Secret Key를 입력하세요 (HS256, HS384, HS512용)',
       publicKeyPlaceholder:
-        'Public Key를 입력하세요 (RS256/RS384/RS512/ES256/ES384/ES512용 PEM 형식)',
+        'Public Key를 입력하세요 (RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512용 PEM 형식)',
       valid: '유효함',
       invalid: '유효하지 않음',
       verified: '검증됨',
@@ -984,11 +1009,13 @@ export const koKR = {
         'JWT Header Decode 실패. 유효하지 않은 Base64URL 인코딩입니다.',
       failedToDecodePayload:
         'JWT Payload Decode 실패. 유효하지 않은 Base64URL 인코딩입니다.',
+      headerNotObject: 'JWT Header는 JSON 객체여야 합니다.',
+      payloadNotObject: 'JWT Payload는 JSON 객체여야 합니다.',
       failedToDecodeToken: 'JWT 토큰 디코딩 실패.',
       enterJwtToDecode: 'Decode할 JWT Token을 입력하세요.',
       enterTokenToDecode: 'Decode할 JWT Token을 입력하세요.',
       signatureNote:
-        '참고: Signature 검증은 수행되지 않습니다. 이 도구는 Token을 Decode만 합니다.',
+        '참고: Decode만으로는 Signature를 검증하지 않습니다. 위의 검증 Key를 입력하면 브라우저에서 검증합니다.',
       signatureIsValid: 'Signature가 유효합니다.',
       verificationFailed: '검증 실패',
       raw: 'Raw',
@@ -1018,6 +1045,7 @@ export const koKR = {
       invalidHeaderJson: 'Header의 JSON이 유효하지 않습니다',
       invalidPayloadJson: 'Payload의 JSON이 유효하지 않습니다',
       secretKeyRequired: '서명에 Secret Key가 필요합니다',
+      signingFailed: 'Token에 서명하지 못했습니다',
       unsupportedAlgorithm:
         '지원하지 않는 알고리즘: {alg}. HS256, HS384, HS512, none만 지원됩니다.',
     },
@@ -1169,6 +1197,8 @@ export const koKR = {
       sentToApiDiff: 'API Diff의 Domain {domain}으로 전송됨',
       sendToBurstTest: '부하 테스트',
       sentToBurstTest: 'API Burst Test로 전송됨',
+      multipartNotSent:
+        '받는 도구가 multipart Body를 지원하지 않아 Body를 제외했습니다.',
       learnMoreCors: 'CORS에 대해 자세히 알아보기',
       corsAllowedOrigins: '허용된 도메인',
       corsManageAllowlist: '관리',
@@ -1200,6 +1230,7 @@ export const koKR = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: '{ms}ms 후 요청 시간 초과',
+      errorCancelled: '요청이 취소되었습니다',
       errorCors:
         '요청 실패. CORS 제한으로 인한 것일 수 있습니다. Extension 모드를 사용해 보세요.',
       errorNetwork: '네트워크 오류',
@@ -1259,6 +1290,27 @@ export const koKR = {
       headers: '헤더',
       body: '바디 (JSON)',
       response: '응답',
+      tabs: {
+        body: '바디',
+        headers: '헤더',
+        raw: 'Raw',
+        curl: 'Curl',
+      },
+      noHeaders: '헤더 없음',
+      noBody: '바디 없음',
+      headerName: '헤더',
+      headerValue: '값',
+      missing: '없음',
+      timeout: '{seconds}초 안에 응답이 오지 않아 요청을 중단했습니다.',
+      editor: {
+        key: '키',
+        value: '값',
+        add: '추가',
+        remove: '삭제',
+        paramPlaceholder: '파라미터',
+        headerPlaceholder: '헤더',
+        valuePlaceholder: '값',
+      },
       preset: {
         title: '도메인 프리셋',
         select: '프리셋에서 선택',
@@ -1300,6 +1352,11 @@ export const koKR = {
         show: '히스토리 표시',
         hide: '히스토리 숨기기',
         noMatch: '일치하는 히스토리 없음',
+        delete: '삭제',
+        justNow: '방금 전',
+        minutesAgo: '{count}분 전',
+        hoursAgo: '{count}시간 전',
+        daysAgo: '{count}일 전',
       },
     },
     imageStudio: {
@@ -1416,7 +1473,9 @@ export const koKR = {
       loadingEngine: '비디오 처리 엔진 로드 중...',
       preparing: '비디오 준비 중...',
       processing: '처리 중...',
+      processingTime: '처리 중: {time}',
       finalizing: '출력 마무리 중...',
+      complete: '처리 완료',
       cancelled: '처리 취소됨',
       exportNotImplemented:
         '내보내기 기능은 ffmpeg.wasm 통합과 함께 구현됩니다',
@@ -1462,6 +1521,8 @@ export const koKR = {
         addSegment: '구간 추가',
         noSegments:
           '추가된 구간이 없습니다. "구간 추가"를 클릭하여 비디오의 일부를 제거하세요.',
+        nothingLeft:
+          '제거할 구간이 비디오 전체를 포함하여 내보낼 내용이 없습니다.',
         numberOfClips: '클립 수',
         clips: '클립',
         eachClipDuration: '각 클립 시간',
@@ -1663,6 +1724,7 @@ export const koKR = {
       },
       error: {
         concurrencyExceedsRequests: '동시 요청 수가 총 요청 수를 초과할 수 없습니다',
+        runFailed: '테스트를 실행하지 못했습니다. 설정을 확인한 후 다시 시도하세요.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '요약 복사', copyHeyCommand: 'hey CLI 명령어 복사' },
       shareLink: '공유',
@@ -1688,6 +1750,9 @@ export const koKR = {
         preflightAuth: 'Authorization 헤더가 preflight를 유발합니다',
         preflightHeader: '커스텀 헤더 "{header}"가 preflight를 유발합니다',
         preflightContentType: 'Content-Type "{type}"이 preflight를 유발합니다',
+        preflightJsonBody: 'JSON 바디의 Content-Type "{type}"이 preflight를 유발합니다',
+        preflightCountOne: '설정 {count}개가 preflight를 유발합니다',
+        preflightCount: '설정 {count}개가 preflight를 유발합니다',
         preflightTip: '팁: preflight를 피하려면 간단한 요청(GET/POST with text/plain)을 사용하거나, CORS-free 요청을 위해 Chrome 확장 프로그램을 사용하세요.',
       },
       networkTiming: {
@@ -1702,6 +1767,8 @@ export const koKR = {
         noDataNote: '크로스 오리진 요청은 Timing-Allow-Origin 헤더 필요',
         toolLatency: '도구 레이턴시',
         toolLatencyNote: '(브라우저 큐 시간 포함)',
+        highQueueTime: '대기 시간이 깁니다',
+        limitedData: '(제한된 데이터 - Timing-Allow-Origin 없음)',
       },
       acknowledgment: {
         title: '확인 필요',

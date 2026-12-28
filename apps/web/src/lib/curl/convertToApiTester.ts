@@ -2,6 +2,7 @@
  * Convert cURL parse result to API Tester state
  */
 
+import { HTTP_METHODS } from './parseCurl';
 import type { CurlParseResult } from './types';
 import type { ApiTesterState } from '@/tools/api-tester/types';
 import { createKeyValueItem } from '@/tools/api-tester/utils';
@@ -14,15 +15,30 @@ export function convertToApiTesterState(result: CurlParseResult): Partial<ApiTes
   const { request } = result;
 
   const state: Partial<ApiTesterState> = {
-    method: request.method,
-    url: request.url,
+    // API Tester cannot select custom methods; parseCurl warns about them
+    method: HTTP_METHODS.includes(request.method)
+      ? (request.method as ApiTesterState['method'])
+      : 'GET',
+    // curl assumes http for "example.com/x"; a browser would take it for a path
+    // of this site
+    url:
+      request.url && !/^[a-z][a-z\d+.-]*:\/\//i.test(request.url)
+        ? `http://${request.url}`
+        : request.url,
     queryParams: request.query.map((q) => createKeyValueItem(q.key, q.value, q.enabled)),
-    headers: request.headers.map((h) => createKeyValueItem(h.key, h.value, h.enabled)),
+    headers: request.headers
+      // The boundary in this header would not match the new body
+      .filter(
+        (h) =>
+          request.body?.kind !== 'multipart' ||
+          h.key.toLowerCase() !== 'content-type'
+      )
+      .map((h) => createKeyValueItem(h.key, h.value, h.enabled)),
     followRedirects: request.options.followRedirects ?? true,
   };
 
-  // Add cookies to headers if present
-  if (request.cookies) {
+  // Cookies from a Cookie header are among the headers already
+  if (request.cookies?.source === 'cookie-flag') {
     const cookieHeader = request.cookies.items
       .map((item) => `${item.key}=${item.value}`)
       .join('; ');

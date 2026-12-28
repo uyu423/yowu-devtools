@@ -55,7 +55,10 @@ export function calculateLatencyMetrics(latencySamples: number[]): LatencyMetric
     avg,
     min: sorted[0],
     max: sorted[sorted.length - 1],
+    p10: calculatePercentile(sorted, 10),
+    p25: calculatePercentile(sorted, 25),
     p50: calculatePercentile(sorted, 50),
+    p75: calculatePercentile(sorted, 75),
     p90: calculatePercentile(sorted, 90),
     p95: calculatePercentile(sorted, 95),
     p99: calculatePercentile(sorted, 99),
@@ -89,30 +92,21 @@ export function generateHistogramBuckets(
   }
   
   const bucketSize = (max - min) / bucketCount;
-  const buckets: HistogramBucket[] = [];
-  
-  for (let i = 0; i < bucketCount; i++) {
+  const counts = Array<number>(bucketCount).fill(0);
+  for (const sample of sorted) {
+    // The slowest sample belongs to the last bucket
+    counts[Math.min(bucketCount - 1, Math.floor((sample - min) / bucketSize))]++;
+  }
+
+  return counts.map((count, i) => {
     const rangeStart = min + i * bucketSize;
-    const rangeEnd = min + (i + 1) * bucketSize;
-    
-    // Count samples in this bucket
-    const count = sorted.filter(sample => {
-      if (i === bucketCount - 1) {
-        // Last bucket includes the max value
-        return sample >= rangeStart && sample <= rangeEnd;
-      }
-      return sample >= rangeStart && sample < rangeEnd;
-    }).length;
-    
-    buckets.push({
+    return {
       rangeStart,
-      rangeEnd,
+      rangeEnd: i === bucketCount - 1 ? max : min + (i + 1) * bucketSize,
       count,
       label: formatBucketLabel(rangeStart),
-    });
-  }
-  
-  return buckets;
+    };
+  });
 }
 
 /**

@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { toast } from 'sonner';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
 import { cronTool } from '.';
@@ -334,5 +334,216 @@ describe('language and reset', () => {
     await user.click(screen.getByTitle('Reset Tool'));
     expect(expressionInput().value).toBe('*/5 * * * *');
     expect(nextRuns()).toHaveLength(10);
+  });
+});
+
+describe('Quartz and AWS schedules', () => {
+  // Thursday
+  beforeEach(() => clock(Date.UTC(2026, 0, 15, 10, 7, 30)));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each<[string, string, string[]]>([
+    // expression, description, first runs without the seconds
+    ['cron(0 12 * * ? *)', 'At 12:00', ['01-15 12:00', '01-16 12:00', '01-17 12:00']],
+    ['cron(15 10 ? * MON-FRI *)', 'At 10:15, Monday through Friday', ['01-15 10:15', '01-16 10:15', '01-19 10:15']],
+    ['cron(15 10 ? * 2-6 *)', 'At 10:15, Monday through Friday', ['01-15 10:15', '01-16 10:15', '01-19 10:15']],
+    ['cron(0/10 8-17 ? * MON-FRI *)', 'Every 10 minutes, between 08:00 and 17:59, Monday through Friday', ['01-15 10:10', '01-15 10:20', '01-15 10:30']],
+    ['cron(0 9 ? * 2#1 *)', 'At 09:00, on the first Monday of the month', ['02-02 09:00', '03-02 09:00', '04-06 09:00']],
+    ['cron(0 9 1W * ? *)', 'At 09:00, on the first weekday of the month', ['02-02 09:00', '03-02 09:00', '04-01 09:00']],
+    ['15 10 ? * MON-FRI *', 'At 10:15, Monday through Friday', ['01-15 10:15', '01-16 10:15', '01-19 10:15']],
+    ['0 12 * * ? *', 'At 12:00', ['01-15 12:00', '01-16 12:00', '01-17 12:00']],
+    ['0 0 12 ? * 1', 'At 12:00, only on Sunday', ['01-18 12:00', '01-25 12:00', '02-01 12:00']],
+    ['0 0 12 ? * 2', 'At 12:00, only on Monday', ['01-19 12:00', '01-26 12:00', '02-02 12:00']],
+    ['0 0 12 ? * 7', 'At 12:00, only on Saturday', ['01-17 12:00', '01-24 12:00', '01-31 12:00']],
+    ['0 0 12 ? * L', 'At 12:00, only on Saturday', ['01-17 12:00', '01-24 12:00', '01-31 12:00']],
+    ['0 0 12 ? * 6L', 'At 12:00, on the last Friday of the month', ['01-30 12:00', '02-27 12:00', '03-27 12:00']],
+    ['0 0 12 ? * fri#3', 'At 12:00, on the third Friday of the month', ['01-16 12:00', '02-20 12:00', '03-20 12:00']],
+    ['0 0 12 15W * ?', 'At 12:00, on the weekday nearest day 15 of the month', ['01-15 12:00', '02-16 12:00', '03-16 12:00']],
+    ['0 0 12 31W * ?', 'At 12:00, on the weekday nearest day 31 of the month', ['01-30 12:00', '03-31 12:00', '05-29 12:00']],
+    ['0 0 12 LW * ?', 'At 12:00, on the last weekday of the month', ['01-30 12:00', '02-27 12:00', '03-31 12:00']],
+    ['0 0 12 L-3 * ?', 'At 12:00, 3 days before the last day of the month', ['01-28 12:00', '02-25 12:00', '03-28 12:00']],
+    ['0 0 22-1 ? * SAT-SUN', 'Every hour, between 22:00 and 01:00, Saturday through Sunday', ['01-17 00:00', '01-17 01:00', '01-17 22:00']],
+  ])('calculates %s', (expression, explanation, runs) => {
+    open({ expression, timezone: 'utc' });
+    expect(screen.queryByText('Cron parsing error')).toBeNull();
+    expect(nextRuns()).toHaveLength(10);
+    expect(nextRuns().slice(0, 3)).toEqual(runs.map((run) => `2026-${run}:00`));
+    expect(description()).toBe(explanation);
+  });
+
+  it('stops after the last year of the schedule', () => {
+    open({ expression: '0 0 12 1 1 ? 2030-2031', timezone: 'utc' });
+    expect(nextRuns()).toEqual(['2030-01-01 12:00:00', '2031-01-01 12:00:00']);
+  });
+
+  it.each(['0 0 12 1 1 ? 2020', '0 0 12 30 2 ?', 'cron(0 12 1 1 ? 2025)'])(
+    'says that %s never runs again',
+    (expression) => {
+      open({ expression, timezone: 'utc' });
+      expect(screen.getByText('This schedule has no upcoming runs.')).toBeTruthy();
+      expect(nextRuns()).toEqual([]);
+    }
+  );
+
+  it.each([
+    ['0 0 12 ? * 0', 'Invalid value "0" in the "Day of Week" field.'],
+    ['0 0 24 * * ?', 'Invalid value "24" in the "Hours" field.'],
+    ['0 0 12 1,15W * ?', 'Invalid value "1,15W" in the "Day of Month" field.'],
+    ['0 0 12 ? * 2#1,6#3', 'Invalid value "2#1,6#3" in the "Day of Week" field.'],
+    ['0 0 12 ? * 2#6', 'Invalid value "2#6" in the "Day of Week" field.'],
+    ['0 0/0 12 * * ?', 'Invalid value "0/0" in the "Minutes" field.'],
+    ['cron(0 12 1 * ? 1969)', 'Invalid value "1969" in the "Year" field.'],
+  ])('names the wrong field of %s', (expression, message) => {
+    open({ expression });
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(nextRuns()).toEqual([]);
+  });
+
+  it.each([
+    ['0 0 12 1 * MON', 'quartz'],
+    ['0 0 12 ? * ?', 'auto'],
+    ['cron(0 12 1 * MON *)', 'auto'],
+  ])(
+    'shows no runs for %s, which the scheduler rejects',
+    (expression, spec) => {
+      open({ expression, spec });
+      expect(screen.getByText('Cron parsing error')).toBeTruthy();
+      expect(screen.getByText(/^Must use \? in either/)).toBeTruthy();
+      expect(nextRuns()).toEqual([]);
+    }
+  );
+
+  it('explains why AWS needs a question mark', () => {
+    const { unmount } = open({ expression: 'cron(0 12 * * * *)' });
+    expect(screen.getByText(/^AWS EventBridge: Cannot use \* in both/)).toBeTruthy();
+    unmount();
+    open({ expression: 'cron(0 12 * * MON *)' });
+    expect(screen.getByText(/^Must use \? in either/)).toBeTruthy();
+  });
+
+  it('keeps the local time of a Quartz schedule when the clocks change', async () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    const { user } = open({
+      expression: '0 0 12 * * ?',
+      fromDateTime: '2026-03-07T00:00',
+    });
+    await user.click(screen.getByTitle('Copy as ISO'));
+    expect((await navigator.clipboard.readText()).split('\n').slice(0, 3)).toEqual([
+      '2026-03-07T17:00:00.000Z',
+      '2026-03-08T16:00:00.000Z',
+      '2026-03-09T16:00:00.000Z',
+    ]);
+  });
+
+  it('shows the AWS form of a Quartz schedule', () => {
+    open({ expression: '0 15 10 ? * 2-6' });
+    expect(screen.getByText('cron(15 10 ? * 2-6 *)')).toBeTruthy();
+  });
+});
+
+describe('start time in UTC', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['Asia/Seoul', 'America/New_York', 'UTC'])(
+    'reads the "From" field as UTC in %s',
+    (zone) => {
+      vi.stubEnv('TZ', zone);
+      open({ expression: '0 * * * *', timezone: 'utc', fromDateTime: '2030-06-01T08:30' });
+      expect(nextRuns()[0]).toBe('2030-06-01 09:00:00');
+    }
+  );
+
+  it('respects an offset in an older saved value and ignores a broken one', () => {
+    clock(Date.UTC(2026, 0, 15, 10, 7, 30));
+    const { unmount } = open({
+      expression: '0 * * * *',
+      timezone: 'utc',
+      fromDateTime: '2030-06-01T08:30:00+09:00',
+    });
+    expect(nextRuns()[0]).toBe('2030-06-01 00:00:00');
+    unmount();
+    open({ expression: '0 * * * *', timezone: 'utc', fromDateTime: 'broken' });
+    expect(nextRuns()[0]).toBe('2026-01-15 11:00:00');
+  });
+});
+
+describe('Jenkins', () => {
+  beforeEach(() => clock(Date.UTC(2026, 0, 15, 10, 7, 30)));
+
+  it('keeps the hashed time when options change or the page opens again', async () => {
+    const { user, unmount } = open({ expression: 'H H * * *', timezone: 'utc' });
+    const first = nextRuns();
+    await user.click(screen.getByRole('button', { name: '10 items' }));
+    await user.click(screen.getByRole('option', { name: '20 items' }));
+    expect(nextRuns().slice(0, 10)).toEqual(first);
+    unmount();
+    open({ expression: 'H H * * *', timezone: 'utc' });
+    expect(nextRuns()).toEqual(first);
+  });
+
+  it('describes the sample time and says that it is a sample', () => {
+    open({ expression: 'H * * * *', timezone: 'utc' });
+    const minute = Number(nextRuns()[0]!.slice(14, 16));
+    expect(description()).toBe(`At ${minute} minutes past the hour`);
+    expect(screen.getByText(/^Jenkins derives H from the job name/)).toBeTruthy();
+    expect(screen.queryByText(/Short intervals/)).toBeNull();
+  });
+
+  it('has no sample note without H', () => {
+    open({ expression: '0 4 * * *', spec: 'jenkins' });
+    expect(screen.queryByText(/^Jenkins derives H/)).toBeNull();
+  });
+
+  it('spreads H/15 and H(0-29)/10 over the hour', () => {
+    const minutes = () =>
+      nextRuns().map((run) => Number(run!.slice(14, 16)));
+    const { unmount } = open({ expression: 'H/15 * * * *', timezone: 'utc' });
+    const quarter = [...new Set(minutes())].sort((a, b) => a - b);
+    expect(quarter).toHaveLength(4);
+    expect(quarter.map((m) => m - quarter[0])).toEqual([0, 15, 30, 45]);
+    unmount();
+    open({ expression: 'H(0-29)/10 * * * *', timezone: 'utc' });
+    const half = [...new Set(minutes())].sort((a, b) => a - b);
+    expect(half.map((m) => m - half[0])).toEqual([0, 10, 20]);
+    expect(half[2]).toBeLessThan(30);
+  });
+
+  it('requires both the day of month and the day of week to match', () => {
+    // Fridays that are the 13th
+    open({ expression: '0 0 13 * 5', spec: 'jenkins', timezone: 'utc' });
+    expect(nextRuns().slice(0, 3)).toEqual([
+      '2026-02-13 00:00:00',
+      '2026-03-13 00:00:00',
+      '2026-11-13 00:00:00',
+    ]);
+    expect(screen.queryByText(/they use OR semantics/)).toBeNull();
+  });
+
+  it('expands macros to hashed times', () => {
+    open({ expression: '@midnight', spec: 'jenkins', timezone: 'utc' });
+    expect(screen.getByText('H H(0-2) * * *')).toBeTruthy();
+    expect(Number(nextRuns()[0]!.slice(11, 13))).toBeLessThan(3);
+  });
+
+  it.each([
+    ['H(0-70) * * * *', 'jenkins', 'Invalid value "H(0-70)" in the "Minutes" field.'],
+    ['* * H/40 * *', 'jenkins', 'Invalid value "H/40" in the "Day of Month" field.'],
+    ['5-1 * * * *', 'jenkins', 'Invalid value "5-1" in the "Minutes" field.'],
+    ['H * * * *', 'unix', 'Invalid value "H" in the "Minutes" field.'],
+  ])('rejects %s in %s', (expression, spec, message) => {
+    open({ expression, spec });
+    expect(screen.getByText(message)).toBeTruthy();
+  });
+});
+
+describe('failed copies', () => {
+  it('reports the failure and does not claim success', async () => {
+    vi.spyOn(toast, 'error');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user } = open({ expression: '0 0 * * *' });
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    await user.click(screen.getByTitle('Copy as ISO'));
+    expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

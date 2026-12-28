@@ -187,7 +187,7 @@ describe('clear all', () => {
     const button = screen.getByRole('button', { name: 'Clear All' });
     await user.click(button);
     expect(onClear).not.toHaveBeenCalled();
-    expect(button.textContent).not.toBe('Clear All');
+    expect(button.textContent).toBe('Click again to confirm');
     await user.click(button);
     expect(onClear).toHaveBeenCalledOnce();
     expect(button.textContent).toBe('Clear All');
@@ -267,5 +267,13 @@ describe('request menu', () => {
     await user.click(within(input.parentElement!).getAllByRole('button')[1]);
     expect(screen.getByText('/users')).toBeTruthy();
     expect(onRename).not.toHaveBeenCalled();
+  });
+});
+
+describe('zero values', () => {
+  it('shows a duration of 0 ms and leaves out a missing status', () => {
+    const response = { status: 0, timingMs: 0 };
+    setup({ history: [item('fast', { timestamp: Date.now(), response })] });
+    expect(row('/fast').textContent).toBe('GET/fast0msjust now');
   });
 });

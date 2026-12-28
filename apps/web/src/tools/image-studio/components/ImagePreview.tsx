@@ -3,6 +3,35 @@ import { ImageOff, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ImageMetadata, CropArea, Rotation } from '../types';
 
+/** Smallest selection the handles can produce, in image pixels */
+const MIN_CROP_SIZE = 50;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Moves the edges next to `handle`; the opposite edges stay where they are. */
+function resizeCropArea(
+  area: CropArea,
+  handle: string,
+  dx: number,
+  dy: number,
+  image: { width: number; height: number }
+): CropArea {
+  // A selection that is already smaller must not jump to the minimum
+  const minWidth = Math.min(MIN_CROP_SIZE, area.width);
+  const minHeight = Math.min(MIN_CROP_SIZE, area.height);
+  let left = area.x;
+  let top = area.y;
+  let right = area.x + area.width;
+  let bottom = area.y + area.height;
+
+  if (handle.includes('w')) left = clamp(left + dx, 0, right - minWidth);
+  if (handle.includes('e')) right = clamp(right + dx, left + minWidth, image.width);
+  if (handle.includes('n')) top = clamp(top + dy, 0, bottom - minHeight);
+  if (handle.includes('s')) bottom = clamp(bottom + dy, top + minHeight, image.height);
+
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 interface ImagePreviewProps {
   imageUrl: string | null;
   metadata: ImageMetadata | null;
@@ -28,7 +57,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
   onCropAreaChange,
   t,
 }) => {
-  const containerRef = React.useRef<HTMLDivElement>(null);
+  const imageRef = React.useRef<HTMLImageElement>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const [isDraggingCrop, setIsDraggingCrop] = React.useState(false);
   const [dragStart, setDragStart] = React.useState<{ x: number; y: number } | null>(null);
@@ -134,115 +163,44 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
     return { dx, dy };
   }, [rotation, flipHorizontal, flipVertical]);
 
-  // Get the appropriate resize handle after transformation
-  const getTransformedHandle = React.useCallback((handle: string): string => {
-    let transformed = handle;
-    
-    // Handle rotation
-    const handleRotations: Record<string, string[]> = {
-      'nw': ['nw', 'ne', 'se', 'sw'], // 0°, 90°, 180°, 270°
-      'ne': ['ne', 'se', 'sw', 'nw'],
-      'se': ['se', 'sw', 'nw', 'ne'],
-      'sw': ['sw', 'nw', 'ne', 'se'],
-    };
-    
-    const rotationIndex = rotation / 90;
-    if (handleRotations[handle]) {
-      transformed = handleRotations[handle][rotationIndex];
-    }
-
-    // Handle flips
-    if (flipHorizontal) {
-      transformed = transformed.includes('e') 
-        ? transformed.replace('e', 'w') 
-        : transformed.replace('w', 'e');
-    }
-    if (flipVertical) {
-      transformed = transformed.includes('n') 
-        ? transformed.replace('n', 's') 
-        : transformed.replace('s', 'n');
-    }
-
-    return transformed;
-  }, [rotation, flipHorizontal, flipVertical]);
-
   // Handle crop area mouse events
   const handleCropMouseDown = (e: React.MouseEvent, handle?: string) => {
-    if (!showCropOverlay || !cropArea || !containerRef.current || !metadata) return;
+    if (!showCropOverlay || !cropArea || !metadata) return;
     e.preventDefault();
     e.stopPropagation();
-    
-    const rect = containerRef.current.getBoundingClientRect();
-    setDragStart({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    });
+
+    setDragStart({ x: e.clientX, y: e.clientY });
     setIsDraggingCrop(true);
     setResizeHandle(handle || null);
   };
 
   const handleCropMouseMove = React.useCallback((e: MouseEvent) => {
-    if (!isDraggingCrop || !dragStart || !containerRef.current || !metadata || !cropArea || !onCropAreaChange) return;
+    if (!isDraggingCrop || !dragStart || !imageRef.current || !metadata || !cropArea || !onCropAreaChange) return;
 
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    // The size on screen has its sides swapped while the image lies on its side
+    const rect = imageRef.current.getBoundingClientRect();
+    const isSideways = rotation === 90 || rotation === 270;
+    const scaleX = metadata.width / (isSideways ? rect.height : rect.width);
+    const scaleY = metadata.height / (isSideways ? rect.width : rect.height);
 
-    // Scale factor from display to actual image coordinates
-    const scaleX = metadata.width / rect.width;
-    const scaleY = metadata.height / rect.height;
+    // Screen movement -> movement on the unrotated image -> image pixels
+    const delta = transformDelta(e.clientX - dragStart.x, e.clientY - dragStart.y);
+    const deltaX = delta.dx * scaleX;
+    const deltaY = delta.dy * scaleY;
 
-    // Calculate raw delta in screen space
-    const rawDeltaX = (x - dragStart.x) * scaleX;
-    const rawDeltaY = (y - dragStart.y) * scaleY;
-
-    // Transform delta to account for rotation and flip
-    const { dx: deltaX, dy: deltaY } = transformDelta(rawDeltaX, rawDeltaY);
-
-    const newArea = { ...cropArea };
-
-    if (resizeHandle) {
-      // Get the actual handle in image space (accounting for rotation/flip)
-      const actualHandle = getTransformedHandle(resizeHandle);
-      
-      // Resizing - use transformed handle
-      switch (actualHandle) {
-        case 'nw':
-          newArea.x = Math.max(0, cropArea.x + deltaX);
-          newArea.y = Math.max(0, cropArea.y + deltaY);
-          newArea.width = Math.max(50, cropArea.width - deltaX);
-          newArea.height = Math.max(50, cropArea.height - deltaY);
-          break;
-        case 'ne':
-          newArea.y = Math.max(0, cropArea.y + deltaY);
-          newArea.width = Math.max(50, cropArea.width + deltaX);
-          newArea.height = Math.max(50, cropArea.height - deltaY);
-          break;
-        case 'sw':
-          newArea.x = Math.max(0, cropArea.x + deltaX);
-          newArea.width = Math.max(50, cropArea.width - deltaX);
-          newArea.height = Math.max(50, cropArea.height + deltaY);
-          break;
-        case 'se':
-          newArea.width = Math.max(50, cropArea.width + deltaX);
-          newArea.height = Math.max(50, cropArea.height + deltaY);
-          break;
-      }
-    } else {
-      // Moving - use transformed delta
-      newArea.x = Math.max(0, Math.min(metadata.width - cropArea.width, cropArea.x + deltaX));
-      newArea.y = Math.max(0, Math.min(metadata.height - cropArea.height, cropArea.y + deltaY));
-    }
-
-    // Clamp to image bounds
-    newArea.x = Math.max(0, newArea.x);
-    newArea.y = Math.max(0, newArea.y);
-    newArea.width = Math.min(metadata.width - newArea.x, newArea.width);
-    newArea.height = Math.min(metadata.height - newArea.y, newArea.height);
-
-    onCropAreaChange(newArea);
-    setDragStart({ x, y });
-  }, [isDraggingCrop, dragStart, metadata, cropArea, resizeHandle, onCropAreaChange, transformDelta, getTransformedHandle]);
+    // The handles are drawn inside the transformed image, so their names already
+    // refer to the corners of the unrotated crop area.
+    onCropAreaChange(
+      resizeHandle
+        ? resizeCropArea(cropArea, resizeHandle, deltaX, deltaY, metadata)
+        : {
+            ...cropArea,
+            x: clamp(cropArea.x + deltaX, 0, metadata.width - cropArea.width),
+            y: clamp(cropArea.y + deltaY, 0, metadata.height - cropArea.height),
+          }
+    );
+    setDragStart({ x: e.clientX, y: e.clientY });
+  }, [isDraggingCrop, dragStart, metadata, cropArea, resizeHandle, rotation, onCropAreaChange, transformDelta]);
 
   const handleCropMouseUp = React.useCallback(() => {
     setIsDraggingCrop(false);
@@ -290,19 +248,20 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
     )`;
   };
 
-  // Get counter-rotation for elements that should stay upright
+  // Undo the transform for elements that should stay upright: the inverse of
+  // "flip, then rotate" is "rotate back, then flip", and CSS applies the last function first
   const getCounterTransformStyle = () => {
     const transforms: string[] = [];
-    if (rotation !== 0) {
-      transforms.push(`rotate(${-rotation}deg)`);
-    }
     if (flipHorizontal) {
       transforms.push('scaleX(-1)');
     }
     if (flipVertical) {
       transforms.push('scaleY(-1)');
     }
-    return transforms.length > 0 ? transforms.join(' ') : undefined;
+    if (rotation !== 0) {
+      transforms.push(`rotate(${-rotation}deg)`);
+    }
+    return transforms.join(' ');
   };
 
   if (!imageUrl) {
@@ -347,7 +306,6 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
 
   return (
     <div
-      ref={containerRef}
       className="relative w-full bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -386,6 +344,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
           style={{ transform: getTransformStyle() }}
         >
           <img
+            ref={imageRef}
             src={imageUrl}
             alt="Preview"
             className="max-w-full max-h-[60vh] object-contain block"
@@ -435,7 +394,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
                 {/* Crop dimensions display - counter-rotated to stay upright */}
                 <div 
                   className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs bg-black/80 text-white rounded whitespace-nowrap"
-                  style={{ transform: `translateX(-50%) ${getCounterTransformStyle() || ''}`.trim() }}
+                  style={{ transform: `translateX(-50%) ${getCounterTransformStyle()}`.trim() }}
                 >
                   {Math.round(cropArea.width)} × {Math.round(cropArea.height)}
                 </div>

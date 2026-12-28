@@ -16,6 +16,8 @@ interface UseApiDiffExecutorReturn {
   executeRequests: (state: ApiDiffState, forceExtension?: boolean) => Promise<{
     responseA: ResponseSide;
     responseB: ResponseSide;
+    /** True when the user cancelled; the responses are then meaningless */
+    cancelled: boolean;
   }>;
   /** Cancel current requests */
   cancelRequests: () => void;
@@ -72,16 +74,22 @@ const executeDirectFetch = async (
   method: HttpMethod,
   headers: Record<string, string>,
   body: string | undefined,
-  signal: AbortSignal,
+  cancelSignal: AbortSignal,
   timeoutMs: number
 ): Promise<ResponseSide> => {
   const startTime = performance.now();
+
+  // Each request has its own controller, so a timeout on one side leaves the other alone
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  cancelSignal.addEventListener('abort', abort);
+  const timeoutId = setTimeout(abort, timeoutMs);
 
   try {
     const options: RequestInit = {
       method,
       headers,
-      signal,
+      signal: controller.signal,
     };
 
     // Add body for non-GET methods
@@ -89,12 +97,7 @@ const executeDirectFetch = async (
       options.body = body;
     }
 
-    const timeoutId = setTimeout(() => {
-      // The abort will be triggered by AbortController
-    }, timeoutMs);
-
     const response = await fetch(url, options);
-    clearTimeout(timeoutId);
 
     const elapsedMs = Math.round(performance.now() - startTime);
 
@@ -128,23 +131,22 @@ const executeDirectFetch = async (
   } catch (err) {
     const elapsedMs = Math.round(performance.now() - startTime);
 
-    if (err instanceof Error) {
-      if (err.name === 'AbortError') {
-        const error: ResponseError = {
-          code: 'TIMEOUT',
-          message: `Request timeout after ${timeoutMs}ms`,
-        };
-        return {
-          ok: false,
-          status: null,
-          elapsedMs,
-          sizeBytes: null,
-          headers: {},
-          rawBody: null,
-          error,
-        };
-      }
+    if (controller.signal.aborted) {
+      const error: ResponseError = cancelSignal.aborted
+        ? { code: 'CANCELLED', message: 'Request cancelled' }
+        : { code: 'TIMEOUT', message: `Request timeout after ${timeoutMs}ms` };
+      return {
+        ok: false,
+        status: null,
+        elapsedMs,
+        sizeBytes: null,
+        headers: {},
+        rawBody: null,
+        error,
+      };
+    }
 
+    if (err instanceof Error) {
       // CORS error check
       if (err.message === 'Failed to fetch' || err.message.includes('NetworkError')) {
         const error: ResponseError = {
@@ -191,6 +193,9 @@ const executeDirectFetch = async (
       rawBody: null,
       error,
     };
+  } finally {
+    clearTimeout(timeoutId);
+    cancelSignal.removeEventListener('abort', abort);
   }
 };
 
@@ -293,11 +298,13 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
           if (result.body.kind === 'text') {
             rawBody = result.body.data;
           } else if (result.body.kind === 'base64') {
-            rawBody = atob(result.body.data);
+            const bytes = Uint8Array.from(atob(result.body.data), (char) => char.charCodeAt(0));
+            rawBody = new TextDecoder().decode(bytes);
+            sizeBytes = bytes.length;
           }
 
           if (rawBody) {
-            sizeBytes = new Blob([rawBody]).size;
+            sizeBytes ??= new Blob([rawBody]).size;
             try {
               parsedJson = JSON.parse(rawBody);
             } catch {
@@ -365,9 +372,10 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
    * @param forceExtension If true, always use extension for requests (for CORS bypass)
    */
   const executeRequests = useCallback(
-    async (state: ApiDiffState, forceExtension = false): Promise<{ responseA: ResponseSide; responseB: ResponseSide }> => {
+    async (state: ApiDiffState, forceExtension = false) => {
       setIsLoading(true);
-      abortControllerRef.current = new AbortController();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
       const headers = buildHeaders(state.headers, state.body, state.method);
       const urlA = buildUrl(state.domainA, state.path, state.params);
@@ -384,7 +392,7 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
             headers,
             state.body || undefined,
             useExt,
-            abortControllerRef.current.signal,
+            controller.signal,
             timeoutMs,
             state.includeCookies
           ),
@@ -394,16 +402,19 @@ export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
             headers,
             state.body || undefined,
             useExt,
-            abortControllerRef.current.signal,
+            controller.signal,
             timeoutMs,
             state.includeCookies
           ),
         ]);
 
-        return { responseA, responseB };
+        return { responseA, responseB, cancelled: controller.signal.aborted };
       } finally {
-        setIsLoading(false);
-        abortControllerRef.current = null;
+        // A cancelled run can end after the next one has started
+        if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+          abortControllerRef.current = null;
+        }
       }
     },
     [executeSingleRequest, isExtensionAvailable]

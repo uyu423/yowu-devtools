@@ -4,6 +4,14 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import {
+  ASPECT_RATIO_OPTIONS,
+  DEFAULT_STATE,
+  EXPORT_FORMAT_OPTIONS,
+  QUALITY_OPTIONS,
+  RESIZE_MODE_OPTIONS,
+  ROTATION_OPTIONS,
+} from '../constants';
 
 const STORAGE_KEY = STORAGE_KEYS.imageStudio.pipelinePresets;
 
@@ -59,6 +67,50 @@ function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const OPTIONS: Partial<Record<keyof typeof DEFAULT_STATE, { value: unknown }[]>> = {
+  cropAspectRatio: ASPECT_RATIO_OPTIONS,
+  resizeMode: RESIZE_MODE_OPTIONS,
+  resizeQuality: QUALITY_OPTIONS,
+  rotation: ROTATION_OPTIONS,
+  exportFormat: EXPORT_FORMAT_OPTIONS,
+};
+
+/** Fills in the default for every setting that is missing or not usable. */
+function completeSettings(settings: Record<string, unknown>): ImagePipelinePreset['settings'] {
+  const complete = { ...settings };
+  for (const [key, fallback] of Object.entries(DEFAULT_STATE)) {
+    if (key === 'cropArea') continue; // belongs to an image, not to a preset
+    const value = settings[key];
+    const options = OPTIONS[key as keyof typeof OPTIONS];
+    const isUsable = options
+      ? options.some((option) => option.value === value)
+      : typeof value === typeof fallback && value !== null;
+    if (!isUsable) complete[key] = fallback;
+  }
+  return complete as ImagePipelinePreset['settings'];
+}
+
+/** Reads presets from a file or from storage, leaving out entries that are not presets. */
+function readPresets(entries: unknown[]): ImagePipelinePreset[] {
+  return entries.flatMap((entry) => {
+    if (!isRecord(entry) || typeof entry.name !== 'string' || !isRecord(entry.settings)) return [];
+    return {
+      id: typeof entry.id === 'string' ? entry.id : generateId(),
+      name: entry.name.trim(),
+      description: entry.description ? String(entry.description).trim() : undefined,
+      createdAt: typeof entry.createdAt === 'number' ? entry.createdAt : Date.now(),
+      settings: completeSettings(entry.settings),
+    };
+  });
+}
+
+/** Whether two presets are the same apart from their id */
+const isSamePreset = (a: ImagePipelinePreset, b: ImagePipelinePreset) =>
+  JSON.stringify({ ...a, id: '' }) === JSON.stringify({ ...b, id: '' });
+
 function loadPresets(): PipelinePresetsStore {
   if (typeof window === 'undefined') return DEFAULT_STORE;
   try {
@@ -66,7 +118,7 @@ function loadPresets(): PipelinePresetsStore {
     if (!stored) return DEFAULT_STORE;
     const parsed = JSON.parse(stored);
     if (parsed.version === 1 && Array.isArray(parsed.presets)) {
-      return parsed;
+      return { version: 1, presets: readPresets(parsed.presets) };
     }
     return DEFAULT_STORE;
   } catch {
@@ -152,7 +204,7 @@ export function usePipelinePresets() {
     URL.revokeObjectURL(url);
   }, [presets]);
 
-  // Import presets from JSON
+  // Import presets from JSON, keeping the existing ones
   const importPresets = useCallback(
     (file: File): Promise<{ success: boolean; count: number; error?: string }> => {
       return new Promise((resolve) => {
@@ -162,22 +214,21 @@ export function usePipelinePresets() {
             const content = e.target?.result as string;
             const parsed = JSON.parse(content);
             if (parsed.version === 1 && Array.isArray(parsed.presets)) {
-              // Validate and regenerate IDs to avoid conflicts
-              const validPresets: ImagePipelinePreset[] = parsed.presets
-                .filter((p: unknown) => {
-                  if (typeof p !== 'object' || p === null) return false;
-                  const preset = p as Record<string, unknown>;
-                  return typeof preset.name === 'string' && typeof preset.settings === 'object';
-                })
-                .map((p: Record<string, unknown>) => ({
-                  id: generateId(),
-                  name: String(p.name).trim(),
-                  description: p.description ? String(p.description).trim() : undefined,
-                  createdAt: typeof p.createdAt === 'number' ? p.createdAt : Date.now(),
-                  settings: p.settings as ImagePipelinePreset['settings'],
-                }));
-              setPresets(validPresets);
-              resolve({ success: true, count: validPresets.length });
+              // New ids, because the file may repeat the ids of existing presets
+              const imported = readPresets(parsed.presets).map((preset) => ({
+                ...preset,
+                id: generateId(),
+              }));
+              if (imported.length === 0) {
+                resolve({ success: false, count: 0, error: 'Invalid file format' });
+                return;
+              }
+              // Added to the existing presets; importing the same file twice changes nothing
+              setPresets((prev) => [
+                ...prev,
+                ...imported.filter((preset) => !prev.some((other) => isSamePreset(other, preset))),
+              ]);
+              resolve({ success: true, count: imported.length });
             } else {
               resolve({ success: false, count: 0, error: 'Invalid file format' });
             }

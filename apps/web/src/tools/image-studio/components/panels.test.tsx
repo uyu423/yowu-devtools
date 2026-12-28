@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_STATE } from '../constants';
+import type { CropArea } from '../types';
 import { CropPanel, ExportPanel, PipelinePanel, ResizePanel, RotatePanel } from '.';
 
 const t = (key: string) => key.replace('tool.imageStudio.', '');
@@ -97,6 +98,72 @@ describe('CropPanel', () => {
     expect(onCustomRatioChange).toHaveBeenLastCalledWith({ width: 16, height: 10 });
     fireEvent.change(screen.getByDisplayValue('9'), { target: { value: '' } });
     expect(onCustomRatioChange).toHaveBeenLastCalledWith({ width: 16, height: 1 });
+  });
+
+  it.each([
+    // 300 px of height are left below y = 200
+    ['the space below the selection', { x: 0, y: 200, width: 400, height: 300 }, { width: 300, height: 300 }],
+    ['the space beside the selection', { x: 900, y: 0, width: 400, height: 50 }, { width: 100, height: 100 }],
+  ])('fits a new ratio into %s', async (_label, cropArea, size) => {
+    const { user, onCropAreaChange } = setup({ cropArea });
+    await chooseRatio(user, '1:1 (Square)');
+    expect(onCropAreaChange).toHaveBeenCalledWith({ ...cropArea, ...size });
+  });
+
+  it('applies the custom ratio when it is chosen', async () => {
+    const { user, onCropAreaChange } = setup({ customRatio: { width: 2, height: 1 } });
+    await chooseRatio(user, 'Custom');
+    expect(onCropAreaChange).toHaveBeenCalledWith({ x: 100, y: 50, width: 400, height: 200 });
+  });
+
+  it('applies the custom ratio while it is typed, starting from the same selection', () => {
+    function Harness() {
+      const [area, setArea] = useState<CropArea>({ x: 0, y: 0, width: 400, height: 300 });
+      const [ratio, setRatio] = useState({ width: 16, height: 9 });
+      return (
+        <CropPanel
+          aspectRatio="custom"
+          customRatio={ratio}
+          cropArea={area}
+          imageWidth={1000}
+          imageHeight={500}
+          onAspectRatioChange={() => {}}
+          onCustomRatioChange={setRatio}
+          onCropAreaChange={setArea}
+          onResetCrop={() => {}}
+          t={t}
+        />
+      );
+    }
+    render(<Harness />);
+    const size = () => [field('crop.width').value, field('crop.height').value];
+    // "18" typed over "16"; 1:9 on the way there needs a much narrower selection
+    fireEvent.change(screen.getByDisplayValue('16'), { target: { value: '1' } });
+    expect(size()).toEqual(['33', '300']);
+    fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '18' } });
+    expect(size()).toEqual(['400', '200']);
+  });
+
+  it('does not accept a negative ratio', () => {
+    const { onCustomRatioChange } = setup({ aspectRatio: 'custom' });
+    fireEvent.change(screen.getByDisplayValue('16'), { target: { value: '-5' } });
+    expect(onCustomRatioChange).toHaveBeenLastCalledWith({ width: 1, height: 9 });
+  });
+
+  it.each([
+    ['X', '5', { x: 0, y: 0, width: 30, height: 40 }],
+    ['Y', '5', { x: 0, y: 0, width: 30, height: 40 }],
+    ['crop.width', '20', { x: 0, y: 0, width: 20, height: 40 }],
+    ['crop.width', '-3', { x: 0, y: 0, width: 1, height: 40 }],
+  ])('stays inside an image smaller than the minimum after %s = %s', (caption, value, expected) => {
+    const { onCropAreaChange } = setup({
+      cropArea: { x: 0, y: 0, width: 30, height: 40 },
+      imageWidth: 30,
+      imageHeight: 40,
+    });
+    enter(caption, value);
+    expect(onCropAreaChange).toHaveBeenCalledWith(expected);
+    expect(Number(field('X').max)).toBe(0);
   });
 
   it('selects the whole image and resets', async () => {
@@ -264,6 +331,11 @@ describe('ExportPanel', () => {
   ] as const)('names the output of %s as %s', (originalFileName, format, expected) => {
     setup({ originalFileName, format });
     expect(screen.getByText(expected)).toBeTruthy();
+  });
+
+  it('shows the default suffix that an empty field stands for', () => {
+    setup({ suffix: '' });
+    expect(screen.getByText('photo_edited.png')).toBeTruthy();
   });
 
   it('offers the quality slider for lossy formats only', () => {

@@ -38,9 +38,24 @@ function getLineCount(str: string): number {
   return str.split(/\r\n|\r|\n/).length;
 }
 
+// 화면에 보이는 문자 수 (이모지, 결합 문자는 1개)
+// Only runs with non-ASCII text, plus the character before them that a mark
+// may attach to, need the slower segmentation.
+function getCharCount(str: string): number {
+  const segmenter = Intl.Segmenter && new Intl.Segmenter();
+  let count = str.length;
+  for (const [run] of str.matchAll(/[^\r\n]?[^\0-\x7f]+/g)) {
+    const characters = segmenter ? segmenter.segment(run) : run;
+    count -= run.length;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    for (const _ of characters) count++;
+  }
+  return count;
+}
+
 // 공백 제외 문자 수
 function getCharCountWithoutSpaces(str: string): number {
-  return str.replace(/\s/g, '').length;
+  return getCharCount(str.replace(/\s/g, ''));
 }
 
 // URL 유효성 검사 함수
@@ -250,7 +265,7 @@ const StringLengthTool: React.FC = () => {
   const stats = useMemo(() => {
     const input = debouncedInput;
     return {
-      characters: input.length,
+      characters: getCharCount(input),
       charactersNoSpaces: getCharCountWithoutSpaces(input),
       words: getWordCount(input),
       lines: getLineCount(input),

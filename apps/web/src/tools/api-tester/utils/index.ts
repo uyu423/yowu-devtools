@@ -22,11 +22,18 @@ export const createKeyValueItem = (key = '', value = '', enabled = true): KeyVal
 });
 
 /**
+ * Read `localhost:3000/api` as host and port. The URL parser would take
+ * `localhost:` for the scheme.
+ */
+const addMissingScheme = (url: string): string =>
+  /^\s*[^\s/?#:@]+:\d+(?:[/?#]|\s*$)/.test(url) ? `http://${url.trim()}` : url;
+
+/**
  * Parse URL and extract query parameters
  */
 export const parseUrlParams = (url: string): KeyValueItem[] => {
   try {
-    const urlObj = new URL(url);
+    const urlObj = new URL(addMissingScheme(url));
     const params: KeyValueItem[] = [];
     urlObj.searchParams.forEach((value, key) => {
       params.push(createKeyValueItem(key, value, true));
@@ -42,7 +49,7 @@ export const parseUrlParams = (url: string): KeyValueItem[] => {
  */
 export const buildUrlWithParams = (baseUrl: string, params: KeyValueItem[]): string => {
   try {
-    const url = new URL(baseUrl);
+    const url = new URL(addMissingScheme(baseUrl));
     // Clear existing params
     url.search = '';
     // Add enabled params
@@ -61,7 +68,7 @@ export const buildUrlWithParams = (baseUrl: string, params: KeyValueItem[]): str
  */
 export const getBaseUrl = (url: string): string => {
   try {
-    const urlObj = new URL(url);
+    const urlObj = new URL(addMissingScheme(url));
     return `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`;
   } catch {
     return url.split('?')[0];
@@ -69,65 +76,87 @@ export const getBaseUrl = (url: string): string => {
 };
 
 /**
- * Sanitize URL and merge query parameters
- * - Extract query params from URL
- * - Merge with existing queryParams (URL params take precedence for same keys)
- * - Return sanitized URL without query string and merged params
+ * Move the query of the URL into the parameter list
+ * - The list was filled from the URL when the URL was entered, so its rows
+ *   (edited or disabled) take precedence over the query for the same key
+ * - Keys that are missing in the list are added with all their values
  */
 export const sanitizeUrlAndParams = (
   url: string,
   existingParams: KeyValueItem[]
 ): { sanitizedUrl: string; mergedParams: KeyValueItem[] } => {
-  try {
-    const urlObj = new URL(url);
-    const baseUrl = `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`;
-    
-    // If no query params in URL, return as-is
-    if (!urlObj.search) {
-      return { sanitizedUrl: url, mergedParams: existingParams };
-    }
-    
-    // Extract params from URL
-    const urlParams = new Map<string, string>();
-    urlObj.searchParams.forEach((value, key) => {
-      urlParams.set(key, value);
-    });
-    
-    // Build merged params list
-    const mergedParams: KeyValueItem[] = [];
-    const processedKeys = new Set<string>();
-    
-    // First, update existing params with URL values (if key matches)
-    existingParams.forEach((param) => {
-      if (param.key && urlParams.has(param.key)) {
-        // Key exists in URL - use URL value
-        mergedParams.push({
-          ...param,
-          value: urlParams.get(param.key)!,
-          enabled: true,
-        });
-        processedKeys.add(param.key);
-      } else {
-        // Keep existing param as-is
-        mergedParams.push(param);
-        if (param.key) {
-          processedKeys.add(param.key);
-        }
-      }
-    });
-    
-    // Add new params from URL that don't exist in existing params
-    urlParams.forEach((value, key) => {
-      if (!processedKeys.has(key)) {
-        mergedParams.push(createKeyValueItem(key, value, true));
-      }
-    });
-    
-    return { sanitizedUrl: baseUrl, mergedParams };
-  } catch {
-    // If URL parsing fails, return as-is
-    return { sanitizedUrl: url, mergedParams: existingParams };
+  const fullUrl = addMissingScheme(url);
+  const listedKeys = new Set(existingParams.map((param) => param.key));
+  const urlParams = parseUrlParams(fullUrl);
+
+  // No query, or not a URL
+  if (urlParams.length === 0) {
+    return { sanitizedUrl: fullUrl, mergedParams: existingParams };
   }
+
+  return {
+    sanitizedUrl: getBaseUrl(fullUrl),
+    mergedParams: [
+      ...existingParams,
+      ...urlParams.filter((param) => !listedKeys.has(param.key)),
+    ],
+  };
+};
+
+/**
+ * Return the request with its query only in queryParams, not in the URL
+ */
+export const moveQueryToParams = (state: ApiTesterState): ApiTesterState => {
+  const { sanitizedUrl, mergedParams } = sanitizeUrlAndParams(
+    state.url,
+    state.queryParams
+  );
+  return { ...state, url: sanitizedUrl, queryParams: mergedParams };
+};
+
+/**
+ * Correct a Content-Type that contradicts the body, such as the default JSON one
+ * - multipart: removed, because only the sender knows the boundary
+ * - urlencoded: JSON is replaced by the form type
+ */
+export const headersForBody = (
+  headers: KeyValueItem[],
+  body: RequestBody
+): KeyValueItem[] => {
+  const isContentType = (header: KeyValueItem) =>
+    header.key.trim().toLowerCase() === 'content-type';
+
+  switch (body.kind) {
+    case 'multipart':
+      return headers.filter((header) => !isContentType(header));
+    case 'urlencoded':
+      return headers.map((header) =>
+        isContentType(header) && /^\s*application\/json\b/i.test(header.value)
+          ? { ...header, value: 'application/x-www-form-urlencoded' }
+          : header
+      );
+    default:
+      return headers;
+  }
+};
+
+/**
+ * Headers that name the type of the body even when the user did not, as with
+ * requests from cURL commands. Receivers that only get the text of the body
+ * would label it differently.
+ */
+export const headersWithContentType = (
+  headers: KeyValueItem[],
+  body: RequestBody
+): KeyValueItem[] => {
+  const corrected = headersForBody(headers, body);
+  const contentType = getContentTypeForBody(body);
+  const isSet = corrected.some(
+    (header) => header.enabled && header.key.trim().toLowerCase() === 'content-type'
+  );
+  return contentType && !isSet
+    ? [...corrected, createKeyValueItem('Content-Type', contentType)]
+    : corrected;
 };
 
 /**
@@ -151,7 +180,7 @@ export const toCurlCommand = (state: ApiTesterState, platform: 'unix' | 'windows
   lines.push(`curl -X ${state.method} ${quote}${escape(fullUrl)}${quote}`);
   
   // Headers
-  state.headers
+  headersForBody(state.headers, state.body)
     .filter(h => h.enabled && h.key)
     .forEach(h => {
       // Handle sensitive headers
@@ -265,13 +294,26 @@ export const minifyJson = (text: string): string => {
 };
 
 /**
+ * Check if a response of this content type is readable text
+ */
+export const isTextContentType = (contentType: string): boolean =>
+  /^text\/|json|\b(?:xml|ya?ml|javascript|ecmascript)\b/i.test(contentType);
+
+/**
+ * Decode base64 to bytes
+ */
+export const base64ToBytes = (base64: string): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+
+/**
  * Parse response body based on content type
  */
 export const parseResponseBody = (
   body: { kind: 'text' | 'base64'; data: string } | undefined,
   contentType?: string
 ): { type: 'json' | 'yaml' | 'text' | 'image' | 'binary'; data: unknown } => {
-  if (!body) {
+  // An empty body has no type, even when it was read as binary data
+  if (!body?.data) {
     return { type: 'text', data: '' };
   }
 

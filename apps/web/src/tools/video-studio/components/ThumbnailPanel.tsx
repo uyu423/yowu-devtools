@@ -50,6 +50,8 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
   };
 
   const handleInputBlur = () => {
+    // An unchanged text is less exact than the time it stands for
+    if (inputValue === formatTime(thumbnailTime)) return;
     const parsed = parseTime(inputValue);
     if (!isNaN(parsed) && parsed >= 0 && parsed <= videoDuration) {
       onTimeChange(parsed);

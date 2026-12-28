@@ -33,7 +33,6 @@ export const DEFAULT_STATE: ApiDiffState = {
   // Response state
   responseA: null,
   responseB: null,
-  isExecuting: false,
 
   // UI state
   activeTabA: 'body',

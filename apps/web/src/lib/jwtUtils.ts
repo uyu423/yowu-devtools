@@ -42,7 +42,26 @@ export function base64UrlDecodeToBytes(str: string): Uint8Array {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-// JWT 서명 검증 함수
+const HASHES: Record<string, string> = {
+  256: 'SHA-256',
+  384: 'SHA-384',
+  512: 'SHA-512',
+};
+const CURVES: Record<string, { namedCurve: string; size: number }> = {
+  256: { namedCurve: 'P-256', size: 32 },
+  384: { namedCurve: 'P-384', size: 48 },
+  512: { namedCurve: 'P-521', size: 66 },
+};
+
+/** Reads an SPKI public key in PEM format; the BEGIN/END lines are optional */
+function decodePublicKey(key: string): Uint8Array<ArrayBuffer> {
+  const base64 = key.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, '');
+  return Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) =>
+    c.charCodeAt(0)
+  );
+}
+
+// JWT 서명 검증 함수 (RFC 7518 section 3)
 export async function verifyJwtSignature(
   token: string,
   key: string,
@@ -54,207 +73,70 @@ export async function verifyJwtSignature(
   }
 
   const [headerRaw, payloadRaw, signatureRaw] = parts;
-  const message = `${headerRaw}.${payloadRaw}`;
-  const signatureBytes = base64UrlDecodeToBytes(signatureRaw);
+  const encoder = new TextEncoder();
+  const message = new Uint8Array(encoder.encode(`${headerRaw}.${payloadRaw}`));
+  const signature = new Uint8Array(base64UrlDecodeToBytes(signatureRaw));
 
-  // HMAC 알고리즘 (HS256, HS384, HS512)
-  if (algorithm.startsWith('HS')) {
-    const hashName = algorithm === 'HS256' ? 'SHA-256' : algorithm === 'HS384' ? 'SHA-384' : 'SHA-512';
-    
-    const encoder = new TextEncoder();
-    const keyData = encoder.encode(key);
-    
-    const cryptoKey = await crypto.subtle.importKey(
-      'raw',
-      keyData,
-      { name: 'HMAC', hash: hashName },
-      false,
-      ['verify']
-    );
+  const [, family, bits] = /^(HS|RS|PS|ES)(256|384|512)$/.exec(algorithm) ?? [];
+  const hash = HASHES[bits];
 
-    const messageData = encoder.encode(message);
-
-    // signatureBytes는 Uint8Array이므로 올바른 범위의 ArrayBuffer를 사용
-    // Uint8Array의 buffer는 전체 ArrayBuffer를 참조할 수 있으므로, 
-    // byteOffset과 byteLength를 고려하여 올바른 범위만 사용
-    const signatureBuffer = signatureBytes.buffer.slice(
-      signatureBytes.byteOffset,
-      signatureBytes.byteOffset + signatureBytes.byteLength
-    );
-
-    return await crypto.subtle.verify(
-      'HMAC',
-      cryptoKey,
-      signatureBuffer as ArrayBuffer,
-      messageData.buffer as ArrayBuffer
-    );
-  }
-
-  // RSA 알고리즘 (RS256, RS384, RS512)
-  if (algorithm.startsWith('RS')) {
-    const hashName = algorithm === 'RS256' ? 'SHA-256' : algorithm === 'RS384' ? 'SHA-384' : 'SHA-512';
-    
-    // PEM 형식의 공개 키 파싱
-    const pemHeader = '-----BEGIN PUBLIC KEY-----';
-    const pemFooter = '-----END PUBLIC KEY-----';
-    let pemKey = key.trim();
-    
-    if (!pemKey.includes(pemHeader)) {
-      // PEM 헤더/푸터가 없으면 추가
-      pemKey = `${pemHeader}\n${pemKey}\n${pemFooter}`;
-    }
-
-    // PEM을 DER로 변환
-    const pemContents = pemKey
-      .replace(pemHeader, '')
-      .replace(pemFooter, '')
-      .replace(/\s/g, '');
-    
-    const binaryDer = Uint8Array.from(atob(pemContents), (c) => c.charCodeAt(0));
-
-    const cryptoKey = await crypto.subtle.importKey(
-      'spki',
-      binaryDer.buffer as ArrayBuffer,
-      {
-        name: 'RSA-PSS',
-        hash: hashName,
-      },
-      false,
-      ['verify']
-    );
-
-    const encoder = new TextEncoder();
-    const messageData = encoder.encode(message);
-
-    // RSA-PSS로 검증 시도
-    try {
-      return await crypto.subtle.verify(
-        {
-          name: 'RSA-PSS',
-          saltLength: 32,
-        },
-        cryptoKey,
-        signatureBytes.buffer as ArrayBuffer,
-        messageData.buffer as ArrayBuffer
-      );
-    } catch {
-      // RSA-PSS 실패 시 RSASSA-PKCS1-v1_5로 재시도
-      const cryptoKeyPKCS1 = await crypto.subtle.importKey(
-        'spki',
-        binaryDer.buffer as ArrayBuffer,
-        {
-          name: 'RSASSA-PKCS1-v1_5',
-          hash: hashName,
-        },
+  switch (family) {
+    case 'HS': {
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        new Uint8Array(encoder.encode(key)),
+        { name: 'HMAC', hash },
         false,
         ['verify']
       );
+      return crypto.subtle.verify('HMAC', cryptoKey, signature, message);
+    }
 
-      return await crypto.subtle.verify(
-        {
-          name: 'RSASSA-PKCS1-v1_5',
-        },
-        cryptoKeyPKCS1,
-        signatureBytes.buffer as ArrayBuffer,
-        messageData.buffer as ArrayBuffer
+    case 'RS':
+    case 'PS': {
+      const name = family === 'RS' ? 'RSASSA-PKCS1-v1_5' : 'RSA-PSS';
+      const cryptoKey = await crypto.subtle.importKey(
+        'spki',
+        decodePublicKey(key),
+        { name, hash },
+        false,
+        ['verify']
+      );
+      // The PSS salt is as long as the hash; RS* ignores the parameter
+      return crypto.subtle.verify(
+        { name, saltLength: Number(bits) / 8 },
+        cryptoKey,
+        signature,
+        message
       );
     }
+
+    case 'ES': {
+      const { namedCurve, size } = CURVES[bits];
+      const cryptoKey = await crypto.subtle.importKey(
+        'spki',
+        decodePublicKey(key),
+        { name: 'ECDSA', namedCurve },
+        false,
+        ['verify']
+      );
+      // JWT and Web Crypto both use r and s side by side, not DER
+      if (signature.length !== size * 2) {
+        throw new Error(
+          `Invalid signature length for ${algorithm}. Expected ${size * 2} bytes.`
+        );
+      }
+      return crypto.subtle.verify(
+        { name: 'ECDSA', hash },
+        cryptoKey,
+        signature,
+        message
+      );
+    }
+
+    default:
+      throw new Error(
+        `Unsupported algorithm: ${algorithm}. Supported: HS256/HS384/HS512, RS256/RS384/RS512, PS256/PS384/PS512, ES256/ES384/ES512`
+      );
   }
-
-  // ECDSA 알고리즘 (ES256, ES384, ES512)
-  if (algorithm.startsWith('ES')) {
-    const hashName = algorithm === 'ES256' ? 'SHA-256' : algorithm === 'ES384' ? 'SHA-384' : 'SHA-512';
-    const curve = algorithm === 'ES256' ? 'P-256' : algorithm === 'ES384' ? 'P-384' : 'P-521';
-    const keyLength = algorithm === 'ES256' ? 32 : algorithm === 'ES384' ? 48 : 66;
-    
-    // PEM 형식의 공개 키 파싱
-    const pemHeader = '-----BEGIN PUBLIC KEY-----';
-    const pemFooter = '-----END PUBLIC KEY-----';
-    let pemKey = key.trim();
-    
-    if (!pemKey.includes(pemHeader)) {
-      pemKey = `${pemHeader}\n${pemKey}\n${pemFooter}`;
-    }
-
-    const pemContents = pemKey
-      .replace(pemHeader, '')
-      .replace(pemFooter, '')
-      .replace(/\s/g, '');
-    
-    const binaryDer = Uint8Array.from(atob(pemContents), (c) => c.charCodeAt(0));
-
-    const cryptoKey = await crypto.subtle.importKey(
-      'spki',
-      binaryDer.buffer as ArrayBuffer,
-      {
-        name: 'ECDSA',
-        namedCurve: curve,
-      },
-      false,
-      ['verify']
-    );
-
-    const encoder = new TextEncoder();
-    const messageData = encoder.encode(message);
-    
-    // JWT의 ECDSA 서명은 r과 s 값을 연속으로 배치한 형태 (각각 keyLength 바이트)
-    // Web Crypto API는 DER 형식을 요구하므로 변환 필요
-    if (signatureBytes.length !== keyLength * 2) {
-      throw new Error(`Invalid signature length for ${algorithm}. Expected ${keyLength * 2} bytes.`);
-    }
-
-    // DER 형식으로 변환: SEQUENCE { INTEGER r, INTEGER s }
-    const r = signatureBytes.slice(0, keyLength);
-    const s = signatureBytes.slice(keyLength);
-    
-    // r과 s의 앞부분 0 제거 (DER INTEGER는 leading zero를 제거)
-    let rStart = 0;
-    while (rStart < r.length - 1 && r[rStart] === 0) rStart++;
-    if ((r[rStart] & 0x80) !== 0) rStart--; // 음수 방지
-    
-    let sStart = 0;
-    while (sStart < s.length - 1 && s[sStart] === 0) sStart++;
-    if ((s[sStart] & 0x80) !== 0) sStart--; // 음수 방지
-    
-    const rBytes = r.slice(rStart);
-    const sBytes = s.slice(sStart);
-    
-    // DER 인코딩
-    const derSignature = new Uint8Array(4 + rBytes.length + 4 + sBytes.length);
-    let offset = 0;
-    
-    // SEQUENCE
-    derSignature[offset++] = 0x30;
-    const seqLength = 2 + rBytes.length + 2 + sBytes.length;
-    if (seqLength < 128) {
-      derSignature[offset++] = seqLength;
-    } else {
-      derSignature[offset++] = 0x81;
-      derSignature[offset++] = seqLength;
-    }
-    
-    // INTEGER r
-    derSignature[offset++] = 0x02;
-    derSignature[offset++] = rBytes.length;
-    derSignature.set(rBytes, offset);
-    offset += rBytes.length;
-    
-    // INTEGER s
-    derSignature[offset++] = 0x02;
-    derSignature[offset++] = sBytes.length;
-    derSignature.set(sBytes, offset);
-    
-    return await crypto.subtle.verify(
-      {
-        name: 'ECDSA',
-        hash: hashName,
-      },
-      cryptoKey,
-      derSignature.buffer,
-      messageData
-    );
-  }
-
-  throw new Error(`Unsupported algorithm: ${algorithm}. Supported: HS256/HS384/HS512, RS256/RS384/RS512, ES256/ES384/ES512`);
 }
-

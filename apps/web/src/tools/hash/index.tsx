@@ -63,11 +63,13 @@ const arrayBufferToBase64URL = (buffer: ArrayBuffer): string => {
   return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 };
 
+const MAX_FILE_SIZE_MB = 100;
+
 // Convert hex string to ArrayBuffer
 const hexToArrayBuffer = (hex: string): ArrayBuffer => {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
-    bytes[i / 2] = parseInt(hex.substr(i, 2), 16);
+    bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
   }
   return bytes.buffer;
 };
@@ -82,6 +84,26 @@ const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
   return bytes.buffer;
 };
 
+// Decode the HMAC key; throws an error with an i18n key as its message
+const decodeHmacKey = (
+  key: string,
+  encoding: HashToolState['hmacKeyEncoding']
+): ArrayBuffer => {
+  if (encoding === 'hex') {
+    const hex = key.trim();
+    if (!/^[0-9a-f]*$/i.test(hex)) throw new Error('tool.hash.invalidHexKey');
+    if (hex.length % 2 !== 0) throw new Error('tool.hash.oddHexKey');
+    return hexToArrayBuffer(hex);
+  }
+  if (encoding === 'base64') {
+    try {
+      return base64ToArrayBuffer(key);
+    } catch {
+      throw new Error('tool.hash.invalidBase64Key');
+    }
+  }
+  return new TextEncoder().encode(key).buffer;
+};
 
 const HashTool: React.FC = () => {
   const { t } = useI18n();
@@ -172,9 +194,24 @@ const HashTool: React.FC = () => {
     return state.algorithm === 'SHA-256' || state.algorithm === 'SHA-512';
   }, [state.algorithm]);
 
+  // A blank hex or Base64 key has no bytes, but a space is a valid text key
+  const isKeyMissing = (key: string) =>
+    !(state.hmacKeyEncoding === 'hex' || state.hmacKeyEncoding === 'base64'
+      ? key.trim()
+      : key);
+  const hmacKeyMissing = state.mode === 'hmac' && isKeyMissing(debouncedHmacKey);
+
   // Calculate hash from ArrayBuffer or WordArray
   const calculateHashFromBuffer = React.useCallback(
     async (data: ArrayBuffer | CryptoJS.lib.WordArray): Promise<string> => {
+      const decodeKey = () => {
+        try {
+          return decodeHmacKey(debouncedHmacKey, state.hmacKeyEncoding);
+        } catch (err) {
+          throw new Error(t((err as Error).message));
+        }
+      };
+
       // Use crypto-js for MD5 and SHA-1
       if (state.algorithm === 'MD5' || state.algorithm === 'SHA-1') {
         let wordArray: CryptoJS.lib.WordArray;
@@ -198,26 +235,11 @@ const HashTool: React.FC = () => {
 
         let hash: CryptoJS.lib.WordArray;
 
-        if (state.mode === 'hmac' && debouncedHmacKey.trim()) {
+        // Never pass off the plain hash as an HMAC
+        if (hmacKeyMissing) return '';
+        if (state.mode === 'hmac') {
           // HMAC calculation using crypto-js
-          let key: string | CryptoJS.lib.WordArray;
-          
-          try {
-            // Decode HMAC key based on encoding
-            if (state.hmacKeyEncoding === 'hex') {
-              if (debouncedHmacKey.length % 2 !== 0) {
-                throw new Error('Invalid hex key: length must be even');
-              }
-              key = CryptoJS.enc.Hex.parse(debouncedHmacKey);
-            } else if (state.hmacKeyEncoding === 'base64') {
-              key = CryptoJS.enc.Base64.parse(debouncedHmacKey);
-            } else {
-              // raw (text)
-              key = debouncedHmacKey;
-            }
-          } catch (err) {
-            throw new Error(`Invalid key encoding: ${err instanceof Error ? err.message : 'Unknown error'}`);
-          }
+          const key = CryptoJS.enc.Hex.parse(arrayBufferToHex(decodeKey()));
 
           // Calculate HMAC
           if (state.algorithm === 'MD5') {
@@ -252,6 +274,9 @@ const HashTool: React.FC = () => {
         throw new Error(t('tool.hash.webCryptoNotSupported'));
       }
 
+      if (hmacKeyMissing) return '';
+      const keyData = state.mode === 'hmac' ? decodeKey() : null;
+
       const timeoutPromise = new Promise<never>((_, reject) => {
         setTimeout(() => {
           reject(new Error(t('tool.hash.processingTimeout')));
@@ -261,28 +286,8 @@ const HashTool: React.FC = () => {
       let hashBuffer: ArrayBuffer;
       const arrayBuffer = data instanceof ArrayBuffer ? data : dataToArrayBuffer(data);
 
-      if (state.mode === 'hmac' && debouncedHmacKey.trim()) {
+      if (keyData) {
         // HMAC calculation
-        let keyData: ArrayBuffer;
-        
-        try {
-          // Decode HMAC key based on encoding
-          if (state.hmacKeyEncoding === 'hex') {
-            if (debouncedHmacKey.length % 2 !== 0) {
-              throw new Error('Invalid hex key: length must be even');
-            }
-            keyData = hexToArrayBuffer(debouncedHmacKey);
-          } else if (state.hmacKeyEncoding === 'base64') {
-            keyData = base64ToArrayBuffer(debouncedHmacKey);
-          } else {
-            // raw (text)
-            const encoder = new TextEncoder();
-            keyData = encoder.encode(debouncedHmacKey).buffer;
-          }
-        } catch (err) {
-          throw new Error(`Invalid key encoding: ${err instanceof Error ? err.message : 'Unknown error'}`);
-        }
-
         const cryptoKey = await Promise.race([
           crypto.subtle.importKey(
             'raw',
@@ -315,7 +320,7 @@ const HashTool: React.FC = () => {
         return arrayBufferToBase64(hashBuffer);
       }
     },
-    [state.mode, state.algorithm, state.outputEncoding, state.hmacKeyEncoding, debouncedHmacKey, isWebCryptoSupported, t]
+    [state.mode, state.algorithm, state.outputEncoding, state.hmacKeyEncoding, debouncedHmacKey, hmacKeyMissing, isWebCryptoSupported, t]
   );
 
   // Helper function to convert WordArray to ArrayBuffer
@@ -334,7 +339,7 @@ const HashTool: React.FC = () => {
 
   // Calculate hash for text input
   React.useEffect(() => {
-    if (state.inputType !== 'text' || !debouncedText.trim()) {
+    if (state.inputType !== 'text' || !debouncedText) {
       if (state.inputType === 'text') {
         setHashResult('');
         setError(null);
@@ -413,6 +418,10 @@ const HashTool: React.FC = () => {
 
   // Handle file selection
   const handleFileSelect = React.useCallback((file: File) => {
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      toast.error(t('common.fileTooLarge').replace('{size}', String(MAX_FILE_SIZE_MB)));
+      return;
+    }
     setCurrentFile(file);
     setFileMetadata({
       name: file.name,
@@ -423,7 +432,7 @@ const HashTool: React.FC = () => {
     
     // Calculate hash immediately
     calculateFileHash(file);
-  }, [calculateFileHash, updateState]);
+  }, [calculateFileHash, updateState, t]);
 
   // Recalculate file hash when algorithm, mode, key, or encoding changes
   React.useEffect(() => {
@@ -439,18 +448,22 @@ const HashTool: React.FC = () => {
       return;
     }
 
-    // Compare expected MAC with calculated hash (case-insensitive)
-    const normalizedExpected = state.expectedMac.trim().toLowerCase();
-    const normalizedResult = hashResult.toLowerCase();
-    
-    setVerificationResult(normalizedExpected === normalizedResult ? 'match' : 'mismatch');
-  }, [state.expectedMac, hashResult]);
+    // Only hex digits mean the same in both cases
+    const normalize = (mac: string) =>
+      state.outputEncoding === 'hex' ? mac.toLowerCase() : mac;
+
+    setVerificationResult(
+      normalize(state.expectedMac.trim()) === normalize(hashResult) ? 'match' : 'mismatch'
+    );
+  }, [state.expectedMac, state.outputEncoding, hashResult]);
 
   const handleCopy = async () => {
     if (hashResult) {
-      await copyToClipboard(hashResult, t('common.copiedToClipboard'));
+      await copyToClipboard(hashResult, t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
+
+  const showKeyHint = isKeyMissing(state.hmacKeyText || '');
 
   const handleReset = () => {
     resetState();
@@ -716,8 +729,14 @@ const HashTool: React.FC = () => {
                 value={state.hmacKeyText || ''}
                 onChange={(e) => updateState({ hmacKeyText: e.target.value })}
                 placeholder={t('tool.hash.enterHmacKeyPlaceholder')}
+                aria-describedby={showKeyHint ? 'hash-hmac-key-hint' : undefined}
                 className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
+              {showKeyHint && (
+                <p id="hash-hmac-key-hint" className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                  {t('tool.hash.hmacKeyRequired')}
+                </p>
+              )}
             </div>
             <div>
               <label className="flex items-center gap-2 cursor-pointer">

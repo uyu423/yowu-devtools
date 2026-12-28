@@ -69,6 +69,15 @@ export const esES = {
     allTextFiles: 'Todos los archivos de texto',
     max: 'Máx',
     chooseFile: 'Elegir archivo',
+    fileTypeNotAccepted: 'Tipo de archivo no admitido. Aceptados: {types}',
+    // Shared controls
+    selectPlaceholder: 'Seleccionar...',
+    resizePanels: 'Cambiar el tamaño de los paneles',
+    resizeEditor: 'Cambiar el tamaño del editor',
+    dragToResize: 'Arrastra para cambiar el tamaño',
+    dragToResizeOrReset: 'Arrastra para cambiar el tamaño, haz doble clic para restablecer',
+    jsonItems: '{count} elementos',
+    jsonKeys: '{count} claves',
     // Share/clipboard
     shareLinkCopied: 'Enlace de compartir copiado.',
     unableToCopyShareLink: 'No se pudo copiar el enlace de compartir.',
@@ -244,6 +253,8 @@ export const esES = {
     // Collapse/Expand
     collapseSidebar: 'Contraer barra lateral',
     expandSidebar: 'Expandir barra lateral',
+    openMenu: 'Abrir menú',
+    closeMenu: 'Cerrar menú',
     // Beta badge
     beta: 'Beta',
     betaTooltip:
@@ -335,6 +346,7 @@ export const esES = {
       useSpacePlusTooltip:
         "Codifica espacios como '+' en lugar de '%20', como los formularios HTML.",
       inputOutputSwap: 'Intercambiar entrada/salida',
+      encodingFailed: 'Error al codificar',
       decodingFailed: 'Error al decodificar',
     },
     base64: {
@@ -350,6 +362,8 @@ export const esES = {
         'Usa el alfabeto Base64 seguro para URL (- y _), omitiendo el relleno.',
       inputOutputSwap: 'Intercambiar entrada/salida',
       conversionFailed: 'Error en conversión Base64',
+      notUtf8:
+        'Estos datos no son texto UTF-8 válido. Los bytes que no se pudieron leer se muestran como \uFFFD.',
     },
     time: {
       title: 'Epoch / ISO Converter',
@@ -425,7 +439,7 @@ export const esES = {
       ignoreWhitespace: 'Ignorar espacios',
       ignoreCase: 'Ignorar mayúsculas',
       ignoreWhitespaceTooltip:
-        'Ignora cambios que solo involucran espacios en blanco.',
+        'Ignora los cambios de espacios dentro de las líneas. Los saltos de línea añadidos o eliminados sí cuentan.',
       ignoreCaseTooltip: 'Compara sin distinguir mayúsculas de minúsculas.',
       downloadUnified: 'Descargar Unified',
       diffResult: 'Resultado del Diff',
@@ -435,6 +449,7 @@ export const esES = {
       removedLines: '-{n} líneas',
       bothIdentical: 'Ambas entradas son idénticas.',
       calculatingDiff: 'Calculando diff para texto grande...',
+      comparisonFailed: 'No se pudieron comparar los textos',
       copiedUnifiedDiff: 'Salida unified diff copiada.',
       contextLines: 'Contexto',
       contextLinesTooltip:
@@ -457,6 +472,8 @@ export const esES = {
       cronParsingError: 'Error de análisis Cron',
       pleaseEnterCron: 'Por favor ingresa una expresión cron.',
       expectedFields: 'Se esperaban {n} campos pero se recibieron {m}.',
+      invalidField: 'Valor "{value}" no válido en el campo "{field}".',
+      noUpcomingRuns: 'Esta programación no tiene próximas ejecuciones.',
       secondsTooltip:
         'Cambia al formato cron de 6 campos que incluye una columna de segundos.',
       timezoneTooltip:
@@ -507,6 +524,8 @@ export const esES = {
         'AWS EventBridge: No se puede usar * en ambos campos. Use ? en uno de ellos.',
       warningJenkinsHash:
         'Token H de Jenkins: Intervalos cortos pueden causar ejecuciones irregulares al final del mes.',
+      jenkinsHashSample:
+        'Jenkins obtiene H del nombre del job. Las horas mostradas aquí usan valores de ejemplo fijos.',
       warningAwsTz:
         'AWS EventBridge usa UTC por defecto. Especifica una zona horaria si es necesario.',
       warningK8sTz:
@@ -542,6 +561,13 @@ export const esES = {
       hmacKey: 'Key HMAC',
       hmacKeyPlaceholder: 'Ingresa key HMAC...',
       enterHmacKeyPlaceholder: 'Ingresa key HMAC...',
+      hmacKeyRequired: 'Ingresa una key para calcular el HMAC.',
+      invalidHexKey:
+        'Codificación de key no válida: la key hex solo admite 0-9 y a-f',
+      oddHexKey:
+        'Codificación de key no válida: la longitud de la key hex debe ser par',
+      invalidBase64Key:
+        'Codificación de key no válida: la key Base64 no es correcta',
       verification: 'Verificación',
       verificationTooltip: 'Verifica hash/HMAC contra un valor esperado.',
       expectedMacPlaceholder: 'Ingresa MAC esperado para verificar...',
@@ -697,6 +723,7 @@ export const esES = {
       copiedHost: 'Host copiado.',
       copiedPath: 'Path copiado.',
       copiedFragment: 'Fragment copiado.',
+      copyQueryString: 'Copiar Query String',
       copiedQueryString: 'Query String copiado.',
       copiedParameter: 'Parámetro "{key}" copiado.',
     },
@@ -1010,7 +1037,7 @@ export const esES = {
       enterVerificationKey: 'Ingresa key de verificación',
       hmacKeyPlaceholder: 'Ingresa secret key HMAC (para HS256, HS384, HS512)',
       publicKeyPlaceholder:
-        'Ingresa public key (formato PEM para RS256/RS384/RS512/ES256/ES384/ES512)',
+        'Ingresa public key (formato PEM para RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512)',
       valid: 'Válido',
       invalid: 'Inválido',
       verified: 'Verificado',
@@ -1035,11 +1062,13 @@ export const esES = {
         'Error al decodificar header JWT. Codificación Base64URL inválida.',
       failedToDecodePayload:
         'Error al decodificar payload JWT. Codificación Base64URL inválida.',
+      headerNotObject: 'El header JWT debe ser un objeto JSON.',
+      payloadNotObject: 'El payload JWT debe ser un objeto JSON.',
       failedToDecodeToken: 'Error al decodificar token JWT.',
       enterJwtToDecode: 'Ingresa un token JWT para decodificarlo.',
       enterTokenToDecode: 'Ingresa un token JWT para decodificarlo.',
       signatureNote:
-        'Nota: No se realiza verificación de firma. Esta herramienta solo decodifica el token.',
+        'Nota: Decodificar no comprueba la firma. Ingresa arriba la key de verificación para verificarla en tu navegador.',
       signatureIsValid: 'La firma es válida.',
       verificationFailed: 'Verificación fallida',
       raw: 'Raw',
@@ -1093,6 +1122,7 @@ export const esES = {
       invalidHeaderJson: 'JSON inválido en header',
       invalidPayloadJson: 'JSON inválido en payload',
       secretKeyRequired: 'Se requiere secret key para firmar',
+      signingFailed: 'No se pudo firmar el token',
       unsupportedAlgorithm:
         'Algoritmo no soportado: {alg}. Solo se soportan HS256, HS384, HS512, none.',
     },
@@ -1221,6 +1251,8 @@ export const esES = {
       sentToApiDiff: 'Enviado a API Diff como Domain {domain}',
       sendToBurstTest: 'Prueba de carga',
       sentToBurstTest: 'Enviado a API Burst Test',
+      multipartNotSent:
+        'Se omitió el body multipart porque la herramienta de destino no lo admite.',
       learnMoreCors: 'Más información sobre CORS',
       corsAllowedOrigins: 'Dominios permitidos',
       corsManageAllowlist: 'Gestionar',
@@ -1252,6 +1284,7 @@ export const esES = {
       viaMethod: 'vía {method}',
       // Error messages
       errorTimeout: 'Tiempo de espera agotado después de {ms}ms',
+      errorCancelled: 'Solicitud cancelada',
       errorCors:
         'La solicitud falló. Esto puede deberse a restricciones de CORS. Prueba usando el modo Extension.',
       errorNetwork: 'Error de red',
@@ -1310,6 +1343,27 @@ export const esES = {
       headers: 'Encabezados',
       body: 'Cuerpo (JSON)',
       response: 'Respuesta',
+      tabs: {
+        body: 'Cuerpo',
+        headers: 'Encabezados',
+        raw: 'Raw',
+        curl: 'Curl',
+      },
+      noHeaders: 'Sin encabezados',
+      noBody: 'Sin cuerpo',
+      headerName: 'Encabezado',
+      headerValue: 'Valor',
+      missing: 'ausente',
+      timeout: 'No hubo respuesta en {seconds} segundos, por lo que se detuvo la solicitud.',
+      editor: {
+        key: 'Clave',
+        value: 'Valor',
+        add: 'Agregar',
+        remove: 'Eliminar',
+        paramPlaceholder: 'parámetro',
+        headerPlaceholder: 'encabezado',
+        valuePlaceholder: 'valor',
+      },
       preset: {
         title: 'Presets de dominio',
         select: 'Seleccionar desde presets',
@@ -1352,6 +1406,11 @@ export const esES = {
         show: 'Mostrar historial',
         hide: 'Ocultar historial',
         noMatch: 'No hay historial coincidente',
+        delete: 'Eliminar',
+        justNow: 'Ahora mismo',
+        minutesAgo: 'hace {count} min',
+        hoursAgo: 'hace {count} h',
+        daysAgo: 'hace {count} d',
       },
     },
     // TODO: Translate to Spanish
@@ -1476,7 +1535,9 @@ export const esES = {
       loadingEngine: 'Cargando motor de procesamiento de video...',
       preparing: 'Preparando video...',
       processing: 'Procesando...',
+      processingTime: 'Procesando: {time}',
       finalizing: 'Finalizando salida...',
+      complete: 'Procesamiento completado',
       cancelled: 'Procesamiento cancelado',
       exportNotImplemented:
         'La funcionalidad de exportación se implementará con la integración de ffmpeg.wasm',
@@ -1525,6 +1586,8 @@ export const esES = {
         addSegment: 'Añadir segmento',
         noSegments:
           'No hay segmentos añadidos. Haz clic en "Añadir segmento" para eliminar partes del video.',
+        nothingLeft:
+          'Los segmentos cubren todo el video, por lo que no queda nada que exportar.',
         numberOfClips: 'Número de clips',
         clips: 'clips',
         eachClipDuration: 'Duración de cada clip',
@@ -1719,6 +1782,7 @@ export const esES = {
       },
       error: {
         concurrencyExceedsRequests: 'La concurrencia no puede exceder el total de solicitudes',
+        runFailed: 'No se pudo ejecutar la prueba. Revisa la configuración e inténtalo de nuevo.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: 'Copiar resumen', copyHeyCommand: 'Copiar comando hey CLI' },
       shareLink: 'Compartir',
@@ -1744,6 +1808,9 @@ export const esES = {
         preflightAuth: 'El encabezado Authorization activa preflight',
         preflightHeader: 'El encabezado personalizado "{header}" activa preflight',
         preflightContentType: 'Content-Type "{type}" activa preflight',
+        preflightJsonBody: 'El cuerpo JSON implica Content-Type "{type}", que activa preflight',
+        preflightCountOne: '{count} configuración activará preflight',
+        preflightCount: '{count} configuraciones activarán preflight',
         preflightTip: 'Consejo: Para evitar preflight, usa solicitudes simples (GET/POST con text/plain), o usa la extensión de Chrome para solicitudes sin CORS.',
       },
       networkTiming: {
@@ -1758,6 +1825,8 @@ export const esES = {
         noDataNote: 'Las solicitudes cross-origin requieren el encabezado Timing-Allow-Origin',
         toolLatency: 'Latencia de Herramienta',
         toolLatencyNote: '(incluye tiempo de cola del navegador)',
+        highQueueTime: 'Tiempo en cola alto',
+        limitedData: '(datos limitados - falta Timing-Allow-Origin)',
       },
       acknowledgment: {
         title: 'Confirmación requerida',

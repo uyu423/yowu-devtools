@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { enUS } from '@/i18n';
 import { CropPanel, CutPanel, ExportPanel, ResizePanel, ThumbnailPanel, TrimPanel } from '.';
@@ -16,7 +17,7 @@ const click = (name: string | RegExp, index = 0) =>
 async function enter(input: HTMLElement, text: string, finish = '{Tab}') {
   await userEvent.clear(input);
   await userEvent.type(input, text);
-  await userEvent.keyboard(finish);
+  if (finish) await userEvent.keyboard(finish);
 }
 
 describe('TrimPanel', () => {
@@ -53,6 +54,21 @@ describe('TrimPanel', () => {
     expect(end.value).toBe('0:50.00');
     await enter(end, '1:31');
     expect(end.value).toBe('0:50.00');
+    expect(onStartChange).not.toHaveBeenCalled();
+    expect(onEndChange).not.toHaveBeenCalled();
+  });
+
+  it('restores text that is not a time', async () => {
+    const { start, onStartChange } = setup();
+    await enter(start, 'abc');
+    expect(start.value).toBe('0:10.00');
+    expect(onStartChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the exact times when the fields are left unchanged', () => {
+    const { start, end, onStartChange, onEndChange } = setup({ trimStart: 2.3456, trimEnd: 50.129 });
+    fireEvent.blur(start);
+    fireEvent.blur(end);
     expect(onStartChange).not.toHaveBeenCalled();
     expect(onEndChange).not.toHaveBeenCalled();
   });
@@ -142,6 +158,44 @@ describe('CutPanel', () => {
     ]);
   });
 
+  describe('while typing', () => {
+    function Editor() {
+      const [cutSegments, onSegmentsChange] = useState([{ id: 'a', start: 5, end: 15 }]);
+      return (
+        <>
+          <CutPanel {...{ cutSegments, onSegmentsChange, t }} videoDuration={60} onSeekTo={vi.fn()} />
+          <output>{JSON.stringify(cutSegments)}</output>
+        </>
+      );
+    }
+    const field = (name: string) => screen.getByPlaceholderText<HTMLInputElement>(name);
+    const range = () => {
+      const [{ start, end }] = JSON.parse(screen.getByRole('status').textContent!);
+      return [start, end];
+    };
+
+    it('leaves the text alone and formats it afterwards', async () => {
+      render(<Editor />);
+      await enter(field('End'), '0:20.5', '');
+      expect(field('End').value).toBe('0:20.5');
+      expect(range()).toEqual([5, 20.5]);
+      await userEvent.tab();
+      expect(field('End').value).toBe('0:20.50');
+    });
+
+    it.each([
+      ['Start', '0:50', '0:05.00'],
+      ['Start', '0:15', '0:05.00'],
+      ['End', '0:04', '0:15.00'],
+      ['End', 'abc', '0:15.00'],
+    ])('restores the %s time after %s', async (name, text, restored) => {
+      render(<Editor />);
+      await enter(field(name), text);
+      expect(field(name).value).toBe(restored);
+      expect(range()).toEqual([5, 15]);
+    });
+  });
+
   it('seeks to the edited end on blur', () => {
     const { onSeekTo } = setup();
     fireEvent.blur(screen.getAllByPlaceholderText('Start')[1]);
@@ -197,6 +251,16 @@ describe('CropPanel', () => {
     await chooseRatio('9:16 (Vertical)');
     // 800 px wide would need 1422 px of height; 600 px high needs 337.5 px of width
     expect(onCropAreaChange.mock.calls).toEqual([[{ ...area, width: 337.5, height: 600 }]]);
+  });
+
+  it.each([
+    ['1:1 (Square)', { x: 0, y: 700, width: 800, height: 300 }, 300, 300],
+    ['16:9', { x: 1800, y: 900, width: 400, height: 100 }, 120, 67.5],
+    ['4:3', { x: 0, y: 900, width: 1920, height: 500 }, 240, 180],
+  ])('keeps a moved area inside the video for %s', async (label, moved, width, height) => {
+    const { onCropAreaChange } = setup(moved);
+    await chooseRatio(label);
+    expect(onCropAreaChange.mock.calls).toEqual([[{ ...moved, width, height }]]);
   });
 
   it('leaves the area alone for the free ratio', async () => {
@@ -297,6 +361,31 @@ describe('ResizePanel', () => {
     expect([onWidthChange.mock.lastCall, onHeightChange.mock.lastCall]).toEqual([[640], [360]]);
   });
 
+  it('calculates and offers only even sizes', async () => {
+    const { width, height, onWidthChange, onHeightChange } = setup({
+      width: 853,
+      height: 481,
+      originalWidth: 853,
+      originalHeight: 480,
+    });
+    change(width, 641);
+    // 641 is still being typed; 641 / 853 * 480 = 360.7
+    expect([onWidthChange.mock.lastCall, onHeightChange.mock.lastCall]).toEqual([[641], [360]]);
+    fireEvent.blur(width);
+    fireEvent.blur(height);
+    expect([onWidthChange.mock.lastCall, onHeightChange.mock.lastCall]).toEqual([[854], [482]]);
+    await click(/^Use original/);
+    expect([onWidthChange.mock.lastCall, onHeightChange.mock.lastCall]).toEqual([[854], [480]]);
+  });
+
+  it('leaves an even size alone on blur', () => {
+    const { width, height, onWidthChange, onHeightChange } = setup();
+    fireEvent.blur(width);
+    fireEvent.blur(height);
+    expect(onWidthChange).not.toHaveBeenCalled();
+    expect(onHeightChange).not.toHaveBeenCalled();
+  });
+
   it('changes one side at a time when unlocked', () => {
     const { width, height, onWidthChange, onHeightChange } = setup({ lockAspect: false });
     change(width, 1000);
@@ -369,6 +458,11 @@ describe('ExportPanel', () => {
     expect(screen.getByText(output)).toBeTruthy();
   });
 
+  it('previews the suffix used when the field is empty', () => {
+    setup({ suffix: '' });
+    expect(screen.getByText('my.holiday_edited.mp4')).toBeTruthy();
+  });
+
   it('passes on format, quality and suffix choices', async () => {
     const { onFormatChange, onQualityPresetChange, onSuffixChange } = setup();
     await click(/^WebM/);
@@ -424,6 +518,14 @@ describe('ThumbnailPanel', () => {
     await enter(input, '1:21');
     expect(onTimeChange).not.toHaveBeenCalled();
     expect(input.value).toBe('0:05.00');
+  });
+
+  it('restores text that is not a time and keeps the exact time when unchanged', async () => {
+    const { input, onTimeChange } = await setup({ thumbnailTime: 2.3456 });
+    fireEvent.blur(input);
+    await enter(input, 'abc');
+    expect(input.value).toBe('0:02.34');
+    expect(onTimeChange).not.toHaveBeenCalled();
   });
 
   it('picks a time with the slider, the start button and the quick choices', async () => {

@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { ToolDefinition } from '@/tools/types';
 import { Clock, Copy } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
@@ -9,8 +9,15 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useToolSetup } from '@/hooks/useToolSetup';
-import { format, formatISO } from 'date-fns';
-import { formatLocalIso, formatZoned, getTimezoneAbbr } from './utils';
+import { format } from 'date-fns';
+import {
+  formatKorean,
+  formatLocal,
+  formatLocalIso,
+  formatZoned,
+  getTimezoneAbbr,
+  parseIso,
+} from './utils';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -56,7 +63,9 @@ const TimeFormatItem: React.FC<{
       </div>
       {value !== '-' && (
         <button
-          onClick={() => copyToClipboard(value, t('common.copiedToClipboard'))}
+          onClick={() =>
+            copyToClipboard(value, t('common.copiedToClipboard'), t('common.unableToCopy'))
+          }
           className="opacity-0 group-hover:opacity-100 p-1.5 rounded hover:bg-blue-200 dark:hover:bg-blue-700 transition-all flex-shrink-0"
           title={t('common.copy')}
         >
@@ -77,121 +86,64 @@ const TimeTool: React.FC = () => {
     shareModalProps,
   } = useToolSetup<TimeToolState>('time', 'time', DEFAULT_STATE);
 
-  const [epochError, setEpochError] = useState<string | null>(null);
-  const [isoError, setIsoError] = useState<string | null>(null);
-
-  const derivedDate = useMemo(() => {
-    if (state.isoInput.trim()) {
-      const parsed = new Date(state.isoInput);
-      if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-    if (state.epochInput.trim()) {
-      const ms =
-        state.epochUnit === 's'
-          ? Number(state.epochInput) * 1000
-          : Number(state.epochInput);
-      if (!Number.isNaN(ms)) {
-        const parsed = new Date(ms);
-        if (!Number.isNaN(parsed.getTime())) return parsed;
-      }
-    }
-    return null;
-  }, [state.isoInput, state.epochInput, state.epochUnit]);
+  const epoch = useMemo(
+    () => readEpoch(state.epochInput, state.epochUnit),
+    [state.epochInput, state.epochUnit]
+  );
+  const iso = useMemo(() => readIso(state.isoInput), [state.isoInput]);
+  const epochError = epoch.error && t(epoch.error);
+  const isoError = iso.error && t(iso.error);
+  // The ISO field comes first because it keeps milliseconds in seconds mode
+  const derivedDate = epoch.error || iso.error ? null : (iso.date ?? epoch.date);
 
   const handleEpochChange = (value: string) => {
-    const { iso, error } = convertEpoch(value, state.epochUnit, state.timezone, t);
-    setEpochError(error);
-    if (!error && iso !== undefined) {
-      setIsoError(null);
-      setState((prev) => ({ ...prev, epochInput: value, isoInput: iso }));
-    } else {
-      setState((prev) => ({ ...prev, epochInput: value }));
-    }
+    const { date } = readEpoch(value, state.epochUnit);
+    setState((prev) => ({
+      ...prev,
+      epochInput: value,
+      isoInput: formatIsoInput(date, prev.timezone),
+    }));
   };
 
   const handleIsoChange = (value: string) => {
-    const { epoch, error } = convertIso(value, state.epochUnit, t);
-    setIsoError(error);
-    if (!error && epoch !== undefined) {
-      setEpochError(null);
-      setState((prev) => ({ ...prev, isoInput: value, epochInput: epoch }));
-    } else {
-      setState((prev) => ({ ...prev, isoInput: value }));
-    }
+    const { date } = readIso(value);
+    setState((prev) => ({
+      ...prev,
+      isoInput: value,
+      epochInput: formatEpochInput(date, prev.epochUnit),
+    }));
   };
 
   const handleUnitChange = (unit: 'ms' | 's') => {
-    const { iso, error } = convertEpoch(state.epochInput, unit, state.timezone, t);
-    setEpochError(error);
     setState((prev) => ({
       ...prev,
       epochUnit: unit,
-      isoInput: iso ?? prev.isoInput,
+      // An empty epoch has nothing to reinterpret, so the ISO text stays
+      isoInput: prev.epochInput.trim()
+        ? formatIsoInput(readEpoch(prev.epochInput, unit).date, prev.timezone)
+        : prev.isoInput,
     }));
   };
 
   const handleTimezoneChange = (timezone: 'local' | 'utc') => {
-    const { iso, error } = convertEpoch(
-      state.epochInput,
-      state.epochUnit,
-      timezone,
-      t
-    );
-    setEpochError(error);
-    setState((prev) => ({ ...prev, timezone, isoInput: iso ?? prev.isoInput }));
-  };
-
-  const handleSetNow = () => {
-    const now = Date.now();
-    const epochValue =
-      state.epochUnit === 's'
-        ? Math.floor(now / 1000).toString()
-        : now.toString();
-    const isoValue =
-      state.timezone === 'utc'
-        ? new Date(now).toISOString()
-        : formatLocalIso(new Date(now));
-    setEpochError(null);
-    setIsoError(null);
     setState((prev) => ({
       ...prev,
-      epochInput: epochValue,
-      isoInput: isoValue,
+      timezone,
+      isoInput: derivedDate ? formatIsoInput(derivedDate, timezone) : prev.isoInput,
     }));
   };
 
-  // Helper functions for various time formats using date-fns
-  const formatRFC2822 = (date: Date): string => {
-    // RFC 2822 format: "Mon, 01 Jan 2024 00:00:00 GMT"
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    const day = days[date.getUTCDay()];
-    const dayNum = String(date.getUTCDate()).padStart(2, '0');
-    const month = months[date.getUTCMonth()];
-    const year = date.getUTCFullYear();
-    const hours = String(date.getUTCHours()).padStart(2, '0');
-    const minutes = String(date.getUTCMinutes()).padStart(2, '0');
-    const seconds = String(date.getUTCSeconds()).padStart(2, '0');
-    return `${day}, ${dayNum} ${month} ${year} ${hours}:${minutes}:${seconds} GMT`;
+  const handleSetNow = () => {
+    const now = new Date(Date.now());
+    setState((prev) => ({
+      ...prev,
+      epochInput: formatEpochInput(now, prev.epochUnit),
+      isoInput: formatIsoInput(now, prev.timezone),
+    }));
   };
 
-  const formatRFC3339 = (date: Date): string => {
-    // RFC 3339 is essentially ISO 8601 format
-    return formatISO(date);
-  };
+  // date-fns counts years before 1 upwards, so they need the era
+  const era = derivedDate && derivedDate.getFullYear() < 1 ? ' G' : '';
 
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-3xl mx-auto">
@@ -322,11 +274,7 @@ const TimeTool: React.FC = () => {
           <div className="p-4 space-y-1">
             <TimeFormatItem
               label={t('tool.time.localTime')}
-              value={
-                derivedDate
-                  ? format(derivedDate, 'yyyy-MM-dd HH:mm:ss.SSS xxx')
-                  : '-'
-              }
+              value={derivedDate ? formatLocal(derivedDate) : '-'}
             />
             <TimeFormatItem
               label={t('tool.time.utc')}
@@ -355,15 +303,15 @@ const TimeTool: React.FC = () => {
           <div className="p-4 space-y-1">
             <TimeFormatItem
               label="RFC 2822"
-              value={derivedDate ? formatRFC2822(derivedDate) : '-'}
+              value={derivedDate ? derivedDate.toUTCString() : '-'}
             />
             <TimeFormatItem
               label="RFC 3339"
-              value={derivedDate ? formatRFC3339(derivedDate) : '-'}
+              value={derivedDate ? formatSeconds(derivedDate) : '-'}
             />
             <TimeFormatItem
               label="ISO 8601"
-              value={derivedDate ? formatISO(derivedDate) : '-'}
+              value={derivedDate ? formatSeconds(derivedDate) : '-'}
             />
           </div>
 
@@ -378,44 +326,18 @@ const TimeTool: React.FC = () => {
               label={t('tool.time.humanReadableGlobal')}
               value={
                 derivedDate
-                  ? format(derivedDate, 'MMMM dd, yyyy, hh:mm:ss a')
+                  ? format(derivedDate, `MMMM dd, yyyy${era}, hh:mm:ss a`)
                   : '-'
               }
             />
             <TimeFormatItem
               label={t('tool.time.humanReadableKorea')}
-              value={
-                derivedDate
-                  ? (() => {
-                      const koreaDate = new Date(
-                        derivedDate.toLocaleString('en-US', {
-                          timeZone: 'Asia/Seoul',
-                        })
-                      );
-                      const year = koreaDate.getFullYear();
-                      const month = koreaDate.getMonth() + 1;
-                      const day = koreaDate.getDate();
-                      const hours24 = koreaDate.getHours();
-                      const minutes = koreaDate.getMinutes();
-                      const seconds = koreaDate.getSeconds();
-
-                      const ampm = hours24 < 12 ? '오전' : '오후';
-                      const hours12 =
-                        hours24 === 0
-                          ? 12
-                          : hours24 > 12
-                          ? hours24 - 12
-                          : hours24;
-
-                      return `${year}년 ${month}월 ${day}일 ${ampm} ${hours12}시 ${minutes}분 ${seconds}초`;
-                    })()
-                  : '-'
-              }
+              value={derivedDate ? formatKorean(derivedDate) : '-'}
             />
             <TimeFormatItem
               label={t('tool.time.dayOfWeek')}
               value={
-                derivedDate ? format(derivedDate, 'EEEE, MMMM dd, yyyy') : '-'
+                derivedDate ? format(derivedDate, `EEEE, MMMM dd, yyyy${era}`) : '-'
               }
             />
           </div>
@@ -494,40 +416,48 @@ const TimeTool: React.FC = () => {
   );
 };
 
-function convertEpoch(
-  value: string,
-  unit: 'ms' | 's',
-  timezone: 'local' | 'utc',
-  t: (key: string) => string
-) {
+type Reading = { date: Date | null; error: string | null };
+
+/** Reads the epoch field; `error` is a translation key. */
+function readEpoch(value: string, unit: 'ms' | 's'): Reading {
   const trimmed = value.trim();
-  if (!trimmed) return { iso: '', error: null };
+  if (!trimmed) return { date: null, error: null };
   if (!/^[-]?\d+(\.\d+)?$/.test(trimmed)) {
-    return { iso: '', error: t('tool.time.pleaseEnterNumeric') };
+    return { date: null, error: 'tool.time.pleaseEnterNumeric' };
   }
-  const numeric = Number(trimmed);
-  if (!Number.isFinite(numeric)) {
-    return { iso: '', error: t('tool.time.numberOutOfRange') };
+  // Moving the decimal point in the text is exact; 1.001 * 1000 is 1000.9999999999999
+  const ms = Number(unit === 's' ? `${trimmed}e3` : trimmed);
+  if (!Number.isFinite(ms)) {
+    return { date: null, error: 'tool.time.numberOutOfRange' };
   }
-  const ms = unit === 's' ? numeric * 1000 : numeric;
   const date = new Date(ms);
   if (Number.isNaN(date.getTime())) {
-    return { iso: '', error: t('tool.time.epochValueInvalid') };
+    return { date: null, error: 'tool.time.epochValueInvalid' };
   }
-  const iso = timezone === 'utc' ? date.toISOString() : formatLocalIso(date);
-  return { iso, error: null };
+  return { date, error: null };
 }
 
-function convertIso(value: string, unit: 'ms' | 's', t: (key: string) => string) {
-  const trimmed = value.trim();
-  if (!trimmed) return { epoch: '', error: null };
-  const date = new Date(trimmed);
-  if (Number.isNaN(date.getTime())) {
-    return { epoch: '', error: t('tool.time.isoFormatInvalid') };
-  }
+/** Reads the ISO field; `error` is a translation key. */
+function readIso(value: string): Reading {
+  if (!value.trim()) return { date: null, error: null };
+  const date = parseIso(value);
+  return { date, error: date ? null : 'tool.time.isoFormatInvalid' };
+}
+
+function formatEpochInput(date: Date | null, unit: 'ms' | 's'): string {
+  if (!date) return '';
   const ms = date.getTime();
-  const epoch = unit === 's' ? Math.floor(ms / 1000).toString() : ms.toString();
-  return { epoch, error: null };
+  return String(unit === 's' ? Math.floor(ms / 1000) : ms);
+}
+
+function formatIsoInput(date: Date | null, timezone: 'local' | 'utc'): string {
+  if (!date) return '';
+  return timezone === 'utc' ? date.toISOString() : formatLocalIso(date);
+}
+
+/** Local ISO 8601 in whole seconds, which is also valid RFC 3339 */
+function formatSeconds(date: Date): string {
+  return formatLocalIso(date).replace(/\.\d{3}/, '');
 }
 
 export const timeTool: ToolDefinition<TimeToolState> = {

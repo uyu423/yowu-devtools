@@ -5,7 +5,13 @@
  * A powerful API testing tool with CORS bypass support via Chrome Extension.
  */
 
-import type { ApiTesterState, HistoryItem, HttpMethod } from './types';
+import type {
+  ApiTesterState,
+  HistoryItem,
+  HttpMethod,
+  KeyValueItem,
+  RequestBody,
+} from './types';
 import {
   BODY_SUPPORTED_METHODS,
   COMMON_CONTENT_TYPES,
@@ -39,9 +45,12 @@ import {
   getStoredApiTesterState,
 } from '@/lib/curl/convertToApiTester';
 import {
+  buildUrlWithParams,
   createKeyValueItem,
+  headersForBody,
+  headersWithContentType,
+  moveQueryToParams,
   parseUrlParams,
-  sanitizeUrlAndParams,
   toCurlCommand,
 } from './utils';
 import { useApiHistory, useCorsAllowlist, useRequestExecutor } from './hooks';
@@ -80,6 +89,39 @@ const DEFAULT_STATE: ApiTesterState = {
   responseTab: 'body',
 };
 
+// The position gives the same ID on every render until an edit stores it
+const withId = <T extends { id: string }>(item: T, index: number): T =>
+  item.id ? item : { ...item, id: `shared-${index}` };
+
+const withBodyIds = (body: RequestBody): RequestBody => {
+  switch (body.kind) {
+    case 'urlencoded':
+      return { ...body, items: body.items.map(withId) };
+    case 'multipart':
+      return {
+        ...body,
+        // Older share links have no type; they only ever contained text
+        items: body.items.map((item, index) => ({
+          ...withId(item, index),
+          type: item.type ?? 'text',
+        })),
+      };
+    default:
+      return body;
+  }
+};
+
+/**
+ * Give all rows an ID (share links leave them out). Without them, editing one
+ * row would change all rows.
+ */
+const withRowIds = (state: ApiTesterState): ApiTesterState => ({
+  ...state,
+  queryParams: state.queryParams.map(withId),
+  headers: state.headers.map(withId),
+  body: withBodyIds(state.body),
+});
+
 const ApiTesterTool: React.FC = () => {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -98,7 +140,7 @@ const ApiTesterTool: React.FC = () => {
   );
 
   const {
-    state,
+    state: storedState,
     updateState,
     resetState,
     copyShareLink,
@@ -106,14 +148,10 @@ const ApiTesterTool: React.FC = () => {
     getShareStateInfo,
   } = useToolState<ApiTesterState>('api-tester', DEFAULT_STATE, {
     // Only include essential fields for API request reproduction
-    shareStateFilter: ({
-      method,
-      url,
-      queryParams,
-      headers,
-      body,
-      includeCookies,
-    }) => {
+    shareStateFilter: (request) => {
+      const { method, url, queryParams, headers, body, includeCookies } =
+        moveQueryToParams(request);
+
       // Filter enabled items only for queryParams and headers
       const enabledQueryParams = queryParams.filter((p) => p.enabled && p.key);
       const enabledHeaders = headers.filter((h) => h.enabled && h.key);
@@ -136,11 +174,15 @@ const ApiTesterTool: React.FC = () => {
         );
       }
 
-      // Only include headers if there are enabled items (excluding default Content-Type)
+      // Leave out the default Content-Type. A text body needs it, because it
+      // would be sent as text/plain next to other shared headers.
       const nonDefaultHeaders = enabledHeaders.filter(
-        (h) => !(h.key === 'Content-Type' && h.value === 'application/json')
+        (h) =>
+          body.kind === 'text' ||
+          !(h.key === 'Content-Type' && h.value === 'application/json')
       );
-      if (nonDefaultHeaders.length > 0) {
+      // An empty list keeps the receiver from adding the default header
+      if (nonDefaultHeaders.length > 0 || enabledHeaders.length === 0) {
         shareState.headers = nonDefaultHeaders.map(
           ({ key, value, enabled }) => ({
             key,
@@ -172,8 +214,9 @@ const ApiTesterTool: React.FC = () => {
           if (textItems.length > 0) {
             shareState.body = {
               kind: 'multipart',
-              items: textItems.map(({ key, textValue }) => ({
+              items: textItems.map(({ key, type, textValue }) => ({
                 key,
+                type,
                 textValue,
               })),
             };
@@ -187,6 +230,8 @@ const ApiTesterTool: React.FC = () => {
       return shareState;
     },
   });
+  // Not stored: opening a shared link must not replace the saved request
+  const state = React.useMemo(() => withRowIds(storedState), [storedState]);
 
   const { handleShare, shareModalProps } = useShareModal({
     copyShareLink,
@@ -234,33 +279,6 @@ const ApiTesterTool: React.FC = () => {
       updateState(initialStateFromCurl);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Ensure all KeyValueItems have IDs (for URL share restoration)
-  // This fixes the checkbox issue when state is restored from shared URL
-  const hasEnsuredIds = useRef(false);
-  useEffect(() => {
-    if (hasEnsuredIds.current) return;
-
-    const needsIdUpdate =
-      state.queryParams.some((item) => !item.id) ||
-      state.headers.some((item) => !item.id);
-
-    if (needsIdUpdate) {
-      const updatedQueryParams = state.queryParams.map((item) =>
-        item.id ? item : { ...item, id: crypto.randomUUID() }
-      );
-      const updatedHeaders = state.headers.map((item) =>
-        item.id ? item : { ...item, id: crypto.randomUUID() }
-      );
-
-      updateState({
-        queryParams: updatedQueryParams,
-        headers: updatedHeaders,
-      });
-
-      hasEnsuredIds.current = true;
-    }
-  }, [state.queryParams, state.headers, updateState]);
 
   // Check if response has CORS error (only for direct/cors mode requests)
   const hasCorsError =
@@ -346,6 +364,19 @@ const ApiTesterTool: React.FC = () => {
     [updateState]
   );
 
+  // Handle query parameter edits, keeping a query in the URL field in step
+  const handleQueryParamsChange = useCallback(
+    (queryParams: KeyValueItem[]) => {
+      updateState({
+        queryParams,
+        url: state.url.includes('?')
+          ? buildUrlWithParams(state.url, queryParams)
+          : state.url,
+      });
+    },
+    [state.url, updateState]
+  );
+
   // Handle method change
   const handleMethodChange = useCallback(
     (method: HttpMethod) => {
@@ -392,17 +423,13 @@ const ApiTesterTool: React.FC = () => {
     if (!state.url.trim()) return;
     setPendingCorsRetry(false);
 
-    // Sanitize URL: extract query params from URL and merge with existing params
-    const { sanitizedUrl, mergedParams } = sanitizeUrlAndParams(
-      state.url,
-      state.queryParams
-    );
-
-    // Update state if URL was sanitized (has query params in URL)
-    let requestState = state;
-    if (sanitizedUrl !== state.url) {
-      updateState({ url: sanitizedUrl, queryParams: mergedParams });
-      requestState = { ...state, url: sanitizedUrl, queryParams: mergedParams };
+    // Show the request as it is sent, with the query in the parameter list
+    const requestState = moveQueryToParams(state);
+    if (requestState.url !== state.url) {
+      updateState({
+        url: requestState.url,
+        queryParams: requestState.queryParams,
+      });
     }
 
     // Check if this origin is in the CORS allowlist
@@ -418,7 +445,8 @@ const ApiTesterTool: React.FC = () => {
     await executeWithAutoMode(requestState, shouldUseExtension);
   }, [state, executeWithAutoMode, isCorsAllowed, extensionStatus, updateState]);
 
-  // Keyboard shortcut: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to send request
+  // Keyboard shortcuts: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to send,
+  // Esc to cancel the running request
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -426,12 +454,14 @@ const ApiTesterTool: React.FC = () => {
         if (!isLoading && state.url.trim()) {
           handleSend();
         }
+      } else if (e.key === 'Escape' && isLoading) {
+        cancelRequest();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSend, isLoading, state.url]);
+  }, [handleSend, cancelRequest, isLoading, state.url]);
 
   // Handle retry with extension (from modal)
   const handleRetryWithExtension = useCallback(
@@ -477,14 +507,36 @@ const ApiTesterTool: React.FC = () => {
 
   // Copy as cURL
   const handleCopyCurl = useCallback(async () => {
-    const curl = toCurlCommand(state);
-    await copyToClipboard(curl);
+    const curl = toCurlCommand(moveQueryToParams(state));
+    const isCopied = await copyToClipboard(
+      curl,
+      t('common.copiedToClipboard'),
+      t('common.unableToCopy')
+    );
+    if (!isCopied) return;
     setCurlCopied(true);
     setTimeout(() => setCurlCopied(false), 2000);
-  }, [state]);
+  }, [state, t]);
+
+  // Tell the user when the receiving tool cannot take over the body
+  const reportSent = useCallback(
+    (message: string) => {
+      if (state.body.kind === 'multipart' && state.body.items.length > 0) {
+        toast.warning(message, {
+          description: t('tool.apiTester.multipartNotSent'),
+        });
+      } else {
+        toast.success(message);
+      }
+    },
+    [state.body, t]
+  );
 
   // Send to API Burst Test
   const handleSendToBurstTest = useCallback(() => {
+    // The receiver appends the parameters to the URL
+    const { url, queryParams } = moveQueryToParams(state);
+
     // Map method to supported burst test methods (GET, POST, PUT, DELETE, HEAD, OPTIONS)
     const supportedMethods = [
       'GET',
@@ -499,7 +551,7 @@ const ApiTesterTool: React.FC = () => {
       : 'GET';
 
     // Convert headers to burst test format
-    const headers = state.headers
+    const headers = headersForBody(state.headers, state.body)
       .filter((h) => h.enabled && h.key)
       .map((h) => ({
         id: crypto.randomUUID(),
@@ -509,7 +561,7 @@ const ApiTesterTool: React.FC = () => {
       }));
 
     // Convert query params to burst test format
-    const params = state.queryParams
+    const params = queryParams
       .filter((p) => p.enabled && p.key)
       .map((p) => ({
         id: crypto.randomUUID(),
@@ -538,55 +590,45 @@ const ApiTesterTool: React.FC = () => {
         .join('&');
     }
 
-    // Build state data for API Burst Test
+    // Build state data for API Burst Test, which uses its defaults for the load
     const burstTestState = {
       tool: 'api-burst-test',
-      url: state.url,
+      url,
       method,
       params: params.length > 0 ? params : [],
       headers: headers.length > 0 ? headers : [],
       body: { mode: bodyMode, text: bodyText },
-      auth: null,
       includeCookies: state.includeCookies,
-      concurrency: 10,
-      loadMode: { type: 'requests', n: 100, durationMs: 10000 },
-      rateLimit: { type: 'none', qps: 100 },
-      timeoutMs: 10000,
-      sharePrivacy: { includeHeaders: false, includeAuth: false },
-      acknowledged: false,
     };
 
     navigate(buildLocalePath(locale, '/api-burst-test'), {
       state: burstTestState,
     });
-    toast.success(t('tool.apiTester.sentToBurstTest'));
-  }, [state, navigate, t, locale]);
+    reportSent(t('tool.apiTester.sentToBurstTest'));
+  }, [state, navigate, t, locale, reportSent]);
 
   // Send to API Diff
   const handleSendToApiDiff = useCallback(
     (targetDomain: 'A' | 'B') => {
       setApiDiffDropdownOpen(false);
 
+      const { url, queryParams } = moveQueryToParams(state);
+
       // Extract domain and path from URL
       let domain = '';
       let path = '';
 
       try {
-        const urlObj = new URL(state.url);
+        const urlObj = new URL(url);
         domain = urlObj.origin;
-        path = urlObj.pathname + urlObj.search;
+        path = urlObj.pathname;
       } catch {
         // If URL parsing fails, use the whole URL as path
-        path = state.url;
+        path = url;
       }
 
-      // Convert headers to key-value pairs format (with new IDs to avoid conflicts)
-      const headers = state.headers
-        .filter((h) => h.enabled && h.key)
-        .map((h) => ({ id: crypto.randomUUID(), key: h.key, value: h.value }));
-
       // Convert query params to key-value pairs format (with new IDs to avoid conflicts)
-      const params = state.queryParams
+      const params = queryParams
         .filter((p) => p.enabled && p.key)
         .map((p) => ({ id: crypto.randomUUID(), key: p.key, value: p.value }));
 
@@ -602,6 +644,15 @@ const ApiTesterTool: React.FC = () => {
           )
           .join('&');
       }
+
+      // Convert headers to key-value pairs format (with new IDs to avoid conflicts).
+      // API Diff takes a body without a type for JSON.
+      const headers = (bodyStr ? headersWithContentType : headersForBody)(
+        state.headers,
+        state.body
+      )
+        .filter((h) => h.enabled && h.key)
+        .map((h) => ({ id: crypto.randomUUID(), key: h.key, value: h.value }));
 
       // Build state data for API Diff (matching ApiDiffState structure)
       // Use location.state to pass data directly to useToolState
@@ -624,7 +675,6 @@ const ApiTesterTool: React.FC = () => {
         // Response state (not persisted)
         responseA: null,
         responseB: null,
-        isExecuting: false,
         // UI state
         activeTabA: 'body',
         activeTabB: 'body',
@@ -632,11 +682,11 @@ const ApiTesterTool: React.FC = () => {
 
       // Navigate to API Diff with state
       navigate(buildLocalePath(locale, '/api-diff'), { state: apiDiffState });
-      toast.success(
+      reportSent(
         t('tool.apiTester.sentToApiDiff').replace('{domain}', targetDomain)
       );
     },
-    [state, navigate, t, locale]
+    [state, navigate, t, locale, reportSent]
   );
 
   // Close dropdown when clicking outside
@@ -870,7 +920,7 @@ const ApiTesterTool: React.FC = () => {
                 >
                   <KeyValueEditor
                     items={state.queryParams}
-                    onChange={(queryParams) => updateState({ queryParams })}
+                    onChange={handleQueryParamsChange}
                     keyPlaceholder="Parameter"
                     valuePlaceholder="Value"
                     disabled={isLoading}

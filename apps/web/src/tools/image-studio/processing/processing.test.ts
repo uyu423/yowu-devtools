@@ -140,6 +140,16 @@ describe('crop', () => {
     expect(drawOn(output).from).toEqual([350, 150, 50, 50]);
   });
 
+  it.each([
+    ['cuts what lies left of and above the image', { x: -10, y: -20, width: 100, height: 100 }, [0, 0, 90, 80]],
+    ['keeps one pixel of a region beyond the image', { x: 500, y: 300, width: 50, height: 50 }, [399, 199, 1, 1]],
+    ['keeps one pixel of a region before the image', { x: -80, y: 0, width: 50, height: 50 }, [0, 0, 1, 50]],
+  ])('%s', (_label, area, from) => {
+    const output = applyCrop(canvasOf(400, 200), area);
+    expect(drawOn(output).from).toEqual(from);
+    expect(sizeOf(output)).toEqual(from.slice(2));
+  });
+
   it('rounds to whole pixels and keeps at least one', () => {
     const output = applyCrop(canvasOf(400, 200), { x: 1.4, y: 2.6, width: 0.2, height: 10.5 });
     expect(drawOn(output).from).toEqual([1, 3, 1, 11]);

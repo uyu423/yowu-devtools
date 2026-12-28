@@ -124,6 +124,25 @@ describe('decoding', () => {
   });
 });
 
+const encode = (value: string) =>
+  btoa(value).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const unsigned = (header: string, payload: string) =>
+  `${encode(header)}.${encode(payload)}.`;
+
+describe('parts that are not objects', () => {
+  it.each(['null', '[]', '"text"', '5', 'true'])('explains a header of %s', (header) => {
+    open(unsigned(header, '{"a":1}'));
+    expect(screen.getByText('The JWT header must be a JSON object.')).toBeTruthy();
+    expect(screen.queryByText('Validation Status')).toBeNull();
+  });
+
+  it.each(['null', '[1]', '"text"', '5', 'true'])('explains a payload of %s', (payload) => {
+    open(unsigned('{"alg":"none"}', payload));
+    expect(screen.getByText('The JWT payload must be a JSON object.')).toBeTruthy();
+    expect(screen.queryByText('Validation Status')).toBeNull();
+  });
+});
+
 describe('time claims', () => {
   const at = (seconds: number) =>
     vi.useFakeTimers({ toFake: ['Date'], now: seconds * 1000 });
@@ -141,6 +160,42 @@ describe('time claims', () => {
     expect(screen.getByText('Invalid')).toBeTruthy();
     expect(pageText()).toContain('Token has expired');
     expect(pageText()).toContain(localTime(1300819380));
+  });
+
+  it('rejects a token at its expiry time, as RFC 7519 asks', () => {
+    at(1300819380);
+    open(RFC7515_A1);
+    expect(screen.getByText('Invalid')).toBeTruthy();
+    expect(pageText()).toContain('Token has expired');
+  });
+
+  it.each([
+    ['en-US', 'Expired at #', 'Valid from #', 'Issued at: #'],
+    ['ko-KR', '#에 만료됨', '#부터 유효', '발급 시간: #'],
+    ['ja-JP', '#に期限切れ', '#から有効', '発行時刻: #'],
+    ['zh-CN', '过期于#', '生效于#', '签发时间：#'],
+    ['es-ES', 'Expiró el #', 'Válido desde #', 'Emitido: #'],
+  ])('puts the times into the %s sentences', (locale, expired, from, issued) => {
+    at(1500000000);
+    seed({
+      token: unsigned(
+        '{"alg":"none"}',
+        '{"exp":1400000000,"nbf":1600000000,"iat":1300000000}'
+      ),
+    });
+    renderApp(<jwtDecoderTool.Component />, `/${locale}/jwt-decoder/`);
+    const line = (text: string, seconds: number) =>
+      text.replace('#', localTime(seconds));
+    expect(screen.getByText(`(${line(expired, 1400000000)})`)).toBeTruthy();
+    expect(screen.getByText(`(${line(from, 1600000000)})`)).toBeTruthy();
+    expect(screen.getByText(line(issued, 1300000000))).toBeTruthy();
+    expect(pageText()).not.toContain('{time}');
+  });
+
+  it('shows the time 0 as a date', () => {
+    open(unsigned('{"alg":"none"}', '{"exp":0,"iat":0}'));
+    expect(screen.getByText(`(Expired at ${localTime(0)})`)).toBeTruthy();
+    expect(screen.getByText(`Issued at: ${localTime(0)}`)).toBeTruthy();
   });
 
   it('rejects a token before its nbf time', () => {
@@ -180,6 +235,14 @@ describe('signature verification', () => {
     await waitFor(() => expect(screen.getByText('Not verified')).toBeTruthy());
   });
 
+  it.each([
+    ['before', '  \n', ''],
+    ['after', '', ' \n'],
+  ])('verifies a token with white space %s it', async (_name, before, after) => {
+    open(`${before}${SIGNED[0][1]}${after}`, SECRET);
+    expect(await screen.findByText('Verified')).toBeTruthy();
+  });
+
   it('detects a changed payload', async () => {
     const [header, , signature] = SIGNED[0][1].split('.');
     open(`${header}.eyJzdWIiOiJhZG1pbiJ9.${signature}`, SECRET);
@@ -187,20 +250,29 @@ describe('signature verification', () => {
     expect(screen.getByText(/^Signature verification failed\./)).toBeTruthy();
   });
 
-  it('names an algorithm it does not support', async () => {
-    open('eyJhbGciOiJQUzI1NiJ9.eyJhIjoxfQ.AAAA', 'key');
+  it('says that a key is needed to check the signature', () => {
+    open(SIGNED[0][1]);
     expect(
-      await screen.findByText(/Unsupported algorithm: PS256/)
+      screen.getByText(/^Note: Decoding does not check the signature\. Enter a key/)
+    ).toBeTruthy();
+  });
+
+  it('names an algorithm it does not support', async () => {
+    open(`${encode('{"alg":"EdDSA"}')}.eyJhIjoxfQ.AAAA`, 'key');
+    expect(
+      await screen.findByText(/Unsupported algorithm: EdDSA/)
     ).toBeTruthy();
     expect(screen.getByText('Verification failed')).toBeTruthy();
   });
 
   it.each([
-    ['RS256', 'eyJhbGciOiJSUzI1NiJ9.eyJhIjoxfQ.AAAA'],
-    ['ES256', 'eyJhbGciOiJFUzI1NiJ9.eyJhIjoxfQ.AAAA'],
-  ])('asks for a public key for %s and reports an unusable one', async (_alg, token) => {
-    open(token);
-    const key = screen.getByPlaceholderText(/^Enter public key/);
+    'RS256', 'RS384', 'RS512',
+    'PS256', 'PS384', 'PS512',
+    'ES256', 'ES384', 'ES512',
+  ])('asks for a public key for %s and reports an unusable one', async (alg) => {
+    open(`${encode(JSON.stringify({ alg }))}.eyJhIjoxfQ.AAAA`);
+    const key = screen.getByPlaceholderText<HTMLTextAreaElement>(/^Enter public key/);
+    expect(key.placeholder).toContain(alg);
     fireEvent.change(key, { target: { value: '***' } });
     expect(await screen.findByText(/^Error:/)).toBeTruthy();
     expect(screen.getByText('Verification failed')).toBeTruthy();

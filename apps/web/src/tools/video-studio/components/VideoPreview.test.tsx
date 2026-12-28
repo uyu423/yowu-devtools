@@ -93,6 +93,26 @@ describe('choosing a file', () => {
     expect(onFileSelect.mock.calls).toEqual([[clip]]);
   });
 
+  it('replaces the loaded video with a dropped one', () => {
+    const { container, onFileSelect } = setup();
+    const zone = container.firstElementChild!;
+    const hint = () => screen.queryByText(enUS.tool.videoStudio.dropToReplace);
+    expect(fireEvent.dragOver(zone)).toBe(false);
+    expect(hint()).toBeTruthy();
+    // Moving across a child fires dragleave too, and must not make the hint flicker
+    const leave = (relatedTarget: Element) =>
+      fireEvent(zone, new MouseEvent('dragleave', { bubbles: true, relatedTarget }));
+    leave(container.querySelector('video')!);
+    expect(hint()).toBeTruthy();
+    leave(document.body);
+    expect(hint()).toBeNull();
+
+    fireEvent.dragOver(zone);
+    fireEvent.drop(zone, { dataTransfer: { files: [clip] } });
+    expect(hint()).toBeNull();
+    expect(onFileSelect.mock.calls).toEqual([[clip]]);
+  });
+
   it.each([
     ['a large file on a phone', 'iPhone', 301 * MB, true],
     ['a small file on a phone', 'iPhone', 299 * MB, false],
@@ -167,6 +187,15 @@ describe('playback', () => {
     expect(video.currentTime).toBe(15);
     expect(onSeek.mock.calls).toEqual([[15]]);
     expect(screen.getByText('0:15.00 / 1:00.00')).toBeTruthy();
+  });
+
+  it('seeks when asked to, also to the same time again', () => {
+    const { video, update } = setup();
+    update({ seekTo: { time: 20 } });
+    expect(video.currentTime).toBe(20);
+    video.currentTime = 33;
+    update({ seekTo: { time: 20 } });
+    expect(video.currentTime).toBe(20);
   });
 
   it('cannot seek before the duration is known', () => {

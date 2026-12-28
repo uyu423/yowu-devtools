@@ -106,15 +106,15 @@ function useProvideI18n(): I18nContextValue {
     // Build new path with locale prefix
     const newPath = buildLocalePath(newLocale, toolPath);
     
-    // Preserve hash (share payload) if exists
-    const hash = location.hash;
+    // Preserve shared content, which is in the hash or in router state
+    const { hash, state } = location;
     
     // Navigate to new locale URL
-    navigate(`${newPath}${hash}`, { replace: true });
+    navigate(`${newPath}${hash}`, { replace: true, state });
     
     // Save to localStorage (will be saved by useEffect above, but save immediately for consistency)
     saveLocale(newLocale);
-  }, [locale, location.pathname, location.hash, navigate]);
+  }, [locale, location, navigate]);
 
   // Get current resources
   const resources = useMemo(() => I18N[locale], [locale]);

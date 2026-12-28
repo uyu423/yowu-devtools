@@ -50,6 +50,13 @@ interface ValidationResult {
   notBefore?: number;
 }
 
+/** RFC 7519: header and claims set are JSON objects */
+const isJsonObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const formatTime = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString();
+
 const JwtDecoderTool: React.FC = () => {
   const { t } = useI18n();
   const resolvedTheme = useResolvedTheme();
@@ -100,6 +107,9 @@ const JwtDecoderTool: React.FC = () => {
 
       const header = JSON.parse(headerJson);
       const payload = JSON.parse(payloadJson);
+      if (!isJsonObject(header) || !isJsonObject(payload)) {
+        return null;
+      }
 
       return {
         header,
@@ -119,12 +129,13 @@ const JwtDecoderTool: React.FC = () => {
   const validation = useMemo((): ValidationResult | null => {
     if (!decoded) return null;
 
-    const now = Math.floor(Date.now() / 1000);
+    const now = Date.now() / 1000;
     const exp = decoded.payload.exp as number | undefined;
     const iat = decoded.payload.iat as number | undefined;
     const nbf = decoded.payload.nbf as number | undefined;
 
-    const isExpired = exp !== undefined && exp < now;
+    // RFC 7519: not valid "on or after" the expiration time
+    const isExpired = exp !== undefined && exp <= now;
     const isNotYetValid = nbf !== undefined && nbf > now;
 
     return {
@@ -153,7 +164,7 @@ const JwtDecoderTool: React.FC = () => {
       try {
         const alg = decoded.header.alg as string;
         const verified = await verifyJwtSignature(
-          state.token,
+          state.token.trim(),
           state.verifyKey,
           alg
         );
@@ -184,14 +195,18 @@ const JwtDecoderTool: React.FC = () => {
 
       try {
         const headerJson = base64UrlDecode(headerRaw);
-        JSON.parse(headerJson);
+        if (!isJsonObject(JSON.parse(headerJson))) {
+          return t('tool.jwtDecoder.headerNotObject');
+        }
       } catch {
         return t('tool.jwtDecoder.failedToDecodeHeader');
       }
 
       try {
         const payloadJson = base64UrlDecode(payloadRaw);
-        JSON.parse(payloadJson);
+        if (!isJsonObject(JSON.parse(payloadJson))) {
+          return t('tool.jwtDecoder.payloadNotObject');
+        }
       } catch {
         return t('tool.jwtDecoder.failedToDecodePayload');
       }
@@ -204,19 +219,19 @@ const JwtDecoderTool: React.FC = () => {
 
   const handleCopyHeader = () => {
     if (decoded) {
-      copyToClipboard(JSON.stringify(decoded.header, null, 2), t('common.copiedToClipboard'));
+      copyToClipboard(JSON.stringify(decoded.header, null, 2), t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 
   const handleCopyPayload = () => {
     if (decoded) {
-      copyToClipboard(JSON.stringify(decoded.payload, null, 2), t('common.copiedToClipboard'));
+      copyToClipboard(JSON.stringify(decoded.payload, null, 2), t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 
   const handleCopySignature = () => {
     if (decoded) {
-      copyToClipboard(decoded.signature, t('common.copiedToClipboard'));
+      copyToClipboard(decoded.signature, t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 
@@ -273,9 +288,9 @@ const JwtDecoderTool: React.FC = () => {
                   {validation.isExpired && (
                     <div className="text-red-600 dark:text-red-400">
                       {t('tool.jwtDecoder.tokenExpired')}
-                      {validation.expiryTime && (
+                      {validation.expiryTime != null && (
                         <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
-                          ({t('tool.jwtDecoder.expiredAt')} {new Date(validation.expiryTime * 1000).toLocaleString()})
+                          ({t('tool.jwtDecoder.expiredAt').replace('{time}', formatTime(validation.expiryTime))})
                         </span>
                       )}
                     </div>
@@ -285,7 +300,7 @@ const JwtDecoderTool: React.FC = () => {
                       {t('tool.jwtDecoder.tokenNotYetValid')}
                       {validation.notBefore && (
                         <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
-                          ({t('tool.jwtDecoder.validFrom')} {new Date(validation.notBefore * 1000).toLocaleString()})
+                          ({t('tool.jwtDecoder.validFrom').replace('{time}', formatTime(validation.notBefore))})
                         </span>
                       )}
                     </div>
@@ -295,9 +310,9 @@ const JwtDecoderTool: React.FC = () => {
                       {t('tool.jwtDecoder.tokenIsValid')}
                     </div>
                   )}
-                  {validation.issuedAt && (
+                  {validation.issuedAt != null && (
                     <div className="text-gray-600 dark:text-gray-400">
-                      {t('tool.jwtDecoder.issuedAt')}: {new Date(validation.issuedAt * 1000).toLocaleString()}
+                      {t('tool.jwtDecoder.issuedAt').replace('{time}', formatTime(validation.issuedAt))}
                     </div>
                   )}
                 </div>
@@ -345,7 +360,7 @@ const JwtDecoderTool: React.FC = () => {
                     placeholder={
                       decoded.header.alg?.toString().startsWith('HS')
                         ? t('tool.jwtDecoder.hmacKeyPlaceholder')
-                        : decoded.header.alg?.toString().startsWith('RS') || decoded.header.alg?.toString().startsWith('ES')
+                        : /^(RS|PS|ES)/.test(String(decoded.header.alg))
                         ? t('tool.jwtDecoder.publicKeyPlaceholder')
                         : t('tool.jwtDecoder.enterVerificationKey')
                     }

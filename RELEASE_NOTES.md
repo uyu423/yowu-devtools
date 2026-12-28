@@ -4,6 +4,98 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.7.0 (December 2026) - Correct Results in Every Tool
+
+### JWT Encoder / Decoder
+
+- 🐛 RS256/384/512, PS256/384/512 and ES256/384/512 signatures are verified correctly. Valid tokens were reported as invalid
+- 🐛 The encoder signs with the algorithm the header names. A header with HS256 could give an unsigned token
+- 🐛 A token counts as expired from the second given in `exp`, and tokens with unusual content show a message instead of crashing the page
+
+### Hash / HMAC
+
+- 🔒 A plain hash is never shown as an HMAC. A missing or invalid key is reported
+- 🐛 Base64 MACs are compared case sensitively
+
+### API Tester
+
+- 🐛 Requests are sent as the form shows them: edited, disabled and repeated query parameters, form fields and content types are kept
+- 🐛 Binary responses are downloaded byte for byte
+- 🐛 Share links restore form fields and headers completely, and opening one no longer replaces your saved request
+- 🐛 The history keeps query, name and star of a request
+- 🔧 Esc cancels a running request
+- 🔧 API Diff and API Burst Test receive the content type of the body. A multipart body, which they do not support, is announced as left out
+
+### API Burst Test
+
+- 🐛 Never sends more requests, or sends them faster, than configured
+- 🐛 Latency percentiles and requests per second come from all requests instead of a sample or an estimate
+- 🐛 Timeouts, blocked runs and errors from the extension are counted and named correctly
+- 🐛 The run stops when you leave the page
+- 🐛 The `hey` command escapes all special characters
+
+### API Diff
+
+- 🐛 JSON is compared exactly, including integers beyond 2^53 and unusual keys
+- 🐛 Repeated query keys are kept, and copied cURL commands are quoted correctly
+- 🐛 Direct requests stop after ten seconds, and cancelled runs leave no result behind
+
+### cURL Parser
+
+- 🐛 Commands are read the way a shell and curl read them, including combined options, `-F`, `-G`, `--json` and commands copied for Windows
+- 🐛 Query values are decoded once
+
+### JSON / YAML / Text Diff
+
+- 🐛 Large documents work again: their background workers did not start in the published app
+- 🐛 **JSON**: `0`, `false`, `null` and `""` are accepted as documents
+- 🐛 **YAML**: integers beyond 2^53 keep every digit
+- 🐛 **Text Diff**: all views agree with each other, and exported patches work with `patch` and `git apply`
+
+### Cron Parser
+
+- 🐛 Quartz, AWS and Jenkins schedules show the right run times, with support for years, `L`, `W`, `#` and `H`
+
+### UUID / Password
+
+- 🐛 Generated UUID v7 and ULID values are valid
+- 🐛 The password strength is based on the symbols in use
+
+### Time Converter
+
+- 🐛 The exact instant is kept when switching time zones, and dates that do not exist are rejected
+
+### Regex Tester
+
+- 🐛 Matches and replacements equal those of the JavaScript engine, including zero-length matches, sticky patterns and group numbers
+
+### URL Tools / Base64 / String Length
+
+- 🐛 **URL Parser**: the port is kept and `+` is decoded as a space
+- 🐛 **Base64**: URL-safe input may contain line breaks, and binary data is flagged
+- 🐛 **String Length**: emoji and combined characters count as one
+
+### Video Studio
+
+- 🐛 Cut segments are removed from the exported video
+- 🐛 Stretched videos are shown in the chosen size instead of the old proportions
+- 🐛 Crop, cover, time and file name fields, shortcuts and the Back button work as shown
+- 🐛 Broken presets are rejected, and imported presets are added to your own
+
+### Image Studio
+
+- 🐛 Crop areas are correct on rotated and small images
+- 🐛 Broken presets are rejected, and imported presets are added to your own
+
+### App
+
+- 🐛 Switching the language keeps what you entered, and a full browser storage no longer breaks a page
+- 🐛 A failed copy shows an error in every tool instead of a success message
+- 🔧 Dialogs, menus, tooltips, the JSON tree and resize handles work with the keyboard and name themselves to screen readers
+- 🌐 Missing and hard-coded texts are translated
+
+---
+
 ## v1.6.0 (December 2026) - App Updates, Private Share Links
 
 ### App (PWA)

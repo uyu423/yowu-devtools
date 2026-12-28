@@ -21,6 +21,11 @@ export const buildUrl = (domain: string, path: string, params: KeyValuePair[]): 
 };
 
 /**
+ * Quote a value as one POSIX shell argument
+ */
+const shellQuote = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`;
+
+/**
  * Generate cURL command from request configuration
  */
 export const generateCurl = (
@@ -40,13 +45,13 @@ export const generateCurl = (
   }
 
   // Add URL
-  parts.push(`'${url}'`);
+  parts.push(shellQuote(url));
 
   // Add headers
   headers
     .filter((h) => h.key.trim())
     .forEach((h) => {
-      parts.push(`-H '${h.key}: ${h.value}'`);
+      parts.push(`-H ${shellQuote(`${h.key}: ${h.value}`)}`);
     });
 
   // Add Content-Type header if body exists and not already specified
@@ -61,9 +66,7 @@ export const generateCurl = (
 
   // Add body
   if (body && method !== 'GET') {
-    // Escape single quotes in body
-    const escapedBody = body.replace(/'/g, "'\\''");
-    parts.push(`-d '${escapedBody}'`);
+    parts.push(`-d ${shellQuote(body)}`);
   }
 
   return parts.join(' \\\n  ');

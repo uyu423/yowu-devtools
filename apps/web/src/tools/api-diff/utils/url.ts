@@ -52,45 +52,29 @@ export const sanitizePathAndParams = (
   const basePath = path.slice(0, questionMarkIndex);
   const queryString = path.slice(questionMarkIndex + 1);
   
-  // Extract params from path
-  const pathParams = new Map<string, string>();
-  const searchParams = new URLSearchParams(queryString);
-  searchParams.forEach((value, key) => {
-    pathParams.set(key, value);
-  });
-  
-  // Build merged params list
+  // A key may be repeated, so keep every pair
+  const pathParams = [...new URLSearchParams(queryString)];
+  const pathKeys = new Set(pathParams.map(([key]) => key));
+
+  // Existing params take over the path values of their key, in order.
+  // Those left without a value are dropped, because the path wins.
   const mergedParams: KeyValuePair[] = [];
-  const processedKeys = new Set<string>();
-  
-  // First, update existing params with path values (if key matches)
   existingParams.forEach((param) => {
-    if (param.key && pathParams.has(param.key)) {
-      // Key exists in path - use path value
-      mergedParams.push({
-        ...param,
-        value: pathParams.get(param.key)!,
-      });
-      processedKeys.add(param.key);
-    } else {
-      // Keep existing param as-is
+    if (!param.key || !pathKeys.has(param.key)) {
       mergedParams.push(param);
-      if (param.key) {
-        processedKeys.add(param.key);
-      }
+      return;
+    }
+    const index = pathParams.findIndex(([key]) => key === param.key);
+    if (index !== -1) {
+      const [[, value]] = pathParams.splice(index, 1);
+      mergedParams.push({ ...param, value });
     }
   });
-  
-  // Add new params from path that don't exist in existing params
-  pathParams.forEach((value, key) => {
-    if (!processedKeys.has(key)) {
-      mergedParams.push({
-        id: generateId(),
-        key,
-        value,
-      });
-    }
+
+  // Add the remaining path params
+  pathParams.forEach(([key, value]) => {
+    mergedParams.push({ id: generateId(), key, value });
   });
-  
+
   return { sanitizedPath: basePath, mergedParams };
 };

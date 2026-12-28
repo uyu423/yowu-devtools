@@ -158,7 +158,78 @@ describe('deleting', () => {
   });
 });
 
+describe('deleting what is shown', () => {
+  beforeEach(() => void vi.spyOn(window, 'confirm').mockReturnValue(true));
+  const showOnlyYaml = async (user: ReturnType<typeof renderModal>['user']) => {
+    await user.click(screen.getByRole('button', { name: 'All menus' }));
+    await user.click(
+      screen.getByRole('option', { name: 'Tool: YAML Converter' })
+    );
+  };
+
+  it.each(['Delete menu data', 'Delete key'])(
+    'shows all menus again once the filtered one is empty: %s',
+    async (name) => {
+      const { user } = renderModal();
+      await showOnlyYaml(user);
+      await user.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('button', { name: 'All menus' })).toBeTruthy();
+      expect(groupLabels()).toHaveLength(4);
+    }
+  );
+
+  it('shows a key with replacement patterns unchanged', async () => {
+    const key = "a$&b$'c";
+    localStorage.setItem(key, '1');
+    const { user } = renderModal();
+    await user.click(
+      within(entry(key)).getByRole('button', { name: 'Delete key' })
+    );
+    expect(window.confirm).toHaveBeenCalledWith(
+      `Delete "${key}"? This action cannot be undone.`
+    );
+  });
+
+  it('shows a menu name with replacement patterns unchanged', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localStorage.setItem('yowu-devtools:x$&y:state', '1');
+    const { user } = renderModal();
+    await user.click(
+      within(group('Tool: x$&y')).getByRole('button', {
+        name: 'Delete menu data',
+      })
+    );
+    expect(window.confirm).toHaveBeenCalledWith(
+      expect.stringContaining('"Tool: x$&y"')
+    );
+  });
+});
+
 describe('closing', () => {
+  it('closes only the open menu list with the first Escape', async () => {
+    const { user, onClose } = renderModal();
+    await user.click(screen.getByRole('button', { name: 'All menus' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('is a named dialog that keeps the focus inside', async () => {
+    const { user } = renderModal();
+    const dialog = screen.getByRole('dialog', { name: 'Local storage manager' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(
+      screen.getAllByRole('button', { name: 'Delete key' }).at(-1)
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Refresh' })
+    );
+  });
+
   it('closes with the close button, Escape and a click outside', async () => {
     const { user, onClose } = renderModal();
     await user.keyboard('a');

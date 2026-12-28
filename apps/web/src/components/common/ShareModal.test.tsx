@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import { ShareModal } from './ShareModal';
@@ -83,6 +84,38 @@ describe('ShareModal', () => {
   it('falls back to the default limit when no lengths are given', () => {
     renderModal({ isUrlTooLong: true });
     expect(screen.getByText(/0 characters, max 8000/)).toBeTruthy();
+  });
+
+  it('is a named dialog with a named close button', async () => {
+    const { user, onClose } = renderModal();
+    const dialog = screen.getByRole('dialog', { name: 'Share JSON Viewer' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes with Escape and returns the focus', async () => {
+    function Host() {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setIsOpen(true)}>Share</button>
+          <ShareModal
+            isOpen={isOpen}
+            onClose={() => setIsOpen(false)}
+            onConfirm={() => {}}
+            includedFields={[]}
+            toolName="JSON Viewer"
+          />
+        </>
+      );
+    }
+    const { user } = renderApp(<Host />);
+    const opener = screen.getByRole('button', { name: 'Share' });
+    await user.click(opener);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('closes with Cancel or a click outside, not a click inside', async () => {

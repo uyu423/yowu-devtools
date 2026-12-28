@@ -7,6 +7,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { KeyValuePair } from '../types';
 import { generateId } from '../constants';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/hooks/useI18nHooks';
 
 // Max height for scroll container (approximately 5 items visible)
 const MAX_SCROLL_HEIGHT = 220;
@@ -24,10 +25,11 @@ interface KeyValueEditorProps {
 export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
   items,
   onChange,
-  keyPlaceholder = 'Key',
-  valuePlaceholder = 'Value',
+  keyPlaceholder,
+  valuePlaceholder,
   className,
 }) => {
+  const { t } = useI18n();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [showTopGradient, setShowTopGradient] = useState(false);
   const [showBottomGradient, setShowBottomGradient] = useState(false);
@@ -116,21 +118,21 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
                 type="text"
                 value={item.key}
                 onChange={(e) => updateItem(item.id, 'key', e.target.value)}
-                placeholder={keyPlaceholder}
+                placeholder={keyPlaceholder ?? t('tool.apiDiff.editor.key')}
                 className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <input
                 type="text"
                 value={item.value}
                 onChange={(e) => updateItem(item.id, 'value', e.target.value)}
-                placeholder={valuePlaceholder}
+                placeholder={valuePlaceholder ?? t('tool.apiDiff.editor.value')}
                 className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <button
                 type="button"
                 onClick={() => removeItem(item.id)}
                 className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors flex-shrink-0"
-                title="Remove"
+                title={t('tool.apiDiff.editor.remove')}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -151,7 +153,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
         className="flex items-center gap-1 px-2 py-1 mt-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors w-fit"
       >
         <Plus className="w-4 h-4" />
-        Add
+        {t('tool.apiDiff.editor.add')}
       </button>
     </div>
   );

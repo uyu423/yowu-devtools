@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import type { ToolDefinition } from '@/tools/types';
-import { Binary, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Binary, RefreshCw } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -40,18 +40,18 @@ const Base64Tool: React.FC = () => {
 
   const conversion = React.useMemo(() => {
     if (!debouncedInput) {
-      return { result: '', error: null as string | null };
+      return { result: '', error: null as string | null, lossy: false };
     }
     try {
       if (state.mode === 'encode') {
         let encoded = encodeBase64(debouncedInput);
         if (state.urlSafe) encoded = toUrlSafe(encoded);
-        return { result: encoded, error: null };
+        return { result: encoded, error: null, lossy: false };
       }
       const source = state.urlSafe ? fromUrlSafe(debouncedInput) : debouncedInput;
-      return { result: decodeBase64(source), error: null };
+      return { ...decodeBase64(source), error: null };
     } catch (error) {
-      return { result: '', error: (error as Error).message };
+      return { result: '', error: (error as Error).message, lossy: false };
     }
   }, [debouncedInput, state.mode, state.urlSafe]);
 
@@ -129,6 +129,16 @@ const Base64Tool: React.FC = () => {
           />
         )}
 
+        {conversion.lossy && (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <p>{t('tool.base64.notUtf8')}</p>
+          </div>
+        )}
+
         {/* AdSense - Before Result Block */}
         <GoogleAdsenseBlock />
 
@@ -162,8 +172,12 @@ function encodeBase64(value: string) {
 function decodeBase64(value: string) {
   const binary = atob(value);
   const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  const decoder = new TextDecoder();
-  return decoder.decode(bytes);
+  try {
+    return { result: new TextDecoder('utf-8', { fatal: true }).decode(bytes), lossy: false };
+  } catch {
+    // Not UTF-8: bytes that cannot be read become U+FFFD
+    return { result: new TextDecoder().decode(bytes), lossy: true };
+  }
 }
 
 function toUrlSafe(value: string) {
@@ -171,7 +185,8 @@ function toUrlSafe(value: string) {
 }
 
 function fromUrlSafe(value: string) {
-  let normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  // Whitespace must not count towards the length that decides the padding
+  let normalized = value.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/');
   while (normalized.length % 4 !== 0) {
     normalized += '=';
   }

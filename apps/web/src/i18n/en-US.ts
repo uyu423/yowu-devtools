@@ -66,6 +66,15 @@ export const enUS = {
     allTextFiles: 'All text files',
     max: 'Max',
     chooseFile: 'Choose File',
+    fileTypeNotAccepted: 'File type not supported. Accepted: {types}',
+    // Shared controls
+    selectPlaceholder: 'Select...',
+    resizePanels: 'Resize panels',
+    resizeEditor: 'Resize editor',
+    dragToResize: 'Drag to resize',
+    dragToResizeOrReset: 'Drag to resize, double-click to reset',
+    jsonItems: '{count} items',
+    jsonKeys: '{count} keys',
     // Share/clipboard
     shareLinkCopied: 'Share link copied.',
     unableToCopyShareLink: 'Unable to copy share link.',
@@ -238,6 +247,8 @@ export const enUS = {
     // Collapse/Expand
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
     // Beta badge
     beta: 'Beta',
     betaTooltip:
@@ -329,6 +340,7 @@ export const enUS = {
       useSpacePlusTooltip:
         "Encode spaces as '+' instead of '%20', like HTML forms.",
       inputOutputSwap: 'Input/Output Swap',
+      encodingFailed: 'Encoding failed',
       decodingFailed: 'Decoding failed',
     },
     base64: {
@@ -345,6 +357,8 @@ export const enUS = {
         'Use the URL-safe Base64 alphabet (- and _) and omit padding.',
       inputOutputSwap: 'Input/Output Swap',
       conversionFailed: 'Base64 conversion failed',
+      notUtf8:
+        'This data is not valid UTF-8 text. Bytes that could not be read are shown as \uFFFD.',
     },
     time: {
       title: 'Epoch / ISO Converter',
@@ -419,7 +433,8 @@ export const enUS = {
       hunkView: 'Hunk View',
       ignoreWhitespace: 'Ignore Whitespace',
       ignoreCase: 'Ignore Case',
-      ignoreWhitespaceTooltip: 'Ignore changes that only involve whitespace.',
+      ignoreWhitespaceTooltip:
+        'Ignore whitespace changes within lines. Added or removed line breaks still count.',
       ignoreCaseTooltip: 'Compare case-insensitively.',
       downloadUnified: 'Download Unified',
       diffResult: 'Diff Result',
@@ -429,6 +444,7 @@ export const enUS = {
       removedLines: '-{n} lines',
       bothIdentical: 'Both inputs are identical.',
       calculatingDiff: 'Calculating diff for large text...',
+      comparisonFailed: 'Could not compare the texts',
       copiedUnifiedDiff: 'Unified diff output copied.',
       contextLines: 'Context',
       contextLinesTooltip:
@@ -451,6 +467,8 @@ export const enUS = {
       cronParsingError: 'Cron parsing error',
       pleaseEnterCron: 'Enter a cron expression.',
       expectedFields: 'Expected {n} fields but received {m}.',
+      invalidField: 'Invalid value "{value}" in the "{field}" field.',
+      noUpcomingRuns: 'This schedule has no upcoming runs.',
       secondsTooltip:
         'Switch to 6-field cron format with a leading seconds column.',
       timezoneTooltip: 'Choose the timezone for calculating upcoming runs.',
@@ -498,6 +516,8 @@ export const enUS = {
         'AWS EventBridge: Cannot use * in both day-of-month and day-of-week. Use ? in one field.',
       warningJenkinsHash:
         'Jenkins H token: Short intervals may cause irregular execution at month boundaries.',
+      jenkinsHashSample:
+        'Jenkins derives H from the job name. The times shown here use fixed sample values.',
       warningAwsTz:
         'AWS EventBridge schedules use UTC by default. Specify a timezone in the schedule if needed.',
       warningK8sTz:
@@ -533,6 +553,12 @@ export const enUS = {
       hmacKey: 'HMAC Key',
       hmacKeyPlaceholder: 'Enter HMAC key...',
       enterHmacKeyPlaceholder: 'Enter HMAC key...',
+      hmacKeyRequired: 'Enter a key to calculate the HMAC.',
+      invalidHexKey:
+        'Invalid key encoding: Invalid hex key: only 0-9 and a-f are allowed',
+      oddHexKey:
+        'Invalid key encoding: Invalid hex key: length must be even',
+      invalidBase64Key: 'Invalid key encoding: Invalid Base64 key',
       verification: 'Verification',
       verificationTooltip: 'Verify hash/HMAC against an expected value.',
       expectedMacPlaceholder: 'Enter expected MAC to verify...',
@@ -687,6 +713,7 @@ export const enUS = {
       copiedHost: 'Host copied.',
       copiedPath: 'Path copied.',
       copiedFragment: 'Fragment copied.',
+      copyQueryString: 'Copy query string',
       copiedQueryString: 'Query string copied.',
       copiedParameter: 'Parameter "{key}" copied.',
     },
@@ -986,7 +1013,7 @@ export const enUS = {
       enterVerificationKey: 'Enter verification key',
       hmacKeyPlaceholder: 'Enter HMAC secret key (for HS256, HS384, HS512)',
       publicKeyPlaceholder:
-        'Enter public key (PEM format for RS256/RS384/RS512/ES256/ES384/ES512)',
+        'Enter public key (PEM format for RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512)',
       valid: 'Valid',
       invalid: 'Invalid',
       verified: 'Verified',
@@ -1011,11 +1038,13 @@ export const enUS = {
         'Failed to decode JWT header. Invalid Base64URL encoding.',
       failedToDecodePayload:
         'Failed to decode JWT payload. Invalid Base64URL encoding.',
+      headerNotObject: 'The JWT header must be a JSON object.',
+      payloadNotObject: 'The JWT payload must be a JSON object.',
       failedToDecodeToken: 'Failed to decode JWT token.',
       enterJwtToDecode: 'Enter a JWT token to decode it.',
       enterTokenToDecode: 'Enter a JWT token to decode it.',
       signatureNote:
-        'Note: Signature verification is not performed. This tool only decodes the token.',
+        'Note: Decoding does not check the signature. Enter a key under Signature Verification to verify it in your browser.',
       signatureIsValid: 'Signature is valid.',
       verificationFailed: 'Verification failed',
       raw: 'Raw',
@@ -1045,6 +1074,7 @@ export const enUS = {
       invalidHeaderJson: 'Invalid JSON in header',
       invalidPayloadJson: 'Invalid JSON in payload',
       secretKeyRequired: 'Secret key is required for signing',
+      signingFailed: 'Could not sign the token',
       unsupportedAlgorithm:
         'Unsupported algorithm: {alg}. Only HS256, HS384, HS512, none are supported.',
     },
@@ -1198,6 +1228,8 @@ export const enUS = {
       sentToApiDiff: 'Sent to API Diff as Domain {domain}',
       sendToBurstTest: 'Burst Test',
       sentToBurstTest: 'Sent to API Burst Test',
+      multipartNotSent:
+        'The multipart body was left out, because the receiving tool does not support it.',
       learnMoreCors: 'Learn more about CORS',
       corsAllowedOrigins: 'Allowed Origins',
       corsManageAllowlist: 'Manage',
@@ -1229,6 +1261,7 @@ export const enUS = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: 'Request timeout after {ms}ms',
+      errorCancelled: 'Request cancelled',
       errorCors:
         'Request failed. This may be due to CORS restrictions. Try using Extension mode.',
       errorNetwork: 'Network error',
@@ -1288,6 +1321,27 @@ export const enUS = {
       headers: 'Headers',
       body: 'Body (JSON)',
       response: 'Response',
+      tabs: {
+        body: 'Body',
+        headers: 'Headers',
+        raw: 'Raw',
+        curl: 'Curl',
+      },
+      noHeaders: 'No headers',
+      noBody: 'No body',
+      headerName: 'Header',
+      headerValue: 'Value',
+      missing: 'missing',
+      timeout: 'No response within {seconds} seconds, so the request was stopped.',
+      editor: {
+        key: 'Key',
+        value: 'Value',
+        add: 'Add',
+        remove: 'Remove',
+        paramPlaceholder: 'param',
+        headerPlaceholder: 'header',
+        valuePlaceholder: 'value',
+      },
       preset: {
         title: 'Domain Presets',
         select: 'Select from presets',
@@ -1329,6 +1383,11 @@ export const enUS = {
         show: 'Show history',
         hide: 'Hide history',
         noMatch: 'No matching history',
+        delete: 'Delete',
+        justNow: 'Just now',
+        minutesAgo: '{count}m ago',
+        hoursAgo: '{count}h ago',
+        daysAgo: '{count}d ago',
       },
     },
     imageStudio: {
@@ -1446,7 +1505,9 @@ export const enUS = {
       loadingEngine: 'Loading video processing engine...',
       preparing: 'Preparing video...',
       processing: 'Processing...',
+      processingTime: 'Processing: {time}',
       finalizing: 'Finalizing output...',
+      complete: 'Processing complete',
       cancelled: 'Processing cancelled',
       exportNotImplemented:
         'Export functionality will be implemented with ffmpeg.wasm integration',
@@ -1494,6 +1555,8 @@ export const enUS = {
         addSegment: 'Add Segment',
         noSegments:
           'No segments added. Click "Add Segment" to remove parts of the video.',
+        nothingLeft:
+          'The segments cover the whole video, so there is nothing left to export.',
         numberOfClips: 'Number of Clips',
         clips: 'clips',
         eachClipDuration: 'Each clip duration',
@@ -1711,6 +1774,7 @@ export const enUS = {
       // Validation Errors
       error: {
         concurrencyExceedsRequests: 'Concurrency cannot exceed total requests',
+        runFailed: 'The test could not be run. Check the settings and try again.',
       },
       // Export
       export: {
@@ -1746,6 +1810,9 @@ export const enUS = {
         preflightAuth: 'Authorization header triggers preflight',
         preflightHeader: 'Custom header "{header}" triggers preflight',
         preflightContentType: 'Content-Type "{type}" triggers preflight',
+        preflightJsonBody: 'JSON body implies Content-Type "{type}", which triggers preflight',
+        preflightCountOne: '{count} setting will trigger preflight',
+        preflightCount: '{count} settings will trigger preflight',
         preflightTip: 'Tip: Use simple requests (GET/POST with text/plain) to avoid preflight, or use the Chrome Extension for CORS-free requests.',
       },
       // Network timing info
@@ -1761,6 +1828,8 @@ export const enUS = {
         noDataNote: 'Cross-origin requests require Timing-Allow-Origin header',
         toolLatency: 'Tool Latency',
         toolLatencyNote: '(includes browser queue time)',
+        highQueueTime: 'High queue time',
+        limitedData: '(limited data - missing Timing-Allow-Origin)',
       },
       // Acknowledgment modal
       acknowledgment: {

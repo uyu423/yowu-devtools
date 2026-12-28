@@ -171,7 +171,38 @@ interface MatchResult {
   index: number;
   groups: (string | undefined)[];
   namedGroups: Record<string, string>;
-  fullMatch: string;
+  /** Position of each group in the text; missing if the browser lacks the d flag */
+  groupRanges?: ([number, number] | undefined)[];
+}
+
+const MAX_MATCHES = 1000; // Limit matches to prevent performance issues
+
+function toMatchResult(match: RegExpExecArray): MatchResult {
+  return {
+    match: match[0],
+    index: match.index,
+    groups: match.slice(1),
+    namedGroups: Object.fromEntries(
+      Object.entries(match.groups ?? {}).filter(
+        ([, value]) => value !== undefined
+      )
+    ),
+    groupRanges: match.indices?.slice(1),
+  };
+}
+
+function findMatches(regex: RegExp, text: string): MatchResult[] {
+  if (!regex.global) {
+    const match = regex.exec(text);
+    return match ? [toMatchResult(match)] : [];
+  }
+  const results: MatchResult[] = [];
+  // matchAll steps over zero-length matches, so this always ends
+  for (const match of text.matchAll(regex)) {
+    results.push(toMatchResult(match));
+    if (results.length === MAX_MATCHES) break;
+  }
+  return results;
 }
 
 const RegexTool: React.FC = () => {
@@ -215,7 +246,7 @@ const RegexTool: React.FC = () => {
 
   const [matches, setMatches] = React.useState<MatchResult[]>([]);
   const [error, setError] = React.useState<string | null>(null);
-  const [replaceResult, setReplaceResult] = React.useState<string>('');
+  const [replaceResult, setReplaceResult] = React.useState<string | null>(null);
 
   // Check browser support for advanced flags
   const supportsHasIndices = React.useMemo(() => {
@@ -252,10 +283,10 @@ const RegexTool: React.FC = () => {
 
   // Execute regex matching
   React.useEffect(() => {
-    if (!debouncedPattern.trim() || !debouncedText.trim()) {
+    if (!debouncedPattern || !debouncedText) {
       setMatches([]);
       setError(null);
-      setReplaceResult('');
+      setReplaceResult(null);
       return;
     }
 
@@ -265,100 +296,35 @@ const RegexTool: React.FC = () => {
     const timeoutId = setTimeout(() => {
       try {
         const flagsStr = buildFlagsString();
-        const regex = new RegExp(debouncedPattern, flagsStr);
-        const matchResults: MatchResult[] = [];
-
-        // Execute matching
-        if (state.flags.g) {
-          // Global match - find all matches
-          let lastIndex = 0;
-          let matchCount = 0;
-          const maxMatches = 1000; // Limit matches to prevent performance issues
-
-          while (lastIndex < debouncedText.length && matchCount < maxMatches) {
-            regex.lastIndex = lastIndex;
-            const match = regex.exec(debouncedText);
-
-            if (!match) break;
-
-            const groups: (string | undefined)[] = [];
-            for (let i = 1; i < match.length; i++) {
-              groups.push(match[i]);
-            }
-
-            const namedGroups: Record<string, string> = {};
-            if (match.groups) {
-              for (const [name, value] of Object.entries(match.groups)) {
-                if (value !== undefined) {
-                  namedGroups[name] = value;
-                }
-              }
-            }
-
-            matchResults.push({
-              match: match[0],
-              index: match.index!,
-              groups,
-              namedGroups,
-              fullMatch: match[0],
-            });
-
-            lastIndex = match.index! + (match[0].length || 1);
-            matchCount++;
-
-            // Prevent infinite loop
-            if (match[0].length === 0) {
-              lastIndex++;
-            }
-          }
-        } else {
-          // Single match
-          const match = regex.exec(debouncedText);
-          if (match) {
-            const groups: (string | undefined)[] = [];
-            for (let i = 1; i < match.length; i++) {
-              groups.push(match[i]);
-            }
-
-            const namedGroups: Record<string, string> = {};
-            if (match.groups) {
-              for (const [name, value] of Object.entries(match.groups)) {
-                if (value !== undefined) {
-                  namedGroups[name] = value;
-                }
-              }
-            }
-
-            matchResults.push({
-              match: match[0],
-              index: match.index!,
-              groups,
-              namedGroups,
-              fullMatch: match[0],
-            });
-          }
-        }
-
-        setMatches(matchResults);
+        // The d flag reports group positions and does not change what matches
+        const searchFlags =
+          supportsHasIndices && !flagsStr.includes('d')
+            ? `${flagsStr}d`
+            : flagsStr;
+        setMatches(
+          findMatches(new RegExp(debouncedPattern, searchFlags), debouncedText)
+        );
 
         // Calculate replacement result
-        if (state.replacementEnabled && state.replacement) {
-          let result: string;
-          if (state.replaceMode === 'all' || state.flags.g) {
-            result = debouncedText.replace(regex, state.replacement);
-          } else {
-            result = debouncedText.replace(regex, state.replacement);
-          }
-          setReplaceResult(result);
+        if (state.replacementEnabled) {
+          const replaceFlags =
+            state.replaceMode === 'all' && !state.flags.g
+              ? `${flagsStr}g`
+              : flagsStr;
+          setReplaceResult(
+            debouncedText.replace(
+              new RegExp(debouncedPattern, replaceFlags),
+              state.replacement
+            )
+          );
         } else {
-          setReplaceResult('');
+          setReplaceResult(null);
         }
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : t('tool.regex.invalidRegex')
-        );
+        // The RegExp constructor throws a SyntaxError
+        setError((err as Error).message);
         setMatches([]);
-        setReplaceResult('');
+        setReplaceResult(null);
       }
     }, 100);
 
@@ -371,23 +337,17 @@ const RegexTool: React.FC = () => {
     state.replacement,
     state.replaceMode,
     buildFlagsString,
-    t,
+    supportsHasIndices,
   ]);
 
-  // Sync replaceMode with g flag
-  React.useEffect(() => {
-    if (state.flags.g && state.replaceMode === 'first') {
-      updateState({ replaceMode: 'all' });
-    } else if (!state.flags.g && state.replaceMode === 'all') {
-      updateState({ replaceMode: 'first' });
-    }
-  }, [state.flags.g, state.replaceMode, updateState]);
+  // The g flag always replaces every match
+  const replacesAll = state.flags.g || state.replaceMode === 'all';
 
   // Note: Scroll to selected match functionality is simplified
   // CodeMirror doesn't easily support programmatic scrolling to match positions
 
   const handleCopy = async (text: string) => {
-    await copyToClipboard(text, t('common.copiedToClipboard'));
+    await copyToClipboard(text, t('common.copiedToClipboard'), t('common.unableToCopy'));
   };
 
   // Category key to i18n key mapping
@@ -812,49 +772,31 @@ const RegexTool: React.FC = () => {
     matches.forEach((match, matchIndex) => {
       const matchStart = match.index;
       const matchEnd = match.index + match.match.length;
+      // Groups can nest, or lie outside the match when captured by a lookaround
+      const groupRanges =
+        (state.selectedMatchIndex === matchIndex && match.groupRanges) || [];
+      const edges = [matchStart, matchEnd, ...groupRanges.flatMap((r) => r ?? [])]
+        .filter((edge) => edge >= matchStart && edge <= matchEnd)
+        .sort((a, b) => a - b);
 
-      if (state.selectedMatchIndex === matchIndex) {
-        // Highlight selected match's groups with different colors
-        let currentPos = matchStart;
-        match.groups.forEach((group, groupIndex) => {
-          if (group !== undefined && group.length > 0) {
-            // Find group position within match
-            const groupStart = debouncedText.indexOf(group, currentPos);
-            if (groupStart !== -1 && groupStart < matchEnd) {
-              // Add match text before group
-              if (groupStart > currentPos) {
-                highlightRanges.push({
-                  from: currentPos,
-                  to: groupStart,
-                  className: 'bg-yellow-200 dark:bg-yellow-900',
-                });
-              }
-              // Add group with specific color
-              highlightRanges.push({
-                from: groupStart,
-                to: groupStart + group.length,
-                className: cn('font-semibold', getGroupColor(groupIndex)),
-              });
-              currentPos = groupStart + group.length;
-            }
-          }
+      // Colour every piece between two edges by its innermost group.
+      // Empty pieces are left out because CodeMirror rejects them.
+      edges.slice(1).forEach((to, i) => {
+        const from = edges[i];
+        if (from === to) return;
+        let groupIndex = -1;
+        groupRanges.forEach((range, index) => {
+          if (range && range[0] <= from && range[1] >= to) groupIndex = index;
         });
-        // Add remaining match text
-        if (currentPos < matchEnd) {
-          highlightRanges.push({
-            from: currentPos,
-            to: matchEnd,
-            className: 'bg-yellow-200 dark:bg-yellow-900',
-          });
-        }
-      } else {
-        // Just highlight full match
         highlightRanges.push({
-          from: matchStart,
-          to: matchEnd,
-          className: 'bg-yellow-200 dark:bg-yellow-900',
+          from,
+          to,
+          className:
+            groupIndex === -1
+              ? 'bg-yellow-200 dark:bg-yellow-900'
+              : cn('font-semibold', getGroupColor(groupIndex)),
         });
-      }
+      });
     });
 
     return highlightRanges;
@@ -1014,7 +956,7 @@ const RegexTool: React.FC = () => {
                     <input
                       type="radio"
                       name="replaceMode"
-                      checked={state.replaceMode === 'first'}
+                      checked={!replacesAll}
                       onChange={() => updateState({ replaceMode: 'first' })}
                       disabled={state.flags.g}
                       className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
@@ -1027,7 +969,7 @@ const RegexTool: React.FC = () => {
                     <input
                       type="radio"
                       name="replaceMode"
-                      checked={state.replaceMode === 'all'}
+                      checked={replacesAll}
                       onChange={() => updateState({ replaceMode: 'all' })}
                       className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
                     />
@@ -1051,7 +993,7 @@ const RegexTool: React.FC = () => {
                     className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
                   />
                 </div>
-                {replaceResult && (
+                {replaceResult !== null && (
                   <div className="h-32">
                     <div className="flex items-center justify-between mb-2">
                       <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1068,7 +1010,7 @@ const RegexTool: React.FC = () => {
                     <EditorPanel
                       value={replaceResult}
                       onChange={() => {}} // Read-only
-                      placeholder={t('tool.regex.replacementResultPlaceholder')}
+                      placeholder={t('tool.regex.replacementResult')}
                       mode="text"
                       readOnly={true}
                     />
@@ -1200,14 +1142,14 @@ const RegexTool: React.FC = () => {
                       <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
                         {t('tool.regex.groups')}:{' '}
                         {match.groups
-                          .filter((g) => g !== undefined)
-                          .map((g, i) => `$${i + 1}=${g}`)
+                          .map((g, i) => (g === undefined ? '' : `$${i + 1}=${g}`))
+                          .filter(Boolean)
                           .join(', ')}
                       </div>
                     )}
                     {Object.keys(match.namedGroups).length > 0 && (
                       <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-                        {t('tool.regex.named')}:{' '}
+                        {t('tool.regex.namedGroups')}:{' '}
                         {Object.entries(match.namedGroups)
                           .map(([name, value]) => `$${name}=${value}`)
                           .join(', ')}

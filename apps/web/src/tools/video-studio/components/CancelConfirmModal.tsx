@@ -23,6 +23,8 @@ export const CancelConfirmModal: React.FC<CancelConfirmModalProps> = ({
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Tells the page that this key press is used up
+        e.preventDefault();
         onCancel();
       }
     };

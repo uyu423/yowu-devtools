@@ -33,6 +33,23 @@ describe('convertToApiTesterState', () => {
     expect(new Set(ids).size).toBe(3);
   });
 
+  it.each([
+    ['example.com/x?a=1&a=2', 'http://example.com/x?a=1&a=2'],
+    ['localhost:3000/x?a=1&a=2', 'http://localhost:3000/x?a=1&a=2'],
+    ['HTTPS://example.com/x?a=1&a=2', 'HTTPS://example.com/x?a=1&a=2'],
+  ])('reads the address %s like curl does', (address, url) => {
+    const state = convertToApiTesterState(parseCurl(`curl '${address}'`));
+    expect(state.url).toBe(url);
+    expect(state.queryParams).toMatchObject([
+      { key: 'a', value: '1' },
+      { key: 'a', value: '2' },
+    ]);
+  });
+
+  it('leaves a missing address empty', () => {
+    expect(convertToApiTesterState(parseCurl('curl -v')).url).toBe('');
+  });
+
   it('sends cookies from -b as a Cookie header', () => {
     expect(
       convertToApiTesterState(
@@ -42,6 +59,30 @@ describe('convertToApiTesterState', () => {
       { key: 'X-A', value: 'b' },
       { key: 'Cookie', value: 'a=1; b=2', enabled: true },
     ]);
+  });
+
+  it('falls back to GET for a method that API Tester does not offer', () => {
+    expect(
+      convertToApiTesterState(parseCurl('curl -X PURGE https://api.test/')).method
+    ).toBe('GET');
+  });
+
+  it('sends a Cookie header only once', () => {
+    expect(
+      convertToApiTesterState(
+        parseCurl("curl https://api.test/ -H 'cookie: a=1' -b 'b=2'")
+      ).headers
+    ).toMatchObject([{ key: 'cookie', value: 'a=1' }]);
+  });
+
+  it('leaves the multipart content type to the browser, which knows the boundary', () => {
+    const state = convertToApiTesterState(
+      parseCurl(
+        "curl https://api.test/ -H 'content-type: multipart/form-data' -H 'X-A: b' -F a=1"
+      )
+    );
+    expect(state.headers).toMatchObject([{ key: 'X-A', value: 'b' }]);
+    expect(state.body).toMatchObject({ kind: 'multipart' });
   });
 
   it('respects an explicit redirect setting', () => {

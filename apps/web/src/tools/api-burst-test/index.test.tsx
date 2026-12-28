@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionResponse, RequestSpec, ResponseSpec, WebAppMessage } from '@yowu-devtools/shared';
 import { buildToolStateKey } from '@/lib/storageKeys';
-import { decodeSharePayload } from '@/lib/shareUrl';
+import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
 import { renderApp } from '@/test/renderApp';
 import { apiBurstTestTool } from '.';
 import { createBurstHeaderItem, createBurstParamItem, type ApiBurstTestState } from './types';
@@ -57,6 +57,32 @@ describe('running a test', () => {
     store({ concurrency: 4 });
     renderApp(<Tool />);
     expect(runButton().disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('Concurrency cannot exceed total requests');
+    fireEvent.change(screen.getByDisplayValue('3'), { target: { value: '4' } });
+    expect(runButton().disabled).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('starts only one run when the shortcut repeats', async () => {
+    store({});
+    renderApp(<Tool />);
+    startRun();
+    await waitFor(() => expect(runButton().disabled).toBe(false));
+    fetchMock.mockClear();
+    act(() => {
+      fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+      fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    });
+    await waitFor(() => expect(runButton().disabled).toBe(false));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('runs with fractional concurrency and non-Latin credentials from saved settings', async () => {
+    store({ concurrency: 2.5, auth: { username: '사용자', password: 'pw' } });
+    renderApp(<Tool />);
+    startRun();
+    expect(await screen.findByText('Status code distribution')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('sends nothing when the confirmation is cancelled', async () => {
@@ -122,13 +148,32 @@ describe('running a test', () => {
       await waitFor(() => expect(runButton().disabled).toBe(false));
       expect(screen.getByText('Configure a target URL and run the test')).toBeTruthy();
       expect(fetchMock).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert').textContent).toMatch(/test could not be run/);
     } finally {
       performance.clearResourceTimings = original;
     }
+    fireEvent.click(runButton());
+    expect(await screen.findByText('Status code distribution')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
 describe('stopping a test', () => {
+  it('sends nothing more after leaving the page', async () => {
+    fetchMock.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(new Response('ok')), 100)));
+    store({ loadMode: { type: 'requests', n: 50, durationMs: 1000 } });
+    vi.useFakeTimers();
+    const { unmount } = renderApp(<Tool />);
+    startRun();
+    await act(() => vi.advanceTimersByTimeAsync(250));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const { signal } = fetchMock.mock.lastCall![1] as RequestInit;
+    unmount();
+    expect(signal!.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it.each([
     ['the Stop button', () => fireEvent.click(screen.getByRole('button', { name: 'Stop' }))],
     ['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
@@ -229,6 +274,28 @@ describe('configuration', () => {
 });
 
 describe('share link', () => {
+  it('edits one item at a time after opening a link', async () => {
+    const pair = (key: string) => ({ key, value: '1', enabled: true });
+    const hash = buildShareHash({
+      v: 1, tool: 'api-burst-test',
+      state: { url: TARGET, params: [pair('a'), pair('b')], headers: [pair('X-A'), pair('X-B')] },
+    });
+    const { user } = renderApp(<Tool />, `/api-burst-test/${hash}`);
+    await user.click(screen.getByRole('button', { name: 'Parameters 2' }));
+    await user.click(screen.getByRole('button', { name: 'Headers 2' }));
+    fireEvent.change(screen.getByDisplayValue('b'), { target: { value: 'c' } });
+    fireEvent.change(screen.getByDisplayValue('X-A'), { target: { value: 'X-C' } });
+    expect(stored().params.map((p) => p.key)).toEqual(['a', 'c']);
+    expect(stored().headers.map((h) => h.key)).toEqual(['X-C', 'X-B']);
+    await user.click(screen.getByRole('button', { name: 'Add Parameter' }));
+    expect(new Set(stored().params.map((p) => p.id)).size).toBe(3);
+  });
+
+  it('keeps HTTP/2 mode and body handling', async () => {
+    expect(await share({ useHttp2: true, concurrency: 30, bodyHandling: 'full' }))
+      .toMatchObject({ useHttp2: true, concurrency: 30, bodyHandling: 'full' });
+  });
+
   const share = async (state: Partial<ApiBurstTestState>) => {
     store(state);
     const { user } = renderApp(<Tool />, '/api-burst-test/');
@@ -326,6 +393,29 @@ describe('with the Chrome extension', () => {
     expect(sent[0].body).toEqual({ kind: 'none' });
     expect(screen.getByText('2 / 0')).toBeTruthy();
     expect(screen.getByText('0 B')).toBeTruthy();
+  });
+
+  it.each([204, 205, 304])('counts status %i as a response', async (status) => {
+    await connect({}, response({ status, body: { kind: 'text', data: '' } }));
+    await finish();
+    expect(screen.getByText('2 / 0')).toBeTruthy();
+    expect(screen.getByText(/No errors occurred/)).toBeTruthy();
+  });
+
+  it.each(['stream', 'full'] as const)('counts the bytes of binary responses in %s mode', async (bodyHandling) => {
+    await connect({ bodyHandling }, response({ body: { kind: 'base64', data: btoa('\x00\xff\x10\x80') } }));
+    await finish();
+    expect(screen.getByText('8 B')).toBeTruthy(); // twice 4 bytes
+  });
+
+  it.each([
+    ['TIMEOUT', 'Request timeout after 100ms', 'Timeout 2 100.00%'],
+    ['PERMISSION_DENIED', 'Permission not granted', 'Network Error 2 100.00%'],
+  ])('counts a %s reply as an error, not as status 200', async (code, message, row) => {
+    await connect({}, response({ ok: false, status: undefined, body: undefined, error: { code, message } }));
+    await finish();
+    expect(screen.getByText('0 / 2')).toBeTruthy();
+    expect(screen.getByRole('row', { name: row })).toBeTruthy();
   });
 
   it('counts extension errors as failed requests', async () => {

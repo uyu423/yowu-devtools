@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Copy, Download, Check, Clock, Database, FileType, ExternalLink, ChevronDown, ChevronUp, FileJson, FileCode2, Loader2 } from 'lucide-react';
 import type { ResponseData } from '../types';
 import { getStatusColor, getStatusText, formatBytes } from '../types';
-import { parseResponseBody } from '../utils';
+import { base64ToBytes, parseResponseBody } from '../utils';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -28,6 +28,7 @@ type TabType = 'body' | 'headers';
 // Map error codes to i18n keys
 const ERROR_MESSAGE_KEYS: Record<string, string> = {
   TIMEOUT: 'errorTimeout',
+  CANCELLED: 'errorCancelled',
   CORS_ERROR: 'errorCors',
   NETWORK_ERROR: 'errorNetwork',
   UNKNOWN_ERROR: 'errorUnknown',
@@ -65,7 +66,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
 
       // Handle permission denied with origin parameter
       if (error.code === 'PERMISSION_DENIED') {
-        const originMatch = error.message.match(/for ([^\s.]+)/);
+        const originMatch = error.message.match(/for (\S+)\.(?:\s|$)/);
         if (originMatch) {
           translatedMessage = translatedMessage.replace('{origin}', originMatch[1]);
         }
@@ -111,12 +112,17 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
       textToCopy = headersText;
     }
     
-    await copyToClipboard(textToCopy);
+    const isCopied = await copyToClipboard(
+      textToCopy,
+      t('common.copiedToClipboard'),
+      t('common.unableToCopy')
+    );
+    if (!isCopied) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownload = (data: string, filename: string, mimeType: string) => {
+  const handleDownload = (data: BlobPart, filename: string, mimeType: string) => {
     const blob = new Blob([data], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -499,9 +505,8 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                 </div>
                 <button
                   onClick={() => {
-                    const binary = atob(response.body?.data || '');
                     handleDownload(
-                      binary,
+                      base64ToBytes(response.body?.data || ''),
                       'response.bin',
                       response.headers?.['content-type'] || 'application/octet-stream'
                     );

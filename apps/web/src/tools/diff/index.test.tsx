@@ -192,6 +192,39 @@ describe('hunk view', () => {
   });
 });
 
+describe('order and counting', () => {
+  it.each([
+    ['one line', 'old', 'new', ['-old', '+new']],
+    [
+      'several lines',
+      lines('a', 'b', 'c', 'z'),
+      lines('x', 'y', 'z'),
+      ['-a', '-b', '-c', '+x', '+y', ' z'],
+    ],
+    [
+      'two places',
+      lines('a', 'same', 'b'),
+      lines('A', 'same', 'B'),
+      ['-a', '+A', ' same', '-b', '+B'],
+    ],
+  ])('shows removed lines before added ones for %s', (_name, left, right, rows) => {
+    open(left, right);
+    expect(hunkRows().map((row) => `${row[2]}${row[3]}`)).toEqual(rows);
+  });
+
+  it.each([
+    ['', 'a', '+1 lines', '-0 lines', '@@ -0,0 +1,1 @@'],
+    ['', 'a\nb\n', '+2 lines', '-0 lines', '@@ -0,0 +1,2 @@'],
+    ['a\nb', '', '+0 lines', '-2 lines', '@@ -1,2 +0,0 @@'],
+    ['', '\n', '+1 lines', '-0 lines', '@@ -0,0 +1,1 @@'],
+  ])('counts lines from %j to %j', (left, right, added, removed, header) => {
+    open(left, right);
+    expect(screen.getByText(added)).toBeTruthy();
+    expect(screen.getByText(removed)).toBeTruthy();
+    expect(hunkHeaders()).toEqual([header]);
+  });
+});
+
 describe('identical texts', () => {
   it.each([
     ['empty', '', ''],
@@ -241,6 +274,52 @@ describe('ignore options', () => {
     open('Word', 'word', { ignoreWhitespace: true, view: 'unified' });
     expect(identical()).toBeNull();
     expect(screen.getByText('+1 chars')).toBeTruthy();
+  });
+});
+
+describe('ignore options give one answer', () => {
+  const both = { ignoreWhitespace: true, ignoreCase: true };
+
+  it.each([
+    ['swapped letter case', 'aA', 'Aa', { ignoreCase: true }],
+    ['white space inside a word', 'a b', 'ab', { ignoreWhitespace: true }],
+    ['indentation and line ends', ' a\r\n\tb ', 'a\nb', { ignoreWhitespace: true }],
+    ['blanks against nothing', '  ', '', { ignoreWhitespace: true }],
+    ['both at once', 'x = Y;', 'X=y;', both],
+  ])('calls %s identical in every view', async (_name, left, right, options) => {
+    const { user } = open(left, right, options);
+    expect(identical()).toBeTruthy();
+    expect(screen.getByText('+0 lines')).toBeTruthy();
+    expect(screen.getByText('-0 lines')).toBeTruthy();
+    expect(button('Download Unified').disabled).toBe(true);
+    for (const view of ['Split View', 'Unified View']) {
+      await user.click(button(view));
+      expect(identical()).toBeTruthy();
+      expect(screen.getByText('+0 chars')).toBeTruthy();
+      expect(screen.getByText('-0 chars')).toBeTruthy();
+    }
+  });
+
+  it('reports a different line structure in every view', async () => {
+    const { user } = open('a b', 'a\nb', { ignoreWhitespace: true });
+    expect(identical()).toBeNull();
+    expect(screen.getByText('+2 lines')).toBeTruthy();
+    await user.click(button('Split View'));
+    expect(identical()).toBeNull();
+    expect(screen.getByText('+1 chars')).toBeTruthy();
+  });
+
+  it('keeps the original text of each side in the split view', () => {
+    open('Say  HELLO  now', 'say hello later', { ...both, view: 'split' });
+    const panes = Array.from(document.querySelectorAll('pre'));
+    expect(panes.map((pre) => pre.textContent)).toEqual([
+      'Say  HELLO  now',
+      'say hello later',
+    ]);
+    const marked = (pre: Element) =>
+      Array.from(pre.querySelectorAll('[class*="bg-"]'), (n) => n.textContent);
+    expect(marked(panes[0])).toEqual(['now']);
+    expect(marked(panes[1])).toEqual(['later']);
   });
 });
 
@@ -318,12 +397,32 @@ describe('input and export', () => {
     const { user } = open('one 1', 'one 2');
     await user.click(screen.getByTitle('Copy'));
     const copied = await navigator.clipboard.readText();
-    expect(copied).toContain('-1');
-    expect(copied).toContain('+2');
+    expect(copied).toContain('-one 1');
+    expect(copied).toContain('+one 2');
     expect(toast.success).toHaveBeenCalledWith('Unified diff output copied.');
     await user.click(button('Download Unified'));
     expect(files[0].name).toBe('diff.txt');
     expect(await files[0].text).toBe(copied);
+  });
+
+  it('exports a unified diff', async () => {
+    const { user } = open('a\nb\nc\n', 'a\nB\nc');
+    await user.click(screen.getByTitle('Copy'));
+    // As printed by "diff -u", apart from the file names
+    expect(await navigator.clipboard.readText()).toBe(
+      lines(
+        '--- a/text.txt',
+        '+++ b/text.txt',
+        '@@ -1,3 +1,3 @@',
+        ' a',
+        '-b',
+        '-c',
+        '+B',
+        '+c',
+        '\\ No newline at end of file',
+        ''
+      )
+    );
   });
 
   it('clears both sides on reset', async () => {
@@ -336,6 +435,8 @@ describe('input and export', () => {
 
 describe('large texts', () => {
   const large = 'x'.repeat(500_001);
+  // More than 10,000 lines go to the worker as well
+  const manyLines = '\n'.repeat(10_001);
 
   it('leaves the character diff to the worker', async () => {
     vi.stubGlobal('Worker', FakeWorker);
@@ -360,5 +461,52 @@ describe('large texts', () => {
     expect(document.querySelector('pre')!.textContent).toBe('- big+ small');
     expect(screen.getByText('+5 chars')).toBeTruthy();
     expect(screen.getByText('-3 chars')).toBeTruthy();
+  });
+
+  it('says that the comparison failed instead of calling texts identical', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const { user } = open(`x${manyLines}old`, `x${manyLines}new`, {
+      view: 'split',
+    });
+    FakeWorker.all.at(-1)!.answer({ success: false, error: 'out of memory' });
+    expect(identical()).toBeNull();
+    expect(screen.getByText('Could not compare the texts')).toBeTruthy();
+    expect(screen.getByText('out of memory')).toBeTruthy();
+    expect(screen.queryByText('+0 chars')).toBeNull();
+    // Lines are compared without the worker
+    await user.click(button('Hunk View'));
+    expect(identical()).toBeNull();
+    expect(
+      hunkRows().map((row) => `${row[2]}${row[3]}`).filter((row) => /^[-+]/.test(row))
+    ).toEqual(['-old', '+new']);
+    expect(screen.queryByText('Could not compare the texts')).toBeNull();
+  });
+
+  it('applies the ignore options to the answer of the worker', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const left = `A b${manyLines}one`;
+    const right = `a  B${manyLines}two`;
+    open(left, right, {
+      view: 'split',
+      ignoreCase: true,
+      ignoreWhitespace: true,
+    });
+    const worker = FakeWorker.all.at(-1)!;
+    expect(worker.requests.at(-1)).toMatchObject({
+      left: `ab${manyLines}one`,
+      right: `ab${manyLines}two`,
+    });
+    worker.answer({
+      success: true,
+      diffs: [
+        [0, `ab${manyLines}`],
+        [-1, 'one'],
+        [1, 'two'],
+      ],
+    });
+    const panes = Array.from(document.querySelectorAll('pre'));
+    expect(panes[0].textContent).toBe(left);
+    expect(panes[1].textContent).toBe(right);
+    expect(screen.getByText('one').className).toContain('bg-red-100');
   });
 });

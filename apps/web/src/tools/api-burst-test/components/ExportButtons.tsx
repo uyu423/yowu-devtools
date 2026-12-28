@@ -9,6 +9,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import type { ApiBurstTestState, BurstTestResults } from '../types';
+import { appendQueryParams } from '../core';
 import { formatDuration, formatBytes } from '../types';
 
 interface ExportButtonsProps {
@@ -43,14 +44,15 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     // - If global: divide by concurrency
     // - If perWorker: use as is
     if (state.rateLimit.type === 'global') {
-      const qpsPerWorker = Math.ceil(state.rateLimit.qps / state.concurrency);
+      // hey accepts fractions. Round down to stay within the limit, but not to 0, which means no limit.
+      const qpsPerWorker = Math.max(1, Math.floor((state.rateLimit.qps / state.concurrency) * 1e6)) / 1e6;
       parts.push(`-q ${qpsPerWorker}`);
     } else if (state.rateLimit.type === 'perWorker') {
       parts.push(`-q ${state.rateLimit.qps}`);
     }
     
-    // Timeout: -t (seconds, default is 20)
-    const timeoutSec = state.timeoutMs / 1000;
+    // Timeout: -t (whole seconds, default is 20, 0 means no timeout)
+    const timeoutSec = Math.ceil(state.timeoutMs / 1000);
     if (timeoutSec !== 20) {
       parts.push(`-t ${timeoutSec}`);
     }
@@ -67,15 +69,15 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     
     // Helper function to escape shell special characters in double-quoted strings
     const escapeShellArg = (str: string): string => {
-      // Escape backslashes first, then double quotes
-      return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      // "!" starts a history expansion in interactive shells and has no escape inside
+      // double quotes, so it goes into single quotes
+      return str.replace(/[\\"$`]/g, '\\$&').replace(/!/g, `"'!'"`);
     };
     
     // Headers: -H (can be specified multiple times)
     const enabledHeaders = state.headers.filter(h => h.enabled && h.key);
     enabledHeaders.forEach(h => {
-      const escapedValue = escapeShellArg(h.value);
-      parts.push(`-H "${h.key}: ${escapedValue}"`);
+      parts.push(`-H "${escapeShellArg(`${h.key}: ${h.value}`)}"`);
     });
     
     // Body: -d (request body)
@@ -105,25 +107,25 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
     }
     
     // URL (with query params) - must be last
-    let url = state.url;
     const enabledParams = state.params.filter(p => p.enabled && p.key);
-    if (enabledParams.length > 0) {
-      const queryString = enabledParams
-        .map(p => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
-        .join('&');
-      url += (url.includes('?') ? '&' : '?') + queryString;
-    }
-    parts.push(`"${url}"`);
+    const url = enabledParams.length > 0 ? appendQueryParams(state.url, enabledParams) : state.url;
+    parts.push(`"${escapeShellArg(url)}"`);
     
     return parts.join(' ');
   };
 
-  const handleCopyHeyCommand = async () => {
-    const command = generateHeyCommand();
-    await copyToClipboard(command);
-    setCopied('hey');
+  const copy = async (text: string, button: 'summary' | 'hey') => {
+    const isCopied = await copyToClipboard(
+      text,
+      t('common.copiedToClipboard'),
+      t('common.unableToCopy')
+    );
+    if (!isCopied) return;
+    setCopied(button);
     setTimeout(() => setCopied(null), 2000);
   };
+
+  const handleCopyHeyCommand = () => copy(generateHeyCommand(), 'hey');
 
   const handleCopySummary = async () => {
     if (!results) return;
@@ -151,9 +153,7 @@ ${Object.entries(results.statusCodes)
   .join('\n')}
 `.trim();
 
-    await copyToClipboard(summary);
-    setCopied('summary');
-    setTimeout(() => setCopied(null), 2000);
+    await copy(summary, 'summary');
   };
 
   const handleExportJson = () => {

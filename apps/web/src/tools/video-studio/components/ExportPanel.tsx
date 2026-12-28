@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
 import type { ExportFormat, QualityPreset } from '../types';
+import { buildOutputFileName } from '../constants';
 
 interface ExportPanelProps {
   format: ExportFormat;
@@ -44,12 +45,6 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
     ],
     [t]
   );
-
-  const getOutputFileName = () => {
-    const baseName = originalFileName.replace(/\.[^/.]+$/, '') || 'video';
-    const extension = formatOptions.find((o) => o.value === format)?.extension || '.mp4';
-    return `${baseName}${suffix}${extension}`;
-  };
 
   return (
     <div className={cn('space-y-4', disabled && 'opacity-50 pointer-events-none')} data-step="export">
@@ -146,7 +141,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
           {t('tool.videoStudio.export.outputFileName')}
         </label>
         <div className="text-sm text-gray-900 dark:text-gray-100 font-mono truncate">
-          {getOutputFileName()}
+          {buildOutputFileName(originalFileName, suffix, format)}
         </div>
       </div>
 

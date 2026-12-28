@@ -16,9 +16,14 @@ import { useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
-import YAML from 'yaml';
+import { convert, describeError, type YamlConversion } from './convert';
 
-const YAML_WORKER_URL = new URL('../../workers/yaml-converter.worker.ts', import.meta.url);
+// Vite bundles a worker only when `new Worker(new URL(...))` is written in one piece.
+// With the URL in a constant, the build ships the TypeScript source, which cannot run.
+const createYamlWorker = () =>
+  new Worker(new URL('../../workers/yaml-converter.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
 interface YamlToolState {
   source: string;
@@ -70,11 +75,15 @@ const YamlTool: React.FC = () => {
   }, [shouldUseWorker, state.source, state.direction, state.indent]);
 
   // Worker를 사용한 변환
-  const { result: workerResult, isProcessing } = useWebWorker<
-    { source: string; direction: 'yaml2json' | 'json2yaml'; indent: 2 | 4 },
-    { success: boolean; output?: string; error?: string }
+  const {
+    result: workerResult,
+    isProcessing,
+    error: workerError,
+  } = useWebWorker<
+    YamlConversion,
+    { output?: string }
   >({
-    workerUrl: YAML_WORKER_URL,
+    workerUrl: createYamlWorker,
     shouldUseWorker: shouldUseWorker && !!state.source.trim(),
     request: workerRequest,
     requestId,
@@ -87,44 +96,27 @@ const YamlTool: React.FC = () => {
       return { output: '', error: null as string | null };
     }
     try {
-      if (state.direction === 'yaml2json') {
-        const parsed = YAML.parse(state.source);
-        return {
-          output: JSON.stringify(parsed, null, state.indent),
-          error: null,
-        };
-      }
-      const parsed = JSON.parse(state.source);
       return {
-        output: YAML.stringify(parsed, { indent: state.indent }),
+        output: convert({
+          source: state.source,
+          direction: state.direction,
+          indent: state.indent,
+        }),
         error: null,
       };
     } catch (error) {
-      const err = error as YAML.YAMLParseError | Error;
-      if ('linePos' in err && Array.isArray(err.linePos)) {
-        const pos = err.linePos[0];
-        return {
-          output: '',
-          error: `${err.message} (line ${pos.line}, col ${pos.col})`,
-        };
-      }
-      return { output: '', error: err.message };
+      return { output: '', error: describeError(error) };
     }
   }, [state.source, state.direction, state.indent, shouldUseWorker]);
 
   // 최종 변환 결과 (Worker 또는 메인 스레드)
   const conversion = React.useMemo(() => {
     if (shouldUseWorker) {
-      if (!workerResult) {
-        return { output: '', error: null as string | null };
-      }
-      if (workerResult.success) {
-        return { output: workerResult.output ?? '', error: null };
-      }
-      return { output: '', error: workerResult.error ?? null };
+      // The hook reports failed conversions, crashes and timeouts as `error`
+      return { output: workerResult?.output ?? '', error: workerError };
     }
     return mainThreadConversion;
-  }, [shouldUseWorker, workerResult, mainThreadConversion]);
+  }, [shouldUseWorker, workerResult, workerError, mainThreadConversion]);
 
   const handleSwap = () => {
     if (conversion.error || !conversion.output) return;
@@ -193,7 +185,11 @@ const YamlTool: React.FC = () => {
                 <button
                   onClick={() =>
                     conversion.output &&
-                    copyToClipboard(conversion.output, t('tool.yaml.copiedOutput'))
+                    copyToClipboard(
+                      conversion.output,
+                      t('tool.yaml.copiedOutput'),
+                      t('common.unableToCopy')
+                    )
                   }
                   disabled={!conversion.output || !!conversion.error}
                   className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"

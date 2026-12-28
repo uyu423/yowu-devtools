@@ -114,6 +114,28 @@ describe('JSON to YAML', () => {
   });
 });
 
+describe('integers beyond 2^53', () => {
+  const yaml = 'id: 9007199254740993\nlist:\n  - -123456789012345678901234567890\n  - 7\n';
+  const json = [
+    '{',
+    '  "id": 9007199254740993,',
+    '  "list": [',
+    '    -123456789012345678901234567890,',
+    '    7',
+    '  ]',
+    '}',
+  ].join('\n');
+
+  it('keeps every digit in both directions', async () => {
+    const { user } = renderApp(<yamlTool.Component />);
+    type(yaml);
+    expect(output().value).toBe(json);
+    await user.click(button('Switch Direction'));
+    expect(source().value).toBe(json);
+    expect(output().value).toBe(yaml);
+  });
+});
+
 describe('files and clipboard', () => {
   it('copies the converted output', async () => {
     const { user } = renderApp(<yamlTool.Component />);
@@ -218,6 +240,43 @@ describe('large input', () => {
 
     FakeWorker.latest.reply({ success: true, output: 'new', requestId: current.requestId });
     expect(output().value).toBe('new');
+  });
+
+  it('shows why the worker could not convert the text', () => {
+    renderApp(<yamlTool.Component />);
+    type(large);
+    FakeWorker.latest.reply({
+      success: false,
+      error: 'Unexpected end (line 3, col 1)',
+      requestId: FakeWorker.requests.at(-1)!.requestId,
+    });
+    expect(screen.getByText('Conversion failed')).toBeTruthy();
+    expect(screen.getByText('Unexpected end (line 3, col 1)')).toBeTruthy();
+    expect(output().value).toBe('');
+
+    type(large + '- 2\n');
+    expect(screen.queryByText('Conversion failed')).toBeNull();
+  });
+
+  it('reports a crashed worker', () => {
+    renderApp(<yamlTool.Component />);
+    type(large);
+    act(() => {
+      FakeWorker.latest.dispatchEvent(new ErrorEvent('error', { message: 'out of memory' }));
+    });
+    expect(screen.getByText('Conversion failed')).toBeTruthy();
+    expect(screen.getByText('out of memory')).toBeTruthy();
+  });
+
+  it('reports a conversion that takes longer than ten seconds', () => {
+    vi.useFakeTimers();
+    renderApp(<yamlTool.Component />);
+    type(large);
+    act(() => void vi.advanceTimersByTime(9_999));
+    expect(screen.queryByText('Conversion failed')).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(screen.getByText('Conversion failed')).toBeTruthy();
+    expect(screen.getByText(/10 seconds/)).toBeTruthy();
   });
 
   it('goes back to direct conversion when the input becomes small', () => {

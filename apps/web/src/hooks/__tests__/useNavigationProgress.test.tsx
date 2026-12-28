@@ -13,6 +13,9 @@ const LINKS: [string, Record<string, string | undefined>][] = [
   ['fragment', { href: '#top' }],
   ['new tab', { href: '/json/', target: '_blank' }],
   ['no address', {}],
+  ['named download', { href: '/files/a.txt', download: 'a.txt' }],
+  ['generated file', { href: 'blob:http://localhost:3000/1' }],
+  ['inline file', { href: 'data:text/plain,a' }],
 ];
 
 let progress: ReturnType<typeof useNavigationProgress>;
@@ -32,6 +35,9 @@ function Page() {
         </a>
       ))}
       <button>button</button>
+      <a href="/json/">
+        <button>favorite</button>
+      </a>
     </div>
   );
 }
@@ -72,12 +78,16 @@ describe('useNavigationProgress', () => {
     'new tab',
     'no address',
     'button',
+    'named download',
+    'generated file',
+    'inline file',
+    'favorite',
   ])('ignores a click on: %s', (name) => {
     click(name);
     expect(progress).toEqual(IDLE);
   });
 
-  it.each(['metaKey', 'ctrlKey', 'shiftKey'])(
+  it.each(['metaKey', 'ctrlKey', 'shiftKey', 'altKey'])(
     'ignores a click with %s, which opens elsewhere',
     (key) => {
       click('tool', { [key]: true });

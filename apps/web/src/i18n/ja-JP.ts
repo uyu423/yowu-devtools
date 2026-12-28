@@ -68,6 +68,15 @@ export const jaJP = {
     allTextFiles: 'すべてのテキストファイル',
     max: '最大',
     chooseFile: 'ファイルを選択',
+    fileTypeNotAccepted: '対応していないファイル形式です。許可された形式: {types}',
+    // Shared controls
+    selectPlaceholder: '選択...',
+    resizePanels: 'パネルのサイズを変更',
+    resizeEditor: 'エディターのサイズを変更',
+    dragToResize: 'ドラッグしてサイズを変更',
+    dragToResizeOrReset: 'ドラッグしてサイズを変更、ダブルクリックでリセット',
+    jsonItems: '{count} 項目',
+    jsonKeys: '{count} キー',
     // Share/clipboard
     shareLinkCopied: '共有リンクがコピーされました。',
     unableToCopyShareLink: '共有リンクをコピーできません。',
@@ -241,6 +250,8 @@ export const jaJP = {
     // Collapse/Expand
     collapseSidebar: 'サイドバーを折りたたむ',
     expandSidebar: 'サイドバーを展開',
+    openMenu: 'メニューを開く',
+    closeMenu: 'メニューを閉じる',
     // Beta badge
     beta: 'ベータ',
     betaTooltip:
@@ -332,6 +343,7 @@ export const jaJP = {
       useSpacePlusTooltip:
         "HTMLフォームのようにスペースを'%20'の代わりに'+'でエンコードします。",
       inputOutputSwap: '入力/出力を交換',
+      encodingFailed: 'Encode失敗',
       decodingFailed: 'Decode失敗',
     },
     base64: {
@@ -348,6 +360,8 @@ export const jaJP = {
         'URL安全なBase64アルファベット(-と_)を使用し、パディングを省略します。',
       inputOutputSwap: '入力/出力を交換',
       conversionFailed: 'Base64変換失敗',
+      notUtf8:
+        'このデータは有効なUTF-8テキストではありません。読み取れないバイトは\uFFFDで表示されます。',
     },
     time: {
       title: 'Epoch / ISO Converter',
@@ -417,7 +431,8 @@ export const jaJP = {
       hunkView: 'Hunk View',
       ignoreWhitespace: '空白を無視',
       ignoreCase: '大文字小文字を無視',
-      ignoreWhitespaceTooltip: '空白のみの変更を無視します。',
+      ignoreWhitespaceTooltip:
+        '行内の空白の変更を無視します。改行の追加や削除は変更として扱います。',
       ignoreCaseTooltip: '大文字小文字を区別せずに比較します。',
       downloadUnified: 'Unifiedをダウンロード',
       diffResult: 'Diff結果',
@@ -427,6 +442,7 @@ export const jaJP = {
       removedLines: '-{n}行',
       bothIdentical: '両方の入力が同一です。',
       calculatingDiff: '大きなテキストのdiffを計算中...',
+      comparisonFailed: 'テキストを比較できませんでした',
       copiedUnifiedDiff: 'Unified diff出力をコピーしました。',
       contextLines: 'コンテキスト',
       contextLinesTooltip: '各変更の周囲に表示する変更されていない行数。',
@@ -449,6 +465,8 @@ export const jaJP = {
       pleaseEnterCron: 'Cron式を入力してください。',
       expectedFields:
         '{n}フィールドが必要ですが、{m}フィールドが入力されました。',
+      invalidField: '「{field}」フィールドの値「{value}」が無効です。',
+      noUpcomingRuns: 'このスケジュールには今後の実行予定がありません。',
       secondsTooltip: '秒カラムを含む6フィールドcron形式に切り替えます。',
       timezoneTooltip: '次の実行計算に使用するタイムゾーンを選択します。',
       nextRunsTooltip: 'プレビューする将来の実行回数を設定します。',
@@ -495,6 +513,7 @@ export const jaJP = {
         'AWS EventBridge: 日（月基準）と曜日に同時に*を使用できません。片方に?を使用してください。',
       warningJenkinsHash:
         'Jenkins Hトークン: 短い間隔は月末に不規則な実行を引き起こす可能性があります。',
+      jenkinsHashSample: 'JenkinsはJob名からHの値を決定します。ここに表示される時刻は固定のサンプル値を使用しています。',
       warningAwsTz:
         'AWS EventBridgeスケジュールはデフォルトでUTCを使用します。必要に応じてタイムゾーンを指定してください。',
       warningK8sTz:
@@ -529,6 +548,10 @@ export const jaJP = {
       hmacKey: 'HMAC Key',
       hmacKeyPlaceholder: 'HMAC Keyを入力...',
       enterHmacKeyPlaceholder: 'HMAC Keyを入力...',
+      hmacKeyRequired: 'HMACを計算するにはKeyを入力してください。',
+      invalidHexKey: '無効なKeyエンコーディング: Hex Keyに使用できるのは0-9とa-fのみです',
+      oddHexKey: '無効なKeyエンコーディング: Hex Keyの長さは偶数である必要があります',
+      invalidBase64Key: '無効なKeyエンコーディング: Base64 Keyが正しくありません',
       verification: '検証',
       verificationTooltip: '期待値とHash/HMACを検証します。',
       expectedMacPlaceholder: '検証する予想MACを入力...',
@@ -683,6 +706,7 @@ export const jaJP = {
       copiedHost: 'Hostをコピーしました。',
       copiedPath: 'Pathをコピーしました。',
       copiedFragment: 'Fragmentをコピーしました。',
+      copyQueryString: 'Query Stringをコピー',
       copiedQueryString: 'Query Stringをコピーしました。',
       copiedParameter: '"{key}"パラメータをコピーしました。',
     },
@@ -968,7 +992,7 @@ export const jaJP = {
       enterVerificationKey: '検証Keyを入力',
       hmacKeyPlaceholder: 'HMAC Secret Keyを入力 (HS256, HS384, HS512用)',
       publicKeyPlaceholder:
-        'Public Keyを入力 (RS256/RS384/RS512/ES256/ES384/ES512用PEM形式)',
+        'Public Keyを入力 (RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512用PEM形式)',
       valid: '有効',
       invalid: '無効',
       verified: '検証済み',
@@ -993,11 +1017,13 @@ export const jaJP = {
         'JWT Header Decode失敗。無効なBase64URLエンコーディングです。',
       failedToDecodePayload:
         'JWT Payload Decode失敗。無効なBase64URLエンコーディングです。',
+      headerNotObject: 'JWT HeaderはJSONオブジェクトである必要があります。',
+      payloadNotObject: 'JWT PayloadはJSONオブジェクトである必要があります。',
       failedToDecodeToken: 'JWTトークンのデコードに失敗しました。',
       enterJwtToDecode: 'DecodeするJWT Tokenを入力してください。',
       enterTokenToDecode: 'DecodeするJWT Tokenを入力してください。',
       signatureNote:
-        '注: Signature検証は実行されません。このツールはTokenをDecodeするだけです。',
+        '注: DecodeだけではSignatureは検証されません。上の検証Keyを入力すると、ブラウザ内で検証します。',
       signatureIsValid: 'Signatureは有効です。',
       verificationFailed: '検証失敗',
       raw: 'Raw',
@@ -1052,6 +1078,7 @@ export const jaJP = {
       invalidHeaderJson: 'Headerに無効なJSON',
       invalidPayloadJson: 'Payloadに無効なJSON',
       secretKeyRequired: '署名にはSecret Keyが必要です',
+      signingFailed: 'Tokenに署名できませんでした',
       unsupportedAlgorithm:
         'サポートされていないアルゴリズム: {alg}。HS256、HS384、HS512、noneのみサポートされています。',
     },
@@ -1179,6 +1206,8 @@ export const jaJP = {
       sentToApiDiff: 'API DiffのDomain {domain}に送信されました',
       sendToBurstTest: '負荷テスト',
       sentToBurstTest: 'API Burst Testに送信されました',
+      multipartNotSent:
+        '送信先のツールがmultipartに対応していないため、Bodyは除外されました。',
       learnMoreCors: 'CORSについて詳しく',
       corsAllowedOrigins: '許可されたドメイン',
       corsManageAllowlist: '管理',
@@ -1210,6 +1239,7 @@ export const jaJP = {
       viaMethod: 'via {method}',
       // Error messages
       errorTimeout: '{ms}ms後にリクエストがタイムアウトしました',
+      errorCancelled: 'リクエストをキャンセルしました',
       errorCors:
         'リクエストが失敗しました。CORS制限による可能性があります。Extensionモードをお試しください。',
       errorNetwork: 'ネットワークエラー',
@@ -1269,6 +1299,27 @@ export const jaJP = {
       headers: 'ヘッダー',
       body: 'ボディ (JSON)',
       response: 'レスポンス',
+      tabs: {
+        body: 'ボディ',
+        headers: 'ヘッダー',
+        raw: 'Raw',
+        curl: 'Curl',
+      },
+      noHeaders: 'ヘッダーなし',
+      noBody: 'ボディなし',
+      headerName: 'ヘッダー',
+      headerValue: '値',
+      missing: 'なし',
+      timeout: '{seconds}秒以内に応答がなかったため、リクエストを中断しました。',
+      editor: {
+        key: 'キー',
+        value: '値',
+        add: '追加',
+        remove: '削除',
+        paramPlaceholder: 'パラメータ',
+        headerPlaceholder: 'ヘッダー',
+        valuePlaceholder: '値',
+      },
       preset: {
         title: 'ドメインプリセット',
         select: 'プリセットから選択',
@@ -1310,6 +1361,11 @@ export const jaJP = {
         show: '履歴を表示',
         hide: '履歴を非表示',
         noMatch: '一致する履歴がありません',
+        delete: '削除',
+        justNow: 'たった今',
+        minutesAgo: '{count}分前',
+        hoursAgo: '{count}時間前',
+        daysAgo: '{count}日前',
       },
     },
     // TODO: Translate to Japanese
@@ -1426,7 +1482,9 @@ export const jaJP = {
       loadingEngine: '動画処理エンジンを読み込み中...',
       preparing: '動画を準備中...',
       processing: '処理中...',
+      processingTime: '処理中: {time}',
       finalizing: '出力を完了中...',
+      complete: '処理完了',
       cancelled: '処理がキャンセルされました',
       exportNotImplemented: 'エクスポート機能はffmpeg.wasm統合で実装されます',
       presetNotImplemented: 'プリセット機能は次のフェーズで実装されます',
@@ -1471,6 +1529,8 @@ export const jaJP = {
         addSegment: 'セグメント追加',
         noSegments:
           'セグメントが追加されていません。「セグメント追加」をクリックして動画の一部を削除してください。',
+        nothingLeft:
+          '削除するセグメントが動画全体を占めているため、エクスポートする内容がありません。',
         numberOfClips: 'クリップ数',
         clips: 'クリップ',
         eachClipDuration: '各クリップの長さ',
@@ -1664,6 +1724,7 @@ export const jaJP = {
       },
       error: {
         concurrencyExceedsRequests: '同時リクエスト数が総リクエスト数を超えることはできません',
+        runFailed: 'テストを実行できませんでした。設定を確認して、もう一度お試しください。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '概要をコピー', copyHeyCommand: 'hey CLIコマンドをコピー' },
       shareLink: '共有',
@@ -1689,6 +1750,9 @@ export const jaJP = {
         preflightAuth: 'Authorizationヘッダーがpreflightを引き起こします',
         preflightHeader: 'カスタムヘッダー "{header}" がpreflightを引き起こします',
         preflightContentType: 'Content-Type "{type}" がpreflightを引き起こします',
+        preflightJsonBody: 'JSONボディのContent-Type "{type}" がpreflightを引き起こします',
+        preflightCountOne: '{count}件の設定がpreflightを引き起こします',
+        preflightCount: '{count}件の設定がpreflightを引き起こします',
         preflightTip: 'ヒント: preflightを避けるには、シンプルなリクエスト（GET/POSTとtext/plain）を使用するか、CORS-freeリクエストにはChrome拡張機能を使用してください。',
       },
       networkTiming: {
@@ -1703,6 +1767,8 @@ export const jaJP = {
         noDataNote: 'クロスオリジンリクエストはTiming-Allow-Originヘッダーが必要',
         toolLatency: 'ツールレイテンシ',
         toolLatencyNote: '(ブラウザキュー時間を含む)',
+        highQueueTime: 'キュー時間が長くなっています',
+        limitedData: '(データに制限あり - Timing-Allow-Originなし)',
       },
       acknowledgment: {
         title: '確認が必要',
