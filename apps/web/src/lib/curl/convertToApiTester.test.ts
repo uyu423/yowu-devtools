@@ -44,6 +44,30 @@ describe('convertToApiTesterState', () => {
     ]);
   });
 
+  it('falls back to GET for a method that API Tester does not offer', () => {
+    expect(
+      convertToApiTesterState(parseCurl('curl -X PURGE https://api.test/')).method
+    ).toBe('GET');
+  });
+
+  it('sends a Cookie header only once', () => {
+    expect(
+      convertToApiTesterState(
+        parseCurl("curl https://api.test/ -H 'cookie: a=1' -b 'b=2'")
+      ).headers
+    ).toMatchObject([{ key: 'cookie', value: 'a=1' }]);
+  });
+
+  it('leaves the multipart content type to the browser, which knows the boundary', () => {
+    const state = convertToApiTesterState(
+      parseCurl(
+        "curl https://api.test/ -H 'content-type: multipart/form-data' -H 'X-A: b' -F a=1"
+      )
+    );
+    expect(state.headers).toMatchObject([{ key: 'X-A', value: 'b' }]);
+    expect(state.body).toMatchObject({ kind: 'multipart' });
+  });
+
   it('respects an explicit redirect setting', () => {
     const result = withBody();
     result.request.options.followRedirects = false;

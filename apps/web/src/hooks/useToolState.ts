@@ -1,9 +1,11 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, type Location } from 'react-router-dom';
 import { toast } from 'sonner';
 import { getToolById } from '../tools';
 import { useI18n } from './useI18nHooks';
+import { writeToClipboard } from '@/lib/clipboard';
 import { MAX_SHARE_URL_LENGTH } from '@/lib/constants';
+import { storeItem } from '@/lib/safeStorage';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { trackToolUse } from '@/lib/analytics';
 import {
@@ -25,75 +27,63 @@ function cloneState<T>(state: T): T {
   return JSON.parse(JSON.stringify(state)) as T;
 }
 
+type OpenedLocation = Pick<Location, 'hash' | 'state'>;
+
 /**
- * Check if location.state has meaningful data (not empty object)
+ * State sent by another tool, or null if there is none for this tool.
+ * Shared links are decoded separately, and an empty object can result from
+ * history.replaceState({}).
  */
-function hasValidLocationState(locationState: unknown): boolean {
-  if (!locationState || typeof locationState !== 'object') {
-    return false;
+function readHandoff<T>(locationState: unknown, toolId: string): Partial<T> | null {
+  if (
+    !locationState ||
+    typeof locationState !== 'object' ||
+    hasSharedPayload(locationState) ||
+    Object.keys(locationState).length === 0
+  ) {
+    return null;
   }
-  // Shared links are decoded separately
-  if (hasSharedPayload(locationState)) {
-    return false;
+  const { tool, ...state } = locationState as { tool?: string };
+  // Without a tool field, assume it's direct state data
+  return !('tool' in locationState) || tool === toolId
+    ? (state as Partial<T>)
+    : null;
+}
+
+function readStoredState<T>(toolId: string): Partial<T> | null {
+  try {
+    const raw = window.localStorage.getItem(buildToolStateKey(toolId));
+    const parsed = raw && (JSON.parse(raw) as StoredToolState<T>);
+    return (parsed && parsed.state) || null;
+  } catch {
+    return null; // broken or blocked storage
   }
-  // Empty object {} is not valid state data
-  return Object.keys(locationState as object).length > 0;
+}
+
+function hasSameContent(a: OpenedLocation, b: OpenedLocation): boolean {
+  return (
+    a.hash === b.hash && JSON.stringify(a.state) === JSON.stringify(b.state)
+  );
 }
 
 function getInitialState<T>(
   toolId: string,
   defaultState: T,
-  location: { hash: string; state?: unknown },
-  locationState?: unknown
+  location: OpenedLocation
 ): T {
   if (typeof window === 'undefined') {
     return cloneState(defaultState);
   }
 
-  // Priority 1: Check location.state (direct navigation from API Tester)
-  // Skip empty objects that may result from history.replaceState({})
-  if (hasValidLocationState(locationState)) {
-    try {
-      const stateData = locationState as Partial<T> & { tool?: string };
-      // Validate that it's for the correct tool (if toolId is in state)
-      if ('tool' in stateData && stateData.tool === toolId) {
-        // Remove tool field before merging
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { tool, ...rest } = stateData;
-        return { ...cloneState(defaultState), ...rest };
-      } else if (!('tool' in stateData)) {
-        // If no tool field, assume it's direct state data
-        return { ...cloneState(defaultState), ...stateData };
-      }
-    } catch {
-      // ignore invalid state
-    }
-  }
-
-  // Priority 2: Check URL parameter (shared link)
+  // Priority: state from another tool > shared link > saved state.
+  // A broken link is reported by the effect in useToolState.
   const payload = readSharePayload(location);
-  if (payload) {
-    // Don't show error toast during initialization - will be handled by useEffect if needed
-    const decoded = decodeSharePayload<Partial<T>>(payload, toolId);
-    if (decoded) {
-      return { ...cloneState(defaultState), ...decoded };
-    }
-  }
-
-  // Priority 3: Check localStorage (saved state)
-  const raw = window.localStorage.getItem(buildToolStateKey(toolId));
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as StoredToolState<T>;
-      if (parsed?.state) {
-        return { ...cloneState(defaultState), ...parsed.state };
-      }
-    } catch {
-      // ignore broken storage
-    }
-  }
-
-  return cloneState(defaultState);
+  return {
+    ...cloneState(defaultState),
+    ...(readHandoff<T>(location.state, toolId) ??
+      (payload ? decodeSharePayload<Partial<T>>(payload, toolId) : null) ??
+      readStoredState<T>(toolId)),
+  };
 }
 
 export function useToolState<T extends object>(
@@ -110,92 +100,73 @@ export function useToolState<T extends object>(
   const { t } = useI18n();
   const location = useLocation();
   const [state, setState] = useState<T>(() =>
-    getInitialState(toolId, defaultState, location, location.state)
+    getInitialState(toolId, defaultState, location)
   );
 
-  // Track if we've already applied location.state to prevent re-applying
-  // after history.replaceState clears it
-  const appliedLocationStateRef = useRef(false);
+  const handledLocationRef = useRef<Location | null>(null);
+  const isEditedRef = useRef(false);
 
-  // Update state when URL search params or location state change
-  // Priority: location.state > URL param > localStorage
+  // Open what a later navigation brings; getInitialState covers the first one
   useEffect(() => {
-    // Priority 1: Check location.state (direct navigation from API Tester)
-    // Skip if we've already applied it or if it's an empty object
-    if (hasValidLocationState(location.state) && !appliedLocationStateRef.current) {
-      try {
-        const stateData = location.state as Partial<T> & { tool?: string };
-        // Validate that it's for the correct tool (if toolId is in state)
-        if ('tool' in stateData && stateData.tool === toolId) {
-          // Remove tool field before merging
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { tool, ...rest } = stateData;
-          setState({ ...cloneState(defaultState), ...rest });
-          // Mark as applied and clear location.state to prevent re-applying on re-render
-          appliedLocationStateRef.current = true;
-          window.history.replaceState({}, '', location.pathname + location.search);
-          return;
-        } else if (!('tool' in stateData)) {
-          // If no tool field, assume it's direct state data
-          setState({ ...cloneState(defaultState), ...stateData });
-          // Mark as applied and clear location.state
-          appliedLocationStateRef.current = true;
-          window.history.replaceState({}, '', location.pathname + location.search);
-          return;
-        }
-      } catch {
-        // ignore invalid state
-      }
+    const previous = handledLocationRef.current;
+    if (previous === location) return;
+    handledLocationRef.current = location;
+
+    const open = (opened: Partial<T>) => {
+      isEditedRef.current = false;
+      setState({ ...cloneState(defaultState), ...opened });
+    };
+    // Only the language differs between two addresses of the same tool. The
+    // user may have edited the content since, so it must not be loaded again.
+    const isOpen =
+      !previous ||
+      (previous.pathname !== location.pathname &&
+        hasSameContent(previous, location));
+
+    const handoff = readHandoff<T>(location.state, toolId);
+    if (handoff) {
+      if (!isOpen) open(handoff);
+      // Do not load it again when the page is reloaded
+      window.history.replaceState({}, '', location.pathname + location.search);
+      return;
     }
 
-    // Priority 2: Check URL parameter (shared link)
     const payload = readSharePayload(location);
     if (payload) {
-      const decoded = decodeSharePayload<Partial<T>>(payload, toolId);
-      if (decoded) {
-        setState({ ...cloneState(defaultState), ...decoded });
-        return;
+      if (previous && isOpen) return;
+      const shared = decodeSharePayload<Partial<T>>(payload, toolId);
+      if (!shared) {
+        toast.error(t('common.sharedUrlInvalid'), { id: 'shared-url-invalid' });
+      } else if (!isOpen) {
+        open(shared);
       }
-      toast.error(t('common.sharedUrlInvalid'), { id: 'shared-url-invalid' });
+      return;
     }
 
-    // Priority 3: Restore from localStorage if available
-    // Only restore from localStorage if:
-    // - there's no URL param
-    // - we haven't already applied location.state (to prevent overwriting state from navigation)
-    if (!payload && !appliedLocationStateRef.current) {
-      const raw = window.localStorage.getItem(buildToolStateKey(toolId));
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw) as StoredToolState<T>;
-          if (parsed?.state) {
-            setState({ ...cloneState(defaultState), ...parsed.state });
-          }
-        } catch {
-          // ignore broken storage
-        }
-      }
+    // Leaving a shared link brings back the saved state
+    if (previous && readSharePayload(previous) && !isEditedRef.current) {
+      const saved = readStoredState<T>(toolId);
+      if (saved) open(saved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.hash, location.state, toolId, t]);
+  }, [location, toolId]);
 
   const setAndPersist = useCallback(
     (updater: T | ((prev: T) => T)) => {
       trackToolUse(toolId);
+      isEditedRef.current = true;
       setState((prev) => {
         const next =
           typeof updater === 'function'
             ? (updater as (prev: T) => T)(prev)
             : updater;
-        if (typeof window !== 'undefined') {
-          window.localStorage.setItem(
-            buildToolStateKey(toolId),
-            JSON.stringify({
-              state: next,
-              updatedAt: Date.now(),
-            } satisfies StoredToolState<T>)
-          );
-        }
+        storeItem(
+          buildToolStateKey(toolId),
+          JSON.stringify({
+            state: next,
+            updatedAt: Date.now(),
+          } satisfies StoredToolState<T>)
+        );
         return next;
       });
     },
@@ -220,7 +191,7 @@ export function useToolState<T extends object>(
   const copyShareLink = useCallback(async () => {
     try {
       const shareUrl = generateShareUrl();
-      await navigator.clipboard?.writeText(shareUrl);
+      await writeToClipboard(shareUrl);
       toast.success(t('common.shareLinkCopied'));
       return shareUrl;
     } catch (error) {
@@ -251,7 +222,7 @@ export function useToolState<T extends object>(
         return shareUrl;
       } else {
         // Fallback to clipboard if Web Share API not available
-        await navigator.clipboard?.writeText(shareUrl);
+        await writeToClipboard(shareUrl);
         toast.success(t('common.shareLinkCopied'));
         return shareUrl;
       }

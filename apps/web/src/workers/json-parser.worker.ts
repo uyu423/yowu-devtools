@@ -23,12 +23,15 @@ function sortJsonKeys(value: unknown): unknown {
     return value.map(sortJsonKeys);
   }
   if (value !== null && typeof value === 'object') {
-    const sorted: Record<string, unknown> = {};
-    const keys = Object.keys(value).sort();
-    for (const key of keys) {
-      sorted[key] = sortJsonKeys((value as Record<string, unknown>)[key]);
-    }
-    return sorted;
+    // Unlike assignment, fromEntries keeps a key named "__proto__"
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [
+          key,
+          sortJsonKeys((value as Record<string, unknown>)[key]),
+        ])
+    );
   }
   return value;
 }

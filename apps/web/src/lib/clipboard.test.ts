@@ -20,6 +20,14 @@ describe('copyToClipboard', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it('reports a missing clipboard, as on pages without HTTPS', async () => {
+    vi.stubGlobal('navigator', {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await copyToClipboard('a', 'done', 'failed');
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('failed');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it('reports a refused copy and does not throw', async () => {
     const refusal = new DOMException('denied', 'NotAllowedError');
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});

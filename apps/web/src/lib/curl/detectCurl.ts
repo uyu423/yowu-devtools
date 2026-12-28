@@ -4,33 +4,9 @@
 
 /**
  * Check if text is a cURL command
- * - Starts with "curl " (after trim)
- * - Or first token is "curl" (with newlines)
+ * - Its first word is "curl" or "curl.exe"
+ * - A shell prompt ("$ ") in front of it is ignored
  */
 export function isCurlCommand(text: string): boolean {
-  const trimmed = text.trimStart();
-  
-  // Check if it starts with "curl "
-  if (trimmed.startsWith('curl ')) {
-    return true;
-  }
-  
-  // Check if first token is "curl" (with newlines)
-  const lines = trimmed.split(/\r?\n/);
-  for (const line of lines) {
-    const trimmedLine = line.trim();
-    if (trimmedLine.startsWith('curl ')) {
-      return true;
-    }
-    if (trimmedLine === 'curl') {
-      return true;
-    }
-    // Stop at first non-empty line
-    if (trimmedLine) {
-      break;
-    }
-  }
-  
-  return false;
+  return /^\s*(?:\$\s+)?curl(?:\.exe)?(?:[\s\\^]|$)/.test(text);
 }
-

@@ -257,6 +257,33 @@ describe.each([
   });
 });
 
+describe('requestPermission prompt', () => {
+  it('waits while the user decides', async () => {
+    vi.useFakeTimers();
+    let reply!: (response?: unknown) => void;
+    send.mockImplementation((_id, _message, callback) => void (reply = callback));
+    const result = setup();
+    const granted = result.current.requestPermission(ORIGIN);
+    await vi.advanceTimersByTimeAsync(30_000);
+    reply(status(true));
+    expect(await granted).toBe(true);
+    expect(result.current.error).toBeNull();
+    expect(JSON.parse(localStorage.getItem(CACHE)!)).toEqual([ORIGIN]);
+  });
+
+  it('gives up after a minute', async () => {
+    vi.useFakeTimers();
+    const result = setup();
+    let granted: boolean | undefined;
+    await act(async () => {
+      void result.current.requestPermission(ORIGIN).then((value) => (granted = value));
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+    expect(granted).toBe(false);
+    expect(result.current.error).toContain('did not respond');
+  });
+});
+
 describe('requestPermission errors', () => {
   it.each([
     ['the extension', () => answer(failure), 'unreachable'],

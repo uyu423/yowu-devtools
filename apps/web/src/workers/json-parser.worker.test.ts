@@ -51,6 +51,14 @@ describe('JSON parser worker', () => {
     });
   });
 
+  it('keeps a key named __proto__ when sorting', () => {
+    const input = '{"b":1,"__proto__":{"d":1,"c":2}}';
+    const { minified, data } = send({ input, indent: 2, sortKeys: true });
+    expect(minified).toBe('{"__proto__":{"c":2,"d":1},"b":1}');
+    expect(Object.keys(data as object)).toEqual(['__proto__', 'b']);
+    expect((data as { d?: number }).d).toBeUndefined();
+  });
+
   it('answers invalid input with an error for the same request', () => {
     const response = send({ input: '{"a":}', indent: 2, sortKeys: false, requestId: 'x' });
     expect(response).toEqual({

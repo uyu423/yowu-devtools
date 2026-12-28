@@ -64,6 +64,8 @@ declare const chrome:
 const MESSAGE_TIMEOUT = 3000;
 /** Timeout for API requests through extension (ms) */
 const REQUEST_TIMEOUT = 60000; // 60 seconds for actual API calls
+/** The extension answers only after the user has decided in Chrome's prompt */
+const PERMISSION_TIMEOUT = 60000;
 
 /** localStorage key for granted origins cache */
 const GRANTED_ORIGINS_CACHE_KEY = STORAGE_KEYS.share.extensionGrantedOrigins;
@@ -335,11 +337,15 @@ export const useExtension = (
         console.log(
           '[useExtension] requestPermission: Sending REQUEST_PERMISSION message...'
         );
-        const response = await sendMessage<ExtensionResponse>(extensionId, {
-          type: 'REQUEST_PERMISSION',
-          version: '1.0.0',
-          payload: { origin },
-        });
+        const response = await sendMessage<ExtensionResponse>(
+          extensionId,
+          {
+            type: 'REQUEST_PERMISSION',
+            version: '1.0.0',
+            payload: { origin },
+          },
+          PERMISSION_TIMEOUT
+        );
         console.log('[useExtension] requestPermission response:', response);
 
         if (response.type === 'PERMISSION_STATUS') {
