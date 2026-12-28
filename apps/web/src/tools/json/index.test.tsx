@@ -130,6 +130,39 @@ describe('formatting', () => {
     expect(output()).toBe('{"a":[1,2],"b":"x  y"}');
   });
 
+  it.each(['0', 'false', 'null', '""'])(
+    'accepts the document %s in every view',
+    async (input) => {
+      const { user } = open({ input });
+      const tree = document.querySelector('.json-tree-view');
+      expect(tree?.textContent).toBe(input);
+      expect(screen.queryByText('JSON parsing failed')).toBeNull();
+      expect(button('Download Pretty').disabled).toBe(false);
+      await user.click(screen.getByTitle('Copy JSON'));
+      expect(await navigator.clipboard.readText()).toBe(input);
+      await user.click(button('Minified'));
+      expect(output()).toBe(input);
+      expect(
+        screen.getByTitle<HTMLButtonElement>('Copy Minified JSON').disabled
+      ).toBe(false);
+    }
+  );
+
+  it('sorts by code unit, like the worker for large documents', () => {
+    const input = '{"b":1,"a_":2,"B":3,"é":4,"a":5,"_":6,"Z":7}';
+    open({ input, viewMode: 'minified', sortKeys: true });
+    expect(output()).toBe('{"B":3,"Z":7,"_":6,"a":5,"a_":2,"b":1,"é":4}');
+  });
+
+  it('keeps a key named __proto__ when sorting', () => {
+    open({
+      input: '{"b":1,"__proto__":{"y":1,"x":2}}',
+      viewMode: 'minified',
+      sortKeys: true,
+    });
+    expect(output()).toBe('{"__proto__":{"x":2,"y":1},"b":1}');
+  });
+
   it('sorts the keys of nested objects but keeps the order of arrays', async () => {
     const { user } = open({
       input: '{"b":[{"z":1,"y":2},3,"a"],"a":null}',
@@ -224,6 +257,25 @@ describe('tree view', () => {
     await user.click(screen.getByTitle('Set to level 6'));
     expect(screen.getByText('"l6"')).toBeTruthy();
     expect(screen.queryByText('"deep"')).toBeNull();
+  });
+
+  it('keeps every level open after a reload and in a share link', async () => {
+    const first = open({ input: nested });
+    await first.user.click(screen.getByTitle('Expand all levels'));
+    await first.user.click(screen.getByTitle('Share State'));
+    await first.user.click(button('Copy Link'));
+    const { hash } = new URL(await navigator.clipboard.readText());
+    first.unmount();
+
+    const reloaded = renderApp(<jsonTool.Component />, '/json/');
+    expect(screen.getByText('"deep"')).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('6');
+    expect(screen.getByText('∞', { selector: 'span' })).toBeTruthy();
+    reloaded.unmount();
+
+    localStorage.clear();
+    renderApp(<jsonTool.Component />, `/json/${hash}`);
+    expect(screen.getByText('"deep"')).toBeTruthy();
   });
 
   it('works in the dark theme', () => {
@@ -330,6 +382,27 @@ describe('large documents', () => {
     expect(screen.queryByText('Processing large JSON data...')).toBeNull();
     expect(output()).toBe('[\n    1\n]');
     expect(button('Download Minified').disabled).toBe(false);
+  });
+
+  it('reports what is wrong with a broken large document', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    open({ input: large });
+    FakeWorker.all
+      .at(-1)!
+      .answer({ success: false, error: 'Unexpected token at 10003' });
+    expect(screen.getByText('JSON parsing failed')).toBeTruthy();
+    expect(screen.getByText('Unexpected token at 10003')).toBeTruthy();
+    expect(button('Download Pretty').disabled).toBe(true);
+  });
+
+  it('accepts a large document that is null', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    open({ input: `${'\n'.repeat(10_001)}null` });
+    FakeWorker.all
+      .at(-1)!
+      .answer({ success: true, data: null, formatted: 'null', minified: 'null' });
+    expect(document.querySelector('.json-tree-view')?.textContent).toBe('null');
+    expect(button('Download Pretty').disabled).toBe(false);
   });
 
   it('shows nothing to copy when the worker answers without content', () => {
