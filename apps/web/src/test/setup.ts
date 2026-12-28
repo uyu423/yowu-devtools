@@ -13,6 +13,8 @@ class ObserverStub {
 globalThis.ResizeObserver ??= ObserverStub as unknown as typeof ResizeObserver;
 globalThis.IntersectionObserver ??=
   ObserverStub as unknown as typeof IntersectionObserver;
+// CodeMirror measures text through ranges
+Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
 Element.prototype.scrollIntoView ??= () => {};
 window.matchMedia ??= (query: string) =>
   ({

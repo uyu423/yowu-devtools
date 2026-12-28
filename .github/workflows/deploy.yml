@@ -43,8 +43,8 @@ jobs:
       - name: Lint code
         run: pnpm run lint
 
-      - name: Run tests
-        run: pnpm run test
+      - name: Run tests and check coverage
+        run: pnpm --filter @yowu-devtools/web test:coverage
 
       - name: Build project
         env:
