@@ -5,7 +5,12 @@
  * A powerful API testing tool with CORS bypass support via Chrome Extension.
  */
 
-import type { ApiTesterState, HistoryItem, HttpMethod } from './types';
+import type {
+  ApiTesterState,
+  HistoryItem,
+  HttpMethod,
+  KeyValueItem,
+} from './types';
 import {
   BODY_SUPPORTED_METHODS,
   COMMON_CONTENT_TYPES,
@@ -39,9 +44,11 @@ import {
   getStoredApiTesterState,
 } from '@/lib/curl/convertToApiTester';
 import {
+  buildUrlWithParams,
   createKeyValueItem,
+  headersForBody,
+  moveQueryToParams,
   parseUrlParams,
-  sanitizeUrlAndParams,
   toCurlCommand,
 } from './utils';
 import { useApiHistory, useCorsAllowlist, useRequestExecutor } from './hooks';
@@ -106,14 +113,10 @@ const ApiTesterTool: React.FC = () => {
     getShareStateInfo,
   } = useToolState<ApiTesterState>('api-tester', DEFAULT_STATE, {
     // Only include essential fields for API request reproduction
-    shareStateFilter: ({
-      method,
-      url,
-      queryParams,
-      headers,
-      body,
-      includeCookies,
-    }) => {
+    shareStateFilter: (request) => {
+      const { method, url, queryParams, headers, body, includeCookies } =
+        moveQueryToParams(request);
+
       // Filter enabled items only for queryParams and headers
       const enabledQueryParams = queryParams.filter((p) => p.enabled && p.key);
       const enabledHeaders = headers.filter((h) => h.enabled && h.key);
@@ -346,6 +349,19 @@ const ApiTesterTool: React.FC = () => {
     [updateState]
   );
 
+  // Handle query parameter edits, keeping a query in the URL field in step
+  const handleQueryParamsChange = useCallback(
+    (queryParams: KeyValueItem[]) => {
+      updateState({
+        queryParams,
+        url: state.url.includes('?')
+          ? buildUrlWithParams(state.url, queryParams)
+          : state.url,
+      });
+    },
+    [state.url, updateState]
+  );
+
   // Handle method change
   const handleMethodChange = useCallback(
     (method: HttpMethod) => {
@@ -392,17 +408,13 @@ const ApiTesterTool: React.FC = () => {
     if (!state.url.trim()) return;
     setPendingCorsRetry(false);
 
-    // Sanitize URL: extract query params from URL and merge with existing params
-    const { sanitizedUrl, mergedParams } = sanitizeUrlAndParams(
-      state.url,
-      state.queryParams
-    );
-
-    // Update state if URL was sanitized (has query params in URL)
-    let requestState = state;
-    if (sanitizedUrl !== state.url) {
-      updateState({ url: sanitizedUrl, queryParams: mergedParams });
-      requestState = { ...state, url: sanitizedUrl, queryParams: mergedParams };
+    // Show the request as it is sent, with the query in the parameter list
+    const requestState = moveQueryToParams(state);
+    if (requestState.url !== state.url) {
+      updateState({
+        url: requestState.url,
+        queryParams: requestState.queryParams,
+      });
     }
 
     // Check if this origin is in the CORS allowlist
@@ -477,7 +489,7 @@ const ApiTesterTool: React.FC = () => {
 
   // Copy as cURL
   const handleCopyCurl = useCallback(async () => {
-    const curl = toCurlCommand(state);
+    const curl = toCurlCommand(moveQueryToParams(state));
     await copyToClipboard(curl);
     setCurlCopied(true);
     setTimeout(() => setCurlCopied(false), 2000);
@@ -485,6 +497,9 @@ const ApiTesterTool: React.FC = () => {
 
   // Send to API Burst Test
   const handleSendToBurstTest = useCallback(() => {
+    // The receiver appends the parameters to the URL
+    const { url, queryParams } = moveQueryToParams(state);
+
     // Map method to supported burst test methods (GET, POST, PUT, DELETE, HEAD, OPTIONS)
     const supportedMethods = [
       'GET',
@@ -499,7 +514,7 @@ const ApiTesterTool: React.FC = () => {
       : 'GET';
 
     // Convert headers to burst test format
-    const headers = state.headers
+    const headers = headersForBody(state.headers, state.body)
       .filter((h) => h.enabled && h.key)
       .map((h) => ({
         id: crypto.randomUUID(),
@@ -509,7 +524,7 @@ const ApiTesterTool: React.FC = () => {
       }));
 
     // Convert query params to burst test format
-    const params = state.queryParams
+    const params = queryParams
       .filter((p) => p.enabled && p.key)
       .map((p) => ({
         id: crypto.randomUUID(),
@@ -541,7 +556,7 @@ const ApiTesterTool: React.FC = () => {
     // Build state data for API Burst Test
     const burstTestState = {
       tool: 'api-burst-test',
-      url: state.url,
+      url,
       method,
       params: params.length > 0 ? params : [],
       headers: headers.length > 0 ? headers : [],
@@ -567,26 +582,28 @@ const ApiTesterTool: React.FC = () => {
     (targetDomain: 'A' | 'B') => {
       setApiDiffDropdownOpen(false);
 
+      const { url, queryParams } = moveQueryToParams(state);
+
       // Extract domain and path from URL
       let domain = '';
       let path = '';
 
       try {
-        const urlObj = new URL(state.url);
+        const urlObj = new URL(url);
         domain = urlObj.origin;
-        path = urlObj.pathname + urlObj.search;
+        path = urlObj.pathname;
       } catch {
         // If URL parsing fails, use the whole URL as path
-        path = state.url;
+        path = url;
       }
 
       // Convert headers to key-value pairs format (with new IDs to avoid conflicts)
-      const headers = state.headers
+      const headers = headersForBody(state.headers, state.body)
         .filter((h) => h.enabled && h.key)
         .map((h) => ({ id: crypto.randomUUID(), key: h.key, value: h.value }));
 
       // Convert query params to key-value pairs format (with new IDs to avoid conflicts)
-      const params = state.queryParams
+      const params = queryParams
         .filter((p) => p.enabled && p.key)
         .map((p) => ({ id: crypto.randomUUID(), key: p.key, value: p.value }));
 
@@ -870,7 +887,7 @@ const ApiTesterTool: React.FC = () => {
                 >
                   <KeyValueEditor
                     items={state.queryParams}
-                    onChange={(queryParams) => updateState({ queryParams })}
+                    onChange={handleQueryParamsChange}
                     keyPlaceholder="Parameter"
                     valuePlaceholder="Value"
                     disabled={isLoading}

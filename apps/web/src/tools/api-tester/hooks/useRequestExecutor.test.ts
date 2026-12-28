@@ -119,6 +119,33 @@ describe('direct requests', () => {
     });
   });
 
+  it('does not send form fields as JSON because of the default header', async () => {
+    await execute({
+      method: 'POST',
+      headers: [createKeyValueItem('Content-Type', 'application/json')],
+      body: { kind: 'urlencoded', items: [createKeyValueItem('a', '1')] },
+    });
+    expect(String(sentOptions().body)).toBe('a=1');
+    expect(sentOptions().headers).toEqual({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
+  });
+
+  it('removes a multipart content type without boundary in any case', async () => {
+    await execute({
+      method: 'POST',
+      headers: [
+        createKeyValueItem('content-type', 'multipart/form-data'),
+        createKeyValueItem('X-A', 'b'),
+      ],
+      body: {
+        kind: 'multipart',
+        items: [{ id: '1', key: 'title', type: 'text', textValue: 'Hi' }],
+      },
+    });
+    expect(sentOptions().headers).toEqual({ 'X-A': 'b' });
+  });
+
   it('sends multipart fields and files and leaves the boundary to the browser', async () => {
     await execute({
       method: 'POST',
@@ -345,6 +372,37 @@ describe('requests through the extension', () => {
         includeCookies: true,
       },
     });
+  });
+
+  const typeRow = {
+    key: 'Content-Type',
+    value: 'application/x-www-form-urlencoded',
+    enabled: true,
+  };
+  it.each<[ApiTesterState['body'], object[]]>([
+    [{ kind: 'urlencoded', items: [createKeyValueItem('a', '1')] }, [typeRow]],
+    [
+      { kind: 'multipart', items: [{ id: '1', key: 'a', type: 'text', textValue: '1' }] },
+      [],
+    ],
+  ])('does not label the body %o as JSON', async (body, typeRows) => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
+    });
+    await execute({
+      ...extension,
+      method: 'POST',
+      headers: [
+        createKeyValueItem('Content-Type', 'application/json'),
+        createKeyValueItem('X-A', 'b'),
+      ],
+      body,
+    });
+    expect((sent[1].payload as RequestSpec).headers).toEqual([
+      ...typeRows,
+      { key: 'X-A', value: 'b', enabled: true },
+    ]);
   });
 
   it('asks for permission first when the origin is new', async () => {

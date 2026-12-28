@@ -5,7 +5,13 @@
 
 import { useState, useCallback, useRef } from 'react';
 import type { ApiTesterState, ResponseData } from '../types';
-import { buildUrlWithParams, getBaseUrl, getContentTypeForBody, generateId } from '../utils';
+import {
+  buildUrlWithParams,
+  getBaseUrl,
+  getContentTypeForBody,
+  generateId,
+  headersForBody,
+} from '../utils';
 import { useExtension } from '@/hooks/useExtension';
 import type { RequestSpec } from '@yowu-devtools/shared';
 
@@ -39,7 +45,7 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
 
   // Add headers
   const headers: Record<string, string> = {};
-  state.headers
+  headersForBody(state.headers, state.body)
     .filter((h) => h.enabled && h.key)
     .forEach((h) => {
       headers[h.key] = h.value;
@@ -81,9 +87,8 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
             formData.append(item.key, blob, item.fileName);
           }
         });
+        // headersForBody left out Content-Type, the browser sets it with boundary
         options.body = formData;
-        // Don't set Content-Type for multipart, browser will set it with boundary
-        delete (options.headers as Record<string, string>)['Content-Type'];
         break;
       }
     }
@@ -102,7 +107,7 @@ const buildRequestSpec = (state: ApiTesterState): RequestSpec => {
     id: generateId(),
     method: state.method,
     url: fullUrl,
-    headers: state.headers.map((h) => ({
+    headers: headersForBody(state.headers, state.body).map((h) => ({
       key: h.key,
       value: h.value,
       enabled: h.enabled,

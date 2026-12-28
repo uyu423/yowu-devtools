@@ -7,6 +7,7 @@ import {
   formatJson,
   getBaseUrl,
   getContentTypeForBody,
+  headersForBody,
   isSensitiveHeader,
   methodSupportsBody,
   minifyJson,
@@ -86,6 +87,15 @@ describe('getBaseUrl', () => {
     );
   });
 
+  it.each([
+    ['localhost:3000/api?x=1', 'http://localhost:3000/api'],
+    [' localhost:3000/api', 'http://localhost:3000/api'],
+    ['api.test:8443', 'http://api.test:8443/'],
+    ['127.0.0.1:8080/a', 'http://127.0.0.1:8080/a'],
+  ])('reads %j as host and port, not as a scheme', (url, expected) => {
+    expect(getBaseUrl(url)).toBe(expected);
+  });
+
   it('cuts the query from text that is not a full URL', () => {
     expect(getBaseUrl('/users?x=1')).toBe('/users');
   });
@@ -110,6 +120,36 @@ describe('sanitizeUrlAndParams', () => {
       existing
     );
     expect(mergedParams).toEqual(existing);
+  });
+
+  it('keeps edited and disabled parameters instead of the old URL query', () => {
+    const existing = [
+      createKeyValueItem('page', '99'),
+      createKeyValueItem('b', '2', false),
+    ];
+    const result = sanitizeUrlAndParams('https://api.test/x?page=1&b=2', existing);
+    expect(result).toEqual({
+      sanitizedUrl: 'https://api.test/x',
+      mergedParams: existing,
+    });
+  });
+
+  it('keeps every value of a repeated key', () => {
+    const url = 'https://api.test/x?tag=a&tag=b';
+    const listed = sanitizeUrlAndParams(url, parseUrlParams(url));
+    const unlisted = sanitizeUrlAndParams(url, []);
+    for (const { mergedParams } of [listed, unlisted]) {
+      expect(pairs(mergedParams)).toEqual([
+        ['tag', 'a', true],
+        ['tag', 'b', true],
+      ]);
+    }
+  });
+
+  it('adds the scheme that is missing before a host and port', () => {
+    expect(sanitizeUrlAndParams('localhost:3000/api', []).sanitizedUrl).toBe(
+      'http://localhost:3000/api'
+    );
   });
 
   it.each(['https://api.test/x', 'not a url'])(
@@ -214,7 +254,61 @@ describe('toCurlCommand', () => {
   });
 });
 
+describe('content type in cURL commands', () => {
+  const json = createKeyValueItem('content-type', 'application/json');
+
+  it('leaves the multipart boundary to curl', () => {
+    const command = toCurlCommand(
+      request({
+        method: 'POST',
+        headers: [json, createKeyValueItem('X-A', 'b')],
+        body: {
+          kind: 'multipart',
+          items: [{ id: '1', key: 'title', type: 'text', textValue: 'Hi' }],
+        },
+      })
+    );
+    expect(command.split(' \\\n').slice(1)).toEqual([
+      "  -H 'X-A: b'",
+      "  -F 'title=Hi'",
+    ]);
+  });
+
+  it('does not label form fields as JSON', () => {
+    const command = toCurlCommand(
+      request({
+        method: 'POST',
+        headers: [json],
+        body: { kind: 'urlencoded', items: [createKeyValueItem('a', '1')] },
+      })
+    );
+    expect(command.split(' \\\n').slice(1)).toEqual([
+      "  -H 'content-type: application/x-www-form-urlencoded'",
+      "  --data-urlencode 'a=1'",
+    ]);
+  });
+});
+
 describe('request body rules', () => {
+  it('corrects only content types that contradict the body', () => {
+    const rows = [
+      createKeyValueItem('Content-Type', 'Application/JSON; charset=utf-8'),
+      createKeyValueItem('X-A', 'application/json'),
+      createKeyValueItem(
+        'content-type',
+        'application/x-www-form-urlencoded; charset=euc-kr'
+      ),
+    ];
+    const [json, other, form] = rows;
+    expect(headersForBody(rows, { kind: 'json', text: '' })).toEqual(rows);
+    expect(headersForBody(rows, { kind: 'urlencoded', items: [] })).toEqual([
+      { ...json, value: 'application/x-www-form-urlencoded' },
+      other,
+      form,
+    ]);
+    expect(headersForBody(rows, { kind: 'multipart', items: [] })).toEqual([other]);
+  });
+
   it('allows a body only for POST, PUT, PATCH and DELETE', () => {
     expect(
       (['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const).filter(

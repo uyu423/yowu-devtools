@@ -192,6 +192,47 @@ describe('editing a request', () => {
     expect(fetchMock.mock.calls[0][1]!.headers).toEqual({ Accept: 'text/html' });
   });
 
+  it('sends parameters as edited after the URL was pasted', async () => {
+    const { user } = setup();
+    await user.click(urlInput());
+    await user.paste('https://api.test/ping?page=1&b=2&c=3&tag=a&tag=b');
+    fireEvent.change(screen.getAllByPlaceholderText('Value')[0], {
+      target: { value: '99' },
+    });
+    const section = button(/^Query Parameters ?\(5\)$/).parentElement!;
+    await user.click(within(section).getAllByRole('checkbox')[1]);
+    fireEvent.change(screen.getAllByPlaceholderText('Parameter')[2], {
+      target: { value: 'renamed' },
+    });
+    expect(urlInput().value).toBe(
+      'https://api.test/ping?page=99&renamed=3&tag=a&tag=b'
+    );
+
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'https://api.test/ping?page=99&renamed=3&tag=a&tag=b'
+    );
+  });
+
+  it('does not send a parameter whose row was removed', async () => {
+    const { user } = setup();
+    fireEvent.change(urlInput(), { target: { value: 'https://api.test/ping?a=1' } });
+    const row = screen.getAllByPlaceholderText('Parameter')[0].parentElement!;
+    await user.click(within(row).getByRole('button'));
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/ping');
+  });
+
+  it('sends to a host and port typed without a scheme', async () => {
+    const { user } = setup({ url: 'localhost:3000/api' });
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:3000/api');
+    expect(urlInput().value).toBe('http://localhost:3000/api');
+  });
+
   it('offers a body only for methods that have one and drops it afterwards', async () => {
     const { user } = setup({ url: 'https://api.test/ping' });
     expect(screen.queryByText('Request Body')).toBeNull();
@@ -437,6 +478,41 @@ describe('sending to other tools', () => {
     expect(location().state.headers).toHaveLength(1);
   });
 
+  it.each<[string, string, object]>([
+    ['Burst Test', 'url', { url: 'https://api.test/x' }],
+    ['Send to API Diff', 'path', { path: '/x', domainA: 'https://api.test' }],
+  ])('%s receives the query once, not also in the %s', async (name, _field, address) => {
+    const { user, location } = setup({
+      url: 'https://api.test/x?a=1',
+      queryParams: [kv('a', '1')],
+    });
+    await user.click(button(name));
+    if (name !== 'Burst Test') await user.click(button(/Set as Domain A/));
+    expect(location().state).toMatchObject({
+      ...address,
+      params: [{ key: 'a', value: '1' }],
+    });
+  });
+
+  it.each([
+    ['Burst Test', 'body', { mode: 'form', text: 'a=1' }],
+    ['Send to API Diff', 'body', 'a=1'],
+  ])('%s does not receive form fields labelled as JSON', async (name, _field, body) => {
+    const { user, location } = setup({
+      method: 'POST',
+      url: 'https://api.test/x',
+      headers: [kv('Content-Type', 'application/json'), kv('X-A', 'b')],
+      body: { kind: 'urlencoded', items: [kv('a', '1')] },
+    });
+    await user.click(button(name));
+    if (name !== 'Burst Test') await user.click(button(/Set as Domain A/));
+    expect(location().state.body).toEqual(body);
+    expect(location().state.headers).toMatchObject([
+      { key: 'Content-Type', value: 'application/x-www-form-urlencoded' },
+      { key: 'X-A', value: 'b' },
+    ]);
+  });
+
   it('hands over no parameters or headers when none are in use', async () => {
     const { user, location } = setup({ url: 'https://api.test/', headers: [] });
     await user.click(button('Burst Test'));
@@ -522,6 +598,18 @@ describe('sharing', () => {
       queryParams: [{ key: 'a', value: '1', enabled: true }],
       headers: [{ key: 'X-A', value: 'b', enabled: true }],
       body: { kind: 'json', text: '{}' },
+    });
+  });
+
+  it('does not bring back unticked parameters through the URL', async () => {
+    expect(
+      await share({
+        url: 'https://api.test/x?page=1&b=2',
+        queryParams: [kv('page', '99'), kv('b', '2', false)],
+      })
+    ).toMatchObject({
+      url: 'https://api.test/x',
+      queryParams: [{ key: 'page', value: '99', enabled: true }],
     });
   });
 
