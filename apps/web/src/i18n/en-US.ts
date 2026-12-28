@@ -1727,6 +1727,7 @@ export const enUS = {
       // Validation Errors
       error: {
         concurrencyExceedsRequests: 'Concurrency cannot exceed total requests',
+        runFailed: 'The test could not be run. Check the settings and try again.',
       },
       // Export
       export: {
@@ -1762,6 +1763,9 @@ export const enUS = {
         preflightAuth: 'Authorization header triggers preflight',
         preflightHeader: 'Custom header "{header}" triggers preflight',
         preflightContentType: 'Content-Type "{type}" triggers preflight',
+        preflightJsonBody: 'JSON body implies Content-Type "{type}", which triggers preflight',
+        preflightCountOne: '{count} setting will trigger preflight',
+        preflightCount: '{count} settings will trigger preflight',
         preflightTip: 'Tip: Use simple requests (GET/POST with text/plain) to avoid preflight, or use the Chrome Extension for CORS-free requests.',
       },
       // Network timing info
@@ -1777,6 +1781,8 @@ export const enUS = {
         noDataNote: 'Cross-origin requests require Timing-Allow-Origin header',
         toolLatency: 'Tool Latency',
         toolLatencyNote: '(includes browser queue time)',
+        highQueueTime: 'High queue time',
+        limitedData: '(limited data - missing Timing-Allow-Origin)',
       },
       // Acknowledgment modal
       acknowledgment: {

@@ -1,6 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
+import { LOCALE_STORAGE_KEY } from '@/lib/constants';
 import { renderApp } from '@/test/renderApp';
 import {
   createBurstHeaderItem,
@@ -158,6 +161,14 @@ describe('LoadModeForm', () => {
     change(concurrency, '3');
     change(screen.getByRole('slider'), '2');
     expect(onConcurrencyChange.mock.calls).toEqual([[6], [1], [3], [2]]);
+  });
+
+  it('accepts whole numbers only for workers and requests', () => {
+    const { onConcurrencyChange, onLoadModeChange } = setup();
+    change(screen.getAllByRole('spinbutton')[0], '2.7');
+    expect(onConcurrencyChange).toHaveBeenCalledWith(2);
+    change(screen.getByDisplayValue('100'), '10.9');
+    expect(onLoadModeChange).toHaveBeenCalledWith(expect.objectContaining({ n: 10 }));
   });
 
   it('raises the concurrency limit with HTTP/2', () => {
@@ -385,6 +396,27 @@ describe('PreflightWarning', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
+  it('is translated', async () => {
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'ko-KR');
+    const { user, unmount } = renderApp(<PreflightWarning state={{
+      ...DEFAULT_BURST_STATE,
+      method: 'PUT',
+      headers: [createBurstHeaderItem('Content-Type', 'application/xml')],
+    }} />);
+    const toggle = screen.getByRole('button');
+    expect(toggle.textContent).toContain('설정 2개가 preflight를 유발합니다');
+    await user.click(toggle);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '•HTTP 메서드 "PUT"가 preflight를 유발합니다',
+      '•Content-Type "application/xml"이 preflight를 유발합니다',
+    ]);
+    unmount();
+
+    renderApp(<PreflightWarning state={{ ...DEFAULT_BURST_STATE, method: 'POST', body: { mode: 'json', text: '{}' } }} />);
+    await user.click(screen.getByRole('button'));
+    expect(screen.getByRole('listitem').textContent).toBe('•JSON 바디의 Content-Type "application/json"이 preflight를 유발합니다');
+  });
+
   it('uses the singular for one trigger', () => {
     renderApp(<PreflightWarning state={{ ...DEFAULT_BURST_STATE, method: 'DELETE' }} />);
     expect(screen.getByRole('button').textContent).toMatch(/1 setting will/);
@@ -401,6 +433,15 @@ describe('TabVisibilityWarning', () => {
     expect(screen.getByText(/tab is hidden/)).toBeTruthy();
     visibility.mockReturnValue('visible');
     fireEvent(document, new Event('visibilitychange'));
+    expect(screen.queryByText(/tab is hidden/)).toBeNull();
+  });
+
+  it('knows the tab became visible before the test started', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const { rerender } = render(<I18nProvider><TabVisibilityWarning isRunning={false} /></I18nProvider>, { wrapper: MemoryRouter });
+    visibility.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    rerender(<I18nProvider><TabVisibilityWarning isRunning /></I18nProvider>);
     expect(screen.queryByText(/tab is hidden/)).toBeNull();
   });
 

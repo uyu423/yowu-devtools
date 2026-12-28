@@ -72,16 +72,24 @@ it.each([
   [1234, '1.23s'],
   [60_000, '1m 0.0s'],
   [92_500, '1m 32.5s'],
+  // Rounding carries over to the next unit
+  [999.6, '1.00s'],
+  [59_994, '59.99s'],
+  [59_996, '1m 0.0s'],
+  [119_990, '2m 0.0s'],
 ])('formats %d ms as %s', (ms, text) => {
   expect(formatDuration(ms)).toBe(text);
 });
 
 it.each([
   [0, '0 B'],
+  [0.5, '0.5 B'],
   [1023, '1023 B'],
+  [1023.999, '1 KB'],
   [1536, '1.5 KB'],
   [5 * 1024 ** 2, '5 MB'],
   [2.25 * 1024 ** 3, '2.25 GB'],
+  [3 * 1024 ** 4, '3072 GB'],
 ])('formats %d bytes as %s', (bytes, text) => {
   expect(formatBytes(bytes)).toBe(text);
 });

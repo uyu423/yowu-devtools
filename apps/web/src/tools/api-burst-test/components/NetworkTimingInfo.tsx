@@ -179,7 +179,7 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
               </p>
               {hasSignificantQueuing && (
                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                  High queue time
+                  {t('tool.apiBurstTest.networkTiming.highQueueTime')}
                 </p>
               )}
             </div>
@@ -194,7 +194,7 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
           {networkTiming.sampleCount}
           {!networkTiming.hasTimingAllowOrigin && (
             <span className="ml-1 text-amber-600 dark:text-amber-400">
-              (limited data - missing Timing-Allow-Origin)
+              {t('tool.apiBurstTest.networkTiming.limitedData')}
             </span>
           )}
         </p>

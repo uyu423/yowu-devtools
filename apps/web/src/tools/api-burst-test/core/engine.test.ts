@@ -92,6 +92,26 @@ describe('request building', () => {
     expect(options.headers).toEqual({ 'X-One': '1', Authorization: 'Basic dXNlcjpwYXNz' });
   });
 
+  it('puts parameters before a fragment', async () => {
+    const params = [item('q', '1')];
+    expect((await sent({ url: 'https://api.test/items#top', params })).url).toBe('https://api.test/items?q=1#top');
+    expect((await sent({ url: '/items#top', params })).url).toBe('/items?q=1#top');
+  });
+
+  it('encodes Basic credentials as UTF-8', async () => {
+    const { options } = await sent({ auth: { username: '사용자', password: 'é' } });
+    // UTF-8 bytes: EC 82 AC EC 9A A9 EC 9E 90, 3A, C3 A9
+    expect(options.headers).toEqual({ Authorization: 'Basic 7IKs7Jqp7J6QOsOp' });
+  });
+
+  it('recognises a content type header in any case', async () => {
+    const post = { method: 'POST' as const, body: { mode: 'json' as const, text: '{}' } };
+    const own = await sent({ ...post, headers: [item('content-type', 'application/vnd.api+json')] });
+    expect(own.options.headers).toEqual({ 'content-type': 'application/vnd.api+json' });
+    const blank = await sent({ ...post, headers: [item('content-type', '')] });
+    expect(blank.options.headers).toEqual({ 'content-type': 'application/json' });
+  });
+
   it.each([
     ['json', 'application/json'],
     ['form', 'application/x-www-form-urlencoded'],
@@ -180,6 +200,59 @@ describe('results', () => {
   });
 });
 
+describe('throughput over time', () => {
+  it('shows the rate of each second, including seconds without a response', async () => {
+    const { executor } = server(2500);
+    const result = await run({ concurrency: 5, loadMode: requests(10) }, executor);
+    // 5 responses at 2.5 s and 5 at 5 s: 10 in 5 s
+    expect(result.timeSeries).toEqual([
+      { timestamp: 1000, rps: 0, avgLatencyMs: null, errorCount: 0 },
+      { timestamp: 2000, rps: 0, avgLatencyMs: null, errorCount: 0 },
+      { timestamp: 3000, rps: 5, avgLatencyMs: 2500, errorCount: 0 },
+      { timestamp: 4000, rps: 0, avgLatencyMs: null, errorCount: 0 },
+      { timestamp: 5000, rps: 5, avgLatencyMs: 2500, errorCount: 0 },
+    ]);
+    expect(result.rps).toBeCloseTo(2);
+  });
+
+  it('leaves out the last second when it is incomplete', async () => {
+    const result = await run({ loadMode: requests(5) }, server(500).executor);
+    expect(result.totalTimeMs).toBeCloseTo(2500);
+    expect(result.timeSeries.map((point) => [point.timestamp, point.rps])).toEqual([[1000, 2], [2000, 2]]);
+  });
+
+  it('reports the busiest second as the peak', async () => {
+    // 1 request in the first second, 10 in the second, 1 in the third: 12 in 3 s
+    const latency = [1000, ...Array<number>(10).fill(100), 1000];
+    const result = await run({ loadMode: requests(12) }, server(latency).executor);
+    expect(result.rps).toBeCloseTo(4);
+    expect(result.peakRps).toBe(10);
+  });
+
+  it('does not take a fast first response for the peak', async () => {
+    // Responses at 10, 1010, 2010 and 3010 ms: never more than one in a second
+    const result = await run({ loadMode: requests(4) }, server([10, 1000, 1000, 1000]).executor);
+    expect(result.rps).toBeCloseTo(4 / 3.01);
+    expect(result.peakRps).toBeCloseTo(4 / 3.01); // the peak is at least the average
+  });
+});
+
+it('describes all requests of a long run, not a sample', async () => {
+  // 3000 requests: latencies 1 to 3000 ms in a scrambled order (7 and 3000 share no factor)
+  const latency = Array.from({ length: 3000 }, (_, i) => ((i * 7) % 3000) + 1);
+  const { latency: metrics, histogramBuckets } = await run({ loadMode: requests(3000) }, server(latency).executor);
+  expect(metrics.min).toBeCloseTo(1);
+  expect(metrics.max).toBeCloseTo(3000);
+  expect(metrics.avg).toBeCloseTo(1500.5);
+  // Percentile p of 1 to 3000 is 1 + p% of 2999
+  expect(metrics.p10).toBeCloseTo(300.9);
+  expect(metrics.p25).toBeCloseTo(750.75);
+  expect(metrics.p50).toBeCloseTo(1500.5);
+  expect(metrics.p75).toBeCloseTo(2250.25);
+  expect(metrics.p99).toBeCloseTo(2970.01);
+  expect(histogramBuckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(3000);
+});
+
 describe('response body handling', () => {
   const bodyStub = (parts: Partial<Response>) => ({ status: 200, ...parts }) as Response;
 
@@ -203,6 +276,13 @@ describe('response body handling', () => {
     const result = await run({ bodyHandling, loadMode: requests(3) }, executor);
     expect(result.totalDataBytes).toBe(18);
     expect(result.avgSizeBytes).toBe(6);
+  });
+
+  it.each(['stream', 'full'] as const)('measures binary bytes in %s mode', async (bodyHandling) => {
+    // None of these bytes is valid UTF-8 on its own; the first three look like a byte order mark
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0xff, 0x80]);
+    const result = await run({ bodyHandling }, async () => new Response(bytes));
+    expect(result.totalDataBytes).toBe(5);
   });
 
   it.each(['cancel', 'stream'] as const)('accepts responses without a body in %s mode', async (bodyHandling) => {
@@ -242,6 +322,13 @@ describe('load shape', () => {
     expect(result.totalRequests).toBe(10_000);
   });
 
+  it.each([[2.9, 2], [0, 1], [NaN, 1]])('runs a concurrency of %d as %i workers', async (concurrency, workers) => {
+    const { executor, maxInFlight } = server(100);
+    await run({ concurrency, loadMode: requests(6) }, executor);
+    expect(executor).toHaveBeenCalledTimes(6);
+    expect(maxInFlight()).toBe(workers);
+  });
+
   it('caps concurrency at 6 for HTTP/1.1 and 50 for HTTP/2', async () => {
     const http1 = server(100);
     await run({ concurrency: 80, loadMode: duration(100) }, http1.executor);
@@ -252,30 +339,115 @@ describe('load shape', () => {
   });
 });
 
-describe('rate limiting with one worker', () => {
-  it.each(['global', 'perWorker'] as const)('allows a one-second burst, then spaces requests evenly (%s)', async (type) => {
-    const { executor, startedAt } = server();
-    const result = await run({ rateLimit: { type, qps: 2 }, loadMode: requests(5) }, executor);
-    // 2 tokens up front, then one every 500 ms
-    [0, 0, 500, 1000, 1500].forEach((ms, i) => expect(startedAt[i]).toBeCloseTo(ms));
-    expect(result.totalTimeMs).toBeCloseTo(1500);
+/** Highest number of starts in any one-second window [t, t + 1000) */
+const busiestSecond = (startedAt: number[]) => Math.max(...startedAt.map((from) =>
+  startedAt.filter((ms) => ms >= from && ms < from + 1000).length));
+
+describe('request limit', () => {
+  it.each([
+    [100, 5],
+    [7, 3],
+    [6, 6],
+  ])('sends exactly %i requests with %i workers', async (n, concurrency) => {
+    const { executor, maxInFlight } = server(20);
+    const result = await run({ concurrency, loadMode: requests(n) }, executor);
+    expect(executor).toHaveBeenCalledTimes(n);
+    expect(result.totalRequests).toBe(n);
+    expect(maxInFlight()).toBe(concurrency);
   });
 
-  it('refills tokens while a slow request is running', async () => {
+  it('never rounds a fractional number of requests up', async () => {
+    const { executor } = server(20);
+    await run({ concurrency: 2, loadMode: requests(2.5) }, executor);
+    expect(executor).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts requests that wait for the rate limit', async () => {
+    const { executor, startedAt } = server(20);
+    const result = await run({ concurrency: 5, rateLimit: { type: 'global', qps: 10 }, loadMode: requests(12) }, executor);
+    expect(startedAt).toHaveLength(12);
+    // The twelfth request starts after 11 intervals of 100 ms; nobody waits for a slot after it
+    expect(result.totalTimeMs).toBeCloseTo(1120);
+  });
+});
+
+describe('rate limiting', () => {
+  it.each(['global', 'perWorker'] as const)('spaces the requests of one worker evenly (%s)', async (type) => {
+    const { executor, startedAt } = server();
+    const result = await run({ rateLimit: { type, qps: 2 }, loadMode: requests(5) }, executor);
+    [0, 500, 1000, 1500, 2000].forEach((ms, i) => expect(startedAt[i]).toBeCloseTo(ms));
+    expect(result.totalTimeMs).toBeCloseTo(2000);
+  });
+
+  it('lets waiting time pass while a slow request is running', async () => {
     const { executor, startedAt } = server([700, 0, 0]);
     await run({ rateLimit: { type: 'global', qps: 1 }, loadMode: requests(3) }, executor);
-    // After 700 ms only 0.7 token is back, so the next request waits 300 ms.
+    // 700 ms of the one-second interval are over, so the next request waits 300 ms.
     // Timers drop fractions of a millisecond, hence the tolerance.
     [0, 1000, 2000].forEach((ms, i) => expect(Math.abs(startedAt[i] - ms)).toBeLessThanOrEqual(2));
+  });
+
+  it('does not make up for time lost to a slow request', async () => {
+    const { executor, startedAt } = server([700, 2500, 0, 0]);
+    await run({ rateLimit: { type: 'global', qps: 1 }, loadMode: requests(4) }, executor);
+    // The second request ends at 3500 ms, one and a half intervals late
+    [0, 1000, 3500, 4500].forEach((ms, i) => expect(Math.abs(startedAt[i] - ms)).toBeLessThanOrEqual(10));
   });
 
   it('limits the rate to 1000 requests per second', async () => {
     const { executor, startedAt } = server();
     await run({ rateLimit: { type: 'global', qps: 5000 }, loadMode: requests(1002) }, executor);
-    expect(startedAt[999]).toBe(0);
-    expect(startedAt[1000]).toBeCloseTo(1);
-    expect(startedAt[1001]).toBeCloseTo(2);
+    expect(startedAt[1]).toBeCloseTo(1);
+    expect(startedAt[1001]).toBeCloseTo(1001);
   });
+
+  it.each([
+    // type, req/s, workers, seconds, requests: rate x seconds, times workers when the limit is per worker
+    ['global', 10, 5, 60, 600],
+    ['perWorker', 10, 5, 60, 3000],
+    ['global', 3, 5, 10, 30],
+    ['perWorker', 0.5, 2, 10, 10],
+  ] as const)('%s limit of %d req/s with %i workers for %i s sends %i requests', async (type, qps, concurrency, seconds, expected) => {
+    const { executor, startedAt } = server(50);
+    const result = await run({ concurrency, rateLimit: { type, qps }, loadMode: duration(seconds * 1000) }, executor);
+    expect(startedAt).toHaveLength(expected);
+    expect(startedAt.at(-1)).toBeLessThan(seconds * 1000);
+    expect(busiestSecond(startedAt)).toBeLessThanOrEqual(Math.ceil(qps) * (type === 'global' ? 1 : concurrency));
+    expect(result.totalTimeMs).toBeGreaterThanOrEqual(seconds * 1000);
+    expect(result.totalTimeMs).toBeLessThanOrEqual(seconds * 1000 + 50);
+  });
+
+  it('does not send a burst after the browser held back the timers', async () => {
+    const { executor, startedAt } = server();
+    const realSetTimeout = globalThis.setTimeout;
+    // A hidden tab runs timers once per second
+    let throttled = true;
+    vi.stubGlobal('setTimeout', (callback: () => void, ms = 0) => {
+      const due = performance.now() + ms;
+      return realSetTimeout(callback, throttled ? Math.ceil(due / 1000) * 1000 - performance.now() : ms);
+    });
+    const pending = runBurstTest({
+      state: makeState({ concurrency: 6, rateLimit: { type: 'global', qps: 10 }, loadMode: duration(8000) }),
+      requestExecutor: executor,
+      abortController: new AbortController(),
+    });
+    await vi.advanceTimersByTimeAsync(4000);
+    throttled = false;
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(busiestSecond(startedAt)).toBeLessThanOrEqual(10);
+    // One per second until 4000 ms, then the wait that was already throttled, then ten per second:
+    // 0, 1000, 2000, 3000, 4000, and 5000 to 7900 in steps of 100
+    expect(startedAt).toHaveLength(35);
+  });
+});
+
+it('waits again when a timer fires early', async () => {
+  const { executor, startedAt } = server();
+  const realSetTimeout = globalThis.setTimeout;
+  vi.stubGlobal('setTimeout', (callback: () => void, ms = 0) => realSetTimeout(callback, ms > 1 ? ms - 1 : ms));
+  await run({ rateLimit: { type: 'global', qps: 10 }, loadMode: requests(3) }, executor);
+  [0, 100, 200].forEach((ms, i) => expect(startedAt[i]).toBeCloseTo(ms));
 });
 
 describe('progress', () => {
@@ -331,6 +503,19 @@ describe('cancellation', () => {
     expect(result.latency.max).toBeCloseTo(300);
   });
 
+  it('stops at once when aborted during a rate limit wait', async () => {
+    const { executor } = server();
+    const { abortController, pending } = start(
+      { concurrency: 3, rateLimit: { type: 'global', qps: 0.1 }, loadMode: requests(5) },
+      executor
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    abortController.abort();
+    const result = await pending; // no further timers needed
+    expect(result.totalRequests).toBe(1);
+    expect(result.totalTimeMs).toBeCloseTo(500);
+  });
+
   it('sends nothing after an abort during a rate limit wait', async () => {
     const { executor } = server();
     const { abortController, pending } = start(
@@ -358,12 +543,22 @@ describe('built-in fetch', () => {
     expect(result.successRequests).toBe(1);
   });
 
+  it('bypasses the browser cache', async () => {
+    // With the cache, Chrome sends extra requests after cancelled bodies (100 became 146)
+    // and runs requests to the same URL one after the other
+    const fetchMock = vi.fn(async () => new Response('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    await run({});
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(URL_UNDER_TEST, expect.objectContaining({ cache: 'no-store' }));
+  });
+
   it('gives up on a request after the timeout', async () => {
     vi.stubGlobal('fetch', (_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
       init.signal!.addEventListener('abort', () => reject(init.signal!.reason));
     }));
     const result = await run({ timeoutMs: 200 });
     expect(result).toMatchObject({ totalRequests: 1, failedRequests: 1 });
+    expect(result.errors).toMatchObject({ timeout: 1, aborted: 0 });
     expect(result.totalTimeMs).toBeCloseTo(200);
   });
 });

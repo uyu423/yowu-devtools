@@ -5,7 +5,7 @@
  * This component monitors document.visibilityState and shows a warning.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { AlertTriangle, Eye } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -15,35 +15,18 @@ interface TabVisibilityWarningProps {
   className?: string;
 }
 
+const subscribeToVisibility = (onChange: () => void) => {
+  document.addEventListener('visibilitychange', onChange);
+  return () => document.removeEventListener('visibilitychange', onChange);
+};
+const isDocumentHidden = () => document.visibilityState === 'hidden';
+
 export const TabVisibilityWarning: React.FC<TabVisibilityWarningProps> = ({
   isRunning,
   className,
 }) => {
   const { t } = useI18n();
-  const [isHidden, setIsHidden] = useState(() => {
-    // Initialize with current visibility state only if running
-    if (typeof document !== 'undefined') {
-      return document.visibilityState === 'hidden';
-    }
-    return false;
-  });
-
-  useEffect(() => {
-    if (!isRunning) {
-      // Don't need to track visibility when not running
-      return;
-    }
-
-    const handleVisibilityChange = () => {
-      setIsHidden(document.visibilityState === 'hidden');
-    };
-
-    // Subscribe to visibility changes
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [isRunning]);
+  const isHidden = useSyncExternalStore(subscribeToVisibility, isDocumentHidden);
 
   // Don't show if not running or tab is visible
   if (!isRunning || !isHidden) {

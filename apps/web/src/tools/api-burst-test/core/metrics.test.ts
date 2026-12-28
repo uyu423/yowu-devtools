@@ -49,6 +49,14 @@ describe('calculateLatencyMetrics', () => {
     expect(metrics.p99).toBeCloseTo(100);
   });
 
+  it('measures the lower percentiles too', () => {
+    const samples = Array.from({ length: 101 }, (_, i) => i + 1);
+    const { p10, p25, p75 } = calculateLatencyMetrics(samples);
+    expect(p10).toBeCloseTo(11);
+    expect(p25).toBeCloseTo(26);
+    expect(p75).toBeCloseTo(76);
+  });
+
   it('orders samples by value and not alphabetically', () => {
     expect(calculateLatencyMetrics([9, 100, 20])).toMatchObject({
       min: 9, p50: 20, max: 100,
@@ -77,6 +85,15 @@ describe('generateHistogramBuckets', () => {
       [75, 100, 3],
     ]);
     expect(buckets.map((b) => b.label)).toEqual(['0.000s', '0.025s', '0.050s', '0.075s']);
+  });
+
+  it('counts every sample once in spite of rounding', () => {
+    // 1.1 + 10 * 0.56 is slightly less than 6.7
+    const buckets = generateHistogramBuckets([1.1, 6.7]);
+    expect(buckets.map((b) => b.count)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    expect(buckets.at(-1)!.rangeEnd).toBe(6.7);
+    const samples = Array.from({ length: 500 }, (_, i) => 0.1 + i * 0.37);
+    expect(generateHistogramBuckets(samples).reduce((sum, b) => sum + b.count, 0)).toBe(500);
   });
 
   it('uses ten buckets by default', () => {

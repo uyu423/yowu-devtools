@@ -101,7 +101,10 @@ export interface LatencyMetrics {
   avg: number;
   min: number;
   max: number;
+  p10?: number;  // The lower percentiles are missing when nothing was measured
+  p25?: number;
   p50: number;
+  p75?: number;
   p90: number;
   p95: number;
   p99: number;
@@ -138,7 +141,7 @@ export type StatusCodeDistribution = Map<number, number>;
 export interface TimeSeriesPoint {
   timestamp: number;  // ms since test start
   rps: number;        // requests per second at this point
-  avgLatencyMs: number;  // average latency at this point
+  avgLatencyMs: number | null;  // average latency at this point, null without responses
   errorCount: number;    // cumulative errors at this point
 }
 
@@ -198,8 +201,8 @@ export interface BurstProgress {
 // Preflight warning types
 export interface PreflightWarning {
   type: 'authorization' | 'custom-header' | 'content-type' | 'method';
-  message: string;
-  header?: string;
+  header?: string;  // Missing when a JSON body implies the content type
+  value?: string;   // Method or content type
 }
 
 // Per-request sample (limited storage for memory efficiency)
@@ -300,7 +303,7 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
   if (!SIMPLE_METHODS.has(state.method)) {
     warnings.push({
       type: 'method',
-      message: `HTTP method "${state.method}" triggers preflight`,
+      value: state.method,
     });
   }
   
@@ -314,7 +317,6 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
     if (headerLower === 'authorization') {
       warnings.push({
         type: 'authorization',
-        message: 'Authorization header triggers preflight',
         header: header.key,
       });
       continue;
@@ -324,7 +326,6 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
     if (!SIMPLE_HEADERS.has(headerLower)) {
       warnings.push({
         type: 'custom-header',
-        message: `Custom header "${header.key}" triggers preflight`,
         header: header.key,
       });
       continue;
@@ -336,8 +337,8 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
       if (!SIMPLE_CONTENT_TYPES.has(contentType)) {
         warnings.push({
           type: 'content-type',
-          message: `Content-Type "${header.value}" triggers preflight`,
           header: header.key,
+          value: header.value,
         });
       }
     }
@@ -352,7 +353,7 @@ export function detectPreflightTriggers(state: ApiBurstTestState): PreflightWarn
     if (!hasExplicitContentType && state.body.mode === 'json') {
       warnings.push({
         type: 'content-type',
-        message: 'JSON body implies "application/json" Content-Type which triggers preflight',
+        value: 'application/json',
       });
     }
   }
@@ -380,6 +381,12 @@ export function createBurstParamItem(key = '', value = ''): BurstParamItem {
   };
 }
 
+// Helper: Add the ids that items from share links lack. They depend on the position
+// only, so they stay the same until an edit stores them.
+export function withItemIds<T extends { id: string }>(items: T[]): T[] {
+  return items.map((item, index) => (item.id ? item : { ...item, id: `shared-${index}` }));
+}
+
 // Helper: Get method color classes
 export const METHOD_COLORS: Record<BurstHttpMethod, string> = {
   GET: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300',
@@ -392,20 +399,24 @@ export const METHOD_COLORS: Record<BurstHttpMethod, string> = {
 
 // Helper: Format duration in human readable format
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms.toFixed(0)}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(2)}s`;
-  const minutes = Math.floor(ms / 60000);
-  const seconds = ((ms % 60000) / 1000).toFixed(1);
-  return `${minutes}m ${seconds}s`;
+  // Compare the rounded value, so that 59.996s becomes "1m 0.0s" and not "60.00s"
+  if (Math.round(ms) < 1000) return `${Math.round(ms)}ms`;
+  if (Math.round(ms / 10) < 6000) return `${(ms / 1000).toFixed(2)}s`;
+  const tenths = Math.round(ms / 100);
+  return `${Math.floor(tenths / 600)}m ${((tenths % 600) / 10).toFixed(1)}s`;
 }
 
 // Helper: Format bytes
 export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+  const round = (value: number) => parseFloat(value.toFixed(2));
+  let value = bytes;
+  let i = 0;
+  while (round(value) >= 1024 && i < sizes.length - 1) {
+    value /= 1024;
+    i++;
+  }
+  return `${round(value)} ${sizes[i]}`;
 }
 
 // Helper: Format number with commas

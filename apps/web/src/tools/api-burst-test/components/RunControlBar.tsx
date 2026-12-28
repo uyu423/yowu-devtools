@@ -15,6 +15,8 @@ import { formatNumber, formatDuration } from '../types';
 interface RunControlBarProps {
   isRunning: boolean;
   canRun: boolean;
+  /** Why the test cannot run or did not run */
+  message?: string | null;
   progress: BurstProgress | null;
   loadMode: LoadMode;
   extensionStatus: ExtensionStatusType;
@@ -32,6 +34,7 @@ const runShortcut = isMac ? '⌘↵' : 'Ctrl+Enter';
 export const RunControlBar: React.FC<RunControlBarProps> = ({
   isRunning,
   canRun,
+  message,
   progress,
   loadMode,
   extensionStatus,
@@ -141,6 +144,12 @@ export const RunControlBar: React.FC<RunControlBarProps> = ({
           </div>
         )}
       </div>
+
+      {!isRunning && message && (
+        <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">
+          {message}
+        </p>
+      )}
 
       {/* Progress bar */}
       {isRunning && (

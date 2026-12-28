@@ -1735,6 +1735,7 @@ export const esES = {
       },
       error: {
         concurrencyExceedsRequests: 'La concurrencia no puede exceder el total de solicitudes',
+        runFailed: 'No se pudo ejecutar la prueba. Revisa la configuración e inténtalo de nuevo.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: 'Copiar resumen', copyHeyCommand: 'Copiar comando hey CLI' },
       shareLink: 'Compartir',
@@ -1760,6 +1761,9 @@ export const esES = {
         preflightAuth: 'El encabezado Authorization activa preflight',
         preflightHeader: 'El encabezado personalizado "{header}" activa preflight',
         preflightContentType: 'Content-Type "{type}" activa preflight',
+        preflightJsonBody: 'El cuerpo JSON implica Content-Type "{type}", que activa preflight',
+        preflightCountOne: '{count} configuración activará preflight',
+        preflightCount: '{count} configuraciones activarán preflight',
         preflightTip: 'Consejo: Para evitar preflight, usa solicitudes simples (GET/POST con text/plain), o usa la extensión de Chrome para solicitudes sin CORS.',
       },
       networkTiming: {
@@ -1774,6 +1778,8 @@ export const esES = {
         noDataNote: 'Las solicitudes cross-origin requieren el encabezado Timing-Allow-Origin',
         toolLatency: 'Latencia de Herramienta',
         toolLatencyNote: '(incluye tiempo de cola del navegador)',
+        highQueueTime: 'Tiempo en cola alto',
+        limitedData: '(datos limitados - falta Timing-Allow-Origin)',
       },
       acknowledgment: {
         title: 'Confirmación requerida',

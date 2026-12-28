@@ -1580,6 +1580,7 @@ export const zhCN = {
       },
       error: {
         concurrencyExceedsRequests: '并发数不能超过总请求数',
+        runFailed: '无法运行测试。请检查设置后重试。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '复制概要', copyHeyCommand: '复制 hey CLI 命令' },
       shareLink: '分享',
@@ -1605,6 +1606,9 @@ export const zhCN = {
         preflightAuth: 'Authorization头触发预检',
         preflightHeader: '自定义头"{header}"触发预检',
         preflightContentType: 'Content-Type "{type}"触发预检',
+        preflightJsonBody: 'JSON请求体的Content-Type "{type}"触发预检',
+        preflightCountOne: '{count}项设置将触发预检',
+        preflightCount: '{count}项设置将触发预检',
         preflightTip: '提示：要避免预检，请使用简单请求（GET/POST配合text/plain），或使用Chrome扩展进行免CORS请求。',
       },
       networkTiming: {
@@ -1619,6 +1623,8 @@ export const zhCN = {
         noDataNote: '跨域请求需要Timing-Allow-Origin头',
         toolLatency: '工具延迟',
         toolLatencyNote: '(包含浏览器队列时间)',
+        highQueueTime: '排队时间过长',
+        limitedData: '(数据有限 - 缺少Timing-Allow-Origin)',
       },
       acknowledgment: {
         title: '需要确认',
