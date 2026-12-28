@@ -167,7 +167,7 @@ export const enUS = {
     excludedUiOnly: 'Excluded (UI-only):',
     notShared: 'not shared',
     footerNote:
-      'The share link will be copied to your clipboard. All processing happens in your browser - no data is sent to servers.',
+      'The share link will be copied to your clipboard. Your input is stored only in the link itself and is not sent to our servers.',
     generateShareLink: 'Generate Share Link',
     copyLink: 'Copy Link',
     urlTooLongTitle: 'Share Link Too Long',
@@ -179,8 +179,9 @@ export const enUS = {
     youAreOffline: 'You are currently offline',
     newVersionAvailable: 'New version available',
     newVersionDescription:
-      'A new version of the app is available. Update now to get the latest features.',
+      'Update now to get the latest version. Otherwise it is applied the next time you open the app.',
     updateNow: 'Update now',
+    updating: 'Updating...',
     later: 'Later',
     installApp: 'Install App',
     installAppDescription:
@@ -260,11 +261,11 @@ export const enUS = {
   homepage: {
     title: "Yowu's DevTools",
     heroDescription:
-      'A privacy-first toolbox for developers who want to keep their data on their own machines. All processing happens in your browser—no servers, no trackers, no data collection. Open source and auditable, with 18+ tools including JSON viewer, API tester, cURL parser, regex tester, hash generator, and more. Fast, secure, and trustworthy.',
+      'A privacy-first toolbox for developers who want to keep their data on their own machines. Your input is processed in your browser and never sent to our servers. Open source and auditable, with 18+ tools including JSON viewer, API tester, cURL parser, regex tester, hash generator, and more. Fast, secure, and trustworthy.',
     whyItExists: 'Why it exists',
     privacyFirst: 'Privacy-first',
     privacyFirstDescription:
-      'everything runs in your browser. No data sent to servers, no tracking, no analytics. Your sensitive data stays on your machine.',
+      'tools process your input in your browser, and we never collect it. We use Google Analytics for aggregate usage statistics (such as which tool was opened) and Google AdSense for ads.',
     fastEfficient: 'Fast and efficient',
     fastEfficientDescription:
       'Command Palette for quick navigation, file drag & drop support, and Web Workers for handling large datasets without freezing your browser.',

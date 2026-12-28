@@ -7,10 +7,10 @@ import { useEffect, useState } from 'react';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CommandPalette } from '@/components/common/CommandPalette';
-import { PWAUpdatePrompt } from '@/components/common/PWAUpdatePrompt';
+import { PWAPrompt } from '@/components/common/PWAPrompt';
 import { Toaster } from 'sonner';
+import { trackPageView } from '@/lib/analytics';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { usePWA } from '@/hooks/usePWA';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 
@@ -174,6 +174,7 @@ function HomePage() {
 function AppContent() {
   const location = useLocation();
   const { addRecentTool } = useRecentTools();
+  const { locale } = useI18n();
 
   // Extract tool path (without locale prefix)
   const toolPath = getToolPathFromUrl(location.pathname);
@@ -192,6 +193,11 @@ function AppContent() {
       addRecentTool(currentTool.id);
     }
   }, [toolPath, addRecentTool]);
+
+  useEffect(() => {
+    const currentTool = tools.find((tool) => tool.path === toolPath);
+    trackPageView(currentTool?.id ?? 'home', locale);
+  }, [toolPath, locale]);
 
   return (
     <Routes>
@@ -229,8 +235,6 @@ function AppContent() {
 }
 
 function App() {
-  // PWA 기능 (업데이트 알림, 설치 프롬프트, 오프라인 감지)
-  const pwa = usePWA();
   const resolvedTheme = useResolvedTheme();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
@@ -270,16 +274,7 @@ function App() {
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
       />
-      <PWAUpdatePrompt
-        needRefresh={pwa.needRefresh}
-        offlineReady={pwa.offlineReady}
-        isOnline={pwa.isOnline}
-        onUpdate={pwa.updateServiceWorker}
-        onClose={pwa.closePrompt}
-        onCloseInstall={pwa.closeInstallPrompt}
-        onInstall={pwa.installApp}
-        isInstallable={pwa.isInstallable}
-      />
+      <PWAPrompt />
     </AppLayout>
   );
 }

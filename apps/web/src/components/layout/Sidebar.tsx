@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Clock,
   Database,
+  Download,
   ExternalLink,
   Hash,
   Laptop,
@@ -27,6 +28,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { cn } from '@/lib/utils';
 import logoImg from '@/assets/yowu-logo.jpeg';
+import { useAppInstall } from '@/hooks/usePWA';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useRecentTools } from '@/hooks/useRecentTools';
@@ -51,6 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { theme, setTheme } = useTheme();
   const { favorites, toggleFavorite, isFavorite } = useFavorites();
   const { recentTools } = useRecentTools();
+  const { canInstall, install } = useAppInstall();
   const { t, locale } = useI18n();
   const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
   const [isStorageModalOpen, setIsStorageModalOpen] = React.useState(false);
@@ -329,6 +332,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Database className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                   <span>{t('sidebar.storageManager')}</span>
                 </button>
+                {canInstall && (
+                  <button
+                    onClick={() => {
+                      setIsSettingsOpen(false);
+                      void install();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                  >
+                    <Download className="w-4 h-4 text-gray-500 dark:text-gray-400" />
+                    <span>{t('pwa.installApp')}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>

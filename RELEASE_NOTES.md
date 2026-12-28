@@ -4,6 +4,33 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.6.0 (December 2026) - App Updates, Private Share Links
+
+### App (PWA)
+
+- 🔧 **Rewritten update flow**: the update prompt appears only when a new version is downloaded and ready. Previously it could appear too early, and "Update now" then did nothing
+- 🔧 **Automatic update on next start**: choosing "Later" no longer keeps the old version for 24 hours
+- 🔧 **Other tabs are never reloaded without asking** when one tab updates
+- 🔧 **Calmer install prompt**: shown after a second tool was used, never together with the update prompt; install is always available from the settings menu
+- 🔧 **Smaller download**: 2.4 MB instead of 7.2 MB is stored up front; fonts and FFmpeg are cached on first use
+- 🐛 Every page, including share links, opens offline
+
+### Share Links
+
+- 🔒 Shared input moved from the URL query to the fragment and is removed from the address before third-party scripts load. Existing links keep working
+- 🐛 Share links no longer lose their content when a non-default language is selected
+
+### Tools
+
+- 🐛 **Time Converter**: time zone rows show converted times instead of local time; milliseconds are kept
+
+### Other
+
+- 📊 The hosted site collects aggregate usage statistics with Google Analytics (tool opened, tool used, UI language). Tool input is never sent. Do Not Track and Global Privacy Control are respected
+- 🐛 Canonical, hreflang and sitemap URLs point to final addresses
+
+---
+
 ## v1.5.1 (December 2025) - API Burst Test
 
 Introducing **API Burst Test**, a browser-based HTTP load testing tool for quick API performance checks. All requests originate from your browser—no server proxy required.

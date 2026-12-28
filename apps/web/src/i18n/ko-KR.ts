@@ -169,7 +169,7 @@ export const koKR = {
     excludedUiOnly: '제외됨 (UI 전용):',
     notShared: '공유되지 않음',
     footerNote:
-      '공유 링크가 클립보드에 복사됩니다. 모든 처리는 브라우저에서 이루어지며 서버로 데이터가 전송되지 않습니다.',
+      '공유 링크가 클립보드에 복사됩니다. 입력한 내용은 링크 안에만 담기며 저희 서버로 전송되지 않습니다.',
     generateShareLink: '공유 링크 생성',
     copyLink: '링크 복사',
     urlTooLongTitle: '공유 링크가 너무 깁니다',
@@ -181,8 +181,9 @@ export const koKR = {
     youAreOffline: '현재 오프라인 상태입니다',
     newVersionAvailable: '새 버전 사용 가능',
     newVersionDescription:
-      '새 버전의 앱을 사용할 수 있습니다. 지금 업데이트하여 최신 기능을 사용하세요.',
+      '지금 업데이트하거나, 다음에 앱을 열 때 자동으로 적용됩니다.',
     updateNow: '지금 업데이트',
+    updating: '업데이트 중...',
     later: '나중에',
     installApp: '앱 설치',
     installAppDescription:
@@ -262,11 +263,11 @@ export const koKR = {
   homepage: {
     title: "Yowu's DevTools",
     heroDescription:
-      '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 모든 처리는 브라우저에서 이루어지며, 서버로 데이터가 전송되지 않고 추적이나 데이터 수집이 없습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 18개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
+      '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 18개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
     whyItExists: '왜 만들었나요?',
     privacyFirst: '프라이버시 우선',
     privacyFirstDescription:
-      '모든 처리가 브라우저에서 실행됩니다. 서버로 데이터가 전송되지 않고, 추적이나 분석도 없습니다. 민감한 데이터는 당신의 컴퓨터에만 남습니다.',
+      '입력한 내용은 브라우저에서 처리되며 수집하지 않습니다. 어떤 도구가 열렸는지 같은 집계된 이용 통계에는 Google Analytics를, 광고에는 Google AdSense를 사용합니다.',
     fastEfficient: '빠르고 효율적',
     fastEfficientDescription:
       'Command Palette로 빠른 네비게이션, 파일 드래그 앤 드롭 지원, 대용량 데이터 처리 시 브라우저가 멈추지 않도록 Web Worker를 사용합니다.',

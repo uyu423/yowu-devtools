@@ -1,6 +1,6 @@
 {
   "name": "@yowu-devtools/web",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "license": "GPL-3.0-or-later",
   "author": {
     "name": "Yongwoo Yu (Yowu)",
@@ -74,7 +74,6 @@
     "vite": "^7.3.8",
     "vite-plugin-pwa": "^1.3.0",
     "vitest": "^4.1.12",
-    "workbox-build": "^7.4.1",
-    "workbox-window": "^7.4.1"
+    "workbox-build": "^7.4.1"
   }
 }

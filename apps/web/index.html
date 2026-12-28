@@ -7,7 +7,7 @@
     <title>Yowu's DevTools | Developer Tools</title>
     <meta
       name="description"
-      content="Free online developer tools: JSON viewer, cron parser, Base64 converter, URL encoder, text diff, YAML converter, and more. All processing happens in your browser - no data sent to servers."
+      content="Free online developer tools: JSON viewer, cron parser, Base64 converter, URL encoder, text diff, YAML converter, and more. Your input is processed in your browser."
     />
     <meta
       name="keywords"
@@ -53,6 +53,26 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png" />
+    <!-- Share links carry user input. Ad scripts report the full address,
+         fragment included, so move the input into history.state (read by
+         src/lib/shareUrl.ts) before any third-party script runs.
+         Links shared up to v1.5.2 use the query instead of the fragment. -->
+    <script>
+      (function () {
+        var query = new URLSearchParams(location.search);
+        var payload =
+          new URLSearchParams(location.hash.slice(1)).get('d') ||
+          query.get('d');
+        if (!payload) return;
+        query.delete('d');
+        var rest = query.toString();
+        history.replaceState(
+          { usr: { sharedPayload: payload } },
+          '',
+          location.pathname + (rest ? '?' + rest : '')
+        );
+      })();
+    </script>
     <!-- Google AdSense -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2516647367332809"
      crossorigin="anonymous"></script>
@@ -64,7 +84,7 @@
         "url": "https://tools.yowu.dev/",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Web",
-        "description": "Client-side developer utilities for JSON, cron, Base64, URL encoding, diffs, YAML conversion, and more. Data never leaves your browser.",
+        "description": "Client-side developer utilities for JSON, cron, Base64, URL encoding, diffs, YAML conversion, and more. Your input is processed in your browser.",
         "creator": {
           "@type": "Person",
           "name": "yowu"
