@@ -193,10 +193,7 @@ export const useExtension = (
    * Check if extension is connected
    */
   const checkConnection = useCallback(async (): Promise<boolean> => {
-    console.log('[useExtension] checkConnection called, extensionId:', extensionId);
-
     if (!extensionId) {
-      console.log('[useExtension] No extension ID configured');
       setStatus('not-installed');
       setError(
         'Extension ID not configured. Set VITE_EXTENSION_ID in your environment.'
@@ -205,14 +202,12 @@ export const useExtension = (
     }
 
     if (checkInProgress.current) {
-      console.log('[useExtension] Check already in progress, skipping');
       return false;
     }
 
     checkInProgress.current = true;
     setStatus('checking');
     setError(null);
-    console.log('[useExtension] Sending PING to extension...');
 
     try {
       const response = await sendMessage<ExtensionResponse>(extensionId, {
@@ -220,16 +215,12 @@ export const useExtension = (
         version: '1.0.0',
       });
 
-      console.log('[useExtension] PING response:', response);
-
       if (response.type === 'PONG') {
-        console.log('[useExtension] Extension connected!');
         setStatus('connected');
         checkInProgress.current = false;
         return true;
       }
 
-      console.log('[useExtension] Unexpected response type:', response.type);
       setStatus('not-installed');
       checkInProgress.current = false;
       return false;
@@ -258,8 +249,6 @@ export const useExtension = (
       }
       if (signal.aborted) throw cancelledError();
 
-      console.log('[useExtension] Executing request via extension:', spec.url);
-
       const cancel = () => {
         // Extensions before 1.1.0 do not know this message and finish the request
         sendMessage(extensionId, {
@@ -284,10 +273,9 @@ export const useExtension = (
         signal
       ).finally(() => signal.removeEventListener('abort', cancel));
 
-      console.log('[useExtension] Got response:', response.type);
-
       if (response.type === 'ERROR') {
-        console.error('[useExtension] Extension error:', response.error);
+        // Only the code: the message can contain the URL
+        console.error('[useExtension] Extension error:', response.error.code);
         // Create error with details attached
         const error = new Error(response.error.message) as Error & {
           details?: string;
@@ -313,46 +301,33 @@ export const useExtension = (
    */
   const checkPermission = useCallback(
     async (origin: string): Promise<boolean> => {
-      console.log('[useExtension] checkPermission called for:', origin);
-
       // First, check localStorage cache
       if (isCachedGrantedOrigin(origin)) {
-        console.log(
-          '[useExtension] checkPermission: Found in cache, skipping extension check'
-        );
         return true;
       }
 
       if (!extensionId) {
-        console.log('[useExtension] checkPermission: No extension ID');
         return false;
       }
 
       try {
-        console.log(
-          '[useExtension] checkPermission: Sending CHECK_PERMISSION message...'
-        );
         const response = await sendMessage<ExtensionResponse>(extensionId, {
           type: 'CHECK_PERMISSION',
           version: '1.0.0',
           payload: { origin },
         });
-        console.log('[useExtension] checkPermission response:', response);
 
         if (response.type === 'PERMISSION_STATUS') {
           const granted = response.payload.granted;
-          console.log('[useExtension] checkPermission: granted =', granted);
 
           // Cache the granted permission
           if (granted) {
             addCachedGrantedOrigin(origin);
-            console.log('[useExtension] checkPermission: Added to cache');
           }
 
           return granted;
         }
 
-        console.log('[useExtension] checkPermission: Unexpected response type');
         return false;
       } catch (err) {
         console.error('[useExtension] checkPermission error:', err);
@@ -368,16 +343,11 @@ export const useExtension = (
    */
   const requestPermission = useCallback(
     async (origin: string): Promise<boolean> => {
-      console.log('[useExtension] requestPermission called for:', origin);
       if (!extensionId) {
-        console.log('[useExtension] requestPermission: No extension ID');
         return false;
       }
 
       try {
-        console.log(
-          '[useExtension] requestPermission: Sending REQUEST_PERMISSION message...'
-        );
         const response = await sendMessage<ExtensionResponse>(
           extensionId,
           {
@@ -387,16 +357,13 @@ export const useExtension = (
           },
           PERMISSION_TIMEOUT
         );
-        console.log('[useExtension] requestPermission response:', response);
 
         if (response.type === 'PERMISSION_STATUS') {
           const granted = response.payload.granted;
-          console.log('[useExtension] requestPermission: granted =', granted);
 
           // Cache the granted permission
           if (granted) {
             addCachedGrantedOrigin(origin);
-            console.log('[useExtension] requestPermission: Added to cache');
           }
 
           return granted;
@@ -405,15 +372,12 @@ export const useExtension = (
         if (response.type === 'ERROR') {
           console.error(
             '[useExtension] requestPermission: Error from extension:',
-            response.error
+            response.error.code
           );
           setError(response.error.message);
           return false;
         }
 
-        console.log(
-          '[useExtension] requestPermission: Unexpected response type'
-        );
         return false;
       } catch (err) {
         console.error('[useExtension] requestPermission error:', err);

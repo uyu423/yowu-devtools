@@ -288,16 +288,8 @@ const ApiTesterTool: React.FC = () => {
   // Using a ref-based approach to avoid setState in effect
   const prevHasCorsError = React.useRef(false);
   useEffect(() => {
-    console.log('[API Tester] CORS modal check:', {
-      hasCorsError,
-      prevHasCorsError: prevHasCorsError.current,
-      responseMethod: response?.method,
-      pendingCorsRetry,
-    });
-
     // Only show modal when CORS error transitions from false to true
     if (hasCorsError && !prevHasCorsError.current && !pendingCorsRetry) {
-      console.log('[API Tester] Opening CORS modal');
       // Use timeout to avoid setState directly in effect
       const timeoutId = setTimeout(() => setCorsModalOpen(true), 0);
       return () => clearTimeout(timeoutId);
@@ -392,19 +384,10 @@ const ApiTesterTool: React.FC = () => {
   // Execute request with auto mode selection
   const executeWithAutoMode = useCallback(
     async (requestState: ApiTesterState, forceExtension: boolean = false) => {
-      const mode = forceExtension ? 'extension' : 'direct';
-      console.log(
-        '[API Tester] Executing request with mode:',
-        mode,
-        'url:',
-        requestState.url
-      );
-
       const result = await executeRequest({
         ...requestState,
-        selectedMode: mode,
+        selectedMode: forceExtension ? 'extension' : 'direct',
       });
-      console.log('[API Tester] Request result:', result);
 
       // Add to history
       addHistory(requestState, {
@@ -436,12 +419,6 @@ const ApiTesterTool: React.FC = () => {
     const shouldUseExtension =
       isCorsAllowed(requestState.url) && extensionStatus === 'connected';
 
-    if (shouldUseExtension) {
-      console.log(
-        '[API Tester] Origin in CORS allowlist, using extension automatically'
-      );
-    }
-
     await executeWithAutoMode(requestState, shouldUseExtension);
   }, [state, executeWithAutoMode, isCorsAllowed, extensionStatus, updateState]);
 
@@ -466,10 +443,6 @@ const ApiTesterTool: React.FC = () => {
   // Handle retry with extension (from modal)
   const handleRetryWithExtension = useCallback(
     async (rememberChoice: boolean) => {
-      console.log(
-        '[API Tester] Retrying with extension, remember:',
-        rememberChoice
-      );
       setCorsModalOpen(false);
       setPendingCorsRetry(true);
 

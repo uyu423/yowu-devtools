@@ -30,6 +30,12 @@ describe('useApiHistory', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
+  it('does not quote damaged history in the console', () => {
+    localStorage.setItem(HISTORY_KEY, 's3cret');
+    expect(setup().current.history).toEqual([]);
+    expect(vi.mocked(console.error).mock.calls).toEqual([['Failed to load API history']]);
+  });
+
   it('stores a request with its response summary and only the headers in use', () => {
     vi.spyOn(Date, 'now').mockReturnValue(1700000000000);
     const result = setup();

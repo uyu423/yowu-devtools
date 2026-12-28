@@ -379,7 +379,8 @@ const ApiBurstTestTool: React.FC = () => {
 
       setResults(testResults);
     } catch (error) {
-      console.error('Burst test error:', error);
+      // The message can quote the URL or a header
+      console.error('Burst test failed:', error instanceof Error ? error.name : 'Unknown error');
       setRunFailed(true);
     } finally {
       setIsRunning(false);

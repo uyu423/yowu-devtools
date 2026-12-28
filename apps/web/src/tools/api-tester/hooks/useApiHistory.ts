@@ -50,8 +50,9 @@ const loadHistory = (): HistoryItem[] => {
         return items.filter((item: HistoryItem | null) => item?.request);
       }
     }
-  } catch (e) {
-    console.error('Failed to load API history:', e);
+  } catch {
+    // The message of a parse error quotes the stored requests
+    console.error('Failed to load API history');
   }
   return [];
 };

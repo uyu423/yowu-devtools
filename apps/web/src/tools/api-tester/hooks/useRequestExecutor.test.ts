@@ -670,6 +670,31 @@ describe('requests through the extension', () => {
     expect(error!.details).not.toContain('X-Off');
   });
 
+  it.each([
+    ['answers', { type: 'RESPONSE', payload: { ...answer, body: { kind: 'text', data: 's3cret' } } }],
+    ['reports an error', { type: 'ERROR', error: { code: 'INVALID_URL', message: 'Invalid URL: s3cret' } }],
+    ['cannot be reached', new Error('s3cret')],
+  ])('keeps request and response out of the console when the extension %s', async (_name, reply) => {
+    const logs = (['log', 'info', 'debug', 'warn', 'error'] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {})
+    );
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(false),
+      REQUEST_PERMISSION: permission(true),
+      EXECUTE_REQUEST: reply,
+    });
+    await execute({
+      ...extension,
+      method: 'POST',
+      url: 'https://api.test/s3cret',
+      headers: [createKeyValueItem('Authorization', 's3cret')],
+      body: { kind: 'text', text: 's3cret' },
+    });
+    expect(JSON.stringify(sent)).toContain('s3cret');
+    const written = logs.flatMap((log) => log.mock.calls.flat());
+    expect(written.map((value) => (value instanceof Error ? value.stack : JSON.stringify(value))).join()).not.toContain('s3cret');
+  });
+
   it('uses a general error code when the browser API fails', async () => {
     installExtension({
       CHECK_PERMISSION: permission(true),

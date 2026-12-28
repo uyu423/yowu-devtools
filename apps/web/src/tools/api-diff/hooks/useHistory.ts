@@ -82,8 +82,9 @@ const loadHistoryFromStorage = (): HistoryItem[] => {
         return parsed.items;
       }
     }
-  } catch (error) {
-    console.error('Failed to load history from localStorage:', error);
+  } catch {
+    // The message of a parse error quotes the stored requests
+    console.error('Failed to load history from localStorage');
   }
   return [];
 };
