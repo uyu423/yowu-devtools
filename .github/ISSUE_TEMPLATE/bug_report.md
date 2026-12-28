@@ -28,12 +28,9 @@ If applicable, add screenshots to help explain your problem.
 - **Browser**: [e.g. Chrome 120, Firefox 121, Safari 17]
 - **OS**: [e.g. macOS 14, Windows 11, Ubuntu 22.04]
 - **Tool**: [e.g. JSON Viewer, JWT Decoder, URL Encoder]
-- **URL**: [e.g. https://tools.yowu.dev/json]
+- **URL**: [e.g. https://tools.yowu.dev/json/]
 
 ## Additional Context
 Add any other context about the problem here.
 
-**Note**: This project does not collect logs or analytics. Please provide as much detail as possible to help diagnose the issue.
-
-
-
+**Note**: Errors are not reported automatically, so please provide as much detail as possible. Issues are public: remove tokens, passwords and private data from your examples.
