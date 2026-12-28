@@ -16,6 +16,12 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      // Locale files are plain data
+      exclude: ['src/i18n/**'],
+      reporter: ['text-summary', 'json-summary'],
+    },
   },
   plugins: [
     react(),

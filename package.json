@@ -30,6 +30,6 @@
     "clean": "turbo run clean && rm -rf node_modules"
   },
   "devDependencies": {
-    "turbo": "^2.5.4"
+    "turbo": "^2.11.17"
   }
 }
