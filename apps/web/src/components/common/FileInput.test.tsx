@@ -100,6 +100,69 @@ describe('FileInput', () => {
     expect(onFileLoad).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['.json,application/json', new File(['{}'], 'DATA.JSON')],
+    ['.json, application/json', new File(['{}'], 'data', { type: 'application/json' })],
+    ['text/*', textFile()],
+    ['*/*', new File(['{}'], 'data')],
+  ])('with "%s" takes a matching dropped file', async (accept, file) => {
+    const { onFileLoad } = renderInput({ accept });
+    fireEvent.drop(dropZone(), { dataTransfer: { files: [file] } });
+    await waitFor(() => expect(onFileLoad).toHaveBeenCalledOnce());
+  });
+
+  it.each([
+    ['.json,application/json', 'photo.png', 'image/png'],
+    ['.json', 'data.json.txt', 'text/plain'],
+    ['text/*', 'photo.png', 'image/png'],
+    ['.txt', 'txt', ''],
+  ])('with "%s" refuses the dropped file %s', async (accept, name, type) => {
+    const { onFileLoad } = renderInput({ accept });
+    fireEvent.drop(dropZone(), {
+      dataTransfer: { files: [new File(['x'], name, { type })] },
+    });
+    expect(
+      await screen.findByText(`File type not supported. Accepted: ${accept}`)
+    ).toBeTruthy();
+    expect(onFileLoad).not.toHaveBeenCalled();
+  });
+
+  it.each(['{Enter}', ' '])('opens the file dialog with the key "%s"', async (key) => {
+    const { user, container } = renderInput();
+    const open = vi.spyOn(picker(container), 'click');
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /Drop a file here/ })
+    );
+    await user.keyboard(key);
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [512 * 1024, '512KB'],
+    [1.5 * 1024 * 1024, '1.5MB'],
+    [100, '100B'],
+  ])('states a limit of %i bytes as %s', async (maxSize, label) => {
+    renderInput({ maxSize });
+    expect(screen.getByText(`All text files • Max ${label}`)).toBeTruthy();
+    const file = textFile();
+    Object.defineProperty(file, 'size', { value: maxSize + 1 });
+    fireEvent.drop(dropZone(), { dataTransfer: { files: [file] } });
+    expect(
+      await screen.findByText(`File is too large. Maximum size is ${label}`)
+    ).toBeTruthy();
+  });
+
+  it('shows a file name with replacement patterns unchanged', async () => {
+    renderInput();
+    fireEvent.drop(dropZone(), {
+      dataTransfer: { files: [textFile('x', 'a$&b.txt')] },
+    });
+    expect(
+      await screen.findByText('File "a$&b.txt" loaded successfully')
+    ).toBeTruthy();
+  });
+
   it('highlights the area only while a file is over it', () => {
     renderInput();
     const area = dropZone().parentElement!;
