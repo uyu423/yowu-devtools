@@ -32,10 +32,53 @@ function resizeCropArea(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
+/** Like resizeCropArea, but the result always has the given ratio (width / height). */
+function resizeCropAreaToRatio(
+  area: CropArea,
+  handle: string,
+  dx: number,
+  dy: number,
+  image: { width: number; height: number },
+  ratio: number
+): CropArea {
+  const isWest = handle.includes('w');
+  const isNorth = handle.includes('n');
+  const right = area.x + area.width;
+  const bottom = area.y + area.height;
+
+  // Space between the fixed corner and the image border
+  const maxWidth = isWest ? right : image.width - area.x;
+  const maxHeight = isNorth ? bottom : image.height - area.y;
+  // Both sides reach the minimum, unless the selection is already smaller
+  const minWidth = Math.min(
+    Math.max(MIN_CROP_SIZE, MIN_CROP_SIZE * ratio),
+    area.width,
+    area.height * ratio
+  );
+
+  // The corner moves to the point of the diagonal that is closest to the pointer. Unlike
+  // following only one axis, this does not depend on the steps the pointer moves in.
+  const pointerWidth = area.width + (isWest ? -dx : dx);
+  const pointerHeight = area.height + (isNorth ? -dy : dy);
+  const closestHeight = (pointerWidth * ratio + pointerHeight) / (ratio * ratio + 1);
+
+  const width = clamp(closestHeight * ratio, minWidth, Math.min(maxWidth, maxHeight * ratio));
+  // Rounding must not push the area over the border
+  const height = Math.min(width / ratio, maxHeight);
+  return {
+    x: isWest ? right - width : area.x,
+    y: isNorth ? bottom - height : area.y,
+    width,
+    height,
+  };
+}
+
 interface ImagePreviewProps {
   imageUrl: string | null;
   metadata: ImageMetadata | null;
   cropArea: CropArea | null;
+  /** Width / height the handles keep; any shape is allowed without it */
+  cropRatio?: number;
   rotation: Rotation;
   flipHorizontal: boolean;
   flipVertical: boolean;
@@ -49,6 +92,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
   imageUrl,
   metadata,
   cropArea,
+  cropRatio,
   rotation,
   flipHorizontal,
   flipVertical,
@@ -190,17 +234,21 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
 
     // The handles are drawn inside the transformed image, so their names already
     // refer to the corners of the unrotated crop area.
-    onCropAreaChange(
-      resizeHandle
-        ? resizeCropArea(cropArea, resizeHandle, deltaX, deltaY, metadata)
-        : {
-            ...cropArea,
-            x: clamp(cropArea.x + deltaX, 0, metadata.width - cropArea.width),
-            y: clamp(cropArea.y + deltaY, 0, metadata.height - cropArea.height),
-          }
-    );
+    if (!resizeHandle) {
+      onCropAreaChange({
+        ...cropArea,
+        x: clamp(cropArea.x + deltaX, 0, metadata.width - cropArea.width),
+        y: clamp(cropArea.y + deltaY, 0, metadata.height - cropArea.height),
+      });
+    } else if (cropRatio) {
+      onCropAreaChange(
+        resizeCropAreaToRatio(cropArea, resizeHandle, deltaX, deltaY, metadata, cropRatio)
+      );
+    } else {
+      onCropAreaChange(resizeCropArea(cropArea, resizeHandle, deltaX, deltaY, metadata));
+    }
     setDragStart({ x: e.clientX, y: e.clientY });
-  }, [isDraggingCrop, dragStart, metadata, cropArea, resizeHandle, rotation, onCropAreaChange, transformDelta]);
+  }, [isDraggingCrop, dragStart, metadata, cropArea, cropRatio, resizeHandle, rotation, onCropAreaChange, transformDelta]);
 
   const handleCropMouseUp = React.useCallback(() => {
     setIsDraggingCrop(false);

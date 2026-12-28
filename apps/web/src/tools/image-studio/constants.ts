@@ -1,4 +1,4 @@
-import type { ImageStudioState, AspectRatio, PipelineStep } from './types';
+import type { ImageStudioState, AspectRatio, CustomAspectRatio, PipelineStep } from './types';
 import { Crop, Maximize2, RotateCw, Download } from 'lucide-react';
 
 export const DEFAULT_STATE: ImageStudioState = {
@@ -39,6 +39,15 @@ export const ASPECT_RATIO_OPTIONS: { value: AspectRatio; label: string; ratio?: 
   { value: '2:3', label: '2:3 (Portrait)', ratio: 2 / 3 },
   { value: 'custom', label: 'Custom' },
 ];
+
+/** Width divided by height of the crop area; undefined when any shape is allowed */
+export const getCropRatio = (
+  aspectRatio: AspectRatio,
+  customRatio: CustomAspectRatio
+): number | undefined =>
+  aspectRatio === 'custom'
+    ? customRatio.width / customRatio.height
+    : ASPECT_RATIO_OPTIONS.find((o) => o.value === aspectRatio)?.ratio;
 
 export const RESIZE_MODE_OPTIONS: { value: string; label: string; description: string }[] = [
   { value: 'contain', label: 'Contain', description: 'Fit within bounds, may have padding' },
