@@ -417,7 +417,8 @@ export const jaJP = {
       hunkView: 'Hunk View',
       ignoreWhitespace: '空白を無視',
       ignoreCase: '大文字小文字を無視',
-      ignoreWhitespaceTooltip: '空白のみの変更を無視します。',
+      ignoreWhitespaceTooltip:
+        '行内の空白の変更を無視します。改行の追加や削除は変更として扱います。',
       ignoreCaseTooltip: '大文字小文字を区別せずに比較します。',
       downloadUnified: 'Unifiedをダウンロード',
       diffResult: 'Diff結果',
@@ -427,6 +428,7 @@ export const jaJP = {
       removedLines: '-{n}行',
       bothIdentical: '両方の入力が同一です。',
       calculatingDiff: '大きなテキストのdiffを計算中...',
+      comparisonFailed: 'テキストを比較できませんでした',
       copiedUnifiedDiff: 'Unified diff出力をコピーしました。',
       contextLines: 'コンテキスト',
       contextLinesTooltip: '各変更の周囲に表示する変更されていない行数。',

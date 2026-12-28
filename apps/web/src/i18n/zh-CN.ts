@@ -403,7 +403,8 @@ export const zhCN = {
       hunkView: 'Hunk View',
       ignoreWhitespace: '忽略空白',
       ignoreCase: '忽略大小写',
-      ignoreWhitespaceTooltip: '忽略只有空白的更改。',
+      ignoreWhitespaceTooltip:
+        '忽略行内的空白更改。添加或删除换行仍视为更改。',
       ignoreCaseTooltip: '不区分大小写进行比较。',
       downloadUnified: '下载Unified',
       diffResult: 'Diff结果',
@@ -413,6 +414,7 @@ export const zhCN = {
       removedLines: '-{n}行',
       bothIdentical: '两个输入相同。',
       calculatingDiff: '正在计算大文本的差异...',
+      comparisonFailed: '无法比较文本',
       copiedUnifiedDiff: 'Unified diff输出已复制。',
       contextLines: '上下文',
       contextLinesTooltip: '每个更改周围显示的未更改行数。',

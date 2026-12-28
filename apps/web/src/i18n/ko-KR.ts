@@ -413,7 +413,8 @@ export const koKR = {
       hunkView: 'Hunk View',
       ignoreWhitespace: '공백 무시',
       ignoreCase: '대소문자 무시',
-      ignoreWhitespaceTooltip: '공백만 있는 변경 사항을 무시합니다.',
+      ignoreWhitespaceTooltip:
+        '줄 안의 공백 변경을 무시합니다. 줄바꿈 추가나 삭제는 변경으로 표시합니다.',
       ignoreCaseTooltip: '대소문자를 구분하지 않고 비교합니다.',
       downloadUnified: 'Unified 다운로드',
       diffResult: 'Diff 결과',
@@ -423,6 +424,7 @@ export const koKR = {
       removedLines: '-{n}줄',
       bothIdentical: '두 입력이 동일합니다.',
       calculatingDiff: '대용량 텍스트 diff 계산 중...',
+      comparisonFailed: '텍스트를 비교하지 못했습니다',
       copiedUnifiedDiff: 'Unified diff 출력이 복사되었습니다.',
       contextLines: '컨텍스트',
       contextLinesTooltip: '각 변경 주변에 표시할 변경되지 않은 줄 수입니다.',

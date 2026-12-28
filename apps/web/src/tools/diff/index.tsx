@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import type { ToolDefinition } from '@/tools/types';
 import { FileDiff, Copy, ChevronDown } from 'lucide-react';
+import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -18,8 +19,18 @@ import { useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
-import DiffMatchPatch from 'diff-match-patch';
 import type { Diff } from 'diff-match-patch';
+import {
+  computeLineDiff,
+  createUnifiedDiff,
+  diffCharacters,
+  groupIntoHunks,
+  normalizeText,
+  toOriginalSegments,
+  type Hunk,
+  type LineDiffEntry,
+  type TextSegment,
+} from './textDiff';
 
 const DIFF_WORKER_URL = new URL('../../workers/diff-calculator.worker.ts', import.meta.url);
 
@@ -54,6 +65,21 @@ const DiffTool: React.FC = () => {
   const debouncedLeft = useDebouncedValue(state.left, 250);
   const debouncedRight = useDebouncedValue(state.right, 250);
 
+  const { ignoreWhitespace, ignoreCase } = state;
+  const ignoreOptions = useMemo(
+    () => ({ ignoreWhitespace, ignoreCase }),
+    [ignoreWhitespace, ignoreCase]
+  );
+  const comparedLeft = useMemo(
+    () => normalizeText(debouncedLeft, ignoreOptions),
+    [debouncedLeft, ignoreOptions]
+  );
+  const comparedRight = useMemo(
+    () => normalizeText(debouncedRight, ignoreOptions),
+    [debouncedRight, ignoreOptions]
+  );
+  const hasDiff = comparedLeft !== comparedRight;
+
   // Worker 사용 여부 결정 (디바운싱 전 state.left/right를 기준으로 결정하여 붙여넣기 시 즉시 Worker 모드 전환)
   const shouldUseWorker = React.useMemo(() => {
     const leftShouldUse = shouldUseWorkerForText(state.left, 500_000, 10_000);
@@ -66,91 +92,84 @@ const DiffTool: React.FC = () => {
   
   // Generate request ID when inputs change
   React.useEffect(() => {
-    if (shouldUseWorker && (!!debouncedLeft || !!debouncedRight)) {
+    if (shouldUseWorker && hasDiff) {
       setRequestId((prev) => (prev ?? 0) + 1);
     }
-  }, [shouldUseWorker, debouncedLeft, debouncedRight]);
+  }, [shouldUseWorker, hasDiff, debouncedLeft, debouncedRight]);
 
   const workerRequest = useMemo(() => {
-    if (!shouldUseWorker || (!debouncedLeft && !debouncedRight)) {
+    if (!shouldUseWorker || !hasDiff) {
       return null;
     }
     return {
-      left: debouncedLeft,
-      right: debouncedRight,
-      ignoreWhitespace: state.ignoreWhitespace,
-      ignoreCase: state.ignoreCase,
+      left: comparedLeft,
+      right: comparedRight,
+      // Already left out of the texts; the worker would drop line breaks too
+      ignoreWhitespace: false,
+      ignoreCase,
     };
-  }, [
-    shouldUseWorker,
-    debouncedLeft,
-    debouncedRight,
-    state.ignoreWhitespace,
-    state.ignoreCase,
-  ]);
+  }, [shouldUseWorker, hasDiff, comparedLeft, comparedRight, ignoreCase]);
 
   // Worker를 사용한 diff 계산
-  const { result: workerResult, isProcessing } = useWebWorker<
+  const { result: workerResult, isProcessing, error: workerError } = useWebWorker<
     { left: string; right: string; ignoreWhitespace: boolean; ignoreCase: boolean },
     { success: boolean; diffs?: Diff[]; error?: string }
   >({
     workerUrl: DIFF_WORKER_URL,
-    shouldUseWorker: shouldUseWorker && (!!debouncedLeft || !!debouncedRight),
+    shouldUseWorker: shouldUseWorker && hasDiff,
     request: workerRequest,
     requestId,
     timeout: 10_000, // 10 seconds timeout
   });
 
-  // 메인 스레드 diff 계산 (작은 데이터용)
-  const mainThreadDiffs = useMemo(() => {
-    if (shouldUseWorker) {
-      return [];
-    }
+  // The worker only serves the character views; lines are compared below
+  const usesWorkerResult = shouldUseWorker && hasDiff && state.view !== 'hunk';
+  const characterError = usesWorkerResult && !isProcessing ? workerError : null;
+  const isCalculating =
+    usesWorkerResult && !characterError && (isProcessing || !workerResult);
 
-    const dmp = new DiffMatchPatch();
-    dmp.Diff_Timeout = 1;
-    const rawDiffs = dmp.diff_main(debouncedLeft, debouncedRight);
-    dmp.diff_cleanupSemantic(rawDiffs);
-    return applyIgnoreOptions(
-      rawDiffs,
-      state.ignoreWhitespace,
-      state.ignoreCase
-    );
-  }, [
-    debouncedLeft,
-    debouncedRight,
-    state.ignoreWhitespace,
-    state.ignoreCase,
-    shouldUseWorker,
-  ]);
+  // 메인 스레드 diff 계산 (작은 데이터용)
+  const mainThreadDiffs = useMemo(
+    () => (shouldUseWorker ? [] : diffCharacters(comparedLeft, comparedRight)),
+    [comparedLeft, comparedRight, shouldUseWorker]
+  );
 
   // 최종 diff 결과 (Worker 또는 메인 스레드)
-  const diffs = React.useMemo(() => {
-    if (shouldUseWorker) {
-      if (!workerResult || !workerResult.success || !workerResult.diffs) {
-        return [];
-      }
-      return workerResult.diffs;
-    }
-    return mainThreadDiffs;
-  }, [shouldUseWorker, workerResult, mainThreadDiffs]);
+  const segments = useMemo(() => {
+    if (state.view === 'hunk' || isCalculating) return [];
+    return toOriginalSegments(
+      shouldUseWorker ? workerResult?.diffs ?? [] : mainThreadDiffs,
+      debouncedLeft,
+      debouncedRight,
+      ignoreOptions
+    );
+  }, [
+    state.view,
+    isCalculating,
+    shouldUseWorker,
+    workerResult,
+    mainThreadDiffs,
+    debouncedLeft,
+    debouncedRight,
+    ignoreOptions,
+  ]);
 
   const stats = useMemo(() => {
-    return diffs.reduce(
-      (acc, [op, text]) => {
-        if (op === 1) acc.added += text.length;
-        if (op === -1) acc.removed += text.length;
+    return segments.reduce(
+      (acc, { op, left, right }) => {
+        if (op === 1) acc.added += right.length;
+        if (op === -1) acc.removed += left.length;
         return acc;
       },
       { added: 0, removed: 0 }
     );
-  }, [diffs]);
+  }, [segments]);
 
-  // 라인 기반 diff 계산 (hunk view용) - diff-match-patch의 라인 모드 사용
+  // 라인 기반 diff 계산 (hunk view용)
   const lineDiff = useMemo(() => {
-    if (!debouncedLeft && !debouncedRight) return [];
-    return computeLineDiff(debouncedLeft, debouncedRight, state.ignoreWhitespace, state.ignoreCase);
-  }, [debouncedLeft, debouncedRight, state.ignoreWhitespace, state.ignoreCase]);
+    if (!hasDiff) return [];
+    return computeLineDiff(debouncedLeft, debouncedRight, ignoreOptions);
+  }, [hasDiff, debouncedLeft, debouncedRight, ignoreOptions]);
 
   // 라인 기반 통계 (hunk view용)
   const lineStats = useMemo(() => {
@@ -164,16 +183,15 @@ const DiffTool: React.FC = () => {
     );
   }, [lineDiff]);
 
-  const hasDiff = diffs.some(([op]) => op !== 0);
-
   const unifiedExport = useMemo(() => {
-    return diffs
-      .map(([op, text]) => {
-        const prefix = op === 0 ? ' ' : op === 1 ? '+' : '-';
-        return `${prefix}${text}`;
-      })
-      .join('');
-  }, [diffs]);
+    if (!hasDiff) return '';
+    return createUnifiedDiff(
+      debouncedLeft,
+      debouncedRight,
+      ignoreOptions,
+      state.contextLines
+    );
+  }, [hasDiff, debouncedLeft, debouncedRight, ignoreOptions, state.contextLines]);
 
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-[90rem] mx-auto">
@@ -318,7 +336,7 @@ const DiffTool: React.FC = () => {
                     )}
                   </span>
                 </>
-              ) : (
+              ) : characterError ? null : (
                 <>
                   <span className="text-green-600 dark:text-green-400">
                     {t('tool.diff.addedChars').replace(
@@ -348,7 +366,7 @@ const DiffTool: React.FC = () => {
             </button>
           </div>
 
-          {isProcessing && (
+          {isCalculating && (
             <div className="p-4">
               <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 dark:border-gray-600 border-t-blue-600 dark:border-t-blue-400"></div>
@@ -356,22 +374,30 @@ const DiffTool: React.FC = () => {
               </div>
             </div>
           )}
-          {!isProcessing && !hasDiff && (
+          {characterError && (
+            <div className="p-4">
+              <ErrorBanner
+                message={t('tool.diff.comparisonFailed')}
+                details={characterError}
+              />
+            </div>
+          )}
+          {!hasDiff && (
             <p className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
               {t('tool.diff.bothIdentical')}
             </p>
           )}
 
-          {hasDiff && state.view === 'split' && (
+          {segments.length > 0 && hasDiff && state.view === 'split' && (
             <div className="grid gap-0 border-t lg:grid-cols-2">
-              <DiffPane label={t('tool.diff.original')} type="left" diffs={diffs} />
-              <DiffPane label={t('tool.diff.modified')} type="right" diffs={diffs} />
+              <DiffPane label={t('tool.diff.original')} type="left" segments={segments} />
+              <DiffPane label={t('tool.diff.modified')} type="right" segments={segments} />
             </div>
           )}
 
-          {hasDiff && state.view === 'unified' && (
+          {segments.length > 0 && hasDiff && state.view === 'unified' && (
             <div className="border-t">
-              <UnifiedPane diffs={diffs} />
+              <UnifiedPane segments={segments} />
             </div>
           )}
 
@@ -393,17 +419,18 @@ const DiffTool: React.FC = () => {
 const DiffPane: React.FC<{
   label: string;
   type: 'left' | 'right';
-  diffs: Diff[];
-}> = ({ label, type, diffs }) => {
+  segments: TextSegment[];
+}> = ({ label, type, segments }) => {
   return (
     <div className="min-h-[240px] border-gray-100 dark:border-gray-700">
       <div className="border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         {label}
       </div>
       <pre className="h-full whitespace-pre-wrap break-words p-4 font-mono text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800">
-        {diffs.map(([op, text], idx) => {
-          if (type === 'left' && op === 1) return null;
-          if (type === 'right' && op === -1) return null;
+        {segments.map((segment, idx) => {
+          const { op } = segment;
+          const text = segment[type];
+          if (!text) return null;
           const highlight =
             op === 0
               ? ''
@@ -412,7 +439,7 @@ const DiffPane: React.FC<{
               : 'bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-white';
           return (
             <span key={`${type}-${idx}`} className={highlight}>
-              {text || '\n'}
+              {text}
             </span>
           );
         })}
@@ -421,9 +448,9 @@ const DiffPane: React.FC<{
   );
 };
 
-const UnifiedPane: React.FC<{ diffs: Diff[] }> = ({ diffs }) => (
+const UnifiedPane: React.FC<{ segments: TextSegment[] }> = ({ segments }) => (
   <pre className="whitespace-pre-wrap break-words p-4 font-mono text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800">
-    {diffs.map(([op, text], idx) => {
+    {segments.map(({ op, left, right }, idx) => {
       const style =
         op === 0
           ? ''
@@ -434,239 +461,14 @@ const UnifiedPane: React.FC<{ diffs: Diff[] }> = ({ diffs }) => (
       return (
         <span key={idx} className={style}>
           {prefix}
-          {text || '\n'}
+          {right || left}
         </span>
       );
     })}
   </pre>
 );
 
-// ===== Hunk View Types and Functions =====
-
-interface LineDiffEntry {
-  type: 'same' | 'add' | 'remove';
-  content: string;
-  leftLineNum: number | null;
-  rightLineNum: number | null;
-}
-
-interface Hunk {
-  startLeft: number;
-  startRight: number;
-  countLeft: number;
-  countRight: number;
-  lines: LineDiffEntry[];
-}
-
-/**
- * 라인 단위 diff 계산 - diff-match-patch의 라인 모드 사용
- */
-function computeLineDiff(
-  left: string,
-  right: string,
-  ignoreWhitespace: boolean,
-  ignoreCase: boolean
-): LineDiffEntry[] {
-  if (!left && !right) return [];
-
-  // 옵션 적용
-  let processedLeft = left;
-  let processedRight = right;
-  
-  if (ignoreCase) {
-    processedLeft = processedLeft.toLowerCase();
-    processedRight = processedRight.toLowerCase();
-  }
-
-  // 라인 배열로 분할 (원본 유지)
-  const leftLines = left.split('\n');
-  const rightLines = right.split('\n');
-  
-  // 비교용 라인 배열 (옵션 적용)
-  const processedLeftLines = processedLeft.split('\n');
-  const processedRightLines = processedRight.split('\n');
-
-  // 공백 무시 옵션 적용
-  const normalizeForComparison = (line: string) => {
-    if (ignoreWhitespace) {
-      return line.replace(/\s+/g, ' ').trim();
-    }
-    return line;
-  };
-
-  // LCS (Longest Common Subsequence) 기반 라인 diff 알고리즘
-  const result: LineDiffEntry[] = [];
-  
-  // 간단한 Myers diff 알고리즘 구현 (라인 단위)
-  const n = processedLeftLines.length;
-  const m = processedRightLines.length;
-  
-  // DP 테이블 생성
-  const dp: number[][] = Array(n + 1)
-    .fill(null)
-    .map(() => Array(m + 1).fill(0));
-  
-  // LCS 길이 계산
-  for (let i = 1; i <= n; i++) {
-    for (let j = 1; j <= m; j++) {
-      const leftNorm = normalizeForComparison(processedLeftLines[i - 1]);
-      const rightNorm = normalizeForComparison(processedRightLines[j - 1]);
-      
-      if (leftNorm === rightNorm) {
-        dp[i][j] = dp[i - 1][j - 1] + 1;
-      } else {
-        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
-      }
-    }
-  }
-  
-  // 역추적하여 diff 생성
-  const diffLines: Array<{ type: 'same' | 'add' | 'remove'; leftIdx: number; rightIdx: number }> = [];
-  
-  let i = n;
-  let j = m;
-  
-  while (i > 0 || j > 0) {
-    if (i > 0 && j > 0) {
-      const leftNorm = normalizeForComparison(processedLeftLines[i - 1]);
-      const rightNorm = normalizeForComparison(processedRightLines[j - 1]);
-      
-      if (leftNorm === rightNorm) {
-        diffLines.unshift({ type: 'same', leftIdx: i - 1, rightIdx: j - 1 });
-        i--;
-        j--;
-      } else if (dp[i - 1][j] >= dp[i][j - 1]) {
-        diffLines.unshift({ type: 'remove', leftIdx: i - 1, rightIdx: -1 });
-        i--;
-      } else {
-        diffLines.unshift({ type: 'add', leftIdx: -1, rightIdx: j - 1 });
-        j--;
-      }
-    } else if (i > 0) {
-      diffLines.unshift({ type: 'remove', leftIdx: i - 1, rightIdx: -1 });
-      i--;
-    } else {
-      diffLines.unshift({ type: 'add', leftIdx: -1, rightIdx: j - 1 });
-      j--;
-    }
-  }
-  
-  // 라인 번호 계산하면서 결과 생성
-  let leftLineNum = 1;
-  let rightLineNum = 1;
-  
-  for (const diff of diffLines) {
-    if (diff.type === 'same') {
-      result.push({
-        type: 'same',
-        content: leftLines[diff.leftIdx], // 원본 라인 사용
-        leftLineNum: leftLineNum,
-        rightLineNum: rightLineNum,
-      });
-      leftLineNum++;
-      rightLineNum++;
-    } else if (diff.type === 'remove') {
-      result.push({
-        type: 'remove',
-        content: leftLines[diff.leftIdx], // 원본 라인 사용
-        leftLineNum: leftLineNum,
-        rightLineNum: null,
-      });
-      leftLineNum++;
-    } else if (diff.type === 'add') {
-      result.push({
-        type: 'add',
-        content: rightLines[diff.rightIdx], // 원본 라인 사용
-        leftLineNum: null,
-        rightLineNum: rightLineNum,
-      });
-      rightLineNum++;
-    }
-  }
-  
-  return result;
-}
-
-/**
- * 라인 diff를 hunk들로 그룹화
- */
-function groupIntoHunks(
-  lineDiff: LineDiffEntry[],
-  contextLines: number
-): Hunk[] {
-  if (lineDiff.length === 0) return [];
-
-  // 변경된 라인들의 인덱스 찾기
-  const changedIndices: number[] = [];
-  lineDiff.forEach((line, idx) => {
-    if (line.type !== 'same') {
-      changedIndices.push(idx);
-    }
-  });
-
-  if (changedIndices.length === 0) return [];
-
-  // 변경 영역들을 그룹화 (context로 연결되는 영역들은 하나의 hunk로)
-  const ranges: { start: number; end: number }[] = [];
-  let currentRange: { start: number; end: number } | null = null;
-
-  for (const idx of changedIndices) {
-    const rangeStart = Math.max(0, idx - contextLines);
-    const rangeEnd = Math.min(lineDiff.length - 1, idx + contextLines);
-
-    if (currentRange === null) {
-      currentRange = { start: rangeStart, end: rangeEnd };
-    } else if (rangeStart <= currentRange.end + 1) {
-      // 범위가 겹치거나 인접함
-      currentRange.end = Math.max(currentRange.end, rangeEnd);
-    } else {
-      // 새로운 범위 시작
-      ranges.push(currentRange);
-      currentRange = { start: rangeStart, end: rangeEnd };
-    }
-  }
-  if (currentRange) {
-    ranges.push(currentRange);
-  }
-
-  // 각 범위를 hunk로 변환
-  return ranges.map((range) => {
-    const lines = lineDiff.slice(range.start, range.end + 1);
-
-    // hunk의 시작 라인 번호 계산
-    let startLeft = 1;
-    let startRight = 1;
-    for (let i = 0; i < range.start; i++) {
-      const line = lineDiff[i];
-      if (line.type === 'same' || line.type === 'remove') {
-        startLeft++;
-      }
-      if (line.type === 'same' || line.type === 'add') {
-        startRight++;
-      }
-    }
-
-    // hunk의 라인 수 계산
-    let countLeft = 0;
-    let countRight = 0;
-    for (const line of lines) {
-      if (line.type === 'same' || line.type === 'remove') {
-        countLeft++;
-      }
-      if (line.type === 'same' || line.type === 'add') {
-        countRight++;
-      }
-    }
-
-    return {
-      startLeft,
-      startRight,
-      countLeft,
-      countRight,
-      lines,
-    };
-  });
-}
+// ===== Hunk View =====
 
 const HunkPane: React.FC<{
   lineDiff: LineDiffEntry[];
@@ -696,11 +498,8 @@ const HunkPane: React.FC<{
   };
 
   // 전체 라인 수 (라인 번호 너비 계산용)
-  const maxLineNum = Math.max(
-    ...lineDiff
-      .map((l) => [l.leftLineNum, l.rightLineNum])
-      .flat()
-      .filter((n): n is number => n !== null),
+  const maxLineNum = lineDiff.reduce(
+    (max, line) => Math.max(max, line.leftLineNum ?? 0, line.rightLineNum ?? 0),
     1
   );
   const lineNumWidth = String(maxLineNum).length;
@@ -905,52 +704,6 @@ const CollapsedSection: React.FC<{
     </button>
   );
 };
-
-function applyIgnoreOptions(
-  diffs: Diff[],
-  ignoreWhitespace: boolean,
-  ignoreCase: boolean
-) {
-  if (!ignoreWhitespace && !ignoreCase) return diffs;
-  const normalize = (text: string) => {
-    let result = text;
-    if (ignoreWhitespace) {
-      result = result.replace(/\s+/g, '');
-    }
-    if (ignoreCase) {
-      result = result.toLowerCase();
-    }
-    return result;
-  };
-
-  const filtered: Diff[] = [];
-  for (let i = 0; i < diffs.length; i++) {
-    const [op, text] = diffs[i];
-    if (op === 0) {
-      filtered.push([op, text]);
-      continue;
-    }
-
-    const normalized = normalize(text);
-    if (!normalized.length) {
-      filtered.push([0, text]);
-      continue;
-    }
-
-    const next = diffs[i + 1];
-    if (next && next[0] === -op) {
-      const normalizedNext = normalize(next[1]);
-      if (normalized === normalizedNext) {
-        filtered.push([0, op === -1 ? next[1] : text]);
-        i++;
-        continue;
-      }
-    }
-
-    filtered.push([op, text]);
-  }
-  return filtered;
-}
 
 export const diffTool: ToolDefinition<DiffToolState> = {
   id: 'diff',

@@ -419,7 +419,8 @@ export const enUS = {
       hunkView: 'Hunk View',
       ignoreWhitespace: 'Ignore Whitespace',
       ignoreCase: 'Ignore Case',
-      ignoreWhitespaceTooltip: 'Ignore changes that only involve whitespace.',
+      ignoreWhitespaceTooltip:
+        'Ignore whitespace changes within lines. Added or removed line breaks still count.',
       ignoreCaseTooltip: 'Compare case-insensitively.',
       downloadUnified: 'Download Unified',
       diffResult: 'Diff Result',
@@ -429,6 +430,7 @@ export const enUS = {
       removedLines: '-{n} lines',
       bothIdentical: 'Both inputs are identical.',
       calculatingDiff: 'Calculating diff for large text...',
+      comparisonFailed: 'Could not compare the texts',
       copiedUnifiedDiff: 'Unified diff output copied.',
       contextLines: 'Context',
       contextLinesTooltip:

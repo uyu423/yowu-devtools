@@ -425,7 +425,7 @@ export const esES = {
       ignoreWhitespace: 'Ignorar espacios',
       ignoreCase: 'Ignorar mayúsculas',
       ignoreWhitespaceTooltip:
-        'Ignora cambios que solo involucran espacios en blanco.',
+        'Ignora los cambios de espacios dentro de las líneas. Los saltos de línea añadidos o eliminados sí cuentan.',
       ignoreCaseTooltip: 'Compara sin distinguir mayúsculas de minúsculas.',
       downloadUnified: 'Descargar Unified',
       diffResult: 'Resultado del Diff',
@@ -435,6 +435,7 @@ export const esES = {
       removedLines: '-{n} líneas',
       bothIdentical: 'Ambas entradas son idénticas.',
       calculatingDiff: 'Calculando diff para texto grande...',
+      comparisonFailed: 'No se pudieron comparar los textos',
       copiedUnifiedDiff: 'Salida unified diff copiada.',
       contextLines: 'Contexto',
       contextLinesTooltip:
