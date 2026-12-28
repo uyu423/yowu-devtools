@@ -252,30 +252,107 @@ describe('load shape', () => {
   });
 });
 
-describe('rate limiting with one worker', () => {
-  it.each(['global', 'perWorker'] as const)('allows a one-second burst, then spaces requests evenly (%s)', async (type) => {
-    const { executor, startedAt } = server();
-    const result = await run({ rateLimit: { type, qps: 2 }, loadMode: requests(5) }, executor);
-    // 2 tokens up front, then one every 500 ms
-    [0, 0, 500, 1000, 1500].forEach((ms, i) => expect(startedAt[i]).toBeCloseTo(ms));
-    expect(result.totalTimeMs).toBeCloseTo(1500);
+/** Highest number of starts in any one-second window [t, t + 1000) */
+const busiestSecond = (startedAt: number[]) => Math.max(...startedAt.map((from) =>
+  startedAt.filter((ms) => ms >= from && ms < from + 1000).length));
+
+describe('request limit', () => {
+  it.each([
+    [100, 5],
+    [7, 3],
+    [6, 6],
+  ])('sends exactly %i requests with %i workers', async (n, concurrency) => {
+    const { executor, maxInFlight } = server(20);
+    const result = await run({ concurrency, loadMode: requests(n) }, executor);
+    expect(executor).toHaveBeenCalledTimes(n);
+    expect(result.totalRequests).toBe(n);
+    expect(maxInFlight()).toBe(concurrency);
   });
 
-  it('refills tokens while a slow request is running', async () => {
-    const { executor, startedAt } = server([700, 0, 0]);
-    await run({ rateLimit: { type: 'global', qps: 1 }, loadMode: requests(3) }, executor);
-    // After 700 ms only 0.7 token is back, so the next request waits 300 ms.
-    // Timers drop fractions of a millisecond, hence the tolerance.
-    [0, 1000, 2000].forEach((ms, i) => expect(Math.abs(startedAt[i] - ms)).toBeLessThanOrEqual(2));
+  it('never rounds a fractional number of requests up', async () => {
+    const { executor } = server(20);
+    await run({ concurrency: 2, loadMode: requests(2.5) }, executor);
+    expect(executor).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts requests that wait for the rate limit', async () => {
+    const { executor, startedAt } = server(20);
+    const result = await run({ concurrency: 5, rateLimit: { type: 'global', qps: 10 }, loadMode: requests(12) }, executor);
+    expect(startedAt).toHaveLength(12);
+    // The twelfth request starts after 11 intervals of 100 ms; nobody waits for a slot after it
+    expect(result.totalTimeMs).toBeCloseTo(1120);
+  });
+});
+
+describe('rate limiting', () => {
+  it.each(['global', 'perWorker'] as const)('spaces the requests of one worker evenly (%s)', async (type) => {
+    const { executor, startedAt } = server();
+    const result = await run({ rateLimit: { type, qps: 2 }, loadMode: requests(5) }, executor);
+    [0, 500, 1000, 1500, 2000].forEach((ms, i) => expect(startedAt[i]).toBeCloseTo(ms));
+    expect(result.totalTimeMs).toBeCloseTo(2000);
+  });
+
+  it('does not make up for time lost to a slow request', async () => {
+    const { executor, startedAt } = server([700, 2500, 0, 0]);
+    await run({ rateLimit: { type: 'global', qps: 1 }, loadMode: requests(4) }, executor);
+    // The second request ends at 3500 ms, one and a half intervals late
+    [0, 1000, 3500, 4500].forEach((ms, i) => expect(Math.abs(startedAt[i] - ms)).toBeLessThanOrEqual(10));
   });
 
   it('limits the rate to 1000 requests per second', async () => {
     const { executor, startedAt } = server();
     await run({ rateLimit: { type: 'global', qps: 5000 }, loadMode: requests(1002) }, executor);
-    expect(startedAt[999]).toBe(0);
-    expect(startedAt[1000]).toBeCloseTo(1);
-    expect(startedAt[1001]).toBeCloseTo(2);
+    expect(startedAt[1]).toBeCloseTo(1);
+    expect(startedAt[1001]).toBeCloseTo(1001);
   });
+
+  it.each([
+    // type, req/s, workers, seconds, requests: rate x seconds, times workers when the limit is per worker
+    ['global', 10, 5, 60, 600],
+    ['perWorker', 10, 5, 60, 3000],
+    ['global', 3, 5, 10, 30],
+    ['perWorker', 0.5, 2, 10, 10],
+  ] as const)('%s limit of %d req/s with %i workers for %i s sends %i requests', async (type, qps, concurrency, seconds, expected) => {
+    const { executor, startedAt } = server(50);
+    const result = await run({ concurrency, rateLimit: { type, qps }, loadMode: duration(seconds * 1000) }, executor);
+    expect(startedAt).toHaveLength(expected);
+    expect(startedAt.at(-1)).toBeLessThan(seconds * 1000);
+    expect(busiestSecond(startedAt)).toBeLessThanOrEqual(Math.ceil(qps) * (type === 'global' ? 1 : concurrency));
+    expect(result.totalTimeMs).toBeGreaterThanOrEqual(seconds * 1000);
+    expect(result.totalTimeMs).toBeLessThanOrEqual(seconds * 1000 + 50);
+  });
+
+  it('does not send a burst after the browser held back the timers', async () => {
+    const { executor, startedAt } = server();
+    const realSetTimeout = globalThis.setTimeout;
+    // A hidden tab runs timers once per second
+    let throttled = true;
+    vi.stubGlobal('setTimeout', (callback: () => void, ms = 0) => {
+      const due = performance.now() + ms;
+      return realSetTimeout(callback, throttled ? Math.ceil(due / 1000) * 1000 - performance.now() : ms);
+    });
+    const pending = runBurstTest({
+      state: makeState({ concurrency: 6, rateLimit: { type: 'global', qps: 10 }, loadMode: duration(8000) }),
+      requestExecutor: executor,
+      abortController: new AbortController(),
+    });
+    await vi.advanceTimersByTimeAsync(4000);
+    throttled = false;
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(busiestSecond(startedAt)).toBeLessThanOrEqual(10);
+    // One per second until 4000 ms, then the wait that was already throttled, then ten per second:
+    // 0, 1000, 2000, 3000, 4000, and 5000 to 7900 in steps of 100
+    expect(startedAt).toHaveLength(35);
+  });
+});
+
+it('waits again when a timer fires early', async () => {
+  const { executor, startedAt } = server();
+  const realSetTimeout = globalThis.setTimeout;
+  vi.stubGlobal('setTimeout', (callback: () => void, ms = 0) => realSetTimeout(callback, ms > 1 ? ms - 1 : ms));
+  await run({ rateLimit: { type: 'global', qps: 10 }, loadMode: requests(3) }, executor);
+  [0, 100, 200].forEach((ms, i) => expect(startedAt[i]).toBeCloseTo(ms));
 });
 
 describe('progress', () => {
@@ -329,6 +406,19 @@ describe('cancellation', () => {
     expect(result).toMatchObject({ totalRequests: 2, failedRequests: 2, statusCodes: {} });
     expect(result.errors.aborted).toBe(2);
     expect(result.latency.max).toBeCloseTo(300);
+  });
+
+  it('stops at once when aborted during a rate limit wait', async () => {
+    const { executor } = server();
+    const { abortController, pending } = start(
+      { concurrency: 3, rateLimit: { type: 'global', qps: 0.1 }, loadMode: requests(5) },
+      executor
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    abortController.abort();
+    const result = await pending; // no further timers needed
+    expect(result.totalRequests).toBe(1);
+    expect(result.totalTimeMs).toBeCloseTo(500);
   });
 
   it('sends nothing after an abort during a rate limit wait', async () => {

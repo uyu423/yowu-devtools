@@ -60,51 +60,75 @@ export interface BurstEngineConfig {
 }
 
 /**
- * Token Bucket Rate Limiter
- * Implements a simple token bucket algorithm for rate limiting
+ * Longest delay of a timer that the rate limiter makes up for. Browsers fire
+ * timers a few milliseconds late, which would slow down high rates. Anything
+ * longer (hidden tab, slow server) is not made up for, because that would send
+ * a burst.
  */
-class TokenBucket {
-  private tokens: number;
-  private lastRefill: number;
-  private readonly capacity: number;
-  private readonly refillRate: number; // tokens per ms
+const MAX_CATCH_UP_MS = 10;
 
-  constructor(qps: number) {
-    this.capacity = qps;
-    this.tokens = qps;
-    this.refillRate = qps / 1000; // Convert to per-ms
-    this.lastRefill = performance.now();
+/**
+ * Rate limiter that spaces requests evenly, without an initial burst.
+ * Waiting workers are served one after the other. No period of one second ever
+ * contains more than `qps` starts (rounded up for fractional rates).
+ */
+class RateLimiter {
+  private nextSlot = 0;
+  private lastTurn: Promise<unknown> = Promise.resolve();
+  private readonly recentStarts: number[] = [];
+  private readonly maxPerSecond: number;
+  private readonly intervalMs: number;
+  private readonly endTime: number;
+  private readonly signal: AbortSignal;
+
+  constructor(qps: number, endTime: number, signal: AbortSignal) {
+    this.intervalMs = 1000 / qps;
+    this.maxPerSecond = Math.ceil(qps);
+    this.endTime = endTime;
+    this.signal = signal;
   }
 
   /**
-   * Try to consume a token, waiting if necessary
-   * Returns the delay in ms before the token was acquired
+   * Wait until the next request may start.
+   * Returns false when the test ends or is aborted before that.
    */
-  async acquire(): Promise<number> {
-    this.refill();
-
-    if (this.tokens >= 1) {
-      this.tokens -= 1;
-      return 0;
-    }
-
-    // Calculate wait time for next token
-    const waitMs = (1 - this.tokens) / this.refillRate;
-    await this.sleep(waitMs);
-    this.refill();
-    this.tokens -= 1;
-    return waitMs;
+  acquire(): Promise<boolean> {
+    const turn = this.lastTurn.then(() => this.waitForSlot());
+    this.lastTurn = turn;
+    return turn;
   }
 
-  private refill(): void {
+  private async waitForSlot(): Promise<boolean> {
+    const secondIsFull = this.recentStarts.length === this.maxPerSecond;
+    const slot = secondIsFull
+      ? Math.max(this.nextSlot, this.recentStarts.shift()! + 1000)
+      : this.nextSlot;
+    await sleepUntil(Math.min(slot, this.endTime), this.signal);
     const now = performance.now();
-    const elapsed = now - this.lastRefill;
-    this.tokens = Math.min(this.capacity, this.tokens + elapsed * this.refillRate);
-    this.lastRefill = now;
+    if (this.signal.aborted || now >= this.endTime) return false;
+    this.nextSlot = Math.max(this.nextSlot, now - MAX_CATCH_UP_MS) + this.intervalMs;
+    this.recentStarts.push(now);
+    return true;
   }
+}
 
-  private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+/**
+ * Sleep until a point in time (performance.now() clock) or until aborted
+ */
+async function sleepUntil(time: number, signal: AbortSignal): Promise<void> {
+  // Timers may fire slightly early, so check the clock again after each one
+  while (!signal.aborted) {
+    const ms = Math.ceil(time - performance.now());
+    if (ms <= 0) return;
+    await new Promise<void>(resolve => {
+      const finish = () => {
+        clearTimeout(timeoutId);
+        signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      const timeoutId = setTimeout(finish, ms);
+      signal.addEventListener('abort', finish);
+    });
   }
 }
 
@@ -424,8 +448,8 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   // Determine test parameters
   const isRequestsMode = state.loadMode.type === 'requests';
   const targetRequests = isRequestsMode
-    ? Math.min(state.loadMode.n, HARD_LIMITS.MAX_TOTAL_REQUESTS)
-    : HARD_LIMITS.MAX_TOTAL_REQUESTS; // Upper bound for duration mode
+    ? Math.floor(Math.min(state.loadMode.n, HARD_LIMITS.MAX_TOTAL_REQUESTS))
+    : Infinity;
   const maxDurationMs = Math.min(state.loadMode.durationMs, HARD_LIMITS.MAX_DURATION_MS);
   const concurrency = Math.min(state.concurrency, getMaxConcurrency(state.useHttp2));
   const timeoutMs = Math.max(
@@ -434,23 +458,22 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   );
   const bodyHandling = state.bodyHandling || 'cancel';
 
-  // Setup rate limiter if enabled
-  let rateLimiter: TokenBucket | null = null;
-  if (state.rateLimit.type !== 'none') {
-    const qps = Math.min(state.rateLimit.qps, HARD_LIMITS.MAX_QPS);
-    // For perWorker mode, each worker gets the full QPS
-    // For global mode, divide by concurrency
-    const effectiveQps = state.rateLimit.type === 'perWorker'
-      ? qps
-      : qps / concurrency;
-    rateLimiter = new TokenBucket(effectiveQps);
-  }
-
   // Clear resource timing entries before test
   clearRecentResourceTimings();
 
   const startTime = performance.now();
   const startTimestamp = Date.now();
+  const endTime = isRequestsMode ? Infinity : startTime + maxDurationMs;
+
+  const createRateLimiter = (): RateLimiter => new RateLimiter(
+    // A missing or invalid rate must not remove the limit
+    state.rateLimit.qps > 0 ? Math.min(state.rateLimit.qps, HARD_LIMITS.MAX_QPS) : 1,
+    endTime,
+    abortController.signal
+  );
+  // One limiter for all workers in global mode, one for each in perWorker mode
+  const globalRateLimiter = state.rateLimit.type === 'global' ? createRateLimiter() : null;
+  let reservedRequests = 0;
 
   // Progress update function with throttling and time series collection
   const updateProgress = (force: boolean = false): void => {
@@ -506,22 +529,16 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
 
   // Worker function for concurrent execution
   const worker = async (): Promise<void> => {
-    while (!abortController.signal.aborted) {
-      // Check termination conditions
-      if (isRequestsMode && completedRequests >= targetRequests) {
-        break;
-      }
-      if (!isRequestsMode && performance.now() - startTime >= maxDurationMs) {
-        break;
-      }
+    const rateLimiter = state.rateLimit.type === 'perWorker' ? createRateLimiter() : globalRateLimiter;
 
-      // Rate limiting
-      if (rateLimiter) {
-        await rateLimiter.acquire();
-      }
-
-      // Check again after rate limit wait
-      if (abortController.signal.aborted) break;
+    while (
+      !abortController.signal.aborted &&
+      reservedRequests < targetRequests &&
+      performance.now() < endTime
+    ) {
+      // Reserve the request before waiting, so that other workers cannot take it too
+      reservedRequests++;
+      if (rateLimiter && !(await rateLimiter.acquire())) break;
 
       // Track in-flight requests
       inFlightRequests++;
