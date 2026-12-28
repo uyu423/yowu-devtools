@@ -88,6 +88,48 @@ describe('useApiHistory', () => {
     ]);
   });
 
+  it('keeps the query that was sent and lists other queries separately', () => {
+    const result = setup();
+    const row = (value: string, enabled = true) => ({
+      id: value,
+      key: 'page',
+      value,
+      enabled,
+    });
+    act(() => {
+      result.current.addHistory(request({ queryParams: [row('1')] }));
+      result.current.addHistory(request({ queryParams: [row('2'), row('3', false)] }));
+    });
+    expect(result.current.history.map((item) => item.request.url)).toEqual([
+      'https://api.test/users?page=2',
+      'https://api.test/users?page=1',
+    ]);
+  });
+
+  it('keeps star and name of a repeated request', () => {
+    const result = setup();
+    let id = '';
+    act(() => {
+      id = result.current.addHistory(request(), { status: 500 }).id;
+      result.current.toggleFavorite(id);
+      result.current.renameHistory(id, 'List users');
+      result.current.addHistory(request({ url: 'https://api.test/b' }));
+    });
+    let repeated!: HistoryItem;
+    act(() => {
+      repeated = result.current.addHistory(request(), { status: 200 });
+    });
+    expect(result.current.history).toHaveLength(2);
+    expect(result.current.history[0]).toEqual(repeated);
+    expect(repeated).toMatchObject({
+      id,
+      name: 'List users',
+      response: { status: 200 },
+    });
+    expect(result.current.isFavorite(id)).toBe(true);
+    expect(stored(FAVORITES_KEY)).toEqual([id]);
+  });
+
   it('keeps the 30 most recent requests', () => {
     const result = setup();
     act(() => {
@@ -191,6 +233,17 @@ describe('useApiHistory', () => {
     expect(result.current.history).toEqual([]);
     expect(result.current.favorites.size).toBe(0);
   });
+
+  it.each(['null', '{}', '"text"', '[null, {"id":"x"}]'])(
+    'starts empty when the stored history is %s',
+    (value) => {
+      localStorage.setItem(HISTORY_KEY, value);
+      const result = setup();
+      expect(result.current.history).toEqual([]);
+      act(() => void result.current.addHistory(request()));
+      expect(result.current.history).toHaveLength(1);
+    }
+  );
 
   it('keeps working in memory when storage is full', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
