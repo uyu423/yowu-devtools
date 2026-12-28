@@ -471,6 +471,8 @@ export const esES = {
       cronParsingError: 'Error de análisis Cron',
       pleaseEnterCron: 'Por favor ingresa una expresión cron.',
       expectedFields: 'Se esperaban {n} campos pero se recibieron {m}.',
+      invalidField: 'Valor "{value}" no válido en el campo "{field}".',
+      noUpcomingRuns: 'Esta programación no tiene próximas ejecuciones.',
       secondsTooltip:
         'Cambia al formato cron de 6 campos que incluye una columna de segundos.',
       timezoneTooltip:
@@ -521,6 +523,8 @@ export const esES = {
         'AWS EventBridge: No se puede usar * en ambos campos. Use ? en uno de ellos.',
       warningJenkinsHash:
         'Token H de Jenkins: Intervalos cortos pueden causar ejecuciones irregulares al final del mes.',
+      jenkinsHashSample:
+        'Jenkins obtiene H del nombre del job. Las horas mostradas aquí usan valores de ejemplo fijos.',
       warningAwsTz:
         'AWS EventBridge usa UTC por defecto. Especifica una zona horaria si es necesario.',
       warningK8sTz:
@@ -556,6 +560,13 @@ export const esES = {
       hmacKey: 'Key HMAC',
       hmacKeyPlaceholder: 'Ingresa key HMAC...',
       enterHmacKeyPlaceholder: 'Ingresa key HMAC...',
+      hmacKeyRequired: 'Ingresa una key para calcular el HMAC.',
+      invalidHexKey:
+        'Codificación de key no válida: la key hex solo admite 0-9 y a-f',
+      oddHexKey:
+        'Codificación de key no válida: la longitud de la key hex debe ser par',
+      invalidBase64Key:
+        'Codificación de key no válida: la key Base64 no es correcta',
       verification: 'Verificación',
       verificationTooltip: 'Verifica hash/HMAC contra un valor esperado.',
       expectedMacPlaceholder: 'Ingresa MAC esperado para verificar...',
@@ -711,6 +722,7 @@ export const esES = {
       copiedHost: 'Host copiado.',
       copiedPath: 'Path copiado.',
       copiedFragment: 'Fragment copiado.',
+      copyQueryString: 'Copiar Query String',
       copiedQueryString: 'Query String copiado.',
       copiedParameter: 'Parámetro "{key}" copiado.',
     },

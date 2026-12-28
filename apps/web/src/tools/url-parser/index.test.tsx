@@ -216,3 +216,53 @@ describe('display options and actions', () => {
     });
   });
 });
+
+describe('ports and form encoding', () => {
+  it.each([
+    ['http://localhost:3000/a?x=1', 'localhost:3000'],
+    ['example.com:8080/a', 'example.com:8080'],
+    ['https://[::1]:8443/', '[::1]:8443'],
+  ])('keeps the port of %s', async (input, host) => {
+    const { user } = parse(input);
+    expect(part('Host')).toBe(host);
+    await user.click(screen.getAllByTitle('Copy')[1]);
+    expect(await navigator.clipboard.readText()).toBe(host);
+  });
+
+  it('reads + as a space and %2B as a plus sign', async () => {
+    const { user } = parse('?first+name=a+b&sum=1%2B1');
+    expect(cells()).toEqual([
+      ['first name', 'a bEncoded'],
+      ['sum', '1+1Encoded'],
+    ]);
+    await user.click(screen.getByLabelText(/Show decoded values/));
+    await user.click(within(rows()[0]).getByTitle('Copy'));
+    expect(await navigator.clipboard.readText()).toBe('a+b');
+  });
+});
+
+describe('texts', () => {
+  it('names the copied parameter, whatever characters it has', async () => {
+    const { user } = parse('?page=1&%24%26=2');
+    await user.click(within(rows()[0]).getByTitle('Copy'));
+    expect(toast.success).toHaveBeenLastCalledWith('Parameter "page" copied.');
+    await user.click(within(rows()[1]).getByTitle('Copy'));
+    expect(toast.success).toHaveBeenLastCalledWith('Parameter "$&" copied.');
+  });
+
+  it('explains that a query string without pairs has no parameters', () => {
+    parse('?&&');
+    expect(screen.getByText('No query parameters found.')).toBeTruthy();
+  });
+
+  it('puts one pair of parentheses around empty values', () => {
+    parse('?=');
+    expect(cells()).toEqual([['(empty)', '(empty)']]);
+  });
+
+  it('shows no translation key', () => {
+    parse('https://example.com/?a=1');
+    expect(screen.getByTitle('Copy query string')).toBeTruthy();
+    expect(document.body.innerHTML).not.toContain('tool.urlParser.');
+  });
+});

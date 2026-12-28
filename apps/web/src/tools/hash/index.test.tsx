@@ -414,3 +414,101 @@ describe('share links', () => {
     });
   });
 });
+
+describe('missing and invalid keys', () => {
+  const key = () => screen.getByPlaceholderText('Enter HMAC key...');
+  const settle = () => new Promise((done) => setTimeout(done, 400));
+
+  it.each(['MD5', 'SHA-256'])('asks for a key instead of showing the plain %s hash', async (algorithm) => {
+    open({ mode: 'hmac', text: 'abc', algorithm });
+    const hint = screen.getByText('Enter a key to calculate the HMAC.');
+    expect(key().getAttribute('aria-describedby')).toBe(hint.id);
+    await settle();
+    await waitFor(() => expect(output()).toBe(''));
+    fireEvent.change(key(), { target: { value: 'k' } });
+    await waitFor(() => expect(output()).toMatch(/^[0-9a-f]{32,64}$/));
+    expect(screen.queryByText('Enter a key to calculate the HMAC.')).toBeNull();
+    fireEvent.change(key(), { target: { value: '' } });
+    await waitFor(() => expect(output()).toBe(''));
+  });
+
+  it.each([
+    // Python: hmac.new(b' ', b'abc', ...)
+    ['MD5', 'e0ed90cbb5a65569e3c24ee52d43444a'],
+    ['SHA-256', '72da685abe867a6073f92ae604d44dc5d1d8da5d7b3b37024ec7f7dbb2fa8255'],
+  ])('uses a space as a text key for %s', async (algorithm, mac) => {
+    open({ mode: 'hmac', text: 'abc', hmacKeyText: ' ', algorithm });
+    await waitFor(() => expect(output()).toBe(mac));
+  });
+
+  it.each([
+    ['MD5', 'hex', 'zz'],
+    ['SHA-256', 'hex', 'zz'],
+    ['SHA-256', 'hex', '0x0b'],
+    ['SHA-256', 'hex', '1g'],
+    ['MD5', 'base64', '***'],
+  ])('rejects the %s key in %s: %s', async (algorithm, hmacKeyEncoding, hmacKeyText) => {
+    open({ mode: 'hmac', text: 'abc', algorithm, hmacKeyEncoding, hmacKeyText });
+    expect(await screen.findByText(/^Invalid key encoding: /)).toBeTruthy();
+    expect(output()).toBe('');
+  });
+
+  it('ignores spaces around a pasted hex key', async () => {
+    open({
+      mode: 'hmac',
+      text: 'Hi There',
+      hmacKeyEncoding: 'hex',
+      hmacKeyText: ` ${'0B'.repeat(20)}\n`,
+    });
+    await waitFor(() => expect(output()).toBe(HMAC_BINARY_KEY[2][1]));
+  });
+});
+
+describe('verification of Base64 values', () => {
+  it.each(['base64', 'base64url'])('is case sensitive for %s', async (outputEncoding) => {
+    open({ mode: 'hmac', text: 'abc', hmacKeyText: 'k', outputEncoding });
+    // 32 bytes
+    await waitFor(() => expect(output()).toMatch(/^[\w+/-]{43}=?$/));
+    const expected = screen.getByPlaceholderText('Enter expected MAC to verify...');
+    fireEvent.change(expected, { target: { value: ` ${output()} ` } });
+    expect(screen.getByText(/^Match/)).toBeTruthy();
+    fireEvent.change(expected, { target: { value: output().toLowerCase() } });
+    expect(screen.getByText(/^Mismatch/)).toBeTruthy();
+  });
+});
+
+describe('unusual input', () => {
+  it('hashes text that is only white space', async () => {
+    open({ text: ' ' });
+    // Python: hashlib.sha256(b' ')
+    await waitFor(() => expect(output()).toBe('36a9e7f1c95b82ffb99743e0c5c4ce95d83c9a430aac59f84ef3cbfab6145068'));
+  });
+
+  it('refuses files over 100 MB', async () => {
+    const { user } = open({ inputType: 'file' });
+    const big = binaryFile([1], 'big.bin');
+    const read = vi.spyOn(big, 'arrayBuffer');
+    Object.defineProperty(big, 'size', { value: 100 * 1024 * 1024 + 1 });
+    await user.upload(fileInput(), big);
+    expect(toast.error).toHaveBeenCalledWith(
+      'File is too large. Maximum size is 100MB'
+    );
+    expect(read).not.toHaveBeenCalled();
+    expect(screen.queryByText('big.bin')).toBeNull();
+
+    const limit = binaryFile([97, 98, 99], 'limit.bin');
+    Object.defineProperty(limit, 'size', { value: 100 * 1024 * 1024 });
+    await user.upload(fileInput(), limit);
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+  });
+
+  it('reports a failed copy', async () => {
+    const { user } = open({ text: 'abc' });
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    await user.click(screen.getByTitle('Copy'));
+    expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+});

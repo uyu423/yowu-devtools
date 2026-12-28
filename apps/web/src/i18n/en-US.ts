@@ -465,6 +465,8 @@ export const enUS = {
       cronParsingError: 'Cron parsing error',
       pleaseEnterCron: 'Enter a cron expression.',
       expectedFields: 'Expected {n} fields but received {m}.',
+      invalidField: 'Invalid value "{value}" in the "{field}" field.',
+      noUpcomingRuns: 'This schedule has no upcoming runs.',
       secondsTooltip:
         'Switch to 6-field cron format with a leading seconds column.',
       timezoneTooltip: 'Choose the timezone for calculating upcoming runs.',
@@ -512,6 +514,8 @@ export const enUS = {
         'AWS EventBridge: Cannot use * in both day-of-month and day-of-week. Use ? in one field.',
       warningJenkinsHash:
         'Jenkins H token: Short intervals may cause irregular execution at month boundaries.',
+      jenkinsHashSample:
+        'Jenkins derives H from the job name. The times shown here use fixed sample values.',
       warningAwsTz:
         'AWS EventBridge schedules use UTC by default. Specify a timezone in the schedule if needed.',
       warningK8sTz:
@@ -547,6 +551,12 @@ export const enUS = {
       hmacKey: 'HMAC Key',
       hmacKeyPlaceholder: 'Enter HMAC key...',
       enterHmacKeyPlaceholder: 'Enter HMAC key...',
+      hmacKeyRequired: 'Enter a key to calculate the HMAC.',
+      invalidHexKey:
+        'Invalid key encoding: Invalid hex key: only 0-9 and a-f are allowed',
+      oddHexKey:
+        'Invalid key encoding: Invalid hex key: length must be even',
+      invalidBase64Key: 'Invalid key encoding: Invalid Base64 key',
       verification: 'Verification',
       verificationTooltip: 'Verify hash/HMAC against an expected value.',
       expectedMacPlaceholder: 'Enter expected MAC to verify...',
@@ -701,6 +711,7 @@ export const enUS = {
       copiedHost: 'Host copied.',
       copiedPath: 'Path copied.',
       copiedFragment: 'Fragment copied.',
+      copyQueryString: 'Copy query string',
       copiedQueryString: 'Query string copied.',
       copiedParameter: 'Parameter "{key}" copied.',
     },

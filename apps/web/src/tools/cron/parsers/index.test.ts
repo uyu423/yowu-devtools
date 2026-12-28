@@ -259,3 +259,115 @@ describe('dialect support', () => {
     expect(getSupportedSpecs('@daily')).toContain('k8s');
   });
 });
+
+describe('letters inside month and weekday names', () => {
+  it.each([
+    ['WED', 'dayOfWeek', 'WED'],
+    ['THU', 'dayOfWeek', 'THU'],
+    ['JUL', 'month', 'JUL'],
+    ['MAR,wed', 'dayOfWeek', 'MAR, wed'],
+  ] as const)('does not read %s as a special token', (value, type, description) => {
+    const field = parseField(value, type, 'quartz', 0);
+    expect(field.specialTokens).toEqual([]);
+    expect(field.hasSpecialTokens).toBe(false);
+    expect(field.description).toBe(description);
+  });
+
+  it.each<[string, CronSpec]>([
+    ['0 0 * JUL WED', 'unix'],
+    ['0 0 * MAR THU', 'unix'],
+    ['0 0 12 * JUL WED', 'unix-seconds'],
+    ['0 0 12 15W * *', 'quartz'],
+    ['0 0 12 * * 6L', 'quartz'],
+    ['0 0 12 * * FRIL', 'quartz'],
+    ['0 12 * * ? *', 'aws'],
+    ['15 10 ? * MON-FRI 2030', 'aws'],
+  ])('recognises %j as %s', (expression, spec) => {
+    expect(detectCronSpec(expression)).toBe(spec);
+  });
+});
+
+describe('descriptions of special values', () => {
+  it.each([
+    ['2#1', 'dayOfWeek', '1st occurrence of day 2'],
+    ['2#2', 'dayOfWeek', '2nd occurrence of day 2'],
+    ['WED#3', 'dayOfWeek', '3rd occurrence of day WED'],
+    ['2#5', 'dayOfWeek', '5th occurrence of day 2'],
+    ['6L', 'dayOfWeek', 'last occurrence of day 6'],
+    ['LW', 'dayOfMonth', 'last weekday of month'],
+    ['L-3', 'dayOfMonth', '3 days before the last day of month'],
+    ['H(0-29)/10', 'minutes', 'hash-distributed value'],
+  ] as const)('describes %s', (value, type, description) => {
+    expect(parseField(value, type, 'quartz', 0).description).toBe(description);
+  });
+});
+
+describe('Jenkins day interval note', () => {
+  it.each([
+    ['H * * * *', 0],
+    ['H H * * *', 0],
+    ['H/3 * * * *', 0],
+    ['H H H * *', 0],
+    ['H H H/3 * *', 1],
+    ['H H H(1-28)/2 * *', 1],
+    ['H H H/4 * *', 0],
+    ['0 0 * * THU', 0],
+  ])('gives %s %i notes', (expression, count) => {
+    expect(checkJenkinsWarnings(expression, 'jenkins')).toHaveLength(count);
+  });
+});
+
+describe('dialects that can run an expression', () => {
+  it.each<[string, CronSpec[]]>([
+    ['0 0 * * 4', ['unix', 'k8s', 'jenkins']],
+    // The Jenkins grammar has no names
+    ['0 0 * * THU', ['unix', 'k8s']],
+    ['0 0 * * WED', ['unix', 'k8s']],
+    ['0 12 * * ? *', ['aws']],
+    ['cron(0 10 ? * 6L 2030)', ['aws']],
+    ['0 0 12 ? * THU', ['quartz']],
+    ['0 0 12 15W * ?', ['quartz']],
+    ['0 0 12 * * ? 2030', ['quartz']],
+    ['0 0 12 * JUL WED', ['unix-seconds', 'quartz']],
+    ['0 0 L * *', []],
+    ['* * * *', []],
+  ])('lists them for %j', (expression, specs) => {
+    expect(getSupportedSpecs(expression)).toEqual(specs);
+  });
+});
+
+describe('AWS form of a Quartz schedule', () => {
+  it.each([
+    ['0 0 12 * * ?', 'cron(0 12 * * ? *)'],
+    ['0 15 10 ? * MON-FRI 2030', 'cron(15 10 ? * MON-FRI 2030)'],
+    ['0 0 12 * * *', 'cron(0 12 * * ? *)'],
+    ['0 0 12 1 * *', 'cron(0 12 1 * ? *)'],
+    ['0 0 12 * * MON', 'cron(0 12 ? * MON *)'],
+  ])('converts %s', (quartz, aws) => {
+    expect(toAwsFormat(quartz, 'quartz')).toBe(aws);
+  });
+
+  it.each([
+    ['seconds AWS does not have', '30 0 12 * * ?'],
+    ['several runs a minute', '* * * * * ?'],
+    ['two day fields', '0 0 12 1 * MON'],
+    ['an offset from the last day', '0 0 12 L-3 * ?'],
+  ])('has none for %s', (_name, quartz) => {
+    expect(toAwsFormat(quartz, 'quartz')).toBeUndefined();
+  });
+});
+
+describe('Jenkins macros', () => {
+  // jenkinsci/jenkins, CrontabParser.g4
+  it.each([
+    ['@yearly', 'H H H H *'],
+    ['@annually', 'H H H H *'],
+    ['@monthly', 'H H H * *'],
+    ['@weekly', 'H H * * H'],
+    ['@daily', 'H H * * *'],
+    ['@midnight', 'H H(0-2) * * *'],
+    ['@hourly', 'H * * * *'],
+  ])('expands %s', (macro, expression) => {
+    expect(expandMacro(macro, 'jenkins')).toBe(expression);
+  });
+});

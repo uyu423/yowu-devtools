@@ -11,7 +11,24 @@ import type {
   CronFieldType,
   CronWarning,
 } from '../types';
-import { CRON_MACROS, CRON_SPECS, FIELD_ORDER, SPECIAL_TOKENS } from '../types';
+import {
+  CRON_MACROS,
+  CRON_SPECS,
+  FIELD_ORDER,
+  JENKINS_MACROS,
+  SPECIAL_TOKENS,
+} from '../types';
+import { parseSchedule, type ScheduleSpec } from './schedule';
+
+/**
+ * Remove month and weekday names, whose letters are not special tokens
+ */
+export function withoutNames(value: string): string {
+  return value.replace(
+    /JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|SUN|MON|TUE|WED|THU|FRI|SAT/gi,
+    ''
+  );
+}
 
 /**
  * Normalize cron expression by removing wrappers and trimming whitespace
@@ -76,18 +93,16 @@ export function detectCronSpec(expression: string): CronSpec {
 
   // Check for Quartz/AWS special tokens
   const hasQuestionMark = fields.some((f) => f.includes('?'));
-  const hasLWHash = fields.some(
-    (f) => /\bL\b/.test(f) || /\bW\b/.test(f) || /#/.test(f)
-  );
+  const hasLWHash = fields.some((f) => /[LW#]/i.test(withoutNames(f)));
+
+  // AWS without the wrapper: its day fields are one place further left
+  if (fieldCount === 6 && (fields[2] === '?' || fields[4] === '?')) {
+    return 'aws';
+  }
 
   // Quartz: 6-7 fields with ? or L/W/#
   if (fieldCount >= 6 && (hasQuestionMark || hasLWHash)) {
     return 'quartz';
-  }
-
-  // AWS: 6 fields (no wrapper but has ? or year field patterns)
-  if (fieldCount === 6 && hasQuestionMark) {
-    return 'aws';
   }
 
   // Based on field count
@@ -134,8 +149,9 @@ export function parseField(
   let hasSpecialTokens = false;
 
   // Check for special tokens
+  const tokens = withoutNames(value);
   for (const [symbol, tokenInfo] of Object.entries(SPECIAL_TOKENS)) {
-    if (value.includes(symbol)) {
+    if (tokens.includes(symbol)) {
       specialTokens.push(tokenInfo);
       hasSpecialTokens = true;
     }
@@ -172,6 +188,16 @@ function getFieldDescription(value: string, type: CronFieldType): string {
   if (value.includes(',')) {
     return value.split(',').join(', ');
   }
+  const tokens = withoutNames(value);
+  if (tokens.includes('H')) {
+    return 'hash-distributed value';
+  }
+  if (value === 'LW') {
+    return 'last weekday of month';
+  }
+  if (/^L-\d+$/.test(value)) {
+    return `${value.slice(2)} days before the last day of month`;
+  }
   if (value.includes('-')) {
     const [start, end] = value.split('-');
     return `${start} through ${end}`;
@@ -179,15 +205,16 @@ function getFieldDescription(value: string, type: CronFieldType): string {
   if (value === 'L') {
     return type === 'dayOfMonth' ? 'last day of month' : 'last day of week';
   }
-  if (value.includes('W')) {
+  if (tokens.includes('W')) {
     return `nearest weekday to ${value.replace('W', '')}`;
   }
   if (value.includes('#')) {
     const [day, nth] = value.split('#');
-    return `${nth}th occurrence of day ${day}`;
+    const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[nth] ?? 'th';
+    return `${nth}${suffix} occurrence of day ${day}`;
   }
-  if (value.includes('H')) {
-    return 'hash-distributed value';
+  if (/.L$/.test(tokens) || (tokens === 'L' && value !== 'L')) {
+    return `last occurrence of day ${value.slice(0, -1)}`;
   }
   return value;
 }
@@ -212,15 +239,13 @@ export function validateDomDowConstraints(
     // Quartz/AWS: Must use ? in one of DOM/DOW
     const domHasQuestion = domField.raw === '?';
     const dowHasQuestion = dowField.raw === '?';
-    const domIsWildcard = domField.raw === '*';
-    const dowIsWildcard = dowField.raw === '*';
 
     if (spec === 'aws') {
-      // AWS: Cannot use * in both DOM and DOW
-      if (domIsWildcard && dowIsWildcard) {
+      // AWS: a value or * in one of DOM/DOW needs ? in the other
+      if (!domHasQuestion && !dowHasQuestion) {
         warnings.push({
           type: 'dom-dow-exclusive',
-          message: 'AWS EventBridge: Cannot use * in both day-of-month and day-of-week. Use ? in one field.',
+          message: 'AWS EventBridge: Use ? in either day-of-month or day-of-week field.',
         });
       }
     }
@@ -261,9 +286,10 @@ export function checkJenkinsWarnings(
 ): CronWarning[] {
   const warnings: CronWarning[] = [];
 
-  if (spec === 'jenkins' && expression.includes('H')) {
+  if (spec === 'jenkins') {
     // Check for short interval with H in DOM
-    if (/H\/[1-3]\s/.test(expression) || /H\s/.test(expression)) {
+    const dayOfMonth = expression.trim().split(/\s+/)[2] ?? '';
+    if (/(^|,)H(\(\d+-\d+\))?\/[1-3](,|$)/.test(dayOfMonth)) {
       warnings.push({
         type: 'jenkins-hash',
         message: 'Jenkins H token: Short intervals (H/3 or less) in day-of-month may cause irregular execution at month boundaries.',
@@ -278,23 +304,33 @@ export function checkJenkinsWarnings(
  * Generate AWS format string
  */
 export function toAwsFormat(normalized: string, spec: CronSpec): string | undefined {
-  if (spec === 'aws' || spec === 'quartz') {
-    // Ensure 6 fields for AWS
-    const fields = normalized.split(/\s+/);
-    if (fields.length === 5) {
-      // Add year field
-      return `cron(${normalized} *)`;
-    }
-    return `cron(${normalized})`;
+  if (spec !== 'aws' && spec !== 'quartz') return undefined;
+
+  const fields = normalized.split(/\s+/);
+  // AWS has no seconds, so only schedules at second 0 can be converted
+  if (spec === 'quartz' && !/^0+$/.test(fields.shift()!)) return undefined;
+
+  const [minutes, hours, dom, month, dow, year = '*'] = fields;
+  // The AWS documentation has neither L-3 nor LW
+  if (/^L./i.test(dom)) return undefined;
+  if (dom === '?' || dow === '?') {
+    return `cron(${minutes} ${hours} ${dom} ${month} ${dow} ${year})`;
   }
+  // One of the day fields has to be ?
+  if (dow === '*') return `cron(${minutes} ${hours} ${dom} ${month} ? ${year})`;
+  if (dom === '*') return `cron(${minutes} ${hours} ? ${month} ${dow} ${year})`;
   return undefined;
 }
 
 /**
  * Expand K8s macro to standard cron expression
  */
-export function expandMacro(expression: string): string | null {
+export function expandMacro(
+  expression: string,
+  spec: CronSpec = 'auto'
+): string | null {
   const macro = expression.trim().toLowerCase();
+  if (spec === 'jenkins') return JENKINS_MACROS[macro] ?? null;
   const macroInfo = CRON_MACROS[macro];
   return macroInfo ? macroInfo.expression : null;
 }
@@ -310,7 +346,7 @@ export function parseCronExpression(
     const { normalized, isAwsWrapper } = normalizeCronExpression(expression);
 
     // Handle macros
-    const expandedMacro = expandMacro(normalized);
+    const expandedMacro = expandMacro(normalized, requestedSpec);
     const effectiveExpression = expandedMacro || normalized;
 
     // Detect or use specified spec
@@ -403,34 +439,39 @@ export function isTokenSupported(token: string, spec: CronSpec): boolean {
 }
 
 /**
- * Get supported specs for a detected expression
+ * Get the specs that can run an expression
  */
 export function getSupportedSpecs(expression: string): CronSpec[] {
-  const detectedSpec = detectCronSpec(expression);
   const { normalized } = normalizeCronExpression(expression);
-  const fields = normalized.split(/\s+/);
-  
-  const supported: CronSpec[] = ['unix'];
-  
-  if (fields.length >= 6) {
-    supported.push('unix-seconds', 'quartz');
-  }
-  
-  if (fields.some(f => f.includes('?') || f.includes('L') || f.includes('W') || f.includes('#'))) {
-    // Only Quartz and AWS support these
-    return supported.filter(s => s === 'quartz' || s === 'aws');
-  }
-  
-  if (fields.some(f => f.includes('H'))) {
-    // Only Jenkins supports H
-    return ['jenkins'];
-  }
-  
-  // Add detected spec if not already included
-  if (!supported.includes(detectedSpec)) {
-    supported.push(detectedSpec);
-  }
-  
-  return supported;
-}
+  if (expandMacro(normalized)) return ['unix', 'k8s', 'jenkins'];
 
+  const fields = normalized.split(/\s+/);
+  const canRun = (spec: ScheduleSpec) => {
+    try {
+      parseSchedule(fields, spec);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const isPlain = !/[?LW#H]/i.test(withoutNames(normalized));
+
+  switch (fields.length) {
+    case 5:
+      return [
+        ...(isPlain ? (['unix', 'k8s'] as const) : []),
+        ...(canRun('jenkins') ? (['jenkins'] as const) : []),
+      ];
+    case 6:
+      return [
+        ...(isPlain ? (['unix-seconds'] as const) : []),
+        ...(canRun('quartz') ? (['quartz'] as const) : []),
+        // AWS requires ? in one of the day fields
+        ...(fields.includes('?') && canRun('aws') ? (['aws'] as const) : []),
+      ];
+    case 7:
+      return canRun('quartz') ? ['quartz'] : [];
+    default:
+      return [];
+  }
+}

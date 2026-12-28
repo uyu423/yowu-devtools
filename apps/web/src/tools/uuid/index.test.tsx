@@ -178,3 +178,96 @@ describe('copying and sharing', () => {
     });
   });
 });
+
+function rejectClipboard() {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+    new Error('denied')
+  );
+}
+
+describe('UUID v7', () => {
+  // RFC 9562, appendix A.6: 1645557742000 ms is 017F22E2-79B0-7...
+  const NOW = 1645557742000;
+  const UUID_V7 =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it('has the layout of the RFC 9562 example', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    seed({ type: 'uuid-v7', count: 100 });
+    renderApp(<uuidTool.Component />);
+    expect(new Set(generated()).size).toBe(100);
+    for (const id of generated()) {
+      expect(id).toMatch(UUID_V7);
+      expect(id.startsWith('017f22e2-79b0-7')).toBe(true);
+    }
+  });
+
+  it.each([
+    [0x00, '017f22e2-79b0-7000-8000-000000000000'],
+    [0xff, '017f22e2-79b0-7fff-bfff-ffffffffffff'],
+  ])('fills the 74 random bits from Web Crypto bytes %i', (byte, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      (array as Uint8Array).fill(byte);
+      return array;
+    });
+    seed({ type: 'uuid-v7' });
+    renderApp(<uuidTool.Component />);
+    expect(generated()[0]).toBe(expected);
+  });
+
+  it('sorts by millisecond and never repeats', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    seed({ type: 'uuid-v7', count: 20 });
+    renderApp(<uuidTool.Component />);
+    const batches = [generated()];
+    for (const step of [1, 15, 0xffff, 0x10000, 86_400_000, 2 ** 40]) {
+      vi.setSystemTime(Date.now() + step);
+      fireEvent.click(regenerate());
+      batches.push(generated());
+    }
+    const all = batches.flat();
+    expect(new Set(all).size).toBe(140);
+    all.forEach((id) => expect(id).toMatch(UUID_V7));
+    for (let i = 1; i < batches.length; i++) {
+      const [latest] = [...batches[i - 1]].sort().reverse();
+      const [earliest] = [...batches[i]].sort();
+      expect(latest < earliest).toBe(true);
+    }
+  });
+});
+
+describe('ULID layout', () => {
+  it('has 10 time and 16 random characters', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1469918176385 });
+    seed({ type: 'ulid', format: 'uppercase', count: 100 });
+    renderApp(<uuidTool.Component />);
+    const ids = generated();
+    ids.forEach((id) => expect(id).toMatch(/^01ARYZ6S41[0-9A-HJKMNP-TV-Z]{16}$/));
+    expect(new Set(ids).size).toBe(100);
+  });
+
+  it('encodes the 80 random bits most significant bit first', () => {
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      (array as Uint8Array).forEach((_, i, bytes) => (bytes[i] = i + 1));
+      return array;
+    });
+    seed({ type: 'ulid', format: 'uppercase' });
+    renderApp(<uuidTool.Component />);
+    // 0x0102030405060708090A in Crockford Base32
+    expect(generated()[0].slice(10)).toBe('041061050R3GG28A');
+  });
+});
+
+describe('failed copies', () => {
+  it('reports the failure and does not claim success', async () => {
+    const { user } = renderApp(<uuidTool.Component />);
+    rejectClipboard();
+    await user.click(screen.getByTitle('Copy'));
+    await user.click(screen.getByRole('button', { name: 'Copy All' }));
+    expect(toast.error).toHaveBeenCalledTimes(2);
+    expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+});
