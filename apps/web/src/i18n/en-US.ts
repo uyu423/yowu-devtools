@@ -1228,6 +1228,8 @@ export const enUS = {
       sentToApiDiff: 'Sent to API Diff as Domain {domain}',
       sendToBurstTest: 'Burst Test',
       sentToBurstTest: 'Sent to API Burst Test',
+      multipartNotSent:
+        'The multipart body was left out, because the receiving tool does not support it.',
       learnMoreCors: 'Learn more about CORS',
       corsAllowedOrigins: 'Allowed Origins',
       corsManageAllowlist: 'Manage',

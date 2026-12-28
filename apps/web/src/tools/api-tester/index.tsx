@@ -48,6 +48,7 @@ import {
   buildUrlWithParams,
   createKeyValueItem,
   headersForBody,
+  headersWithContentType,
   moveQueryToParams,
   parseUrlParams,
   toCurlCommand,
@@ -88,10 +89,11 @@ const DEFAULT_STATE: ApiTesterState = {
   responseTab: 'body',
 };
 
-const withId = <T extends { id: string }>(item: T): T =>
-  item.id ? item : { ...item, id: crypto.randomUUID() };
+// The position gives the same ID on every render until an edit stores it
+const withId = <T extends { id: string }>(item: T, index: number): T =>
+  item.id ? item : { ...item, id: `shared-${index}` };
 
-const withItemIds = (body: RequestBody): RequestBody => {
+const withBodyIds = (body: RequestBody): RequestBody => {
   switch (body.kind) {
     case 'urlencoded':
       return { ...body, items: body.items.map(withId) };
@@ -99,8 +101,8 @@ const withItemIds = (body: RequestBody): RequestBody => {
       return {
         ...body,
         // Older share links have no type; they only ever contained text
-        items: body.items.map((item) => ({
-          ...withId(item),
+        items: body.items.map((item, index) => ({
+          ...withId(item, index),
           type: item.type ?? 'text',
         })),
       };
@@ -108,6 +110,17 @@ const withItemIds = (body: RequestBody): RequestBody => {
       return body;
   }
 };
+
+/**
+ * Give all rows an ID (share links leave them out). Without them, editing one
+ * row would change all rows.
+ */
+const withRowIds = (state: ApiTesterState): ApiTesterState => ({
+  ...state,
+  queryParams: state.queryParams.map(withId),
+  headers: state.headers.map(withId),
+  body: withBodyIds(state.body),
+});
 
 const ApiTesterTool: React.FC = () => {
   const { t, locale } = useI18n();
@@ -127,7 +140,7 @@ const ApiTesterTool: React.FC = () => {
   );
 
   const {
-    state,
+    state: storedState,
     updateState,
     resetState,
     copyShareLink,
@@ -161,11 +174,15 @@ const ApiTesterTool: React.FC = () => {
         );
       }
 
-      // Only include headers if there are enabled items (excluding default Content-Type)
+      // Leave out the default Content-Type. A text body needs it, because it
+      // would be sent as text/plain next to other shared headers.
       const nonDefaultHeaders = enabledHeaders.filter(
-        (h) => !(h.key === 'Content-Type' && h.value === 'application/json')
+        (h) =>
+          body.kind === 'text' ||
+          !(h.key === 'Content-Type' && h.value === 'application/json')
       );
-      if (nonDefaultHeaders.length > 0) {
+      // An empty list keeps the receiver from adding the default header
+      if (nonDefaultHeaders.length > 0 || enabledHeaders.length === 0) {
         shareState.headers = nonDefaultHeaders.map(
           ({ key, value, enabled }) => ({
             key,
@@ -213,6 +230,8 @@ const ApiTesterTool: React.FC = () => {
       return shareState;
     },
   });
+  // Not stored: opening a shared link must not replace the saved request
+  const state = React.useMemo(() => withRowIds(storedState), [storedState]);
 
   const { handleShare, shareModalProps } = useShareModal({
     copyShareLink,
@@ -260,22 +279,6 @@ const ApiTesterTool: React.FC = () => {
       updateState(initialStateFromCurl);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Ensure all rows have IDs (share links leave them out). Without them,
-  // editing one row would change all rows.
-  useEffect(() => {
-    const { queryParams, headers, body } = state;
-    const bodyItems: { id?: string }[] = 'items' in body ? body.items : [];
-    if ([...queryParams, ...headers, ...bodyItems].every((item) => item.id)) {
-      return;
-    }
-
-    updateState({
-      queryParams: queryParams.map(withId),
-      headers: headers.map(withId),
-      body: withItemIds(body),
-    });
-  }, [state, updateState]);
 
   // Check if response has CORS error (only for direct/cors mode requests)
   const hasCorsError =
@@ -505,10 +508,29 @@ const ApiTesterTool: React.FC = () => {
   // Copy as cURL
   const handleCopyCurl = useCallback(async () => {
     const curl = toCurlCommand(moveQueryToParams(state));
-    await copyToClipboard(curl);
+    const isCopied = await copyToClipboard(
+      curl,
+      t('common.copiedToClipboard'),
+      t('common.unableToCopy')
+    );
+    if (!isCopied) return;
     setCurlCopied(true);
     setTimeout(() => setCurlCopied(false), 2000);
-  }, [state]);
+  }, [state, t]);
+
+  // Tell the user when the receiving tool cannot take over the body
+  const reportSent = useCallback(
+    (message: string) => {
+      if (state.body.kind === 'multipart' && state.body.items.length > 0) {
+        toast.warning(message, {
+          description: t('tool.apiTester.multipartNotSent'),
+        });
+      } else {
+        toast.success(message);
+      }
+    },
+    [state.body, t]
+  );
 
   // Send to API Burst Test
   const handleSendToBurstTest = useCallback(() => {
@@ -568,7 +590,7 @@ const ApiTesterTool: React.FC = () => {
         .join('&');
     }
 
-    // Build state data for API Burst Test
+    // Build state data for API Burst Test, which uses its defaults for the load
     const burstTestState = {
       tool: 'api-burst-test',
       url,
@@ -576,21 +598,14 @@ const ApiTesterTool: React.FC = () => {
       params: params.length > 0 ? params : [],
       headers: headers.length > 0 ? headers : [],
       body: { mode: bodyMode, text: bodyText },
-      auth: null,
       includeCookies: state.includeCookies,
-      concurrency: 10,
-      loadMode: { type: 'requests', n: 100, durationMs: 10000 },
-      rateLimit: { type: 'none', qps: 100 },
-      timeoutMs: 10000,
-      sharePrivacy: { includeHeaders: false, includeAuth: false },
-      acknowledged: false,
     };
 
     navigate(buildLocalePath(locale, '/api-burst-test'), {
       state: burstTestState,
     });
-    toast.success(t('tool.apiTester.sentToBurstTest'));
-  }, [state, navigate, t, locale]);
+    reportSent(t('tool.apiTester.sentToBurstTest'));
+  }, [state, navigate, t, locale, reportSent]);
 
   // Send to API Diff
   const handleSendToApiDiff = useCallback(
@@ -612,11 +627,6 @@ const ApiTesterTool: React.FC = () => {
         path = url;
       }
 
-      // Convert headers to key-value pairs format (with new IDs to avoid conflicts)
-      const headers = headersForBody(state.headers, state.body)
-        .filter((h) => h.enabled && h.key)
-        .map((h) => ({ id: crypto.randomUUID(), key: h.key, value: h.value }));
-
       // Convert query params to key-value pairs format (with new IDs to avoid conflicts)
       const params = queryParams
         .filter((p) => p.enabled && p.key)
@@ -634,6 +644,15 @@ const ApiTesterTool: React.FC = () => {
           )
           .join('&');
       }
+
+      // Convert headers to key-value pairs format (with new IDs to avoid conflicts).
+      // API Diff takes a body without a type for JSON.
+      const headers = (bodyStr ? headersWithContentType : headersForBody)(
+        state.headers,
+        state.body
+      )
+        .filter((h) => h.enabled && h.key)
+        .map((h) => ({ id: crypto.randomUUID(), key: h.key, value: h.value }));
 
       // Build state data for API Diff (matching ApiDiffState structure)
       // Use location.state to pass data directly to useToolState
@@ -656,7 +675,6 @@ const ApiTesterTool: React.FC = () => {
         // Response state (not persisted)
         responseA: null,
         responseB: null,
-        isExecuting: false,
         // UI state
         activeTabA: 'body',
         activeTabB: 'body',
@@ -664,11 +682,11 @@ const ApiTesterTool: React.FC = () => {
 
       // Navigate to API Diff with state
       navigate(buildLocalePath(locale, '/api-diff'), { state: apiDiffState });
-      toast.success(
+      reportSent(
         t('tool.apiTester.sentToApiDiff').replace('{domain}', targetDomain)
       );
     },
-    [state, navigate, t, locale]
+    [state, navigate, t, locale, reportSent]
   );
 
   // Close dropdown when clicking outside

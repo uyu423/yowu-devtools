@@ -9,9 +9,8 @@ import {
   base64ToBytes,
   buildUrlWithParams,
   getBaseUrl,
-  getContentTypeForBody,
   generateId,
-  headersForBody,
+  headersWithContentType,
   isTextContentType,
 } from '../utils';
 import { useExtension } from '@/hooks/useExtension';
@@ -47,17 +46,11 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
 
   // Add headers
   const headers: Record<string, string> = {};
-  headersForBody(state.headers, state.body)
+  headersWithContentType(state.headers, state.body)
     .filter((h) => h.enabled && h.key)
     .forEach((h) => {
       headers[h.key] = h.value;
     });
-
-  // Add Content-Type if not present and body needs it
-  const contentType = getContentTypeForBody(state.body);
-  if (contentType && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {
-    headers['Content-Type'] = contentType;
-  }
 
   options.headers = headers;
 
@@ -84,7 +77,7 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
             formData.append(item.key, blob, item.fileName);
           }
         });
-        // headersForBody left out Content-Type, the browser sets it with boundary
+        // The headers have no Content-Type, the browser sets it with boundary
         options.body = formData;
         break;
       }
@@ -99,17 +92,22 @@ const buildFetchOptions = (state: ApiTesterState): RequestInit => {
  */
 const buildRequestSpec = (state: ApiTesterState): RequestSpec => {
   const fullUrl = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
+  // The extension sends every form field it gets, also unticked ones
+  const body =
+    state.body.kind === 'urlencoded'
+      ? { ...state.body, items: state.body.items.filter((i) => i.enabled && i.key) }
+      : state.body;
 
   return {
     id: generateId(),
     method: state.method,
     url: fullUrl,
-    headers: headersForBody(state.headers, state.body).map((h) => ({
+    headers: headersWithContentType(state.headers, state.body).map((h) => ({
       key: h.key,
       value: h.value,
       enabled: h.enabled,
     })),
-    body: state.body as RequestSpec['body'],
+    body: body as RequestSpec['body'],
     options: {
       timeoutMs: state.timeoutMs,
       redirect: state.followRedirects ? 'follow' : 'manual',

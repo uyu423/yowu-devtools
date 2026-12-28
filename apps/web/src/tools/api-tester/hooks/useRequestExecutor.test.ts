@@ -392,7 +392,10 @@ describe('requests through the extension', () => {
     expect(sent[1].payload as RequestSpec).toMatchObject({
       method: 'POST',
       url: 'https://api.test/users?a=1',
-      headers: [{ key: 'X-A', value: 'b', enabled: false }],
+      headers: [
+        { key: 'X-A', value: 'b', enabled: false },
+        { key: 'Content-Type', value: 'text/plain', enabled: true },
+      ],
       body: { kind: 'text', text: 'body' },
       options: {
         timeoutMs: 5000,
@@ -432,6 +435,50 @@ describe('requests through the extension', () => {
       ...typeRows,
       { key: 'X-A', value: 'b', enabled: true },
     ]);
+  });
+
+  it.each<[string, ApiTesterState['body'], string | undefined]>([
+    ['JSON', { kind: 'json', text: '{}' }, 'application/json'],
+    [
+      'form',
+      { kind: 'urlencoded', items: [createKeyValueItem('a', '1')] },
+      'application/x-www-form-urlencoded',
+    ],
+    // Only the browser knows the boundary of the parts
+    ['multipart', { kind: 'multipart', items: [] }, undefined],
+    ['no', { kind: 'none' }, undefined],
+  ])('names the type of a %s body when no header does', async (_name, body, type) => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
+    });
+    await execute({ ...extension, method: 'POST', headers: [], body });
+    expect((sent[1].payload as RequestSpec).headers).toEqual(
+      type ? [{ key: 'Content-Type', value: type, enabled: true }] : []
+    );
+  });
+
+  it('leaves out unticked form fields', async () => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
+    });
+    await execute({
+      ...extension,
+      method: 'POST',
+      body: {
+        kind: 'urlencoded',
+        items: [
+          createKeyValueItem('a', '1'),
+          createKeyValueItem('off', '2', false),
+          createKeyValueItem('', ''),
+        ],
+      },
+    });
+    expect((sent[1].payload as RequestSpec).body).toMatchObject({
+      kind: 'urlencoded',
+      items: [{ key: 'a', value: '1' }],
+    });
   });
 
   it('asks for permission first when the origin is new', async () => {

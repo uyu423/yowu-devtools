@@ -187,7 +187,7 @@ describe('clear all', () => {
     const button = screen.getByRole('button', { name: 'Clear All' });
     await user.click(button);
     expect(onClear).not.toHaveBeenCalled();
-    expect(button.textContent).not.toBe('Clear All');
+    expect(button.textContent).toBe('Click again to confirm');
     await user.click(button);
     expect(onClear).toHaveBeenCalledOnce();
     expect(button.textContent).toBe('Clear All');

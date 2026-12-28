@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@uiw/react-codemirror';
+import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
@@ -172,6 +173,23 @@ describe('response summary', () => {
     await user.click(screen.getByRole('button', { name: 'Body' }));
     expect(screen.getByText('hello')).toBeTruthy();
   });
+});
+
+it('shows an error and no check mark when copying fails', async () => {
+  const error = vi.spyOn(toast, 'error');
+  const success = vi.spyOn(toast, 'success');
+  const { user } = setup(response());
+  const check = () => document.querySelector('.lucide-check');
+  await user.click(screen.getByRole('button', { name: 'Copy' }));
+  expect(check()).not.toBeNull();
+  await waitFor(() => expect(check()).toBeNull(), { timeout: 3000 });
+  success.mockClear();
+
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+  await user.click(screen.getByRole('button', { name: 'Copy' }));
+  expect(error).toHaveBeenCalledExactlyOnceWith('Unable to copy to clipboard.');
+  expect(success).not.toHaveBeenCalled();
+  expect(check()).toBeNull();
 });
 
 describe('JSON', () => {

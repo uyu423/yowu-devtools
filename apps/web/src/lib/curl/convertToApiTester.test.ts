@@ -33,6 +33,23 @@ describe('convertToApiTesterState', () => {
     expect(new Set(ids).size).toBe(3);
   });
 
+  it.each([
+    ['example.com/x?a=1&a=2', 'http://example.com/x?a=1&a=2'],
+    ['localhost:3000/x?a=1&a=2', 'http://localhost:3000/x?a=1&a=2'],
+    ['HTTPS://example.com/x?a=1&a=2', 'HTTPS://example.com/x?a=1&a=2'],
+  ])('reads the address %s like curl does', (address, url) => {
+    const state = convertToApiTesterState(parseCurl(`curl '${address}'`));
+    expect(state.url).toBe(url);
+    expect(state.queryParams).toMatchObject([
+      { key: 'a', value: '1' },
+      { key: 'a', value: '2' },
+    ]);
+  });
+
+  it('leaves a missing address empty', () => {
+    expect(convertToApiTesterState(parseCurl('curl -v')).url).toBe('');
+  });
+
   it('sends cookies from -b as a Cookie header', () => {
     expect(
       convertToApiTesterState(

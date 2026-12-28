@@ -1251,6 +1251,8 @@ export const esES = {
       sentToApiDiff: 'Enviado a API Diff como Domain {domain}',
       sendToBurstTest: 'Prueba de carga',
       sentToBurstTest: 'Enviado a API Burst Test',
+      multipartNotSent:
+        'Se omitió el body multipart porque la herramienta de destino no lo admite.',
       learnMoreCors: 'Más información sobre CORS',
       corsAllowedOrigins: 'Dominios permitidos',
       corsManageAllowlist: 'Gestionar',

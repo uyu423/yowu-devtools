@@ -1120,6 +1120,7 @@ export const zhCN = {
       sentToApiDiff: '已发送到 API Diff 的 Domain {domain}',
       sendToBurstTest: '负载测试',
       sentToBurstTest: '已发送到 API Burst Test',
+      multipartNotSent: '接收工具不支持 multipart，因此未包含 Body。',
       learnMoreCors: '了解更多关于CORS',
       corsAllowedOrigins: '允许的域',
       corsManageAllowlist: '管理',

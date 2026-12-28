@@ -112,7 +112,12 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
       textToCopy = headersText;
     }
     
-    await copyToClipboard(textToCopy);
+    const isCopied = await copyToClipboard(
+      textToCopy,
+      t('common.copiedToClipboard'),
+      t('common.unableToCopy')
+    );
+    if (!isCopied) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

@@ -1206,6 +1206,8 @@ export const jaJP = {
       sentToApiDiff: 'API DiffのDomain {domain}に送信されました',
       sendToBurstTest: '負荷テスト',
       sentToBurstTest: 'API Burst Testに送信されました',
+      multipartNotSent:
+        '送信先のツールがmultipartに対応していないため、Bodyは除外されました。',
       learnMoreCors: 'CORSについて詳しく',
       corsAllowedOrigins: '許可されたドメイン',
       corsManageAllowlist: '管理',

@@ -1197,6 +1197,8 @@ export const koKR = {
       sentToApiDiff: 'API Diff의 Domain {domain}으로 전송됨',
       sendToBurstTest: '부하 테스트',
       sentToBurstTest: 'API Burst Test로 전송됨',
+      multipartNotSent:
+        '받는 도구가 multipart Body를 지원하지 않아 Body를 제외했습니다.',
       learnMoreCors: 'CORS에 대해 자세히 알아보기',
       corsAllowedOrigins: '허용된 도메인',
       corsManageAllowlist: '관리',

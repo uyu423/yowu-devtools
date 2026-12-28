@@ -346,7 +346,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                     : 'text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400'
                 )}
               >
-                {confirmClear ? t('common.confirmDelete') : t('tool.apiTester.clearHistory')}
+                {confirmClear ? t('common.preset.confirmClear') : t('tool.apiTester.clearHistory')}
               </button>
             )}
             <button

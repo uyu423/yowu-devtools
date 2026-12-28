@@ -141,6 +141,25 @@ export const headersForBody = (
 };
 
 /**
+ * Headers that name the type of the body even when the user did not, as with
+ * requests from cURL commands. Receivers that only get the text of the body
+ * would label it differently.
+ */
+export const headersWithContentType = (
+  headers: KeyValueItem[],
+  body: RequestBody
+): KeyValueItem[] => {
+  const corrected = headersForBody(headers, body);
+  const contentType = getContentTypeForBody(body);
+  const isSet = corrected.some(
+    (header) => header.enabled && header.key.trim().toLowerCase() === 'content-type'
+  );
+  return contentType && !isSet
+    ? [...corrected, createKeyValueItem('Content-Type', contentType)]
+    : corrected;
+};
+
+/**
  * Convert state to cURL command
  */
 export const toCurlCommand = (state: ApiTesterState, platform: 'unix' | 'windows' = 'unix'): string => {

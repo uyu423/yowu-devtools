@@ -19,7 +19,12 @@ export function convertToApiTesterState(result: CurlParseResult): Partial<ApiTes
     method: HTTP_METHODS.includes(request.method)
       ? (request.method as ApiTesterState['method'])
       : 'GET',
-    url: request.url,
+    // curl assumes http for "example.com/x"; a browser would take it for a path
+    // of this site
+    url:
+      request.url && !/^[a-z][a-z\d+.-]*:\/\//i.test(request.url)
+        ? `http://${request.url}`
+        : request.url,
     queryParams: request.query.map((q) => createKeyValueItem(q.key, q.value, q.enabled)),
     headers: request.headers
       // The boundary in this header would not match the new body
