@@ -24,9 +24,21 @@ interface CardProps {
 }
 
 /**
- * Get appropriate font size class based on value length
- * More aggressive scaling to ensure numbers fit without truncation
+ * One, two or four cards per row, depending on the width of the column and not
+ * of the window. The cards are laid out as two pairs, so that three cards never
+ * leave a single one behind.
  */
+const CardGrid: React.FC<{ children: [React.ReactNode, React.ReactNode] }> = ({ children }) => (
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4">
+    {children.map((pair, index) => (
+      <div key={index} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
+        {pair}
+      </div>
+    ))}
+  </div>
+);
+
+/** Smaller text for longer values */
 const getFontSizeClass = (value: string): string => {
   const len = value.length;
   if (len <= 4) return 'text-2xl';   // e.g., "109", "5ms"
@@ -50,12 +62,11 @@ const Card: React.FC<CardProps> = ({ icon: Icon, label, value, suffix, color = '
       'p-4 rounded-xl',
       'bg-white dark:bg-gray-800',
       'border border-gray-200 dark:border-gray-700',
-      'shadow-sm',
-      'overflow-hidden'
+      'shadow-sm'
     )}>
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
         <Icon className="w-4 h-4 text-gray-400 shrink-0" />
-        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider truncate">
+        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-0 [overflow-wrap:anywhere]">
           {label}
         </span>
         {tooltip && (
@@ -64,8 +75,9 @@ const Card: React.FC<CardProps> = ({ icon: Icon, label, value, suffix, color = '
           </Tooltip>
         )}
       </div>
-      <div className="flex items-baseline gap-1 min-w-0">
-        <span className={cn('font-bold whitespace-nowrap', fontSizeClass, colorClasses[color])}>
+      {/* The unit moves to the next line before a number has to break */}
+      <div className="flex flex-wrap items-baseline gap-x-1">
+        <span className={cn('font-bold min-w-0 [overflow-wrap:anywhere]', fontSizeClass, colorClasses[color])}>
           {value}
         </span>
         {suffix && (
@@ -83,12 +95,16 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ results }) => {
 
   if (!results) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card icon={Activity} label={t('tool.apiBurstTest.results.totalRequests')} value="—" />
-        <Card icon={Zap} label={t('tool.apiBurstTest.results.rps')} value="—" suffix={t('tool.apiBurstTest.results.perSecond')} tooltip={t('tool.apiBurstTest.tooltip.rps')} />
-        <Card icon={Clock} label={t('tool.apiBurstTest.results.p95Latency')} value="—" suffix="ms" tooltip={t('tool.apiBurstTest.tooltip.p95')} />
-        <Card icon={AlertCircle} label={t('tool.apiBurstTest.results.errorRate')} value="—" suffix="%" tooltip={t('tool.apiBurstTest.tooltip.errorRate')} />
-      </div>
+      <CardGrid>
+        <>
+          <Card icon={Activity} label={t('tool.apiBurstTest.results.totalRequests')} value="—" />
+          <Card icon={Zap} label={t('tool.apiBurstTest.results.rps')} value="—" suffix={t('tool.apiBurstTest.results.perSecond')} tooltip={t('tool.apiBurstTest.tooltip.rps')} />
+        </>
+        <>
+          <Card icon={Clock} label={t('tool.apiBurstTest.results.p95Latency')} value="—" suffix="ms" tooltip={t('tool.apiBurstTest.tooltip.p95')} />
+          <Card icon={AlertCircle} label={t('tool.apiBurstTest.results.errorRate')} value="—" suffix="%" tooltip={t('tool.apiBurstTest.tooltip.errorRate')} />
+        </>
+      </CardGrid>
     );
   }
 
@@ -99,34 +115,38 @@ export const SummaryCards: React.FC<SummaryCardsProps> = ({ results }) => {
   const errorColor = parseFloat(errorRate) > 0 ? 'error' : 'success';
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card
-        icon={Activity}
-        label={t('tool.apiBurstTest.results.totalRequests')}
-        value={formatNumber(results.totalRequests)}
-      />
-      <Card
-        icon={Zap}
-        label={t('tool.apiBurstTest.results.rps')}
-        value={results.rps.toFixed(2)}
-        suffix={t('tool.apiBurstTest.results.perSecond')}
-        tooltip={t('tool.apiBurstTest.tooltip.rps')}
-      />
-      <Card
-        icon={Clock}
-        label={t('tool.apiBurstTest.results.p95Latency')}
-        value={formatDuration(results.latency.p95)}
-        tooltip={t('tool.apiBurstTest.tooltip.p95')}
-      />
-      <Card
-        icon={AlertCircle}
-        label={t('tool.apiBurstTest.results.errorRate')}
-        value={errorRate}
-        suffix="%"
-        color={errorColor}
-        tooltip={t('tool.apiBurstTest.tooltip.errorRate')}
-      />
-    </div>
+    <CardGrid>
+      <>
+        <Card
+          icon={Activity}
+          label={t('tool.apiBurstTest.results.totalRequests')}
+          value={formatNumber(results.totalRequests)}
+        />
+        <Card
+          icon={Zap}
+          label={t('tool.apiBurstTest.results.rps')}
+          value={results.rps.toFixed(2)}
+          suffix={t('tool.apiBurstTest.results.perSecond')}
+          tooltip={t('tool.apiBurstTest.tooltip.rps')}
+        />
+      </>
+      <>
+        <Card
+          icon={Clock}
+          label={t('tool.apiBurstTest.results.p95Latency')}
+          value={formatDuration(results.latency.p95)}
+          tooltip={t('tool.apiBurstTest.tooltip.p95')}
+        />
+        <Card
+          icon={AlertCircle}
+          label={t('tool.apiBurstTest.results.errorRate')}
+          value={errorRate}
+          suffix="%"
+          color={errorColor}
+          tooltip={t('tool.apiBurstTest.tooltip.errorRate')}
+        />
+      </>
+    </CardGrid>
   );
 };
 

@@ -93,6 +93,16 @@ describe('SummaryCards', () => {
     renderApp(<SummaryCards results={{ ...results, rps: 1_234_567.5 }} />);
     expect(screen.getByText('1234567.50')).toBeTruthy();
   });
+
+  // jsdom has no layout, so this checks the rules that decide it
+  it.each([['results', results], ['placeholders', null]])('fits %s to the column without cutting them off', (_name, value) => {
+    const { container } = renderApp(<SummaryCards results={value} />);
+    const classes = [...container.querySelectorAll('[class]')].flatMap((node) => [...node.classList]);
+    expect(classes.filter((name) => /^(truncate|overflow-hidden|whitespace-nowrap)$/.test(name))).toEqual([]);
+    // The width of the window says nothing about the width of the column
+    expect(classes.filter((name) => /^(sm|md|lg|xl|2xl):/.test(name))).toEqual([]);
+    expect(classes.filter((name) => name.includes('auto-fit'))).toHaveLength(3);
+  });
 });
 
 describe('DetailedSummary', () => {
