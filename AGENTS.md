@@ -214,6 +214,7 @@ Include:
 - Labels: one `priority:*`, plus `bug`, `enhancement`, `metrics`, `maintenance` or `new-tool`. Add `status:in-progress` when work starts and `needs-owner` when only the owner can decide.
 - Reference the issue in commits (`Refs #12`). Do not use closing keywords: merging is not the end of the work.
 - After the deploy, check the live site, tick the finished items, comment with the commits, the checks and the Actions link, then close. Leave unfinished items open or move them to a new issue.
+- The [project board](https://github.com/users/uyu423/projects/1) shows overall progress and mirrors the issues: closed, `needs-owner`, `status:verifying` (deployed, checking the live site), `status:in-progress`, otherwise waiting. Change labels, not the board.
 - The repository is public: never post visitor, search or revenue figures, credentials or personal data. Report security problems to the owner privately instead of opening an issue.
 
 ---
