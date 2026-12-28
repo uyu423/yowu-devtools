@@ -11,7 +11,6 @@ import { useShareModal } from '@/hooks/useShareModal';
 import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
-import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -72,9 +71,8 @@ function getStrengthColor(strength: StrengthLevel): string {
   }
 }
 
-// Generate password based on options
-function generatePassword(state: PasswordToolState): string {
-  // Build character set
+// Characters the options allow
+function buildCharset(state: PasswordToolState): string {
   let charset = '';
   
   if (state.includeUppercase) {
@@ -111,7 +109,14 @@ function generatePassword(state: PasswordToolState): string {
     }
     charset += symbols;
   }
-  
+
+  return charset;
+}
+
+// Generate password based on options
+function generatePassword(state: PasswordToolState): string {
+  const charset = buildCharset(state);
+
   // Validate that at least one character type is selected
   if (charset.length === 0) {
     throw new Error('At least one character type must be selected');
@@ -159,30 +164,6 @@ const PasswordTool: React.FC = () => {
   const [passwords, setPasswords] = React.useState<string[]>([]);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Calculate character set size for strength calculation
-  const getCharsetSize = React.useCallback((): number => {
-    let size = 0;
-    
-    if (state.includeUppercase) {
-      size += state.excludeSimilar ? 23 : 26; // Exclude I, L, O if excludeSimilar
-    }
-    if (state.includeLowercase) {
-      size += state.excludeSimilar ? 23 : 26; // Exclude i, l, o if excludeSimilar
-    }
-    if (state.includeNumbers) {
-      size += state.excludeSimilar ? 8 : 10; // Exclude 0, 1 if excludeSimilar
-    }
-    if (state.includeSymbols) {
-      let symbolCount = SYMBOLS.length;
-      if (state.excludeAmbiguous) {
-        symbolCount -= AMBIGUOUS_SYMBOLS.length;
-      }
-      size += symbolCount;
-    }
-    
-    return size;
-  }, [state]);
-
   const generatePasswords = React.useCallback(() => {
     try {
       setError(null);
@@ -220,12 +201,15 @@ const PasswordTool: React.FC = () => {
   const handleCopy = async (password?: string) => {
     const textToCopy = password || passwords.join('\n');
     if (textToCopy) {
-      await copyToClipboard(textToCopy, t('common.copiedToClipboard'));
-      toast.success(password ? t('tool.password.passwordCopied') : t('tool.password.allPasswordsCopied'));
+      await copyToClipboard(
+        textToCopy,
+        password ? t('tool.password.passwordCopied') : t('tool.password.allPasswordsCopied'),
+        t('common.unableToCopy')
+      );
     }
   };
 
-  const charsetSize = getCharsetSize();
+  const charsetSize = buildCharset(state).length;
   const strength = passwords.length > 0 && passwords[0] ? calculateStrength(passwords[0], charsetSize) : null;
 
   const getStrengthLabel = (s: StrengthLevel): string => {

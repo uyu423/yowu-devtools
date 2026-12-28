@@ -284,3 +284,30 @@ describe('copying and sharing', () => {
     });
   });
 });
+
+function rejectClipboard() {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+    new Error('denied')
+  );
+}
+
+describe('strength without ambiguous symbols', () => {
+  it('counts the 14 symbols that remain', () => {
+    // 8 characters of 14 carry 30.5 bits (Medium); of 11 only 27.7 (Weak)
+    seed({ ...NONE, includeSymbols: true, excludeAmbiguous: true, length: 8 });
+    renderApp(<passwordTool.Component />);
+    expect(screen.getByText('Medium')).toBeTruthy();
+  });
+});
+
+describe('failed copies', () => {
+  it.each([1, 2])('reports the failure for %i passwords', async (count) => {
+    seed({ count });
+    const { user } = renderApp(<passwordTool.Component />);
+    rejectClipboard();
+    await user.click(screen.getAllByTitle('Copy')[0]);
+    expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+});
