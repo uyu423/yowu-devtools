@@ -1,0 +1,227 @@
+import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState, type ComponentProps } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CropArea } from '../types';
+import { ImagePreview } from './ImagePreview';
+
+const t = (key: string) => key.split('.').at(-1)!;
+const png = new File(['x'], 'a.png', { type: 'image/png' });
+const text = new File(['x'], 'a.txt', { type: 'text/plain' });
+
+type Props = Partial<ComponentProps<typeof ImagePreview>>;
+
+/** Keeps the crop area in state, as the tool does */
+function Harness({ cropArea = null, onCropAreaChange, ...props }: Props) {
+  const [area, setArea] = useState<CropArea | null>(cropArea);
+  return (
+    <ImagePreview
+      imageUrl="blob:image"
+      metadata={{ fileName: 'a.png', fileSize: 2048, width: 1000, height: 1000, type: 'image/png' }}
+      rotation={0}
+      flipHorizontal={false}
+      flipVertical={false}
+      showCropOverlay
+      onFileSelect={() => {}}
+      t={t}
+      {...props}
+      cropArea={area}
+      onCropAreaChange={(next) => {
+        onCropAreaChange?.(next);
+        setArea(next);
+      }}
+    />
+  );
+}
+
+function setup(props: Props = {}) {
+  const onFileSelect = vi.fn();
+  const onCropAreaChange = vi.fn<(area: CropArea) => void>();
+  render(<Harness onFileSelect={onFileSelect} onCropAreaChange={onCropAreaChange} {...props} />);
+  return { onFileSelect, onCropAreaChange, user: userEvent.setup() };
+}
+
+describe('choosing a file', () => {
+  it('accepts a picked file', async () => {
+    const { user, onFileSelect } = setup({ imageUrl: null, metadata: null });
+    await user.upload(screen.getByLabelText(/dropImageHere/), png);
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(png);
+  });
+
+  it('ignores a cancelled file picker', () => {
+    const { onFileSelect } = setup({ imageUrl: null, metadata: null });
+    fireEvent.change(screen.getByLabelText(/dropImageHere/), { target: { files: [] } });
+    expect(onFileSelect).not.toHaveBeenCalled();
+  });
+
+  it('accepts dropped images only', () => {
+    const { onFileSelect } = setup({ imageUrl: null, metadata: null });
+    const zone = screen.getByText('dropImageHere');
+    fireEvent.drop(zone, { dataTransfer: { files: [text] } });
+    fireEvent.drop(zone, { dataTransfer: { files: [] } });
+    expect(onFileSelect).not.toHaveBeenCalled();
+    fireEvent.drop(zone, { dataTransfer: { files: [png] } });
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(png);
+  });
+
+  it('stops the browser from opening a dropped file', () => {
+    setup({ imageUrl: null, metadata: null });
+    const zone = screen.getByText('dropImageHere');
+    const drop = createEvent.drop(zone, { dataTransfer: { files: [png] } });
+    fireEvent(zone, drop);
+    expect(drop.defaultPrevented).toBe(true);
+  });
+
+  it('accepts the first image on the clipboard', () => {
+    const { onFileSelect } = setup();
+    const item = (type: string, file: File | null) => ({ type, getAsFile: () => file });
+    fireEvent.paste(document, {
+      clipboardData: {
+        items: [
+          item('text/plain', text),
+          item('image/png', null),
+          item('image/png', png),
+          item('image/png', new File(['y'], 'b.png')),
+        ],
+      },
+    });
+    expect(onFileSelect).toHaveBeenCalledExactlyOnceWith(png);
+  });
+
+  it('ignores a paste without data and pastes after unmounting', () => {
+    const onFileSelect = vi.fn();
+    const { unmount } = render(<Harness onFileSelect={onFileSelect} />);
+    fireEvent.paste(document);
+    unmount();
+    fireEvent.paste(document, {
+      clipboardData: { items: [{ type: 'image/png', getAsFile: () => png }] },
+    });
+    expect(onFileSelect).not.toHaveBeenCalled();
+  });
+
+  it('replaces the current image by picking or dropping', async () => {
+    const { user, onFileSelect } = setup();
+    await user.upload(screen.getByLabelText('changeFile'), png);
+    const image = screen.getByAltText('Preview');
+    fireEvent.dragOver(image);
+    expect(screen.getByText('dropToReplace')).toBeTruthy();
+    fireEvent.dragLeave(image);
+    expect(screen.queryByText('dropToReplace')).toBeNull();
+    fireEvent.dragOver(image);
+    fireEvent.drop(image, { dataTransfer: { files: [png] } });
+    expect(screen.queryByText('dropToReplace')).toBeNull();
+    expect(onFileSelect).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('preview', () => {
+  it('shows the dimensions and file size', () => {
+    setup();
+    expect(screen.getByText('1000 × 1000 • 2.0 KB')).toBeTruthy();
+  });
+
+  it('mirrors first and turns second, like the export', () => {
+    setup({ rotation: 90, flipHorizontal: true, flipVertical: true });
+    // CSS applies the rightmost function first
+    expect(screen.getByAltText('Preview').parentElement!.style.transform).toBe(
+      'rotate(90deg) scaleX(-1) scaleY(-1)'
+    );
+  });
+
+  it('places the crop frame in proportion to the image', () => {
+    setup({ cropArea: { x: 100, y: 250, width: 500, height: 333.4 } });
+    const { style } = screen.getByText('500 × 333').parentElement!;
+    expect([style.left, style.top, style.width]).toEqual(['10%', '25%', '50%']);
+    expect(parseFloat(style.height)).toBeCloseTo(33.34);
+  });
+
+  it.each([
+    ['cropping is off', { showCropOverlay: false }],
+    ['the image size is unknown', { metadata: null }],
+  ])('hides the crop frame while %s', (_label, props) => {
+    setup({ cropArea: { x: 0, y: 0, width: 200, height: 100 }, ...props });
+    expect(screen.queryByText('200 × 100')).toBeNull();
+  });
+
+  it.each([
+    [{ rotation: 90 as const }, 'translateX(-50%) rotate(-90deg)'],
+    [{ flipHorizontal: true }, 'translateX(-50%) scaleX(-1)'],
+    [{ flipVertical: true }, 'translateX(-50%) scaleY(-1)'],
+  ])('keeps the size label readable with %j', (props, transform) => {
+    setup({ cropArea: { x: 0, y: 0, width: 200, height: 100 }, ...props });
+    expect(screen.getByText('200 × 100').style.transform).toBe(transform);
+  });
+});
+
+describe('dragging the crop frame', () => {
+  const start: CropArea = { x: 200, y: 300, width: 400, height: 200 };
+  const frame = () => screen.getByText(/^\d+ × \d+$/).parentElement!;
+  const handle = (corner: string) =>
+    frame().querySelector<HTMLElement>(`.cursor-${corner}-resize`)!;
+
+  /** Screen pixels; the 1000px image is shown at 500px, so one pixel moves it by two */
+  function drag(target: HTMLElement, ...moves: [x: number, y: number][]) {
+    fireEvent.mouseDown(target, { clientX: 100, clientY: 100 });
+    for (const [x, y] of moves) {
+      fireEvent.mouseMove(document, { clientX: 100 + x, clientY: 100 + y });
+    }
+    fireEvent.mouseUp(document);
+  }
+
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(10, 20, 500, 500)
+    );
+  });
+
+  it('moves with the pointer and stops when the button is released', () => {
+    const { onCropAreaChange } = setup({ cropArea: start });
+    drag(frame(), [10, 5], [20, -5]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ ...start, x: 240, y: 290 });
+
+    fireEvent.mouseMove(document, { clientX: 400, clientY: 400 });
+    expect(onCropAreaChange).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [[-400, -400], { x: 0, y: 0 }],
+    [[400, 400], { x: 600, y: 800 }],
+  ] as const)('stays inside the image when moved by %j', ([x, y], position) => {
+    const { onCropAreaChange } = setup({ cropArea: start });
+    drag(frame(), [x, y]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ ...start, ...position });
+  });
+
+  // The pointer moves 10px right and 20px down; the frame has to follow it on screen
+  it.each([
+    [{ rotation: 90 as const }, { x: 240, y: 280 }],
+    [{ rotation: 180 as const }, { x: 180, y: 260 }],
+    [{ rotation: 270 as const }, { x: 160, y: 320 }],
+    [{ flipHorizontal: true }, { x: 180, y: 340 }],
+    [{ flipVertical: true }, { x: 220, y: 260 }],
+    [{ rotation: 90 as const, flipHorizontal: true }, { x: 160, y: 280 }],
+  ])('follows the pointer on an image with %j', (props, position) => {
+    const { onCropAreaChange } = setup({ cropArea: start, ...props });
+    drag(frame(), [10, 20]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ ...start, ...position });
+  });
+
+  it.each([
+    ['nw', { x: 220, y: 340, width: 380, height: 160 }],
+    ['ne', { x: 200, y: 340, width: 420, height: 160 }],
+    ['sw', { x: 220, y: 300, width: 380, height: 240 }],
+    ['se', { x: 200, y: 300, width: 420, height: 240 }],
+  ])('moves only the %s corner', (corner, expected) => {
+    const { onCropAreaChange } = setup({ cropArea: start });
+    drag(handle(corner), [10, 20]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith(expected);
+  });
+
+  it('keeps a minimum size and ends at the image border', () => {
+    const { onCropAreaChange } = setup({ cropArea: start });
+    drag(handle('se'), [-300, -300]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 200, y: 300, width: 50, height: 50 });
+    drag(handle('se'), [900, 900]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 200, y: 300, width: 800, height: 700 });
+  });
+});

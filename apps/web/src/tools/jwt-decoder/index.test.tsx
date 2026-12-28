@@ -1,0 +1,213 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS, buildToolStateKey } from '@/lib/storageKeys';
+import { renderApp } from '@/test/renderApp';
+import { jwtDecoderTool } from '.';
+
+vi.mock('@uiw/react-codemirror', () => ({
+  default: (props: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    editable?: boolean;
+  }) => (
+    <textarea
+      value={props.value}
+      placeholder={props.placeholder}
+      readOnly={props.editable === false}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  ),
+}));
+
+function seed(state: object) {
+  localStorage.setItem(
+    buildToolStateKey('jwt-decoder'),
+    JSON.stringify({ state, updatedAt: 0 })
+  );
+}
+
+const SECRET = 'your-256-bit-secret';
+
+// HS256 is the well known jwt.io example; the others were made with Python's hmac module
+const SIGNED: [string, string][] = [
+  ['HS256', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c'],
+  ['HS384', 'eyJhbGciOiJIUzM4NCIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.RGFdh_VuEuURSubru7xP4rbaA4boUyueI7rEm75l1cNdE9gQ7H6mx2DYpauBjX5S'],
+  ['HS512', 'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.pazba9Pj009HgANP4pTCQAHpXNU7pVbjIGff_plktSzsa9rXTGzFngaawzXGEO6Q0Hx5dtGi-dMDlIadV81o3Q'],
+];
+
+// RFC 7515 appendix A.1: the JSON contains line breaks, exp is 1300819380
+const RFC7515_A1 = 'eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+
+function open(token: string, verifyKey = '') {
+  seed({ token, verifyKey });
+  return renderApp(<jwtDecoderTool.Component />);
+}
+const pageText = () => document.body.textContent!;
+const localTime = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString();
+
+describe('decoding', () => {
+  it('decodes the RFC 7515 example token', () => {
+    open(RFC7515_A1);
+    expect(screen.getByText('"joe"')).toBeTruthy();
+    expect(screen.getByText('1300819380')).toBeTruthy();
+    expect(pageText()).toContain('http://example.com/is_root');
+    expect(screen.getByText('"HS256"')).toBeTruthy();
+    expect(
+      screen.getByText('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')
+    ).toBeTruthy();
+  });
+
+  it('decodes UTF-8 text', () => {
+    open('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoi7ZmN6ri464-ZIPCfmIAifQ.1excb6dT3r1iBLvNnEf0ABGSQVfEJFGmsE2w2bp-TJM');
+    expect(screen.getByText('"홍길동 😀"')).toBeTruthy();
+  });
+
+  it('accepts a token pasted with surrounding white space', () => {
+    renderApp(<jwtDecoderTool.Component />);
+    fireEvent.change(screen.getByPlaceholderText(/^Paste JWT token/), {
+      target: { value: `  ${SIGNED[0][1]}\n` },
+    });
+    expect(screen.getByText('"John Doe"')).toBeTruthy();
+  });
+
+  it.each([
+    ['two parts', 'a.b', /^Invalid JWT format/],
+    ['a header that is not JSON', 'bm90IGpzb24.eyJhIjoxfQ.x', /^Failed to decode JWT header/],
+    ['a payload that is not Base64URL', 'eyJhbGciOiJub25lIn0.***.x', /^Failed to decode JWT payload/],
+  ])('explains the problem with %s', (_name, token, message) => {
+    open(token);
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.queryByText('Validation Status')).toBeNull();
+  });
+
+  it('copies header, payload and signature', async () => {
+    const { user } = open(SIGNED[0][1]);
+    const [header, payload, signature] = screen.getAllByTitle('Copy');
+    await user.click(header);
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
+      alg: 'HS256',
+      typ: 'JWT',
+    });
+    await user.click(payload);
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
+      sub: '1234567890',
+      name: 'John Doe',
+      iat: 1516239022,
+    });
+    await user.click(signature);
+    expect(await navigator.clipboard.readText()).toBe(
+      SIGNED[0][1].split('.')[2]
+    );
+  });
+
+  it('forgets the token on reset', async () => {
+    const { user } = open(SIGNED[0][1], SECRET);
+    await user.click(screen.getByTitle('Reset Tool'));
+    expect(screen.queryByText('Validation Status')).toBeNull();
+    expect(
+      JSON.parse(localStorage.getItem(buildToolStateKey('jwt-decoder'))!).state
+    ).toEqual({ token: '', verifyKey: '' });
+  });
+
+  it('decodes in the dark theme too', () => {
+    localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
+    open(SIGNED[0][1]);
+    expect(screen.getByText('"John Doe"').closest('.text-gray-100')).toBeTruthy();
+  });
+
+  it('warns before sharing a token', async () => {
+    const { user } = open(SIGNED[0][1]);
+    await user.click(screen.getByTitle('Share State'));
+    expect(screen.getByText('Sensitive Data Warning')).toBeTruthy();
+  });
+});
+
+describe('time claims', () => {
+  const at = (seconds: number) =>
+    vi.useFakeTimers({ toFake: ['Date'], now: seconds * 1000 });
+
+  it('accepts a token before its expiry time', () => {
+    at(1300819379);
+    open(RFC7515_A1);
+    expect(screen.getByText('Valid')).toBeTruthy();
+    expect(screen.getByText('Token is valid (not expired)')).toBeTruthy();
+  });
+
+  it('rejects a token after its expiry time and says when it expired', () => {
+    at(1300819381);
+    open(RFC7515_A1);
+    expect(screen.getByText('Invalid')).toBeTruthy();
+    expect(pageText()).toContain('Token has expired');
+    expect(pageText()).toContain(localTime(1300819380));
+  });
+
+  it('rejects a token before its nbf time', () => {
+    at(1799999999);
+    open('eyJhbGciOiJub25lIn0.eyJuYmYiOjE4MDAwMDAwMDB9.');
+    expect(screen.getByText('Invalid')).toBeTruthy();
+    expect(pageText()).toContain('Token is not yet valid');
+    expect(pageText()).toContain(localTime(1800000000));
+  });
+
+  it('accepts a token from its nbf time on', () => {
+    at(1800000000);
+    open('eyJhbGciOiJub25lIn0.eyJuYmYiOjE4MDAwMDAwMDB9.');
+    expect(screen.getByText('Valid')).toBeTruthy();
+  });
+
+  it('shows when the token was issued', () => {
+    open(SIGNED[0][1]);
+    expect(pageText()).toContain(localTime(1516239022));
+  });
+});
+
+describe('signature verification', () => {
+  it.each(SIGNED)('verifies %s with the right secret only', async (_alg, token) => {
+    open(token);
+    expect(screen.getByText('Not verified')).toBeTruthy();
+    const key = screen.getByPlaceholderText(/^Enter HMAC secret key/);
+    fireEvent.change(key, { target: { value: SECRET } });
+    expect(await screen.findByText('Verified')).toBeTruthy();
+    expect(screen.getByText('Signature is valid.')).toBeTruthy();
+
+    fireEvent.change(key, { target: { value: 'wrong' } });
+    expect(await screen.findByText('Verification failed')).toBeTruthy();
+    expect(screen.queryByText('Verified')).toBeNull();
+
+    fireEvent.change(key, { target: { value: '' } });
+    await waitFor(() => expect(screen.getByText('Not verified')).toBeTruthy());
+  });
+
+  it('detects a changed payload', async () => {
+    const [header, , signature] = SIGNED[0][1].split('.');
+    open(`${header}.eyJzdWIiOiJhZG1pbiJ9.${signature}`, SECRET);
+    expect(await screen.findByText('Verification failed')).toBeTruthy();
+    expect(screen.getByText(/^Signature verification failed\./)).toBeTruthy();
+  });
+
+  it('names an algorithm it does not support', async () => {
+    open('eyJhbGciOiJQUzI1NiJ9.eyJhIjoxfQ.AAAA', 'key');
+    expect(
+      await screen.findByText(/Unsupported algorithm: PS256/)
+    ).toBeTruthy();
+    expect(screen.getByText('Verification failed')).toBeTruthy();
+  });
+
+  it.each([
+    ['RS256', 'eyJhbGciOiJSUzI1NiJ9.eyJhIjoxfQ.AAAA'],
+    ['ES256', 'eyJhbGciOiJFUzI1NiJ9.eyJhIjoxfQ.AAAA'],
+  ])('asks for a public key for %s and reports an unusable one', async (_alg, token) => {
+    open(token);
+    const key = screen.getByPlaceholderText(/^Enter public key/);
+    fireEvent.change(key, { target: { value: '***' } });
+    expect(await screen.findByText(/^Error:/)).toBeTruthy();
+    expect(screen.getByText('Verification failed')).toBeTruthy();
+  });
+
+  it('asks for a key in general terms for other algorithms', () => {
+    open('eyJhbGciOiJub25lIn0.eyJuYmYiOjE4MDAwMDAwMDB9.');
+    expect(screen.getByPlaceholderText('Enter verification key')).toBeTruthy();
+  });
+});

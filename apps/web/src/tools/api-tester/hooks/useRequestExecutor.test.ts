@@ -1,0 +1,433 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RequestSpec } from '@yowu-devtools/shared';
+import type { ApiTesterState, ResponseData } from '../types';
+import { createKeyValueItem } from '../utils';
+import { useRequestExecutor } from './useRequestExecutor';
+
+const request = (overrides: Partial<ApiTesterState> = {}): ApiTesterState => ({
+  method: 'GET',
+  url: 'https://api.test/users',
+  queryParams: [],
+  headers: [],
+  body: { kind: 'none' },
+  timeoutMs: 5000,
+  followRedirects: true,
+  credentials: 'omit',
+  includeCookies: false,
+  selectedMode: 'direct',
+  activeTab: 'params',
+  responseTab: 'body',
+  ...overrides,
+});
+
+const fetchMock = vi.fn<typeof fetch>();
+
+async function setup() {
+  const { result } = renderHook(() => useRequestExecutor());
+  await waitFor(() => expect(result.current.extensionStatus).not.toBe('checking'));
+  return result;
+}
+
+async function execute(overrides: Partial<ApiTesterState> = {}) {
+  const result = await setup();
+  let response!: ResponseData;
+  await act(async () => {
+    response = await result.current.executeRequest(request(overrides));
+  });
+  expect(result.current.response).toEqual(response);
+  expect(result.current.isLoading).toBe(false);
+  return response;
+}
+
+const sentOptions = () => fetchMock.mock.calls[0][1]!;
+
+beforeEach(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async () => new Response('ok'));
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+describe('direct requests', () => {
+  it('sends method, query, enabled headers and fetch options', async () => {
+    await execute({
+      url: 'https://api.test/users?old=1',
+      queryParams: [
+        createKeyValueItem('page', '2'),
+        createKeyValueItem('off', '1', false),
+      ],
+      headers: [
+        createKeyValueItem('Accept', 'text/csv'),
+        createKeyValueItem('X-Off', '1', false),
+        createKeyValueItem('', 'x'),
+      ],
+      credentials: 'include',
+    });
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/users?page=2');
+    expect(sentOptions()).toMatchObject({
+      method: 'GET',
+      headers: { Accept: 'text/csv' },
+      credentials: 'include',
+      redirect: 'follow',
+    });
+    expect(sentOptions().body).toBeUndefined();
+  });
+
+  it('does not follow redirects when that is switched off', async () => {
+    await execute({ followRedirects: false });
+    expect(sentOptions().redirect).toBe('manual');
+  });
+
+  it('adds the content type of the body when none is set', async () => {
+    await execute({ method: 'POST', body: { kind: 'json', text: '{"a":1}' } });
+    expect(sentOptions()).toMatchObject({
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"a":1}',
+    });
+  });
+
+  it('keeps a content type chosen by the user in any case', async () => {
+    await execute({
+      method: 'PUT',
+      headers: [createKeyValueItem('content-type', 'text/csv')],
+      body: { kind: 'text', text: 'a,b' },
+    });
+    expect(sentOptions()).toMatchObject({
+      headers: { 'content-type': 'text/csv' },
+      body: 'a,b',
+    });
+    expect(sentOptions().headers).not.toHaveProperty('Content-Type');
+  });
+
+  it('encodes enabled form fields', async () => {
+    await execute({
+      method: 'POST',
+      body: {
+        kind: 'urlencoded',
+        items: [
+          createKeyValueItem('name', 'a & b'),
+          createKeyValueItem('off', '1', false),
+          createKeyValueItem('', 'x'),
+        ],
+      },
+    });
+    expect(String(sentOptions().body)).toBe('name=a+%26+b');
+    expect(sentOptions().headers).toEqual({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
+  });
+
+  it('sends multipart fields and files and leaves the boundary to the browser', async () => {
+    await execute({
+      method: 'POST',
+      headers: [createKeyValueItem('Content-Type', 'application/json')],
+      body: {
+        kind: 'multipart',
+        items: [
+          { id: '1', key: 'title', type: 'text', textValue: 'Hi' },
+          { id: '2', key: 'empty', type: 'text' },
+          {
+            id: '3',
+            key: 'photo',
+            type: 'file',
+            fileName: 'a.png',
+            fileData: 'AP8Q', // 00 ff 10
+            mimeType: 'image/png',
+          },
+          { id: '4', key: 'raw', type: 'file', fileName: 'b', fileData: 'AAAA' },
+          { id: '5', key: 'not-chosen', type: 'file' },
+        ],
+      },
+    });
+    const form = sentOptions().body as FormData;
+    expect([...form.keys()]).toEqual(['title', 'empty', 'photo', 'raw']);
+    expect(form.get('title')).toBe('Hi');
+    expect(form.get('empty')).toBe('');
+    const photo = form.get('photo') as File;
+    expect([photo.name, photo.type, photo.size]).toEqual(['a.png', 'image/png', 3]);
+    expect((form.get('raw') as File).type).toBe('application/octet-stream');
+    expect(sentOptions().headers).toEqual({});
+  });
+
+  it('never sends a body with GET', async () => {
+    await execute({ body: { kind: 'text', text: 'left over' } });
+    expect(sentOptions().body).toBeUndefined();
+  });
+
+  it('returns status, headers and text of an HTTP error response', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{"error":"gone"}', {
+        status: 410,
+        statusText: 'Gone',
+        headers: { 'Content-Type': 'application/json', 'X-Trace': 't1' },
+      })
+    );
+    const response = await execute();
+    expect(response).toMatchObject({
+      ok: false,
+      status: 410,
+      statusText: 'Gone',
+      headers: { 'content-type': 'application/json', 'x-trace': 't1' },
+      body: { kind: 'text', data: '{"error":"gone"}' },
+      method: 'cors',
+    });
+    expect(response.error).toBeUndefined();
+    expect(response.timingMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it('returns binary data byte for byte as base64', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(new Uint8Array([0, 255, 16]), {
+        headers: { 'Content-Type': 'image/png' },
+      })
+    );
+    expect((await execute()).body).toEqual({ kind: 'base64', data: 'AP8Q' });
+  });
+
+  it.each([
+    [new TypeError('Failed to fetch'), 'CORS_ERROR', /CORS restrictions/],
+    [
+      new TypeError('NetworkError when attempting to fetch resource.'),
+      'CORS_ERROR',
+      /CORS restrictions/,
+    ],
+    [new Error('Invalid name'), 'NETWORK_ERROR', /^Invalid name$/],
+    ['odd failure', 'UNKNOWN_ERROR', /unknown error/i],
+  ])('explains the failure %s', async (failure, code, message) => {
+    fetchMock.mockRejectedValue(failure);
+    const response = await execute();
+    expect(response).toMatchObject({ ok: false, method: 'cors', error: { code } });
+    expect(response.error!.message).toMatch(message);
+    expect(response.status).toBeUndefined();
+  });
+});
+
+describe('stopping a request', () => {
+  /** A server that never answers; the promise rejects when aborted. */
+  const hang = () =>
+    fetchMock.mockImplementation(
+      (_url, options) =>
+        new Promise((_resolve, reject) => {
+          options!.signal!.addEventListener('abort', () =>
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          );
+        })
+    );
+
+  it('aborts after the configured timeout', async () => {
+    const result = await setup();
+    vi.useFakeTimers();
+    hang();
+    let pending!: Promise<ResponseData>;
+    act(() => {
+      pending = result.current.executeRequest(request({ timeoutMs: 5000 }));
+    });
+    expect(result.current.isLoading).toBe(true);
+
+    await act(() => vi.advanceTimersByTimeAsync(4999));
+    expect(sentOptions().signal!.aborted).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(sentOptions().signal!.aborted).toBe(true);
+    expect((await pending).error).toEqual({
+      code: 'TIMEOUT',
+      message: 'Request timeout after 5000ms',
+    });
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('aborts the running request when the user cancels', async () => {
+    const result = await setup();
+    hang();
+    let pending!: Promise<ResponseData>;
+    act(() => {
+      pending = result.current.executeRequest(request());
+    });
+    await act(async () => {
+      result.current.cancelRequest();
+      await pending;
+    });
+    expect(sentOptions().signal!.aborted).toBe(true);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('does nothing when there is no request to cancel', async () => {
+    const result = await setup();
+    act(() => result.current.cancelRequest());
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.response).toBeNull();
+  });
+
+  it('forgets the response when it is cleared', async () => {
+    const result = await setup();
+    await act(() => result.current.executeRequest(request()));
+    expect(result.current.response).not.toBeNull();
+    act(() => result.current.clearResponse());
+    expect(result.current.response).toBeNull();
+  });
+
+  it('stops loading when a request cannot be started', async () => {
+    const result = await setup();
+    // randomUUID is missing on pages served without HTTPS
+    vi.spyOn(crypto, 'randomUUID').mockImplementation(() => {
+      throw new Error('not available');
+    });
+    await act(async () => {
+      await expect(result.current.executeRequest(request())).rejects.toThrow(
+        'not available'
+      );
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('requests through the extension', () => {
+  type Message = { type: string; payload?: unknown };
+
+  function installExtension(replies: Record<string, unknown>) {
+    const sent: Message[] = [];
+    vi.stubGlobal('chrome', {
+      runtime: {
+        sendMessage: (
+          _id: string,
+          message: Message,
+          callback: (response: unknown) => void
+        ) => {
+          if (message.type !== 'PING') sent.push(message);
+          const reply = { PING: { type: 'PONG' }, ...replies }[message.type];
+          if (reply instanceof Error || typeof reply === 'string') throw reply;
+          callback(reply);
+        },
+      },
+    });
+    return sent;
+  }
+  const permission = (granted: boolean) => ({
+    type: 'PERMISSION_STATUS',
+    payload: { granted, origin: 'https://api.test' },
+  });
+  const answer = { id: 'r', ok: true, status: 200, body: { kind: 'text', data: 'hi' } };
+  const extension = { selectedMode: 'extension' as const };
+
+  it('sends the request without using fetch', async () => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
+    });
+    const response = await execute({
+      ...extension,
+      method: 'POST',
+      queryParams: [createKeyValueItem('a', '1')],
+      headers: [createKeyValueItem('X-A', 'b', false)],
+      body: { kind: 'text', text: 'body' },
+      includeCookies: true,
+      followRedirects: false,
+      credentials: 'same-origin',
+    });
+    expect(response).toEqual({ ...answer, method: 'extension' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sent.map((message) => message.type)).toEqual([
+      'CHECK_PERMISSION',
+      'EXECUTE_REQUEST',
+    ]);
+    expect(sent[0].payload).toEqual({ origin: 'https://api.test' });
+    expect(sent[1].payload as RequestSpec).toMatchObject({
+      method: 'POST',
+      url: 'https://api.test/users?a=1',
+      headers: [{ key: 'X-A', value: 'b', enabled: false }],
+      body: { kind: 'text', text: 'body' },
+      options: {
+        timeoutMs: 5000,
+        redirect: 'manual',
+        credentials: 'omit',
+        includeCookies: true,
+      },
+    });
+  });
+
+  it('asks for permission first when the origin is new', async () => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(false),
+      REQUEST_PERMISSION: permission(true),
+      EXECUTE_REQUEST: { type: 'RESPONSE', payload: answer },
+    });
+    const response = await execute({ ...extension, credentials: 'include' });
+    expect(response.status).toBe(200);
+    expect(sent.map((message) => message.type)).toEqual([
+      'CHECK_PERMISSION',
+      'REQUEST_PERMISSION',
+      'EXECUTE_REQUEST',
+    ]);
+    expect((sent[2].payload as RequestSpec).options).toMatchObject({
+      redirect: 'follow',
+      credentials: 'include',
+    });
+  });
+
+  it('does not send the request when permission is refused', async () => {
+    const sent = installExtension({
+      CHECK_PERMISSION: permission(false),
+      REQUEST_PERMISSION: permission(false),
+    });
+    const response = await execute(extension);
+    expect(response).toMatchObject({
+      ok: false,
+      method: 'extension',
+      error: { code: 'PERMISSION_DENIED' },
+    });
+    expect(response.error!.message).toContain('https://api.test');
+    expect(sent.map((message) => message.type)).not.toContain('EXECUTE_REQUEST');
+  });
+
+  it('reports extension errors with the request that caused them', async () => {
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: {
+        type: 'ERROR',
+        error: { code: 'NETWORK_ERROR', message: 'DNS failed' },
+      },
+    });
+    const { error } = await execute({
+      ...extension,
+      method: 'PATCH',
+      headers: [
+        createKeyValueItem('X-A', '1'),
+        createKeyValueItem('X-B', '2'),
+        createKeyValueItem('X-Off', '3', false),
+      ],
+    });
+    expect(error).toMatchObject({ code: 'NETWORK_ERROR', message: 'DNS failed' });
+    expect(error!.details).toContain('Error Code: NETWORK_ERROR');
+    expect(error!.details).toContain('URL: https://api.test/users');
+    expect(error!.details).toContain('Method: PATCH');
+    expect(error!.details).toContain('Headers: X-A: 1, X-B: 2');
+    expect(error!.details).not.toContain('X-Off');
+  });
+
+  it('uses a general error code when the browser API fails', async () => {
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: new Error('Port closed'),
+    });
+    const { error } = await execute(extension);
+    expect(error).toMatchObject({ code: 'EXTENSION_ERROR', message: 'Port closed' });
+    expect(error!.details).toContain('Error: Port closed');
+    expect(error!.details).toContain('Stack Trace:');
+    expect(error!.details).toContain('Headers: (none)');
+  });
+
+  it('handles failures that are not Error objects', async () => {
+    installExtension({
+      CHECK_PERMISSION: permission(true),
+      EXECUTE_REQUEST: 'odd failure',
+    });
+    const { error } = await execute(extension);
+    expect(error).toMatchObject({
+      code: 'EXTENSION_ERROR',
+      message: 'Extension request failed',
+    });
+    expect(error!.details).not.toContain('Stack Trace:');
+  });
+});

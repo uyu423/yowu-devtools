@@ -68,7 +68,7 @@ AI Agents and humans must follow it before and during any change.
 
 1. **Lint:** `pnpm lint`  
    - Fix **warnings as well as errors** when reasonable (especially for new/changed code).
-2. **Tests:** `pnpm test`  
+2. **Tests:** `pnpm test`, and `pnpm --filter @yowu-devtools/web test:coverage` before merging  
    - Required if tests exist for the touched area (or if changes can affect parsing/formatting/core logic).
 3. **Build:** `pnpm build`  
    - Mandatory for any code/config/i18n change.
@@ -141,6 +141,15 @@ When submitting work (commit/PR), state which commands you ran.
   - `*.test.ts` / `*.test.tsx` beside the module, or
   - `src/<feature>/__tests__/` if the feature is large
 - Prefer deterministic unit tests over snapshot churn.
+
+### Coverage: keep at least 90%
+- Lines, statements, functions and branches of `apps/web/src` must each stay at **90% or higher**, UI code included. Thresholds live in `apps/web/vite.config.ts`, and the deploy workflow fails below them.
+- Check with `pnpm --filter @yowu-devtools/web test:coverage`.
+- New or changed code comes with tests, and a new tool must reach 90% on its own. A bug fix includes a test that fails without the fix.
+- Only locale data (`src/i18n`) and test helpers (`src/test`) are excluded. Do not lower thresholds, exclude source files or add coverage-ignore comments to pass.
+- Tests must assert behaviour with independently derived expected values, including error paths. Tests without assertions do not count.
+- Use `renderApp` from `src/test/renderApp.tsx` for UI that needs router, i18n or theme. Tests must pass in any system time zone.
+
 - Use `test-data/` fixtures when exercising parsers/formatters and edge cases.
 - If automated coverage is missing, include **manual verification steps** in the PR description.
 

@@ -16,11 +16,16 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Full-page tests are slow on shared CI runners
+    testTimeout: 20_000,
+    setupFiles: ['./src/test/setup.ts'],
     coverage: {
       include: ['src/**/*.{ts,tsx}'],
-      // Locale files are plain data
-      exclude: ['src/i18n/**'],
+      // Locale files are plain data; src/test holds test helpers
+      exclude: ['src/i18n/**', 'src/test/**'],
       reporter: ['text-summary', 'json-summary'],
+      // Minimum required by AGENTS.md; the deploy workflow enforces it
+      thresholds: { lines: 90, statements: 90, functions: 90, branches: 90 },
     },
   },
   plugins: [
