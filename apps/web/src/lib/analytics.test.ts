@@ -40,6 +40,7 @@ describe('analytics', () => {
   it('never includes shared input in what it sends', () => {
     visit('https://tools.yowu.dev/json/?d=SECRET#d=SECRET');
     analytics.startAnalytics();
+    analytics.trackPageView('home', 'ko-KR');
     analytics.trackPageView('json', 'ko-KR');
     analytics.trackToolUse('json');
     expect(JSON.stringify(sent())).not.toContain('SECRET');
@@ -58,6 +59,15 @@ describe('analytics', () => {
       'default',
       { analytics_storage: 'denied', region: expect.arrayContaining(['DE', 'GB']) },
     ]);
+  });
+
+  it('leaves the first page view to gtag.js and sends later ones', () => {
+    visit('https://tools.yowu.dev/');
+    analytics.startAnalytics();
+    analytics.trackPageView('home', 'en-US');
+    expect(events('page_view')).toHaveLength(0);
+    analytics.trackPageView('json', 'en-US');
+    expect(events('page_view')).toHaveLength(1);
   });
 
   it('loads once and counts each tool once', () => {
