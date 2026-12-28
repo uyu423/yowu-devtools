@@ -92,6 +92,26 @@ describe('request building', () => {
     expect(options.headers).toEqual({ 'X-One': '1', Authorization: 'Basic dXNlcjpwYXNz' });
   });
 
+  it('puts parameters before a fragment', async () => {
+    const params = [item('q', '1')];
+    expect((await sent({ url: 'https://api.test/items#top', params })).url).toBe('https://api.test/items?q=1#top');
+    expect((await sent({ url: '/items#top', params })).url).toBe('/items?q=1#top');
+  });
+
+  it('encodes Basic credentials as UTF-8', async () => {
+    const { options } = await sent({ auth: { username: '사용자', password: 'é' } });
+    // UTF-8 bytes: EC 82 AC EC 9A A9 EC 9E 90, 3A, C3 A9
+    expect(options.headers).toEqual({ Authorization: 'Basic 7IKs7Jqp7J6QOsOp' });
+  });
+
+  it('recognises a content type header in any case', async () => {
+    const post = { method: 'POST' as const, body: { mode: 'json' as const, text: '{}' } };
+    const own = await sent({ ...post, headers: [item('content-type', 'application/vnd.api+json')] });
+    expect(own.options.headers).toEqual({ 'content-type': 'application/vnd.api+json' });
+    const blank = await sent({ ...post, headers: [item('content-type', '')] });
+    expect(blank.options.headers).toEqual({ 'content-type': 'application/json' });
+  });
+
   it.each([
     ['json', 'application/json'],
     ['form', 'application/x-www-form-urlencoded'],
@@ -205,6 +225,13 @@ describe('response body handling', () => {
     expect(result.avgSizeBytes).toBe(6);
   });
 
+  it.each(['stream', 'full'] as const)('measures binary bytes in %s mode', async (bodyHandling) => {
+    // None of these bytes is valid UTF-8 on its own; the first three look like a byte order mark
+    const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0xff, 0x80]);
+    const result = await run({ bodyHandling }, async () => new Response(bytes));
+    expect(result.totalDataBytes).toBe(5);
+  });
+
   it.each(['cancel', 'stream'] as const)('accepts responses without a body in %s mode', async (bodyHandling) => {
     const result = await run({ bodyHandling }, async () => new Response(null, { status: 204 }));
     expect(result).toMatchObject({ successRequests: 1, totalDataBytes: 0, statusCodes: { 204: 1 } });
@@ -240,6 +267,13 @@ describe('load shape', () => {
   it('limits a request run to 10,000 requests', async () => {
     const result = await run({ loadMode: requests(20_000) }, server().executor);
     expect(result.totalRequests).toBe(10_000);
+  });
+
+  it.each([[2.9, 2], [0, 1], [NaN, 1]])('runs a concurrency of %d as %i workers', async (concurrency, workers) => {
+    const { executor, maxInFlight } = server(100);
+    await run({ concurrency, loadMode: requests(6) }, executor);
+    expect(executor).toHaveBeenCalledTimes(6);
+    expect(maxInFlight()).toBe(workers);
   });
 
   it('caps concurrency at 6 for HTTP/1.1 and 50 for HTTP/2', async () => {
@@ -454,6 +488,7 @@ describe('built-in fetch', () => {
     }));
     const result = await run({ timeoutMs: 200 });
     expect(result).toMatchObject({ totalRequests: 1, failedRequests: 1 });
+    expect(result.errors).toMatchObject({ timeout: 1, aborted: 0 });
     expect(result.totalTimeMs).toBeCloseTo(200);
   });
 });

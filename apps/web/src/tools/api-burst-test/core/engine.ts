@@ -142,7 +142,10 @@ async function defaultRequestExecutor(
 ): Promise<Response> {
   // Create timeout abort controller
   const timeoutController = new AbortController();
-  const timeoutId = setTimeout(() => timeoutController.abort(), timeoutMs);
+  const timeoutId = setTimeout(
+    () => timeoutController.abort(new DOMException('Request timed out', 'TimeoutError')),
+    timeoutMs
+  );
 
   // Combine with existing signal if present
   const signal = options.signal;
@@ -177,21 +180,37 @@ function buildHeaders(state: ApiBurstTestState): Record<string, string> {
   // Add Content-Type for body if not already set
   const methodSupportsBody = !NO_BODY_METHODS.includes(state.method);
   if (methodSupportsBody && state.body.text.trim()) {
-    if (!headers['Content-Type']) {
+    // Header names are case-insensitive; a second spelling would send both values
+    const contentTypeKey =
+      Object.keys(headers).find(key => key.toLowerCase() === 'content-type') ?? 'Content-Type';
+    if (!headers[contentTypeKey]) {
       if (state.body.mode === 'json') {
-        headers['Content-Type'] = 'application/json';
+        headers[contentTypeKey] = 'application/json';
       } else if (state.body.mode === 'form') {
-        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        headers[contentTypeKey] = 'application/x-www-form-urlencoded';
       }
     }
   }
 
   // Add Basic Auth
   if (state.auth) {
-    headers['Authorization'] = `Basic ${btoa(`${state.auth.username}:${state.auth.password}`)}`;
+    // btoa only accepts characters up to U+00FF, so encode the UTF-8 bytes
+    const credentials = new TextEncoder().encode(`${state.auth.username}:${state.auth.password}`);
+    headers['Authorization'] = `Basic ${btoa(String.fromCharCode(...credentials))}`;
   }
 
   return headers;
+}
+
+/**
+ * Append percent-encoded parameters to the query, before any fragment
+ */
+export function appendQueryParams(url: string, params: Array<{ key: string; value: string }>): string {
+  const [, base, fragment] = /^([^#]*)(.*)$/s.exec(url)!;
+  const queryString = params
+    .map(p => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
+    .join('&');
+  return base + (base.includes('?') ? '&' : '?') + queryString + fragment;
 }
 
 /**
@@ -209,10 +228,7 @@ function buildUrl(state: ApiBurstTestState): string {
     return url.toString();
   } catch {
     // Fallback for invalid URLs
-    const queryString = enabledParams
-      .map(p => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
-      .join('&');
-    return state.url + (state.url.includes('?') ? '&' : '?') + queryString;
+    return appendQueryParams(state.url, enabledParams);
   }
 }
 
@@ -365,8 +381,10 @@ async function executeRequest(
       case 'full':
         // Read and decode full body (slowest, but gets accurate size)
         try {
-          const text = await response.text();
-          dataBytes = new Blob([text]).size;
+          const buffer = await response.arrayBuffer();
+          new TextDecoder().decode(buffer);
+          // Count before decoding: invalid UTF-8 grows when it is decoded
+          dataBytes = buffer.byteLength;
         } catch {
           // Body read error, ignore size
         }
@@ -451,7 +469,10 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
     ? Math.floor(Math.min(state.loadMode.n, HARD_LIMITS.MAX_TOTAL_REQUESTS))
     : Infinity;
   const maxDurationMs = Math.min(state.loadMode.durationMs, HARD_LIMITS.MAX_DURATION_MS);
-  const concurrency = Math.min(state.concurrency, getMaxConcurrency(state.useHttp2));
+  const concurrency = Math.max(
+    1,
+    Math.floor(Math.min(state.concurrency, getMaxConcurrency(state.useHttp2))) || 1
+  );
   const timeoutMs = Math.max(
     HARD_LIMITS.MIN_TIMEOUT_MS,
     Math.min(state.timeoutMs, HARD_LIMITS.MAX_TIMEOUT_MS)
