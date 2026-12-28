@@ -75,6 +75,10 @@ export const koKR = {
     resizeEditor: '편집기 크기 조절',
     dragToResize: '드래그하여 크기 조절',
     dragToResizeOrReset: '드래그하여 크기 조절, 더블 클릭하여 초기화',
+    moveDividerLeft: '구분선을 왼쪽으로 이동',
+    moveDividerRight: '구분선을 오른쪽으로 이동',
+    makeEditorShorter: '편집기 높이 줄이기',
+    makeEditorTaller: '편집기 높이 늘리기',
     jsonItems: '{count}개 항목',
     jsonKeys: '{count}개 키',
     // Share/clipboard

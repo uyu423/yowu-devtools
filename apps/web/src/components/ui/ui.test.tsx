@@ -157,6 +157,160 @@ describe('Select', () => {
     expect(list()).toBeNull();
   });
 
+  describe('keyboard', () => {
+    const fruits = [
+      { value: 'none', label: 'None', disabled: true },
+      { value: 'apple', label: 'Apple' },
+      { value: 'avocado', label: 'Avocado' },
+      { value: 'banana', label: 'Banana', disabled: true },
+      { value: 'blueberry', label: 'Blueberry' },
+      { value: 'cherry', label: 'Cherry' },
+      { value: 'all', label: 'All', disabled: true },
+    ];
+    const active = () => document.activeElement!.textContent;
+    /** Focuses the closed list, which has "avocado" chosen */
+    async function focusFruits(
+      props: Partial<Parameters<typeof Select>[0]> = {}
+    ) {
+      const view = renderSelect({ value: 'avocado', options: fruits, ...props });
+      await view.user.tab();
+      return view;
+    }
+
+    it('starts at the current option and moves past disabled ones', async () => {
+      const { user, onChange } = await focusFruits();
+      await user.keyboard('{ArrowDown}');
+      expect(active()).toBe('Avocado');
+      expect(document.activeElement!.getAttribute('role')).toBe('option');
+      await user.keyboard('{ArrowDown}');
+      expect(active()).toBe('Blueberry');
+      await user.keyboard('{ArrowUp}{ArrowUp}');
+      expect(active()).toBe('Apple');
+      await user.keyboard('{ArrowUp}');
+      expect(active()).toBe('Apple');
+      await user.keyboard('{End}');
+      expect(active()).toBe('Cherry');
+      await user.keyboard('{ArrowDown}');
+      expect(active()).toBe('Cherry');
+      await user.keyboard('{Home}');
+      expect(active()).toBe('Apple');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Enter', '{Enter}'],
+      ['Space', ' '],
+    ])('opens and chooses with %s', async (_name, key) => {
+      const { user, onChange } = await focusFruits();
+      await user.keyboard(key);
+      expect(active()).toBe('Avocado');
+      await user.keyboard(`{ArrowDown}${key}`);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('blueberry');
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(trigger('Avocado'));
+    });
+
+    it.each([
+      ['{ArrowUp}', 'Avocado'],
+      ['{Home}', 'Apple'],
+      ['{End}', 'Cherry'],
+      ['c', 'Cherry'],
+    ])('opens with %s at %s', async (key, expected) => {
+      const { user } = await focusFruits();
+      await user.keyboard(key);
+      expect(document.activeElement!.getAttribute('role')).toBe('option');
+      expect(active()).toBe(expected);
+    });
+
+    it('starts at the first usable option without a current one', async () => {
+      const { user } = await focusFruits({ value: '', placeholder: 'Pick' });
+      await user.keyboard('{ArrowDown}');
+      expect(active()).toBe('Apple');
+    });
+
+    it('finds options by their first letters', async () => {
+      const now = vi
+        .spyOn(Event.prototype, 'timeStamp', 'get')
+        .mockReturnValue(10_000);
+      const { user } = await focusFruits({ value: 'cherry' });
+      await user.keyboard('{Enter}');
+      await user.keyboard('AV');
+      expect(active()).toBe('Avocado');
+      // A pause starts a new search
+      now.mockReturnValue(12_000);
+      await user.keyboard('b');
+      expect(active()).toBe('Blueberry');
+      // The same letter again goes through all matches
+      now.mockReturnValue(14_000);
+      await user.keyboard('a');
+      expect(active()).toBe('Apple');
+      await user.keyboard('a');
+      expect(active()).toBe('Avocado');
+      await user.keyboard('a');
+      expect(active()).toBe('Apple');
+      now.mockReturnValue(16_000);
+      await user.keyboard('z');
+      expect(active()).toBe('Apple');
+    });
+
+    it('finds a number with repeated digits', async () => {
+      const numbers = ['1', '10', '11', '12'].map((n) => ({
+        value: n,
+        label: n,
+      }));
+      const { user } = await focusFruits({ value: '12', options: numbers });
+      await user.keyboard('{Enter}');
+      await user.keyboard('11');
+      expect(active()).toBe('11');
+    });
+
+    it('ignores shortcuts and keys used by an input method', async () => {
+      const { user, onChange } = await focusFruits();
+      await user.keyboard('{Control>}c{/Control}');
+      expect(list()).toBeNull();
+      await user.keyboard('{Enter}');
+      for (const key of ['ArrowDown', 'End', 'Escape', 'Enter', 'Tab', 'c']) {
+        fireEvent.keyDown(document.activeElement!, { key, isComposing: true });
+        fireEvent.keyDown(document.activeElement!, { key, keyCode: 229 });
+      }
+      expect(active()).toBe('Avocado');
+      expect(list()).not.toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('closes with Tab and moves on from the trigger', async () => {
+      const onChange = vi.fn();
+      const { user } = renderApp(
+        <>
+          <button>Before</button>
+          <Select value="apple" onChange={onChange} options={fruits} />
+          <button>After</button>
+        </>
+      );
+      await user.click(trigger('Apple'));
+      await user.tab();
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(screen.getByText('After'));
+      await user.click(trigger('Apple'));
+      await user.tab({ shift: true });
+      expect(document.activeElement).toBe(screen.getByText('Before'));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('can be closed when no option is usable', async () => {
+      const { user } = await focusFruits({
+        value: 'none',
+        options: [fruits[0]],
+      });
+      await user.keyboard('{Enter}');
+      expect(list()).not.toBeNull();
+      await user.keyboard('{ArrowDown}{End}n');
+      expect(document.activeElement).toBe(trigger('None'));
+      await user.keyboard('{Escape}');
+      expect(list()).toBeNull();
+    });
+  });
+
   it('refers only to labels that exist', async () => {
     const { user, container } = renderSelect();
     await user.click(trigger());

@@ -74,6 +74,67 @@ const CollapsedNavItem: React.FC<{
   </Tooltip>
 );
 
+/** Row of the expanded sidebar: a link with a favorite button on top of it */
+const ToolNavItem: React.FC<{
+  tool: (typeof tools)[0];
+  to: string;
+  onClick: () => void;
+  isStarred: boolean;
+  onToggleStar: () => void;
+  /** Show the star of a favorite without hovering the row */
+  keepStarVisible?: boolean;
+}> = ({ tool, to, onClick, isStarred, onToggleStar, keepStarVisible = true }) => {
+  const { t } = useI18n();
+  return (
+    <div className="group relative">
+      <NavLink
+        to={to}
+        onClick={onClick}
+        className={({ isActive }) =>
+          cn(
+            'peer flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
+            isActive
+              ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+              : 'text-gray-700 group-hover:bg-gray-100 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:bg-gray-800 dark:group-hover:text-white'
+          )
+        }
+      >
+        {tool.icon && (
+          <tool.icon className="w-4 h-4 mr-3 opacity-70 flex-shrink-0" />
+        )}
+        <span className="flex-1">{tool.title}</span>
+        {tool.beta && <BetaBadge size="sm" />}
+        {/* Room for the button, which must not be inside the link */}
+        <span className="w-[22px] h-[22px] flex-shrink-0" />
+      </NavLink>
+      <button
+        type="button"
+        onClick={onToggleStar}
+        className={cn(
+          'absolute right-3 top-1/2 -translate-y-1/2',
+          // Same colors as the text of the link
+          'text-gray-700 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:text-white',
+          'peer-aria-[current=page]:!text-blue-700 dark:peer-aria-[current=page]:!text-blue-300',
+          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity',
+          isStarred && keepStarVisible && 'opacity-100'
+        )}
+        title={
+          isStarred
+            ? t('sidebar.removeFromFavorites')
+            : t('sidebar.addToFavorites')
+        }
+      >
+        <Star
+          className={cn(
+            'w-3.5 h-3.5',
+            isStarred && 'fill-yellow-400 text-yellow-400'
+          )}
+        />
+      </button>
+    </div>
+  );
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   isCollapsed,
@@ -142,13 +203,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   React.useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Only close the settings, not the mobile menu around them
+        event.stopPropagation();
         setIsSettingsOpen(false);
         settingsButtonRef.current?.focus();
       }
     };
     if (isSettingsOpen) {
-      document.addEventListener('keydown', handleEscape);
-      return () => document.removeEventListener('keydown', handleEscape);
+      document.addEventListener('keydown', handleEscape, true);
+      return () => document.removeEventListener('keydown', handleEscape, true);
     }
   }, [isSettingsOpen]);
 
@@ -404,36 +467,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div className="space-y-1 mt-1">
                 {favoriteTools.map((tool) => (
-                  <NavLink
+                  <ToolNavItem
                     key={tool.id}
+                    tool={tool}
                     to={getLocalePath(tool.path)}
                     onClick={onCloseMobile}
-                    className={({ isActive }) =>
-                      cn(
-                        'group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
-                      )
-                    }
-                  >
-                    {tool.icon && (
-                      <tool.icon className="w-4 h-4 mr-3 opacity-70 flex-shrink-0" />
-                    )}
-                    <span className="flex-1">{tool.title}</span>
-                    {tool.beta && <BetaBadge size="sm" />}
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleFavorite(tool.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0"
-                      title={t('sidebar.removeFromFavorites')}
-                    >
-                      <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                    </button>
-                  </NavLink>
+                    isStarred
+                    onToggleStar={() => toggleFavorite(tool.id)}
+                    keepStarVisible={false}
+                  />
                 ))}
               </div>
             </div>
@@ -448,50 +490,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div className="space-y-1 mt-1">
                 {recentToolItems.map((tool) => (
-                  <NavLink
+                  <ToolNavItem
                     key={tool.id}
+                    tool={tool}
                     to={getLocalePath(tool.path)}
                     onClick={onCloseMobile}
-                    className={({ isActive }) =>
-                      cn(
-                        'group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
-                      )
-                    }
-                  >
-                    {tool.icon && (
-                      <tool.icon className="w-4 h-4 mr-3 opacity-70 flex-shrink-0" />
-                    )}
-                    <span className="flex-1">{tool.title}</span>
-                    {tool.beta && <BetaBadge size="sm" />}
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleFavorite(tool.id);
-                      }}
-                      className={cn(
-                        'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0',
-                        isFavorite(tool.id) && 'opacity-100'
-                      )}
-                      title={
-                        isFavorite(tool.id)
-                          ? t('sidebar.removeFromFavorites')
-                          : t('sidebar.addToFavorites')
-                      }
-                    >
-                      <Star
-                        className={cn(
-                          'w-3.5 h-3.5',
-                          isFavorite(tool.id)
-                            ? 'fill-yellow-400 text-yellow-400'
-                            : ''
-                        )}
-                      />
-                    </button>
-                  </NavLink>
+                    isStarred={isFavorite(tool.id)}
+                    onToggleStar={() => toggleFavorite(tool.id)}
+                  />
                 ))}
               </div>
             </div>
@@ -525,50 +531,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               <div className="space-y-1 mt-1">
                 {sortedTools.map((tool) => (
-                  <NavLink
+                  <ToolNavItem
                     key={tool.id}
+                    tool={tool}
                     to={getLocalePath(tool.path)}
                     onClick={onCloseMobile}
-                    className={({ isActive }) =>
-                      cn(
-                        'group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-                          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
-                      )
-                    }
-                  >
-                    {tool.icon && (
-                      <tool.icon className="w-4 h-4 mr-3 opacity-70 flex-shrink-0" />
-                    )}
-                    <span className="flex-1">{tool.title}</span>
-                    {tool.beta && <BetaBadge size="sm" />}
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toggleFavorite(tool.id);
-                      }}
-                      className={cn(
-                        'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity flex-shrink-0',
-                        isFavorite(tool.id) && 'opacity-100'
-                      )}
-                      title={
-                        isFavorite(tool.id)
-                          ? t('sidebar.removeFromFavorites')
-                          : t('sidebar.addToFavorites')
-                      }
-                    >
-                      <Star
-                        className={cn(
-                          'w-3.5 h-3.5',
-                          isFavorite(tool.id)
-                            ? 'fill-yellow-400 text-yellow-400'
-                            : ''
-                        )}
-                      />
-                    </button>
-                  </NavLink>
+                    isStarred={isFavorite(tool.id)}
+                    onToggleStar={() => toggleFavorite(tool.id)}
+                  />
                 ))}
               </div>
             </div>

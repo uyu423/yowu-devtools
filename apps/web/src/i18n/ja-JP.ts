@@ -75,6 +75,10 @@ export const jaJP = {
     resizeEditor: 'エディターのサイズを変更',
     dragToResize: 'ドラッグしてサイズを変更',
     dragToResizeOrReset: 'ドラッグしてサイズを変更、ダブルクリックでリセット',
+    moveDividerLeft: '仕切りを左へ移動',
+    moveDividerRight: '仕切りを右へ移動',
+    makeEditorShorter: 'エディターを低くする',
+    makeEditorTaller: 'エディターを高くする',
     jsonItems: '{count} 項目',
     jsonKeys: '{count} キー',
     // Share/clipboard

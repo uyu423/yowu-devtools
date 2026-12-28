@@ -73,6 +73,10 @@ export const enUS = {
     resizeEditor: 'Resize editor',
     dragToResize: 'Drag to resize',
     dragToResizeOrReset: 'Drag to resize, double-click to reset',
+    moveDividerLeft: 'Move divider left',
+    moveDividerRight: 'Move divider right',
+    makeEditorShorter: 'Make editor shorter',
+    makeEditorTaller: 'Make editor taller',
     jsonItems: '{count} items',
     jsonKeys: '{count} keys',
     // Share/clipboard

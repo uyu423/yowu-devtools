@@ -36,13 +36,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Only close the list, not the mobile menu around it
+        event.stopPropagation();
         setIsOpen(false);
       }
     };
 
     if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-      return () => document.removeEventListener('keydown', handleEscape);
+      document.addEventListener('keydown', handleEscape, true);
+      return () => document.removeEventListener('keydown', handleEscape, true);
     }
   }, [isOpen]);
 
