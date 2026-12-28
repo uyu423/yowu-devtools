@@ -39,7 +39,7 @@ import type {
   RateLimit,
 } from './types';
 import { ChevronDown, ChevronUp, Flame, Info } from 'lucide-react';
-import { DEFAULT_BURST_STATE, NO_BODY_METHODS } from './types';
+import { DEFAULT_BURST_STATE, NO_BODY_METHODS, withItemIds } from './types';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { runBurstTest, type RequestExecutor } from './core';
 
@@ -60,6 +60,9 @@ import { useToolState } from '@/hooks/useToolState';
 const isMac =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+
+// Statuses that must not have a body; the Response constructor rejects even an empty string
+const NULL_BODY_STATUSES = [204, 205, 304];
 
 const ApiBurstTestTool: React.FC = () => {
   const { t } = useI18n();
@@ -84,6 +87,8 @@ const ApiBurstTestTool: React.FC = () => {
       loadMode,
       rateLimit,
       timeoutMs,
+      useHttp2,
+      bodyHandling,
       sharePrivacy,
     }) => {
       const shareState: Record<string, unknown> = {
@@ -93,6 +98,8 @@ const ApiBurstTestTool: React.FC = () => {
         loadMode,
         rateLimit,
         timeoutMs,
+        useHttp2,
+        bodyHandling,
       };
 
       // Include params if any
@@ -118,6 +125,9 @@ const ApiBurstTestTool: React.FC = () => {
     },
   });
 
+  const params = React.useMemo(() => withItemIds(state.params), [state.params]);
+  const headers = React.useMemo(() => withItemIds(state.headers), [state.headers]);
+
   const { handleShare, shareModalProps } = useShareModal({
     copyShareLink,
     shareViaWebShare,
@@ -141,6 +151,7 @@ const ApiBurstTestTool: React.FC = () => {
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState<BurstProgress | null>(null);
   const [results, setResults] = useState<BurstTestResults | null>(null);
+  const [runFailed, setRunFailed] = useState(false);
   const [loadConfigExpanded, setLoadConfigExpanded] = useState(isDesktop);
   const [paramsExpanded, setParamsExpanded] = useState(false);
   const [headersExpanded, setHeadersExpanded] = useState(false);
@@ -151,6 +162,9 @@ const ApiBurstTestTool: React.FC = () => {
 
   // Abort controller ref
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Stop sending requests when the user leaves the page
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
 
   // Validation errors
   const validationError = React.useMemo(() => {
@@ -238,13 +252,19 @@ const ApiBurstTestTool: React.FC = () => {
         },
       });
 
+      // The extension reports failed requests as a response without a status
+      if (responseSpec.error) {
+        const { code, message } = responseSpec.error;
+        throw code === 'TIMEOUT' ? new DOMException(message, 'TimeoutError') : new Error(message);
+      }
+
       // Create a Response-like object from extension response
       // responseSpec.body is { kind: 'text' | 'base64', data: string } or undefined
-      let bodyData = '';
-      if (responseSpec.body) {
+      let bodyData: BodyInit | null = null;
+      if (responseSpec.body && !NULL_BODY_STATUSES.includes(responseSpec.status ?? 200)) {
         if (responseSpec.body.kind === 'base64') {
-          // Decode base64
-          bodyData = atob(responseSpec.body.data);
+          // Decode to bytes; a string would be encoded as UTF-8 again
+          bodyData = Uint8Array.from(atob(responseSpec.body.data), (c) => c.charCodeAt(0));
         } else {
           bodyData = responseSpec.body.data;
         }
@@ -324,7 +344,13 @@ const ApiBurstTestTool: React.FC = () => {
 
   // Execute test (internal function without acknowledgment check)
   const executeTest = useCallback(async () => {
+    // A repeated shortcut can arrive before isRunning is updated
+    if (abortControllerRef.current) return;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsRunning(true);
+    setRunFailed(false);
     setProgress({
       completedRequests: 0,
       totalRequests: state.loadMode.n,
@@ -335,9 +361,6 @@ const ApiBurstTestTool: React.FC = () => {
       effectiveConcurrency: 0,
     });
     setResults(null);
-
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
 
     try {
       // Get request executor (extension-based if connected, otherwise default fetch)
@@ -356,6 +379,7 @@ const ApiBurstTestTool: React.FC = () => {
       setResults(testResults);
     } catch (error) {
       console.error('Burst test error:', error);
+      setRunFailed(true);
     } finally {
       setIsRunning(false);
       setProgress(null);
@@ -385,6 +409,7 @@ const ApiBurstTestTool: React.FC = () => {
     resetState();
     setResults(null);
     setProgress(null);
+    setRunFailed(false);
   }, [resetState]);
 
   // Acknowledgment confirm
@@ -459,6 +484,7 @@ const ApiBurstTestTool: React.FC = () => {
       <RunControlBar
         isRunning={isRunning}
         canRun={canRun}
+        message={validationError ?? (runFailed ? t('tool.apiBurstTest.error.runFailed') : null)}
         progress={progress}
         loadMode={state.loadMode}
         extensionStatus={extensionStatus}
@@ -572,7 +598,7 @@ const ApiBurstTestTool: React.FC = () => {
             {paramsExpanded && (
               <div className="px-4 pb-4">
                 <ParamsEditor
-                  params={state.params}
+                  params={params}
                   onChange={handleParamsChange}
                   disabled={isRunning}
                 />
@@ -611,7 +637,7 @@ const ApiBurstTestTool: React.FC = () => {
             {headersExpanded && (
               <div className="px-4 pb-4">
                 <HeadersEditor
-                  headers={state.headers}
+                  headers={headers}
                   onChange={handleHeadersChange}
                   disabled={isRunning}
                 />

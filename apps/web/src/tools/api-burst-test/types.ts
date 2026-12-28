@@ -383,6 +383,12 @@ export function createBurstParamItem(key = '', value = ''): BurstParamItem {
   };
 }
 
+// Helper: Add the ids that items from share links lack. They depend on the position
+// only, so they stay the same until an edit stores them.
+export function withItemIds<T extends { id: string }>(items: T[]): T[] {
+  return items.map((item, index) => (item.id ? item : { ...item, id: `shared-${index}` }));
+}
+
 // Helper: Get method color classes
 export const METHOD_COLORS: Record<BurstHttpMethod, string> = {
   GET: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300',

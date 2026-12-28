@@ -1564,6 +1564,7 @@ export const zhCN = {
       },
       error: {
         concurrencyExceedsRequests: '并发数不能超过总请求数',
+        runFailed: '无法运行测试。请检查设置后重试。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '复制概要', copyHeyCommand: '复制 hey CLI 命令' },
       shareLink: '分享',

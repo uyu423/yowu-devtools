@@ -1711,6 +1711,7 @@ export const enUS = {
       // Validation Errors
       error: {
         concurrencyExceedsRequests: 'Concurrency cannot exceed total requests',
+        runFailed: 'The test could not be run. Check the settings and try again.',
       },
       // Export
       export: {

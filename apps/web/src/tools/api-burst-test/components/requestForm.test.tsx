@@ -1,6 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useState, type ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { renderApp } from '@/test/renderApp';
 import {
   createBurstHeaderItem,
@@ -158,6 +160,14 @@ describe('LoadModeForm', () => {
     change(concurrency, '3');
     change(screen.getByRole('slider'), '2');
     expect(onConcurrencyChange.mock.calls).toEqual([[6], [1], [3], [2]]);
+  });
+
+  it('accepts whole numbers only for workers and requests', () => {
+    const { onConcurrencyChange, onLoadModeChange } = setup();
+    change(screen.getAllByRole('spinbutton')[0], '2.7');
+    expect(onConcurrencyChange).toHaveBeenCalledWith(2);
+    change(screen.getByDisplayValue('100'), '10.9');
+    expect(onLoadModeChange).toHaveBeenCalledWith(expect.objectContaining({ n: 10 }));
   });
 
   it('raises the concurrency limit with HTTP/2', () => {
@@ -401,6 +411,15 @@ describe('TabVisibilityWarning', () => {
     expect(screen.getByText(/tab is hidden/)).toBeTruthy();
     visibility.mockReturnValue('visible');
     fireEvent(document, new Event('visibilitychange'));
+    expect(screen.queryByText(/tab is hidden/)).toBeNull();
+  });
+
+  it('knows the tab became visible before the test started', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const { rerender } = render(<I18nProvider><TabVisibilityWarning isRunning={false} /></I18nProvider>, { wrapper: MemoryRouter });
+    visibility.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    rerender(<I18nProvider><TabVisibilityWarning isRunning /></I18nProvider>);
     expect(screen.queryByText(/tab is hidden/)).toBeNull();
   });
 

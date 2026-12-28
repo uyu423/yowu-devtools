@@ -139,7 +139,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
             min={1}
             max={maxConcurrency}
             value={concurrency}
-            onChange={(e) => onConcurrencyChange(Math.min(maxConcurrency, Math.max(1, Number(e.target.value))))}
+            onChange={(e) => onConcurrencyChange(Math.min(maxConcurrency, Math.max(1, Math.floor(Number(e.target.value)))))}
             disabled={disabled}
             className={cn(
               'w-20 h-9 px-2 text-center text-sm rounded-lg border',
@@ -214,7 +214,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
             value={loadMode.n}
             onChange={(e) => onLoadModeChange({
               ...loadMode,
-              n: Math.min(HARD_LIMITS.MAX_TOTAL_REQUESTS, Math.max(1, Number(e.target.value)))
+              n: Math.min(HARD_LIMITS.MAX_TOTAL_REQUESTS, Math.max(1, Math.floor(Number(e.target.value))))
             })}
             disabled={disabled}
             className={cn(

@@ -1664,6 +1664,7 @@ export const jaJP = {
       },
       error: {
         concurrencyExceedsRequests: '同時リクエスト数が総リクエスト数を超えることはできません',
+        runFailed: 'テストを実行できませんでした。設定を確認して、もう一度お試しください。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '概要をコピー', copyHeyCommand: 'hey CLIコマンドをコピー' },
       shareLink: '共有',
