@@ -133,6 +133,43 @@ describe('body tab', () => {
     expect(screen.getByText('"a"').className).not.toContain('bg-yellow-100');
   });
 
+  it('highlights a null and an empty or replaced container that differ in an array', () => {
+    const { container } = setup({
+      response: json([null, [], {}, [7], null]),
+      differentFields: [
+        { path: '[0]', valueA: null, valueB: 1 },
+        { path: '[1]', valueA: [], valueB: 1 },
+        { path: '[2]', valueA: {}, valueB: 1 },
+        { path: '[3]', valueA: [7], valueB: 1 },
+      ],
+    });
+    const marked = [...container.querySelectorAll('.bg-yellow-100')].map((e) => e.textContent);
+    expect(marked).toEqual(['null', '[]', '{}', '[7]']);
+  });
+
+  it('highlights a key with a dot without marking the nested field of the same name', () => {
+    setup({
+      response: json({ 'a.b': 1, a: { b: 2 }, '': 3 }),
+      differentFields: [
+        { path: '["a.b"]', valueA: 1, valueB: 9 },
+        { path: '[""]', valueA: 3, valueB: 9 },
+      ],
+    });
+    const marked = (text: string) => screen.getByText(text).className.includes('bg-yellow-100');
+    expect(['1', '2', '3'].map(marked)).toEqual([true, false, true]);
+  });
+
+  it('shows and copies large integers exactly in every view', async () => {
+    const { user, container } = setup({
+      response: { ...json({ id: 9007199254740992 }), rawBody: '{"id":9007199254740993}' },
+    });
+    expect(screen.getByText('9007199254740993')).toBeTruthy();
+    await user.click(screen.getByTitle('Copy'));
+    expect(await navigator.clipboard.readText()).toBe('{\n  "id": 9007199254740993\n}');
+    await user.click(screen.getByRole('button', { name: 'Pretty' }));
+    expect(container.querySelector('.cm-content')!.textContent).toContain('9007199254740993');
+  });
+
   it('switches between tree, indented and raw JSON', async () => {
     const { user, container } = setup({ response: json({ a: { b: 1 } }) });
     await user.click(screen.getByRole('button', { name: 'Pretty' }));

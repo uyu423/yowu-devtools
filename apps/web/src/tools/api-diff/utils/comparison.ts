@@ -3,6 +3,7 @@
  */
 
 import type { DifferentField, ComparisonResult, ResponseSide } from '../types';
+import { getResponseJson, stringifyJson } from './json';
 
 /**
  * Deep equality check ignoring object key order
@@ -45,6 +46,16 @@ export const deepEqualIgnoringKeyOrder = (a: unknown, b: unknown): boolean => {
 };
 
 /**
+ * Path of a child. Keys that could be read as a path themselves are quoted,
+ * so that "a.b" and b inside a stay apart.
+ */
+export const joinPath = (path: string, key: string | number): string => {
+  if (typeof key === 'number') return `${path}[${key}]`;
+  if (key === '' || /[.[\]]/.test(key)) return `${path}[${JSON.stringify(key)}]`;
+  return path ? `${path}.${key}` : key;
+};
+
+/**
  * Find all fields that differ between two JSON objects
  * Returns array of paths with their values from both sides
  */
@@ -74,7 +85,7 @@ export const findDifferentFields = (
   if (Array.isArray(a) && Array.isArray(b)) {
     const maxLen = Math.max(a.length, b.length);
     for (let i = 0; i < maxLen; i++) {
-      const itemPath = path ? `${path}[${i}]` : `[${i}]`;
+      const itemPath = joinPath(path, i);
       if (i >= a.length) {
         differences.push({ path: itemPath, valueA: undefined, valueB: b[i] });
       } else if (i >= b.length) {
@@ -92,9 +103,9 @@ export const findDifferentFields = (
   const allKeys = new Set([...Object.keys(objA), ...Object.keys(objB)]);
 
   for (const key of allKeys) {
-    const keyPath = path ? `${path}.${key}` : key;
-    const hasA = key in objA;
-    const hasB = key in objB;
+    const keyPath = joinPath(path, key);
+    const hasA = Object.hasOwn(objA, key);
+    const hasB = Object.hasOwn(objB, key);
 
     if (!hasA) {
       differences.push({ path: keyPath, valueA: undefined, valueB: objB[key] });
@@ -127,10 +138,13 @@ export const compareResponses = (
   let bodySame = false;
   let differentFields: DifferentField[] = [];
 
-  if (responseA.parsedJson !== undefined && responseB.parsedJson !== undefined) {
-    bodySame = deepEqualIgnoringKeyOrder(responseA.parsedJson, responseB.parsedJson);
+  const jsonA = getResponseJson(responseA);
+  const jsonB = getResponseJson(responseB);
+
+  if (jsonA !== undefined && jsonB !== undefined) {
+    bodySame = deepEqualIgnoringKeyOrder(jsonA, jsonB);
     if (!bodySame) {
-      differentFields = findDifferentFields(responseA.parsedJson, responseB.parsedJson);
+      differentFields = findDifferentFields(jsonA, jsonB);
     }
   } else if (responseA.rawBody !== null && responseB.rawBody !== null) {
     // Compare raw bodies if not JSON
@@ -168,6 +182,6 @@ export const formatDiffValue = (value: unknown): string => {
   if (value === undefined) return '(missing)';
   if (value === null) return 'null';
   if (typeof value === 'string') return `"${value}"`;
-  if (typeof value === 'object') return JSON.stringify(value);
+  if (typeof value === 'object') return stringifyJson(value);
   return String(value);
 };

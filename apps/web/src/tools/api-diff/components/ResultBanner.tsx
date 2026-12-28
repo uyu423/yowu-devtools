@@ -24,7 +24,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 import { buildLocalePath } from '@/lib/i18nUtils';
-import { formatDiffValue } from '../utils';
+import { formatDiffValue, parseJson, stringifyJson } from '../utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useNavigate } from 'react-router-dom';
 
@@ -104,8 +104,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
     const formatJson = (raw: string | null | undefined): string => {
       if (!raw) return '';
       try {
-        const parsed = JSON.parse(raw);
-        return JSON.stringify(parsed, null, 2);
+        return stringifyJson(parseJson(raw), 2);
       } catch {
         return raw;
       }
