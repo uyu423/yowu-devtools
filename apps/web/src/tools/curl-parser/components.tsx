@@ -496,7 +496,7 @@ export const CookiesView: React.FC<CookiesViewProps> = ({ cookies }) => {
             </span>
             {!rawExpanded && (
               <span className="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[200px]">
-                ({cookies.raw.length} chars)
+                ({t('tool.curl.charCount').replace('{n}', String(cookies.raw.length))})
               </span>
             )}
           </button>
@@ -863,7 +863,7 @@ export const OptionsView: React.FC<OptionsViewProps> = ({ options }) => {
                 --compressed:
               </span>
               <span className="text-sm text-gray-900 dark:text-gray-100">
-                Compressed
+                {t('tool.curl.compressed')}
               </span>
             </div>
           )}

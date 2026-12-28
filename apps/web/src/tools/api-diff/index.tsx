@@ -205,7 +205,7 @@ const ApiDiffTool: React.FC = () => {
         addHistoryItem(requestState);
       } catch (error) {
         console.error('Request execution failed:', error);
-        toast.error(error instanceof Error ? error.message : 'Request failed');
+        toast.error(t('tool.apiTester.errorUnknown'));
       }
     },
     [

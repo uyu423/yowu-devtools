@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useState, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
-import type { ResponseSide, ResponseTab } from '../types';
+import type { ResponseError, ResponseSide, ResponseTab } from '../types';
 import { SidePanel } from '.';
 
 const json = (value: unknown): ResponseSide => ({
@@ -227,28 +227,41 @@ describe('other tabs', () => {
 });
 
 describe('failed requests', () => {
-  it('shows the message and toggles the details', async () => {
-    const { user } = setup({
-      response: failed({
-        error: { code: 'CORS_ERROR', message: 'Blocked', details: 'Use the extension' },
-      }),
-    });
-    expect(screen.getByText('Blocked')).toBeTruthy();
-    expect(screen.queryByText('Use the extension')).toBeNull();
+  it('explains the error and toggles its technical message', async () => {
+    const { user } = setup({ response: failed() });
+    expect(screen.getByText('Network error')).toBeTruthy();
+    expect(screen.queryByText('socket closed')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Show details' }));
-    expect(screen.getByText('Use the extension')).toBeTruthy();
+    expect(screen.getByText('socket closed')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Hide details' }));
-    expect(screen.queryByText('Use the extension')).toBeNull();
+    expect(screen.queryByText('socket closed')).toBeNull();
   });
 
-  it('explains a timeout in the language of the page', () => {
-    setup({ response: failed({ error: { code: 'TIMEOUT', message: 'raw message' } }) }, '/ko-KR/');
-    expect(screen.getByText('10초 안에 응답이 오지 않아 요청을 중단했습니다.')).toBeTruthy();
+  it.each<[ResponseError, string]>([
+    [{ code: 'TIMEOUT' }, '10초 안에 응답이 오지 않아 요청을 중단했습니다.'],
+    [
+      { code: 'CORS_ERROR' },
+      '요청 실패. CORS 제한으로 인한 것일 수 있습니다. Extension 모드를 사용해 보세요.',
+    ],
+    [
+      { code: 'PERMISSION_DENIED', origin: 'https://b.dev' },
+      'https://b.dev에 대한 권한이 거부되었습니다. 권한을 부여하고 다시 시도해 주세요.',
+    ],
+    [
+      { code: 'PERMISSION_DENIED' },
+      'https://a.dev에 대한 권한이 거부되었습니다. 권한을 부여하고 다시 시도해 주세요.',
+    ],
+    [{ code: 'NETWORK_ERROR' }, '네트워크 오류'],
+    [{ code: 'CANCELLED' }, '요청이 취소되었습니다'],
+    [{ code: 'UNKNOWN' }, '알 수 없는 오류가 발생했습니다'],
+  ])('explains %j in the language of the page', (error, text) => {
+    setup({ response: failed({ error }) }, '/ko-KR/');
+    expect(screen.getByText(text)).toBeTruthy();
   });
 
   it('offers no details when there are none', () => {
-    setup({ response: failed() });
-    expect(screen.getByText('socket closed')).toBeTruthy();
+    setup({ response: failed({ error: { code: 'NETWORK_ERROR' } }) });
+    expect(screen.getByText('Network error')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show details' })).toBeNull();
   });
 });

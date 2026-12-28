@@ -127,7 +127,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
           {config.title}
         </div>
         <div className="text-xs text-gray-500 dark:text-gray-400">
-          Max: {maxValue.toFixed(metric === 'latency' ? 1 : 0)}{config.unit}
+          {t('common.max')}: {maxValue.toFixed(metric === 'latency' ? 1 : 0)}{config.unit}
         </div>
       </div>
 

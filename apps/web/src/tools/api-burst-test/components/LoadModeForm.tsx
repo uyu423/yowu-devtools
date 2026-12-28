@@ -117,7 +117,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
             </Tooltip>
           )}
           <span className="text-xs text-gray-500 dark:text-gray-400">
-            (max: {maxConcurrency})
+            {t('tool.apiBurstTest.concurrencyLimit').replace('{n}', String(maxConcurrency))}
           </span>
         </div>
         <div className="flex items-center gap-3">

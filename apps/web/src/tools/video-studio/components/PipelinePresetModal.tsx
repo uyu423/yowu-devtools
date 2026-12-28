@@ -103,7 +103,7 @@ export const PipelinePresetModal: React.FC<PipelinePresetModalProps> = ({
     if (result.success) {
       toast.success(t('common.preset.importSuccess').replace('{count}', String(result.count)));
     } else {
-      toast.error(result.error || t('common.preset.importFailed'));
+      toast.error(t(result.error ?? 'common.preset.importFailed'));
     }
 
     // Reset file input

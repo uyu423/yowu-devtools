@@ -1,11 +1,37 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 
+export type WorkerError =
+  | { code: 'timeout'; seconds: number }
+  // The worker could not start or stopped; message comes from the browser
+  | { code: 'crash'; message?: string }
+  // The worker answered that the input cannot be processed
+  | { code: 'failed'; message: string };
+
+/** Text for the user, in the language of the page */
+export function describeWorkerError(
+  error: WorkerError | null,
+  t: (key: string) => string
+): string | null {
+  switch (error?.code) {
+    case undefined:
+      return null;
+    case 'timeout':
+      return t('common.workerTimeout').replace('{seconds}', String(error.seconds));
+    case 'crash':
+      return error.message
+        ? `${t('common.workerCrash')} (${error.message})`
+        : t('common.workerCrash');
+    case 'failed':
+      return error.message;
+  }
+}
+
 interface UseWebWorkerOptions<TRequest, TResponse> {
   workerUrl: string | URL | (() => Worker);
   shouldUseWorker: boolean;
   request: TRequest | null;
   onMessage?: (response: TResponse) => void;
-  onError?: (error: Error) => void;
+  onError?: (error: WorkerError) => void;
   // Request ID for ensuring response order (v1.2.0)
   requestId?: number | string;
   // Timeout in milliseconds (default: 10000ms = 10 seconds)
@@ -15,7 +41,8 @@ interface UseWebWorkerOptions<TRequest, TResponse> {
 interface UseWebWorkerResult<TResponse> {
   result: TResponse | null;
   isProcessing: boolean;
-  error: string | null;
+  /** Show it with describeWorkerError */
+  error: WorkerError | null;
 }
 
 /**
@@ -49,7 +76,7 @@ export function useWebWorker<TRequest, TResponse>({
 
   const [result, setResult] = useState<TResponse | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<WorkerError | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const currentRequestIdRef = useRef<number | string | undefined>(undefined);
   const timeoutRef = useRef<number | null>(null);
@@ -90,8 +117,9 @@ export function useWebWorker<TRequest, TResponse>({
           workerRef.current = new Worker(workerUrl, { type: 'module' });
         }
       } catch (err) {
-        const error = err instanceof Error ? err : new Error('Failed to create worker');
-        setError(error.message);
+        const error: WorkerError =
+          err instanceof Error ? { code: 'crash', message: err.message } : { code: 'crash' };
+        setError(error);
         setIsProcessing(false);
         onError?.(error);
         return;
@@ -118,11 +146,13 @@ export function useWebWorker<TRequest, TResponse>({
       }
       
       if (data.success === false || data.error) {
-        const errorMessage = data.error || 'Unknown error occurred';
-        setError(errorMessage);
+        const error: WorkerError = data.error
+          ? { code: 'failed', message: data.error }
+          : { code: 'crash' };
+        setError(error);
         setResult(null);
         setIsProcessing(false);
-        onError?.(new Error(errorMessage));
+        onError?.(error);
         return;
       }
 
@@ -139,11 +169,13 @@ export function useWebWorker<TRequest, TResponse>({
         timeoutRef.current = null;
       }
       
-      const errorMessage = e.message || 'Worker error occurred';
-      setError(errorMessage);
+      const error: WorkerError = e.message
+        ? { code: 'crash', message: e.message }
+        : { code: 'crash' };
+      setError(error);
       setResult(null);
       setIsProcessing(false);
-      onError?.(new Error(errorMessage));
+      onError?.(error);
     };
 
     worker.addEventListener('message', handleMessage);
@@ -152,11 +184,11 @@ export function useWebWorker<TRequest, TResponse>({
     // 타임아웃 설정
     timeoutRef.current = window.setTimeout(() => {
       // 타임아웃 발생 시 Worker 종료 및 에러 표시
-      const timeoutError = `Processing timeout: The operation took longer than ${timeout / 1000} seconds and was cancelled. The input may be too large to process.`;
-      setError(timeoutError);
+      const error: WorkerError = { code: 'timeout', seconds: timeout / 1000 };
+      setError(error);
       setResult(null);
       setIsProcessing(false);
-      onError?.(new Error(timeoutError));
+      onError?.(error);
       
       // Worker 종료 (새 요청을 위해 재생성됨)
       if (workerRef.current) {
