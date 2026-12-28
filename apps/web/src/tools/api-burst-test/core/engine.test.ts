@@ -200,6 +200,59 @@ describe('results', () => {
   });
 });
 
+describe('throughput over time', () => {
+  it('shows the rate of each second, including seconds without a response', async () => {
+    const { executor } = server(2500);
+    const result = await run({ concurrency: 5, loadMode: requests(10) }, executor);
+    // 5 responses at 2.5 s and 5 at 5 s: 10 in 5 s
+    expect(result.timeSeries).toEqual([
+      { timestamp: 1000, rps: 0, avgLatencyMs: null, errorCount: 0 },
+      { timestamp: 2000, rps: 0, avgLatencyMs: null, errorCount: 0 },
+      { timestamp: 3000, rps: 5, avgLatencyMs: 2500, errorCount: 0 },
+      { timestamp: 4000, rps: 0, avgLatencyMs: null, errorCount: 0 },
+      { timestamp: 5000, rps: 5, avgLatencyMs: 2500, errorCount: 0 },
+    ]);
+    expect(result.rps).toBeCloseTo(2);
+  });
+
+  it('leaves out the last second when it is incomplete', async () => {
+    const result = await run({ loadMode: requests(5) }, server(500).executor);
+    expect(result.totalTimeMs).toBeCloseTo(2500);
+    expect(result.timeSeries.map((point) => [point.timestamp, point.rps])).toEqual([[1000, 2], [2000, 2]]);
+  });
+
+  it('reports the busiest second as the peak', async () => {
+    // 1 request in the first second, 10 in the second, 1 in the third: 12 in 3 s
+    const latency = [1000, ...Array<number>(10).fill(100), 1000];
+    const result = await run({ loadMode: requests(12) }, server(latency).executor);
+    expect(result.rps).toBeCloseTo(4);
+    expect(result.peakRps).toBe(10);
+  });
+
+  it('does not take a fast first response for the peak', async () => {
+    // Responses at 10, 1010, 2010 and 3010 ms: never more than one in a second
+    const result = await run({ loadMode: requests(4) }, server([10, 1000, 1000, 1000]).executor);
+    expect(result.rps).toBeCloseTo(4 / 3.01);
+    expect(result.peakRps).toBeCloseTo(4 / 3.01); // the peak is at least the average
+  });
+});
+
+it('describes all requests of a long run, not a sample', async () => {
+  // 3000 requests: latencies 1 to 3000 ms in a scrambled order (7 and 3000 share no factor)
+  const latency = Array.from({ length: 3000 }, (_, i) => ((i * 7) % 3000) + 1);
+  const { latency: metrics, histogramBuckets } = await run({ loadMode: requests(3000) }, server(latency).executor);
+  expect(metrics.min).toBeCloseTo(1);
+  expect(metrics.max).toBeCloseTo(3000);
+  expect(metrics.avg).toBeCloseTo(1500.5);
+  // Percentile p of 1 to 3000 is 1 + p% of 2999
+  expect(metrics.p10).toBeCloseTo(300.9);
+  expect(metrics.p25).toBeCloseTo(750.75);
+  expect(metrics.p50).toBeCloseTo(1500.5);
+  expect(metrics.p75).toBeCloseTo(2250.25);
+  expect(metrics.p99).toBeCloseTo(2970.01);
+  expect(histogramBuckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(3000);
+});
+
 describe('response body handling', () => {
   const bodyStub = (parts: Partial<Response>) => ({ status: 200, ...parts }) as Response;
 

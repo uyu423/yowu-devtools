@@ -17,7 +17,7 @@ interface LatencyDistributionProps {
 interface PercentileRow {
   label: string;
   percentile: string;
-  value: number;
+  value: number | undefined;
   highlighted?: boolean;
   tooltipKey?: string;
 }
@@ -42,10 +42,10 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
   }
 
   const rows: PercentileRow[] = [
-    { label: '10%', percentile: 'p10', value: latency.min }, // Approximation
-    { label: '25%', percentile: 'p25', value: (latency.min + latency.p50) / 2 }, // Approximation
+    { label: '10%', percentile: 'p10', value: latency.p10 },
+    { label: '25%', percentile: 'p25', value: latency.p25 },
     { label: '50%', percentile: 'p50', value: latency.p50, highlighted: true, tooltipKey: 'p50' },
-    { label: '75%', percentile: 'p75', value: (latency.p50 + latency.p90) / 2 }, // Approximation
+    { label: '75%', percentile: 'p75', value: latency.p75 },
     { label: '90%', percentile: 'p90', value: latency.p90, tooltipKey: 'p90' },
     { label: '95%', percentile: 'p95', value: latency.p95, highlighted: true, tooltipKey: 'p95' },
     { label: '99%', percentile: 'p99', value: latency.p99, highlighted: true, tooltipKey: 'p99' },
@@ -91,7 +91,7 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
 
       {/* Percentile table */}
       <div className="space-y-1 font-mono text-sm">
-        {rows.map((row) => (
+        {rows.map((row) => row.value !== undefined && (
           <div
             key={row.percentile}
             className={cn(

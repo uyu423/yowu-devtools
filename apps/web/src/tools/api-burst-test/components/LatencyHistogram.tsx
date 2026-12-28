@@ -51,7 +51,7 @@ export const LatencyHistogram: React.FC<LatencyHistogramProps> = ({
           const barLength = maxCount > 0
             ? Math.round((bucket.count / maxCount) * maxBarWidth)
             : 0;
-          const bar = '■'.repeat(Math.max(1, barLength));
+          const bar = '■'.repeat(bucket.count > 0 ? Math.max(1, barLength) : 0);
 
           return (
             <div key={index} className="flex items-center gap-2">

@@ -19,8 +19,6 @@ import type {
 } from '../types';
 import { HARD_LIMITS, NO_BODY_METHODS, getMaxConcurrency } from '../types';
 import {
-  ReservoirSampler,
-  RunningStats,
   calculateLatencyMetrics,
   calculateRps,
   generateHistogramBuckets,
@@ -436,8 +434,7 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   }
 
   // Initialize metrics collectors
-  const latencySampler = new ReservoirSampler(HARD_LIMITS.MAX_SAMPLES);
-  const latencyStats = new RunningStats();
+  const latencies: number[] = [];
   const statusCodes: Record<number, number> = {};
   const errors = createEmptyErrorBreakdown();
   const samples: RequestSample[] = [];
@@ -446,7 +443,6 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   let successRequests = 0;
   let failedRequests = 0;
   let totalDataBytes = 0;
-  let peakRps = 0;
   let inFlightRequests = 0;  // Track in-flight requests for effective concurrency
 
   // Network timing collection
@@ -454,11 +450,8 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   let detectedProtocol: string | null = null;
   let hasTimingAllowOrigin = false;
 
-  // Time series collection (every second)
-  const timeSeries: TimeSeriesPoint[] = [];
-  let lastTimeSeriesUpdate = 0;
-  let lastTimeSeriesRequests = 0;
-  const recentLatencies: number[] = []; // For calculating avg latency per interval
+  // Completed requests per second of the test; seconds without any stay empty
+  const seconds: Array<{ requests: number; errors: number; latencySumMs: number } | undefined> = [];
 
   // Progress throttling
   let lastProgressUpdate = 0;
@@ -496,7 +489,7 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   const globalRateLimiter = state.rateLimit.type === 'global' ? createRateLimiter() : null;
   let reservedRequests = 0;
 
-  // Progress update function with throttling and time series collection
+  // Progress update function with throttling
   const updateProgress = (force: boolean = false): void => {
     const now = performance.now();
     const elapsedMs = now - startTime;
@@ -508,32 +501,6 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
     lastProgressUpdate = now;
 
     const currentRps = calculateRps(completedRequests, elapsedMs);
-
-    // Track peak RPS
-    if (currentRps > peakRps) {
-      peakRps = currentRps;
-    }
-
-    // Collect time series data every second
-    const secondElapsed = Math.floor(elapsedMs / 1000);
-    if (secondElapsed > lastTimeSeriesUpdate && completedRequests > lastTimeSeriesRequests) {
-      const intervalRequests = completedRequests - lastTimeSeriesRequests;
-      const intervalRps = intervalRequests; // requests in this 1-second interval
-      const avgLatency = recentLatencies.length > 0
-        ? recentLatencies.reduce((a, b) => a + b, 0) / recentLatencies.length
-        : 0;
-      
-      timeSeries.push({
-        timestamp: secondElapsed * 1000,
-        rps: intervalRps,
-        avgLatencyMs: avgLatency,
-        errorCount: failedRequests,
-      });
-
-      lastTimeSeriesUpdate = secondElapsed;
-      lastTimeSeriesRequests = completedRequests;
-      recentLatencies.length = 0; // Clear for next interval
-    }
 
     if (!onProgress) return;
 
@@ -578,10 +545,8 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
 
       // Update metrics
       completedRequests++;
-      latencySampler.add(result.latencyMs);
-      latencyStats.add(result.latencyMs);
+      latencies.push(result.latencyMs);
       totalDataBytes += result.dataBytes;
-      recentLatencies.push(result.latencyMs); // For time series avg latency
 
       // Collect network timing samples (limited)
       if (result.networkTiming && networkTimingSamples.length < 100) {
@@ -613,6 +578,13 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
         successRequests++;
       }
 
+      // Second n covers the time from just after n * 1000 ms up to (n + 1) * 1000 ms
+      const secondIndex = Math.max(0, Math.ceil((performance.now() - startTime) / 1000) - 1);
+      const second = (seconds[secondIndex] ??= { requests: 0, errors: 0, latencySumMs: 0 });
+      second.requests++;
+      second.latencySumMs += result.latencyMs;
+      if (result.errorType) second.errors++;
+
       // Store sample (limited)
       if (samples.length < HARD_LIMITS.MAX_SAMPLES) {
         samples.push({
@@ -643,15 +615,25 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   const endTimestamp = Date.now();
 
   // Calculate final metrics
-  const latencySamples = latencySampler.getSamples();
-  const latency: LatencyMetrics = calculateLatencyMetrics(latencySamples);
-  const histogramBuckets: HistogramBucket[] = generateHistogramBuckets(latencySamples);
+  const latency: LatencyMetrics = calculateLatencyMetrics(latencies);
+  const histogramBuckets: HistogramBucket[] = generateHistogramBuckets(latencies);
   const rps = calculateRps(completedRequests, totalTimeMs);
 
-  // Ensure peakRps is at least as high as average rps
-  if (peakRps < rps) {
-    peakRps = rps;
-  }
+  // Time series of the complete seconds. The rest is too short to give a rate.
+  let cumulativeErrors = 0;
+  const timeSeries: TimeSeriesPoint[] = Array.from({ length: Math.floor(totalTimeMs / 1000) }, (_, i) => {
+    const second = seconds[i];
+    cumulativeErrors += second?.errors ?? 0;
+    return {
+      timestamp: (i + 1) * 1000,
+      rps: second?.requests ?? 0,
+      avgLatencyMs: second ? second.latencySumMs / second.requests : null,
+      errorCount: cumulativeErrors,
+    };
+  });
+
+  // Busiest second; runs shorter than a second only have an average
+  const peakRps = seconds.reduce((peak, second) => Math.max(peak, second?.requests ?? 0), rps);
 
   // Calculate network timing summary
   const networkTiming: NetworkTimingInfo = calculateNetworkTimingSummary(

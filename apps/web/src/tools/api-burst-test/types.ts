@@ -101,7 +101,10 @@ export interface LatencyMetrics {
   avg: number;
   min: number;
   max: number;
+  p10?: number;  // The lower percentiles are missing when nothing was measured
+  p25?: number;
   p50: number;
+  p75?: number;
   p90: number;
   p95: number;
   p99: number;
@@ -138,7 +141,7 @@ export type StatusCodeDistribution = Map<number, number>;
 export interface TimeSeriesPoint {
   timestamp: number;  // ms since test start
   rps: number;        // requests per second at this point
-  avgLatencyMs: number;  // average latency at this point
+  avgLatencyMs: number | null;  // average latency at this point, null without responses
   errorCount: number;    // cumulative errors at this point
 }
 

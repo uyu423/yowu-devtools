@@ -110,6 +110,16 @@ describe('LatencyDistribution', () => {
     expect(blockOf('99%')).toBe('99%in 1.20s');
   });
 
+  it('shows lower percentiles only when they were measured', () => {
+    const { unmount } = renderApp(<LatencyDistribution latency={{ ...results.latency, p10: 20, p25: 45, p75: 180 }} />);
+    expect(blockOf('10%')).toBe('10%in 20ms');
+    expect(blockOf('25%')).toBe('25%in 45ms');
+    expect(blockOf('75%')).toBe('75%in 180ms');
+    unmount();
+    renderApp(<LatencyDistribution latency={results.latency} />);
+    ['10%', '25%', '75%'].forEach((label) => expect(screen.queryByText(label)).toBeNull());
+  });
+
   it('says when there is no data', () => {
     renderApp(<LatencyDistribution latency={null} />);
     expect(screen.getByText('No data available')).toBeTruthy();
@@ -123,6 +133,12 @@ describe('LatencyHistogram', () => {
     renderApp(<LatencyHistogram buckets={[bucket('0.010s', 20), bucket('0.020s', 5)]} />);
     expect(blockOf('0.010s')).toBe(`0.010s[20]${'■'.repeat(40)}`);
     expect(blockOf('0.020s')).toBe(`0.020s[5]${'■'.repeat(10)}`);
+  });
+
+  it('draws no bar for an empty bucket and at least one for a filled one', () => {
+    renderApp(<LatencyHistogram buckets={[bucket('0.010s', 1000), bucket('0.020s', 1), bucket('0.030s', 0)]} />);
+    expect(blockOf('0.020s')).toBe('0.020s[1]■');
+    expect(blockOf('0.030s')).toBe('0.030s[0]');
   });
 
   it('scales bars to a given maximum', () => {
@@ -216,6 +232,14 @@ describe('TimeSeriesChart', () => {
     const { container } = renderApp(<TimeSeriesChart data={long} metric="rps" />);
     expect(circles(container)).toHaveLength(0);
     expect(container.querySelector('polyline')!.getAttribute('points')!.split(' ')).toHaveLength(21);
+  });
+
+  it('skips seconds without a response in the latency graph only', () => {
+    const gap = [point(1000, 10), { timestamp: 2000, rps: 0, avgLatencyMs: null, errorCount: 0 }, point(3000, 20)];
+    const latency = renderApp(<TimeSeriesChart data={gap} metric="latency" />);
+    expect(circles(latency.container)).toHaveLength(2);
+    latency.unmount();
+    expect(circles(renderApp(<TimeSeriesChart data={gap} metric="rps" />).container)).toHaveLength(3);
   });
 
   it('says when there is no data', () => {
