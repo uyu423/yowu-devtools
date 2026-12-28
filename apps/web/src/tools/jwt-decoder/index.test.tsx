@@ -250,20 +250,29 @@ describe('signature verification', () => {
     expect(screen.getByText(/^Signature verification failed\./)).toBeTruthy();
   });
 
-  it('names an algorithm it does not support', async () => {
-    open('eyJhbGciOiJQUzI1NiJ9.eyJhIjoxfQ.AAAA', 'key');
+  it('says that a key is needed to check the signature', () => {
+    open(SIGNED[0][1]);
     expect(
-      await screen.findByText(/Unsupported algorithm: PS256/)
+      screen.getByText(/^Note: Decoding does not check the signature\. Enter a key/)
+    ).toBeTruthy();
+  });
+
+  it('names an algorithm it does not support', async () => {
+    open(`${encode('{"alg":"EdDSA"}')}.eyJhIjoxfQ.AAAA`, 'key');
+    expect(
+      await screen.findByText(/Unsupported algorithm: EdDSA/)
     ).toBeTruthy();
     expect(screen.getByText('Verification failed')).toBeTruthy();
   });
 
   it.each([
-    ['RS256', 'eyJhbGciOiJSUzI1NiJ9.eyJhIjoxfQ.AAAA'],
-    ['ES256', 'eyJhbGciOiJFUzI1NiJ9.eyJhIjoxfQ.AAAA'],
-  ])('asks for a public key for %s and reports an unusable one', async (_alg, token) => {
-    open(token);
-    const key = screen.getByPlaceholderText(/^Enter public key/);
+    'RS256', 'RS384', 'RS512',
+    'PS256', 'PS384', 'PS512',
+    'ES256', 'ES384', 'ES512',
+  ])('asks for a public key for %s and reports an unusable one', async (alg) => {
+    open(`${encode(JSON.stringify({ alg }))}.eyJhIjoxfQ.AAAA`);
+    const key = screen.getByPlaceholderText<HTMLTextAreaElement>(/^Enter public key/);
+    expect(key.placeholder).toContain(alg);
     fireEvent.change(key, { target: { value: '***' } });
     expect(await screen.findByText(/^Error:/)).toBeTruthy();
     expect(screen.getByText('Verification failed')).toBeTruthy();

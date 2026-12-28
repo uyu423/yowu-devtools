@@ -1013,7 +1013,7 @@ export const enUS = {
       enterVerificationKey: 'Enter verification key',
       hmacKeyPlaceholder: 'Enter HMAC secret key (for HS256, HS384, HS512)',
       publicKeyPlaceholder:
-        'Enter public key (PEM format for RS256/RS384/RS512/ES256/ES384/ES512)',
+        'Enter public key (PEM format for RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512)',
       valid: 'Valid',
       invalid: 'Invalid',
       verified: 'Verified',
@@ -1044,7 +1044,7 @@ export const enUS = {
       enterJwtToDecode: 'Enter a JWT token to decode it.',
       enterTokenToDecode: 'Enter a JWT token to decode it.',
       signatureNote:
-        'Note: Signature verification is not performed. This tool only decodes the token.',
+        'Note: Decoding does not check the signature. Enter a key under Signature Verification to verify it in your browser.',
       signatureIsValid: 'Signature is valid.',
       verificationFailed: 'Verification failed',
       raw: 'Raw',

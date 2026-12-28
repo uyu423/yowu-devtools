@@ -1037,7 +1037,7 @@ export const esES = {
       enterVerificationKey: 'Ingresa key de verificación',
       hmacKeyPlaceholder: 'Ingresa secret key HMAC (para HS256, HS384, HS512)',
       publicKeyPlaceholder:
-        'Ingresa public key (formato PEM para RS256/RS384/RS512/ES256/ES384/ES512)',
+        'Ingresa public key (formato PEM para RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512)',
       valid: 'Válido',
       invalid: 'Inválido',
       verified: 'Verificado',
@@ -1068,7 +1068,7 @@ export const esES = {
       enterJwtToDecode: 'Ingresa un token JWT para decodificarlo.',
       enterTokenToDecode: 'Ingresa un token JWT para decodificarlo.',
       signatureNote:
-        'Nota: No se realiza verificación de firma. Esta herramienta solo decodifica el token.',
+        'Nota: Decodificar no comprueba la firma. Ingresa arriba la key de verificación para verificarla en tu navegador.',
       signatureIsValid: 'La firma es válida.',
       verificationFailed: 'Verificación fallida',
       raw: 'Raw',

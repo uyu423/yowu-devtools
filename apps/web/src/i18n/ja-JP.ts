@@ -992,7 +992,7 @@ export const jaJP = {
       enterVerificationKey: '検証Keyを入力',
       hmacKeyPlaceholder: 'HMAC Secret Keyを入力 (HS256, HS384, HS512用)',
       publicKeyPlaceholder:
-        'Public Keyを入力 (RS256/RS384/RS512/ES256/ES384/ES512用PEM形式)',
+        'Public Keyを入力 (RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512用PEM形式)',
       valid: '有効',
       invalid: '無効',
       verified: '検証済み',
@@ -1023,7 +1023,7 @@ export const jaJP = {
       enterJwtToDecode: 'DecodeするJWT Tokenを入力してください。',
       enterTokenToDecode: 'DecodeするJWT Tokenを入力してください。',
       signatureNote:
-        '注: Signature検証は実行されません。このツールはTokenをDecodeするだけです。',
+        '注: DecodeだけではSignatureは検証されません。上の検証Keyを入力すると、ブラウザ内で検証します。',
       signatureIsValid: 'Signatureは有効です。',
       verificationFailed: '検証失敗',
       raw: 'Raw',

@@ -917,7 +917,7 @@ export const zhCN = {
       enterVerificationKey: '输入验证Key',
       hmacKeyPlaceholder: '输入HMAC Secret Key（用于HS256、HS384、HS512）',
       publicKeyPlaceholder:
-        '输入Public Key（RS256/RS384/RS512/ES256/ES384/ES512用PEM格式）',
+        '输入Public Key（RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512用PEM格式）',
       valid: '有效',
       invalid: '无效',
       verified: '已验证',
@@ -945,7 +945,7 @@ export const zhCN = {
       failedToDecodeToken: 'JWT令牌解码失败。',
       enterJwtToDecode: '请输入要解码的JWT Token。',
       enterTokenToDecode: '请输入要解码的JWT Token。',
-      signatureNote: '注意：不执行Signature验证。此工具仅解码Token。',
+      signatureNote: '注意：仅解码不会验证Signature。在上方输入验证Key后，将在浏览器中进行验证。',
       signatureIsValid: 'Signature有效。',
       verificationFailed: '验证失败',
       raw: 'Raw',

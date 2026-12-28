@@ -984,7 +984,7 @@ export const koKR = {
       hmacKeyPlaceholder:
         'HMAC Secret Key를 입력하세요 (HS256, HS384, HS512용)',
       publicKeyPlaceholder:
-        'Public Key를 입력하세요 (RS256/RS384/RS512/ES256/ES384/ES512용 PEM 형식)',
+        'Public Key를 입력하세요 (RS256/RS384/RS512/PS256/PS384/PS512/ES256/ES384/ES512용 PEM 형식)',
       valid: '유효함',
       invalid: '유효하지 않음',
       verified: '검증됨',
@@ -1015,7 +1015,7 @@ export const koKR = {
       enterJwtToDecode: 'Decode할 JWT Token을 입력하세요.',
       enterTokenToDecode: 'Decode할 JWT Token을 입력하세요.',
       signatureNote:
-        '참고: Signature 검증은 수행되지 않습니다. 이 도구는 Token을 Decode만 합니다.',
+        '참고: Decode만으로는 Signature를 검증하지 않습니다. 위의 검증 Key를 입력하면 브라우저에서 검증합니다.',
       signatureIsValid: 'Signature가 유효합니다.',
       verificationFailed: '검증 실패',
       raw: 'Raw',

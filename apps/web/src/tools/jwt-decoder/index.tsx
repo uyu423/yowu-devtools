@@ -219,19 +219,19 @@ const JwtDecoderTool: React.FC = () => {
 
   const handleCopyHeader = () => {
     if (decoded) {
-      copyToClipboard(JSON.stringify(decoded.header, null, 2), t('common.copiedToClipboard'));
+      copyToClipboard(JSON.stringify(decoded.header, null, 2), t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 
   const handleCopyPayload = () => {
     if (decoded) {
-      copyToClipboard(JSON.stringify(decoded.payload, null, 2), t('common.copiedToClipboard'));
+      copyToClipboard(JSON.stringify(decoded.payload, null, 2), t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 
   const handleCopySignature = () => {
     if (decoded) {
-      copyToClipboard(decoded.signature, t('common.copiedToClipboard'));
+      copyToClipboard(decoded.signature, t('common.copiedToClipboard'), t('common.unableToCopy'));
     }
   };
 
@@ -360,7 +360,7 @@ const JwtDecoderTool: React.FC = () => {
                     placeholder={
                       decoded.header.alg?.toString().startsWith('HS')
                         ? t('tool.jwtDecoder.hmacKeyPlaceholder')
-                        : decoded.header.alg?.toString().startsWith('RS') || decoded.header.alg?.toString().startsWith('ES')
+                        : /^(RS|PS|ES)/.test(String(decoded.header.alg))
                         ? t('tool.jwtDecoder.publicKeyPlaceholder')
                         : t('tool.jwtDecoder.enterVerificationKey')
                     }
