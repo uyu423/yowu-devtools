@@ -168,7 +168,7 @@ export const zhCN = {
     excludedUiOnly: '已排除（仅UI）:',
     notShared: '未分享',
     footerNote:
-      '分享链接将被复制到您的剪贴板。所有处理都在您的浏览器中进行，不会将数据发送到服务器。',
+      '分享链接将被复制到您的剪贴板。您输入的内容仅保存在链接中，不会发送到我们的服务器。',
     generateShareLink: '生成分享链接',
     copyLink: '复制链接',
     urlTooLongTitle: '分享链接太长',
@@ -179,8 +179,10 @@ export const zhCN = {
     appReadyOffline: '应用已准备好离线使用',
     youAreOffline: '当前处于离线状态',
     newVersionAvailable: '有新版本可用',
-    newVersionDescription: '有新版本的应用可用。立即更新以获取最新功能。',
+    newVersionDescription:
+      '可立即更新，否则将在下次打开应用时自动应用。',
     updateNow: '立即更新',
+    updating: '正在更新...',
     later: '稍后',
     installApp: '安装应用',
     installAppDescription: '将此应用安装到您的设备上，以便快速访问和离线使用。',
@@ -258,11 +260,11 @@ export const zhCN = {
   homepage: {
     title: "Yowu's DevTools",
     heroDescription:
-      '为希望将数据保留在本地的开发者打造的隐私优先工具箱。所有处理都在浏览器中进行——无服务器、无追踪、无数据收集。开源可审计，提供18+工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
+      '为希望将数据保留在本地的开发者打造的隐私优先工具箱。您输入的内容在浏览器中处理，不会发送到我们的服务器。开源可审计，提供18+工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
     whyItExists: '为什么创建这个',
     privacyFirst: '隐私优先',
     privacyFirstDescription:
-      '所有操作都在浏览器中运行。不向服务器发送数据，无追踪，无分析。您的敏感数据留在您的设备上。',
+      '您输入的内容在浏览器中处理，我们不会收集。我们使用 Google Analytics 进行汇总使用统计（例如打开了哪个工具），并使用 Google AdSense 展示广告。',
     fastEfficient: '快速高效',
     fastEfficientDescription:
       'Command Palette快速导航、文件拖放支持、Web Workers处理大型数据集而不会冻结浏览器。',

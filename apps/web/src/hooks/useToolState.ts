@@ -1,24 +1,21 @@
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import {
-  compressToEncodedURIComponent,
-  decompressFromEncodedURIComponent,
-} from 'lz-string';
 import { toast } from 'sonner';
 import { getToolById } from '../tools';
 import { useI18n } from './useI18nHooks';
 import { MAX_SHARE_URL_LENGTH } from '@/lib/constants';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { trackToolUse } from '@/lib/analytics';
+import {
+  buildShareHash,
+  decodeSharePayload,
+  hasSharedPayload,
+  readSharePayload,
+} from '@/lib/shareUrl';
 
 interface StoredToolState<T> {
   state: T;
   updatedAt: number;
-}
-
-interface ShareEnvelope<T> {
-  v: number;
-  tool: string;
-  state: T;
 }
 
 function cloneState<T>(state: T): T {
@@ -35,6 +32,10 @@ function hasValidLocationState(locationState: unknown): boolean {
   if (!locationState || typeof locationState !== 'object') {
     return false;
   }
+  // Shared links are decoded separately
+  if (hasSharedPayload(locationState)) {
+    return false;
+  }
   // Empty object {} is not valid state data
   return Object.keys(locationState as object).length > 0;
 }
@@ -42,7 +43,7 @@ function hasValidLocationState(locationState: unknown): boolean {
 function getInitialState<T>(
   toolId: string,
   defaultState: T,
-  search: string,
+  location: { hash: string; state?: unknown },
   locationState?: unknown
 ): T {
   if (typeof window === 'undefined') {
@@ -70,11 +71,10 @@ function getInitialState<T>(
   }
 
   // Priority 2: Check URL parameter (shared link)
-  const params = new URLSearchParams(search);
-  const payload = params.get('d');
+  const payload = readSharePayload(location);
   if (payload) {
     // Don't show error toast during initialization - will be handled by useEffect if needed
-    const decoded = decodePayload<T>(payload, toolId, '');
+    const decoded = decodeSharePayload<Partial<T>>(payload, toolId);
     if (decoded) {
       return { ...cloneState(defaultState), ...decoded };
     }
@@ -110,7 +110,7 @@ export function useToolState<T extends object>(
   const { t } = useI18n();
   const location = useLocation();
   const [state, setState] = useState<T>(() =>
-    getInitialState(toolId, defaultState, location.search, location.state)
+    getInitialState(toolId, defaultState, location, location.state)
   );
 
   // Track if we've already applied location.state to prevent re-applying
@@ -149,14 +149,14 @@ export function useToolState<T extends object>(
     }
 
     // Priority 2: Check URL parameter (shared link)
-    const params = new URLSearchParams(location.search);
-    const payload = params.get('d');
+    const payload = readSharePayload(location);
     if (payload) {
-      const decoded = decodePayload<T>(payload, toolId, t('common.sharedUrlInvalid'));
+      const decoded = decodeSharePayload<Partial<T>>(payload, toolId);
       if (decoded) {
         setState({ ...cloneState(defaultState), ...decoded });
         return;
       }
+      toast.error(t('common.sharedUrlInvalid'), { id: 'shared-url-invalid' });
     }
 
     // Priority 3: Restore from localStorage if available
@@ -177,10 +177,11 @@ export function useToolState<T extends object>(
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.search, location.state, toolId, t]);
+  }, [location.hash, location.state, toolId, t]);
 
   const setAndPersist = useCallback(
     (updater: T | ((prev: T) => T)) => {
+      trackToolUse(toolId);
       setState((prev) => {
         const next =
           typeof updater === 'function'
@@ -211,13 +212,8 @@ export function useToolState<T extends object>(
     const stateToShare = options?.shareStateFilter
       ? options.shareStateFilter(state)
       : state;
-    const envelope: ShareEnvelope<Partial<T>> = {
-      v: 1,
-      tool: toolId,
-      state: stateToShare,
-    };
-    const encoded = compressToEncodedURIComponent(JSON.stringify(envelope));
-    return `${window.location.origin}${location.pathname}?d=${encoded}`;
+    const hash = buildShareHash({ v: 1, tool: toolId, state: stateToShare });
+    return `${window.location.origin}${location.pathname}${hash}`;
   }, [location.pathname, state, toolId, options]);
 
   // Copy share link to clipboard (PC)
@@ -313,21 +309,4 @@ export function useToolState<T extends object>(
     shareViaWebShare, // Mobile: Use Web Share API
     getShareStateInfo, // v1.2.0: Get share state info for ShareModal
   } as const;
-}
-
-function decodePayload<T>(encoded: string, toolId: string, errorMessage?: string) {
-  try {
-    const json = decompressFromEncodedURIComponent(encoded);
-    if (!json) return null;
-    const payload = JSON.parse(json) as ShareEnvelope<Partial<T>>;
-    if (payload.tool !== toolId) return null;
-    return payload.state as Partial<T>;
-  } catch (error) {
-    console.error('Failed to decode shared payload', error);
-    // Only show toast if errorMessage is provided and not empty
-    if (errorMessage) {
-      toast.error(errorMessage);
-    }
-    return null;
-  }
 }

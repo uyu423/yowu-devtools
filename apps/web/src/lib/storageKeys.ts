@@ -8,7 +8,6 @@ export const STORAGE_KEYS = {
     toolSort: `${STORAGE_KEY_PREFIX}common:tool-sort`,
     favorites: `${STORAGE_KEY_PREFIX}common:favorites`,
     recentTools: `${STORAGE_KEY_PREFIX}common:recent-tools`,
-    pwaUpdateDismissed: `${STORAGE_KEY_PREFIX}common:pwa:update-dismissed-until`,
     pwaInstallDismissed: `${STORAGE_KEY_PREFIX}common:pwa:install-dismissed-until`,
   },
   share: {
@@ -38,6 +37,9 @@ export const STORAGE_KEYS = {
 };
 
 export const SESSION_KEYS = {
+  pwa: {
+    autoAppliedAt: `${STORAGE_KEY_PREFIX}common:pwa:auto-applied-at`,
+  },
   apiTester: {
     fromCurl: `${STORAGE_KEY_PREFIX}api-tester:session:from-curl`,
   },

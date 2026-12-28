@@ -4,7 +4,7 @@ An open toolbox for developers who would rather keep sensitive snippets on their
 
 ## Why it exists
 
-- **Transparent processing** – no servers, no trackers, and an auditable codebase. If a tool claims to only prettify JSON, you should be able to confirm that's all it does.
+- **Transparent processing** – your input is processed in the browser, and the codebase is auditable. The hosted site uses Google Analytics for aggregate usage statistics (tool opened, UI language) and Google AdSense. If a tool claims to only prettify JSON, you should be able to confirm that's all it does.
 - **Shareable but private by default** – nothing leaves the tab unless you explicitly create a share link; even then the payload stays compressed inside the URL fragment.
 - **Composable workspace** – a single layout, persistent state per tool, and theme controls so you're not juggling a dozen shady tabs during a debugging session.
 
@@ -70,7 +70,7 @@ See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for detailed release notes.
 
 ## Reporting Issues
 
-This project does not collect any logs or analytics. If you encounter a bug or error, please report it by opening a [GitHub Issue](https://github.com/uyu423/yowu-devtools/issues). Include as much detail as possible:
+Errors are not reported automatically. If you encounter a bug or error, please report it by opening a [GitHub Issue](https://github.com/uyu423/yowu-devtools/issues). Include as much detail as possible:
 
 - Steps to reproduce the issue
 - Expected behavior

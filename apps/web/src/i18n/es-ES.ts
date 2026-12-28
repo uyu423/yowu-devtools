@@ -173,7 +173,7 @@ export const esES = {
     excludedUiOnly: 'Excluido (solo UI):',
     notShared: 'no compartido',
     footerNote:
-      'El enlace de compartir se copiará a su portapapeles. Todo el procesamiento ocurre en su navegador; no se envían datos a los servidores.',
+      'El enlace de compartir se copiará a su portapapeles. Su contenido se guarda solo en el propio enlace y no se envía a nuestros servidores.',
     generateShareLink: 'Generar enlace para compartir',
     copyLink: 'Copiar enlace',
     urlTooLongTitle: 'Enlace demasiado largo',
@@ -185,8 +185,9 @@ export const esES = {
     youAreOffline: 'Actualmente estás sin conexión',
     newVersionAvailable: 'Nueva versión disponible',
     newVersionDescription:
-      'Una nueva versión de la aplicación está disponible. Actualiza ahora para obtener las últimas funciones.',
+      'Actualiza ahora o se aplicará automáticamente la próxima vez que abras la aplicación.',
     updateNow: 'Actualizar ahora',
+    updating: 'Actualizando...',
     later: 'Más tarde',
     installApp: 'Instalar aplicación',
     installAppDescription:
@@ -266,11 +267,11 @@ export const esES = {
   homepage: {
     title: "Yowu's DevTools",
     heroDescription:
-      'Una caja de herramientas con privacidad primero para desarrolladores que quieren mantener sus datos en sus propias máquinas. Todo el procesamiento ocurre en tu navegador—sin servidores, sin rastreadores, sin recolección de datos. Código abierto y auditable, con más de 18 herramientas incluyendo visor JSON, probador de API, analizador cURL, probador de regex, generador de hash y más. Rápido, seguro y confiable.',
+      'Una caja de herramientas con privacidad primero para desarrolladores que quieren mantener sus datos en sus propias máquinas. Lo que introduces se procesa en tu navegador y nunca se envía a nuestros servidores. Código abierto y auditable, con más de 18 herramientas incluyendo visor JSON, probador de API, analizador cURL, probador de regex, generador de hash y más. Rápido, seguro y confiable.',
     whyItExists: 'Por qué existe',
     privacyFirst: 'Privacidad primero',
     privacyFirstDescription:
-      'todo se ejecuta en tu navegador. Sin envío de datos a servidores, sin rastreo, sin análisis. Tus datos sensibles permanecen en tu máquina.',
+      'lo que introduces se procesa en tu navegador y no lo recopilamos. Usamos Google Analytics para estadísticas de uso agregadas (como qué herramienta se abrió) y Google AdSense para los anuncios.',
     fastEfficient: 'Rápido y eficiente',
     fastEfficientDescription:
       'Command Palette para navegación rápida, soporte de arrastrar y soltar archivos, y Web Workers para manejar grandes conjuntos de datos sin congelar tu navegador.',

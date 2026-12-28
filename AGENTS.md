@@ -176,7 +176,7 @@ Include:
 ## 10) Local Storage Key Rules
 
 - Prefix **`yowu-devtools:`**; legacy `v1` prefixes are not used.
-- Common settings live under `yowu-devtools:common:<name>` (theme, locale, favorites, recent-tools, sidebar state, tool-sort, PWA dismiss timers).
+- Common settings live under `yowu-devtools:common:<name>` (theme, locale, favorites, recent-tools, sidebar state, tool-sort, PWA install dismissal).
 - Tool data uses `yowu-devtools:<toolId>:state` for primary state and `yowu-devtools:<toolId>:<category>` for related values (histories, presets, `ui:<slot>`, dismiss flags, etc.).
 - Cross-tool/shared caches use `yowu-devtools:share:<name>` (e.g., extension granted-origins).
 - Apply the same prefixing for sessionStorage when used; keep naming consistent with the localStorage scheme.
@@ -187,6 +187,15 @@ Include:
 
 - Page URLs end with a slash (`/json/`, `/ko-KR/json/`). GitHub Pages answers the slashless form with a 301, so canonical, hreflang, sitemap and internal links must never use it.
 - Build internal links with `buildLocalePath()`; build SEO URLs with `getPageUrl()` in `apps/web/vite-plugin-generate-routes.ts`.
+
+---
+
+## 12) PWA & Privacy Rules
+
+- The service worker is the only source for "an update is available" (`src/lib/pwa`). Do not compare version strings; `version.json` is still published only for clients older than v1.6.0.
+- Never reload a tab the user did not ask to update.
+- Tool input must not reach analytics, ads or any URL a third party can read. Pass state between tools with router state, and build share links with `src/lib/shareUrl.ts`.
+- The inline script in `index.html` that hides share payloads must stay before all third-party scripts.
 
 ---
 

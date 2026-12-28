@@ -12,7 +12,6 @@ import { copyToClipboard } from '@/lib/clipboard';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import type { CurlParseResult } from '@/lib/curl/types';
 import { decodeUrl } from '@/lib/curl/parseCurl';
-import lzString from 'lz-string';
 
 // ================================
 // Helper: Check if value looks like JSON
@@ -86,21 +85,16 @@ const OpenInJsonViewerButton: React.FC<OpenInJsonViewerButtonProps> = ({ value, 
   const navigate = useNavigate();
   
   const handleOpenInJsonViewer = () => {
-    // Create envelope format expected by useToolState
-    const envelope = {
-      tool: 'json',
+    navigate(buildLocalePath(locale, '/json'), {
       state: {
+        tool: 'json',
         input: value,
         indent: 2,
         sortKeys: false,
         viewMode: 'tree',
         expandLevel: 5,
       },
-    };
-    // Compress and navigate to JSON Viewer with 'd' parameter
-    const compressed = lzString.compressToEncodedURIComponent(JSON.stringify(envelope));
-    const jsonViewerPath = buildLocalePath(locale, '/json');
-    navigate(`${jsonViewerPath}?d=${compressed}`);
+    });
   };
   
   if (compact) {

@@ -5,6 +5,11 @@ import App from './App.tsx'
 import './index.css'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { I18nProvider } from '@/components/i18n/I18nProvider'
+import { startAnalytics } from '@/lib/analytics'
+import { startPwa } from '@/lib/pwa'
+
+startAnalytics()
+startPwa()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

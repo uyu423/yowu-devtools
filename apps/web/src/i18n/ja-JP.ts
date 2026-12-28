@@ -170,7 +170,7 @@ export const jaJP = {
     excludedUiOnly: '除外（UI専用）:',
     notShared: '共有されません',
     footerNote:
-      '共有リンクがクリップボードにコピーされます。すべての処理はブラウザ内で行われ、サーバーにデータは送信されません。',
+      '共有リンクがクリップボードにコピーされます。入力内容はリンク自体にのみ含まれ、当サイトのサーバーには送信されません。',
     generateShareLink: '共有リンクを生成',
     copyLink: 'リンクをコピー',
     urlTooLongTitle: '共有リンクが長すぎます',
@@ -182,8 +182,9 @@ export const jaJP = {
     youAreOffline: '現在オフラインです',
     newVersionAvailable: '新しいバージョンがあります',
     newVersionDescription:
-      '新しいバージョンのアプリが利用可能です。今すぐアップデートして最新機能をご利用ください。',
+      '今すぐアップデートするか、次回アプリを開いたときに自動で適用されます。',
     updateNow: '今すぐアップデート',
+    updating: 'アップデート中...',
     later: '後で',
     installApp: 'アプリをインストール',
     installAppDescription:
@@ -263,11 +264,11 @@ export const jaJP = {
   homepage: {
     title: "Yowu's DevTools",
     heroDescription:
-      'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。すべての処理はブラウザで行われ、サーバーへのデータ送信、追跡、データ収集は一切ありません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど18以上のツールを提供。高速、安全、信頼性が高い。',
+      'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど18以上のツールを提供。高速、安全、信頼性が高い。',
     whyItExists: 'なぜ作ったのか',
     privacyFirst: 'プライバシー優先',
     privacyFirstDescription:
-      'すべてがブラウザで実行されます。サーバーへのデータ送信、追跡、分析は一切ありません。機密データはあなたのマシンに残ります。',
+      '入力内容はブラウザ内で処理され、収集されません。開かれたツールなどの集計された利用統計にGoogle Analytics、広告にGoogle AdSenseを使用しています。',
     fastEfficient: '高速で効率的',
     fastEfficientDescription:
       'クイックナビゲーション用のCommand Palette、ファイルのドラッグ＆ドロップサポート、大規模データセットをブラウザがフリーズせずに処理するWeb Workers。',

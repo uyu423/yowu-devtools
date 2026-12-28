@@ -55,10 +55,13 @@ function useProvideI18n(): I18nContextValue {
     if (urlLocale === null && storedLocale && storedLocale !== DEFAULT_LOCALE) {
       const toolPath = getToolPathFromUrl(location.pathname);
       const newPath = buildLocalePath(storedLocale, toolPath);
-      const hash = location.hash;
-      navigate(`${newPath}${hash}`, { replace: true });
+      // Keep a shared link's content across the redirect
+      navigate(`${newPath}${location.hash}`, {
+        replace: true,
+        state: location.state,
+      });
     }
-  }, [location.pathname, location.hash, navigate]);
+  }, [location.pathname, location.hash, location.state, navigate]);
 
   // Save locale to localStorage when it changes
   useEffect(() => {
