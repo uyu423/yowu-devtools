@@ -333,6 +333,7 @@ export const zhCN = {
       useSpacePlus: '空格使用+',
       useSpacePlusTooltip: "像HTML表单一样将空格编码为'+'而不是'%20'。",
       inputOutputSwap: '交换输入/输出',
+      encodingFailed: 'Encode失败',
       decodingFailed: 'Decode失败',
     },
     base64: {
@@ -348,6 +349,8 @@ export const zhCN = {
       urlSafeTooltip: '使用URL安全的Base64字母表（-和_），省略填充。',
       inputOutputSwap: '交换输入/输出',
       conversionFailed: 'Base64转换失败',
+      notUtf8:
+        '此数据不是有效的 UTF-8 文本。无法读取的字节显示为 \uFFFD。',
     },
     time: {
       title: 'Epoch / ISO Converter',

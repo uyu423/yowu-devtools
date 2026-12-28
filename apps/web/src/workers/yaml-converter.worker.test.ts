@@ -41,6 +41,17 @@ describe('YAML converter worker', () => {
     });
   });
 
+  it('keeps every digit of integers beyond 2^53 in both directions', () => {
+    const yaml = 'a: 9007199254740993\nb: -9007199254740993\n';
+    const json = '{\n  "a": 9007199254740993,\n  "b": -9007199254740993\n}';
+    expect(
+      send({ source: yaml, direction: 'yaml2json', indent: 2, requestId: 5 })
+    ).toEqual({ success: true, requestId: 5, output: json });
+    expect(
+      send({ source: json, direction: 'json2yaml', indent: 2, requestId: 6 })
+    ).toEqual({ success: true, requestId: 6, output: yaml });
+  });
+
   it('reports where the YAML is broken', () => {
     const response = send({ source: 'a: 1\nb: "open', direction: 'yaml2json', indent: 2, requestId: 3 });
     expect(response).toMatchObject({ success: false, requestId: 3 });

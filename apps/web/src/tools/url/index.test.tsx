@@ -58,6 +58,18 @@ describe('encoding', () => {
   });
 });
 
+it('names the direction that failed', async () => {
+  const { user } = renderApp(<urlTool.Component />);
+  type('\uD83D'); // half of an emoji cannot be written as UTF-8
+  expect(await screen.findByText('Encoding failed')).toBeTruthy();
+  expect(screen.queryByText('Decoding failed')).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Decode' }));
+  type('100%');
+  expect(await screen.findByText('Decoding failed')).toBeTruthy();
+  expect(screen.queryByText('Encoding failed')).toBeNull();
+});
+
 describe('decoding', () => {
   it('keeps plus signs unless they stand for spaces', async () => {
     const { user } = renderApp(<urlTool.Component />);

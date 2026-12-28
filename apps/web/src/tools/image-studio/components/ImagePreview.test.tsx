@@ -147,6 +147,9 @@ describe('preview', () => {
     [{ rotation: 90 as const }, 'translateX(-50%) rotate(-90deg)'],
     [{ flipHorizontal: true }, 'translateX(-50%) scaleX(-1)'],
     [{ flipVertical: true }, 'translateX(-50%) scaleY(-1)'],
+    // the image is mirrored first and turned second, so the label undoes it in reverse
+    [{ rotation: 90 as const, flipHorizontal: true }, 'translateX(-50%) scaleX(-1) rotate(-90deg)'],
+    [{ rotation: 270 as const, flipVertical: true }, 'translateX(-50%) scaleY(-1) rotate(-270deg)'],
   ])('keeps the size label readable with %j', (props, transform) => {
     setup({ cropArea: { x: 0, y: 0, width: 200, height: 100 }, ...props });
     expect(screen.getByText('200 × 100').style.transform).toBe(transform);
@@ -223,5 +226,60 @@ describe('dragging the crop frame', () => {
     expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 200, y: 300, width: 50, height: 50 });
     drag(handle('se'), [900, 900]);
     expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 200, y: 300, width: 800, height: 700 });
+  });
+
+  // The handles turn with the image: the top left one of the frame stays the top left
+  // corner of the crop area, wherever it is on screen.
+  it.each([
+    [{ rotation: 90 as const }, { x: 240, y: 280, width: 360, height: 220 }],
+    [{ rotation: 180 as const }, { x: 180, y: 260, width: 420, height: 240 }],
+    [{ rotation: 270 as const }, { x: 160, y: 320, width: 440, height: 180 }],
+    [{ flipHorizontal: true }, { x: 180, y: 340, width: 420, height: 160 }],
+    [{ flipVertical: true }, { x: 220, y: 260, width: 380, height: 240 }],
+  ])('resizes the grabbed corner on an image with %j', (props, expected) => {
+    const { onCropAreaChange } = setup({ cropArea: start, ...props });
+    drag(handle('nw'), [10, 20]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith(expected);
+  });
+
+  it.each([
+    ['nw', [-400, -400], { x: 0, y: 0, width: 600, height: 500 }],
+    ['ne', [400, -400], { x: 200, y: 0, width: 800, height: 500 }],
+    ['sw', [-400, 400], { x: 0, y: 300, width: 600, height: 700 }],
+    ['nw', [400, 400], { x: 550, y: 450, width: 50, height: 50 }],
+    ['ne', [-400, 400], { x: 200, y: 450, width: 50, height: 50 }],
+    ['sw', [400, -400], { x: 550, y: 300, width: 50, height: 50 }],
+  ] as const)('keeps the opposite edges when %s is dragged by %j', (corner, [x, y], expected) => {
+    const { onCropAreaChange } = setup({ cropArea: start });
+    drag(handle(corner), [x, y]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith(expected);
+  });
+
+  it('does not enlarge a selection that is already below the minimum', () => {
+    const { onCropAreaChange } = setup({ cropArea: { x: 10, y: 10, width: 20, height: 30 } });
+    drag(handle('nw'), [50, 50]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 10, y: 10, width: 20, height: 30 });
+  });
+
+  // 1000 x 500 shown at 400 x 200 inside a padded 600 x 384 box: one pixel is 2.5
+  it.each([
+    [0, 400, 200, { x: 225, y: 150 }],
+    [90, 200, 400, { x: 250, y: 75 }],
+  ] as const)('measures the image, not its box, at %i°', (rotation, width, height, position) => {
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (
+      this: Element
+    ) {
+      return this.tagName === 'IMG'
+        ? new DOMRect(100, 92, width, height)
+        : new DOMRect(0, 0, 600, 384);
+    });
+    const area = { x: 200, y: 100, width: 100, height: 100 };
+    const { onCropAreaChange } = setup({
+      cropArea: area,
+      rotation,
+      metadata: { fileName: 'a.png', fileSize: 1, width: 1000, height: 500, type: 'image/png' },
+    });
+    drag(frame(), [10, 20]);
+    expect(onCropAreaChange).toHaveBeenLastCalledWith({ ...area, ...position });
   });
 });

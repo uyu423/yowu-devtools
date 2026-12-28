@@ -340,6 +340,7 @@ export const enUS = {
       useSpacePlusTooltip:
         "Encode spaces as '+' instead of '%20', like HTML forms.",
       inputOutputSwap: 'Input/Output Swap',
+      encodingFailed: 'Encoding failed',
       decodingFailed: 'Decoding failed',
     },
     base64: {
@@ -356,6 +357,8 @@ export const enUS = {
         'Use the URL-safe Base64 alphabet (- and _) and omit padding.',
       inputOutputSwap: 'Input/Output Swap',
       conversionFailed: 'Base64 conversion failed',
+      notUtf8:
+        'This data is not valid UTF-8 text. Bytes that could not be read are shown as \uFFFD.',
     },
     time: {
       title: 'Epoch / ISO Converter',

@@ -343,6 +343,7 @@ export const jaJP = {
       useSpacePlusTooltip:
         "HTMLフォームのようにスペースを'%20'の代わりに'+'でエンコードします。",
       inputOutputSwap: '入力/出力を交換',
+      encodingFailed: 'Encode失敗',
       decodingFailed: 'Decode失敗',
     },
     base64: {
@@ -359,6 +360,8 @@ export const jaJP = {
         'URL安全なBase64アルファベット(-と_)を使用し、パディングを省略します。',
       inputOutputSwap: '入力/出力を交換',
       conversionFailed: 'Base64変換失敗',
+      notUtf8:
+        'このデータは有効なUTF-8テキストではありません。読み取れないバイトは\uFFFDで表示されます。',
     },
     time: {
       title: 'Epoch / ISO Converter',

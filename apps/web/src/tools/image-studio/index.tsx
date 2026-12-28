@@ -13,8 +13,13 @@ import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { toast } from 'sonner';
 
 import type { ImageStudioState, ImageMetadata, CropArea, ExportFormat } from './types';
-import { DEFAULT_STATE, MAX_FILE_SIZE, SUPPORTED_INPUT_FORMATS, EXPORT_FORMAT_OPTIONS } from './constants';
-import { executeAndDownload, executePipeline, type PipelineConfig } from './processing';
+import { DEFAULT_STATE, MAX_FILE_SIZE, SUPPORTED_INPUT_FORMATS } from './constants';
+import {
+  buildOutputFileName,
+  executeAndDownload,
+  executePipeline,
+  type PipelineConfig,
+} from './processing';
 import {
   ImagePreview,
   PipelinePanel,
@@ -246,14 +251,6 @@ const ImageStudioTool: React.FC = () => {
     toast.success(t('common.reset'));
   }, [imageMetadata, updateState, t]);
 
-  // Build output file name
-  const buildOutputFileName = React.useCallback(() => {
-    const baseName = imageMetadata?.fileName.replace(/\.[^/.]+$/, '') || 'image';
-    const suffix = state.exportSuffix || '_edited';
-    const extension = EXPORT_FORMAT_OPTIONS.find((f) => f.value === state.exportFormat)?.extension || '.png';
-    return `${baseName}${suffix}${extension}`;
-  }, [imageMetadata?.fileName, state.exportSuffix, state.exportFormat]);
-
   // Export image using the processing pipeline
   const handleExport = React.useCallback(async () => {
     if (!imageUrl || !imageMetadata) {
@@ -287,7 +284,11 @@ const ImageStudioTool: React.FC = () => {
         export: {
           format: state.exportFormat,
           quality: state.exportQuality,
-          fileName: buildOutputFileName(),
+          fileName: buildOutputFileName(
+            imageMetadata.fileName,
+            state.exportSuffix,
+            state.exportFormat
+          ),
         },
       };
 
@@ -305,7 +306,7 @@ const ImageStudioTool: React.FC = () => {
     } finally {
       setIsProcessing(false);
     }
-  }, [imageUrl, imageMetadata, state, buildOutputFileName, t]);
+  }, [imageUrl, imageMetadata, state, t]);
 
   // Copy processed image to clipboard
   const handleCopyToClipboard = React.useCallback(async () => {
@@ -390,8 +391,10 @@ const ImageStudioTool: React.FC = () => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
         e.preventDefault();
         // Click the file input to trigger file picker
-        const input = document.getElementById('image-studio-file-input') as HTMLInputElement;
-        input?.click();
+        // (a loaded image has its own input for replacing it)
+        document
+          .querySelector<HTMLInputElement>('#image-studio-file-input, #image-studio-replace-input')
+          ?.click();
         return;
       }
 
@@ -405,7 +408,7 @@ const ImageStudioTool: React.FC = () => {
       }
 
       // Cmd/Ctrl + Shift + R: Reset pipeline
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'r') {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
         e.preventDefault();
         handleResetPipeline();
         return;
@@ -507,9 +510,9 @@ const ImageStudioTool: React.FC = () => {
             imageUrl={imageUrl}
             metadata={imageMetadata}
             cropArea={state.cropArea}
-            rotation={state.rotation}
-            flipHorizontal={state.flipHorizontal}
-            flipVertical={state.flipVertical}
+            rotation={state.rotateEnabled ? state.rotation : 0}
+            flipHorizontal={state.rotateEnabled && state.flipHorizontal}
+            flipVertical={state.rotateEnabled && state.flipVertical}
             showCropOverlay={state.cropEnabled}
             onFileSelect={handleFileSelect}
             onCropAreaChange={handleCropAreaChange}
