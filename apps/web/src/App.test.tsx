@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { I18N } from '@/i18n';
@@ -130,6 +130,35 @@ describe('recent tools', () => {
 
     await user.click(sidebar.getAllByText('Hash Generator')[0]);
     expect(recentIds()).toEqual(['hash', 'diff', 'cron']);
+  });
+
+  it('shows visited tools in the sidebar and offers installation', async () => {
+    const error = vi.spyOn(console, 'error');
+    const { user } = renderApp(<App />, '/');
+    const sidebar = within(screen.getByRole('navigation'));
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt'), {
+          prompt: async () => {},
+          userChoice: Promise.resolve({ outcome: 'accepted' }),
+        })
+      );
+    });
+    expect(sidebar.queryByText('Recent')).toBeNull();
+
+    await user.click(sidebar.getByText('Hash Generator'));
+    expect(sidebar.getByText('Recent')).toBeTruthy();
+    expect(sidebar.getAllByText('Hash Generator')).toHaveLength(2);
+    expect(screen.queryByRole('status', { name: 'Install App' })).toBeNull();
+
+    await user.click(sidebar.getByText('Cron Parser'));
+    expect(screen.getByRole('status', { name: 'Install App' })).toBeTruthy();
+    expect(
+      error.mock.calls.filter(([message]) =>
+        String(message).includes('Cannot update a component')
+      )
+    ).toEqual([]);
+    act(() => void window.dispatchEvent(new Event('appinstalled')));
   });
 
   it('does not count the home page', () => {
