@@ -238,7 +238,10 @@ export default defineConfig({
             options: { cacheName: 'font-cache' },
           },
           {
-            // 31MB, needed only by Video Studio: cached after first use
+            // 31MB, needed only by Video Studio: cached after first use.
+            // public/ffmpeg is a copy of dist/esm of @ffmpeg/core. After an
+            // update of the package, copy both files again and rename the
+            // cache, which otherwise keeps the old ones.
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin && url.pathname.startsWith('/ffmpeg/'),
             handler: 'CacheFirst',
@@ -281,7 +284,8 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
-  // Headers required for FFmpeg.wasm (SharedArrayBuffer support)
+  // Would allow SharedArrayBuffer. GitHub Pages cannot send these headers, so
+  // Video Studio uses the core of FFmpeg that works without threads.
   server: {
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',

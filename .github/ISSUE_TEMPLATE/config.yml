@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Documentation
-    url: https://github.com/uyu423/yowu-devtools/blob/main/SAS.md
-    about: Please check the full specification and UX rules before opening an issue.
-  - name: Release Notes
+  - name: 열린 이슈 (Open issues)
+    url: https://github.com/uyu423/yowu-devtools/issues
+    about: 같은 버그나 제안이 이미 있는지 먼저 확인해 주세요. 닫힌 이슈도 검색해 주세요.
+  - name: 프로젝트 소개 (README)
+    url: https://github.com/uyu423/yowu-devtools/blob/main/README.md
+    about: 이 프로젝트의 목적과 개인정보 처리 방식을 설명합니다.
+  - name: 릴리스 노트 (Release notes)
     url: https://github.com/uyu423/yowu-devtools/blob/main/RELEASE_NOTES.md
-    about: Check what's new in recent releases.
-
-
-
+    about: 최근 버전에서 바뀐 내용을 확인할 수 있습니다.
