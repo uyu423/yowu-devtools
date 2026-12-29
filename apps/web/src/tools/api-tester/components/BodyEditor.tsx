@@ -85,7 +85,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
   return (
     <div className="space-y-3">
       {/* Type selector */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {BODY_TYPES.map((type) => (
           <button
             key={type.kind}
@@ -115,8 +115,8 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
         <div className="space-y-2">
           {/* JSON tools */}
           {body.kind === 'json' && (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <div className="flex items-center gap-2 text-sm min-w-0 [overflow-wrap:anywhere]">
                 {jsonValidation.valid ? (
                   <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                     <Check className="w-4 h-4" />
@@ -124,7 +124,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
                   </span>
                 ) : (
                   <span className="flex items-center gap-1 text-red-600 dark:text-red-400">
-                    <AlertCircle className="w-4 h-4" />
+                    <AlertCircle className="w-4 h-4 shrink-0" />
                     {jsonValidation.error}
                   </span>
                 )}
@@ -182,6 +182,9 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
   );
 };
 
+/** Name or value of a form field: a line of its own unless the editor is wide enough */
+const FORM_FIELD = 'col-span-2 [@container(min-width:24rem)]:col-span-1';
+
 /**
  * FormDataEditor - Editor for multipart form data with file support
  */
@@ -227,16 +230,23 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 [container-type:inline-size]">
       {items.map((item) => (
-        <div key={item.id} className="flex items-center gap-2">
+        <div
+          key={item.id}
+          className={cn(
+            // Narrow: type and delete button, then name and value on a line each
+            'grid items-center gap-x-2 gap-y-1 grid-cols-[minmax(0,1fr)_1.75rem]',
+            '[@container(min-width:24rem)]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_1.75rem]'
+          )}
+        >
           {/* Type selector */}
           <select
             value={item.type}
             onChange={(e) => handleUpdateItem(item.id, { type: e.target.value as 'text' | 'file' })}
             disabled={disabled}
             className={cn(
-              'h-8 px-2 text-sm rounded border',
+              'justify-self-start h-8 px-2 text-sm rounded border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100'
@@ -254,7 +264,8 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             placeholder={t('tool.apiTester.key')}
             disabled={disabled}
             className={cn(
-              'w-32 h-8 px-2 py-1 text-sm rounded border',
+              FORM_FIELD,
+              'w-full h-8 px-2 py-1 text-sm rounded border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100'
@@ -270,14 +281,15 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               placeholder={t('tool.apiTester.value')}
               disabled={disabled}
               className={cn(
-                'flex-1 h-8 px-2 py-1 text-sm rounded border',
+                FORM_FIELD,
+                'w-full h-8 px-2 py-1 text-sm rounded border',
                 'border-gray-200 dark:border-gray-700',
                 'bg-white dark:bg-gray-900',
                 'text-gray-900 dark:text-gray-100'
               )}
             />
           ) : (
-            <div className="flex-1 flex items-center gap-2">
+            <div className={cn(FORM_FIELD, 'flex flex-wrap items-center gap-2')}>
               <input
                 type="file"
                 onChange={(e) => {
@@ -301,7 +313,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
                 {t('tool.apiTester.chooseFile')}
               </label>
               {item.fileName && (
-                <span className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                <span className="max-w-full text-sm text-gray-500 dark:text-gray-400 truncate">
                   {item.fileName}
                 </span>
               )}
@@ -312,7 +324,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
           <button
             onClick={() => handleRemoveItem(item.id)}
             disabled={disabled}
-            className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="row-start-1 col-start-2 [@container(min-width:24rem)]:col-start-4 p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
             <span className="sr-only">{t('tool.apiTester.remove')}</span>×
           </button>
@@ -320,7 +332,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
       ))}
 
       {/* Add buttons */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => handleAddItem('text')}
           disabled={disabled}

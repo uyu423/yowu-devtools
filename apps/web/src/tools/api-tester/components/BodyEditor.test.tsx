@@ -158,6 +158,17 @@ describe('form fields', () => {
     });
   });
 
+  // jsdom has no layout, so this only checks the rules that let the fields shrink
+  it('sizes multipart fields by the width of the editor', () => {
+    setup({ kind: 'multipart', items: [row({})] });
+    for (const field of screen.getAllByRole('textbox')) {
+      const line = field.parentElement!;
+      expect(line.className).toContain('grid-cols-[minmax(0,1fr)_1.75rem]');
+      expect(line.parentElement!.className).toContain('[container-type:inline-size]');
+      expect(field.className).toContain('w-full');
+    }
+  });
+
   it('adds and removes text and file fields', async () => {
     const { user, click, body } = setup({ kind: 'multipart', items: [] });
     await click('+ Add Text');

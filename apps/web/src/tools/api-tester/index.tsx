@@ -703,7 +703,8 @@ const ApiTesterTool: React.FC = () => {
       </div>
 
       {/* Main content - full width */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      {/* As wide as the page, so that the URL bar can use the page padding without being cut off */}
+      <div className="flex-1 flex flex-col overflow-hidden -mx-4 md:-mx-6 px-4 md:px-6">
         {/* URL bar */}
         <div className="flex-shrink-0 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 -mx-4 md:-mx-6 px-4 md:px-6">
           <div className="flex items-center gap-2">
