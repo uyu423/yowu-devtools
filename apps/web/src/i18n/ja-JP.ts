@@ -147,7 +147,7 @@ export const jaJP = {
     },
     videoFormat: {
       mp4: 'MP4 (H.264)',
-      webm: 'WebM (VP9)',
+      webm: 'WebM (VP8)',
     },
     // Preset Management
     preset: {
@@ -1113,14 +1113,11 @@ export const jaJP = {
       urlDecodeTooltip: 'URLエンコードされた値をデコードして可読性を向上',
       cookieDecode: 'クッキーデコード',
       cookieDecodeTooltip: 'URLエンコードされたクッキー値をデコード',
-      hideSensitiveValues: '機密値を非表示',
-      hideSensitiveTooltip: 'Authorizationヘッダーなどの機密データをマスク',
       emptyState: 'cURLコマンドを貼り付けてパースおよび可視化',
       noQueryParams: 'クエリパラメータなし',
       noHeaders: 'ヘッダーなし',
       noBody: 'ボディなし',
       disabled: '無効',
-      sensitive: '機密',
       raw: '生',
       parsed: '解析済み',
       code: 'コード',
@@ -1527,24 +1524,14 @@ export const jaJP = {
       },
       cut: {
         title: 'セグメント削除',
-        mode: 'モード',
-        removeSegment: 'セグメント削除',
-        splitInto: 'クリップに分割',
         segmentsToRemove: '削除するセグメント',
         addSegment: 'セグメント追加',
         noSegments:
           'セグメントが追加されていません。「セグメント追加」をクリックして動画の一部を削除してください。',
         nothingLeft:
           '削除するセグメントが動画全体を占めているため、エクスポートする内容がありません。',
-        numberOfClips: 'クリップ数',
-        clips: 'クリップ',
-        eachClipDuration: '各クリップの長さ',
-        splitNote:
-          '動画は等間隔のクリップに分割され、ZIPファイルとしてダウンロードされます。',
         removeHint:
           '動画から削除したい時間セグメントを追加します。複数のセグメントを一度に削除できます。',
-        splitHint:
-          '動画を複数の等間隔クリップに分割します。各クリップは個別にZIPファイルとしてエクスポートされます。',
       },
       crop: {
         title: '切り抜き',
@@ -1874,7 +1861,7 @@ export const jaJP = {
     curl: {
       title: 'curlコマンド解析',
       description:
-        'curlコマンドを貼り付けると、メソッド、URL、ヘッダー、Cookie、ボディに分けて表示します。機密情報を隠したり、API Testerで開いたりできます。',
+        'curlコマンドを貼り付けると、メソッド、URL、ヘッダー、Cookie、ボディに分けて表示します。値をコピーしたり、API Testerで開いたりできます。',
     },
     apiTester: {
       title: 'APIテスト・HTTPクライアント',

@@ -152,7 +152,7 @@ export const esES = {
     },
     videoFormat: {
       mp4: 'MP4 (H.264)',
-      webm: 'WebM (VP9)',
+      webm: 'WebM (VP8)',
     },
     // Preset Management
     preset: {
@@ -1159,15 +1159,11 @@ export const esES = {
         'Decodificar valores codificados en URL para mejor legibilidad',
       cookieDecode: 'Decodificar cookie',
       cookieDecodeTooltip: 'Decodificar valores de cookie codificados en URL',
-      hideSensitiveValues: 'Ocultar valores sensibles',
-      hideSensitiveTooltip:
-        'Enmascarar encabezados Authorization y otros datos sensibles',
       emptyState: 'Pega un comando cURL para analizar y visualizar',
       noQueryParams: 'Sin parámetros de consulta',
       noHeaders: 'Sin encabezados',
       noBody: 'Sin cuerpo',
       disabled: 'deshabilitado',
-      sensitive: 'sensible',
       raw: 'Crudo',
       parsed: 'Analizado',
       code: 'Código',
@@ -1586,24 +1582,14 @@ export const esES = {
       },
       cut: {
         title: 'Eliminar segmentos',
-        mode: 'Modo',
-        removeSegment: 'Eliminar segmento',
-        splitInto: 'Dividir en clips',
         segmentsToRemove: 'Segmentos a eliminar',
         addSegment: 'Añadir segmento',
         noSegments:
           'No hay segmentos añadidos. Haz clic en "Añadir segmento" para eliminar partes del video.',
         nothingLeft:
           'Los segmentos cubren todo el video, por lo que no queda nada que exportar.',
-        numberOfClips: 'Número de clips',
-        clips: 'clips',
-        eachClipDuration: 'Duración de cada clip',
-        splitNote:
-          'El video se dividirá en clips de igual duración y se descargará como archivo ZIP.',
         removeHint:
           'Añade segmentos de tiempo que quieras eliminar del video. Se pueden eliminar múltiples segmentos a la vez.',
-        splitHint:
-          'Divide el video en múltiples clips de igual duración. Cada clip se exportará por separado como archivo ZIP.',
       },
       crop: {
         title: 'Recortar área',
@@ -1934,7 +1920,7 @@ export const esES = {
     curl: {
       title: 'Analizar comandos cURL online',
       description:
-        'Pega un comando cURL y consulta su método, URL, parámetros, cabeceras, cookies y cuerpo. Oculta datos sensibles o ábrelo en API Tester.',
+        'Pega un comando cURL y consulta su método, URL, parámetros, cabeceras, cookies y cuerpo. Copia cada valor o ábrelo en API Tester.',
     },
     apiTester: {
       title: 'Probar APIs REST online (cliente HTTP)',
@@ -1954,7 +1940,7 @@ export const esES = {
     videoStudio: {
       title: 'Recortar y convertir vídeos online',
       description:
-        'Corta fragmentos de vídeo, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
+        'Acorta vídeos, elimina partes, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
     },
     apiBurstTest: {
       title: 'Prueba de carga para API HTTP',

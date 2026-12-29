@@ -146,7 +146,7 @@ export const zhCN = {
     },
     videoFormat: {
       mp4: 'MP4 (H.264)',
-      webm: 'WebM (VP9)',
+      webm: 'WebM (VP8)',
     },
     // Preset Management
     preset: {
@@ -1033,14 +1033,11 @@ export const zhCN = {
       urlDecodeTooltip: '解码URL编码的值以提高可读性',
       cookieDecode: 'Cookie解码',
       cookieDecodeTooltip: '解码URL编码的Cookie值',
-      hideSensitiveValues: '隐藏敏感值',
-      hideSensitiveTooltip: '屏蔽Authorization头等敏感数据',
       emptyState: '粘贴cURL命令以解析和可视化',
       noQueryParams: '无查询参数',
       noHeaders: '无请求头',
       noBody: '无请求体',
       disabled: '已禁用',
-      sensitive: '敏感',
       raw: '原始',
       parsed: '已解析',
       code: '代码',
@@ -1431,21 +1428,12 @@ export const zhCN = {
       },
       cut: {
         title: '删除片段',
-        mode: '模式',
-        removeSegment: '移除片段',
-        splitInto: '分割为片段',
         segmentsToRemove: '要移除的片段',
         addSegment: '添加片段',
         noSegments: '未添加片段。点击"添加片段"以移除视频的某些部分。',
         nothingLeft:
           '要移除的片段覆盖了整个视频，没有可导出的内容。',
-        numberOfClips: '片段数量',
-        clips: '片段',
-        eachClipDuration: '每个片段时长',
-        splitNote: '视频将被分割成等长的片段并下载为 ZIP 文件。',
         removeHint: '添加要从视频中移除的时间片段。可以一次移除多个片段。',
-        splitHint:
-          '将视频分割成多个等长的片段。每个片段将单独导出为 ZIP 文件。',
       },
       crop: {
         title: '裁剪',
@@ -1774,7 +1762,7 @@ export const zhCN = {
     curl: {
       title: 'curl命令在线解析',
       description:
-        '粘贴curl命令，查看请求方法、URL、查询参数、请求头、Cookie和请求体。可隐藏敏感信息，或在API Tester中打开。',
+        '粘贴curl命令，查看请求方法、URL、查询参数、请求头、Cookie和请求体。可复制单个值，或在API Tester中打开。',
     },
     apiTester: {
       title: 'API接口在线测试',

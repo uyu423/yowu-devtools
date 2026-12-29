@@ -73,6 +73,22 @@ const INITIAL_PROCESSING_STATE: ProcessingState = {
 // About one frame at 20 fps
 const MIN_OUTPUT_SECONDS = 0.05;
 
+/** The settings that change the length of the video */
+const getTimeConfig = (
+  state: VideoStudioState,
+  videoDuration: number
+): Pick<VideoPipelineConfig, 'trim' | 'cut'> => ({
+  trim: {
+    enabled: state.trimEnabled,
+    start: state.trimStart,
+    end: state.trimEnd || videoDuration,
+  },
+  cut: {
+    enabled: state.cutEnabled,
+    segments: state.cutSegments,
+  },
+});
+
 const VideoStudioTool: React.FC = () => {
   const { t } = useI18n();
 
@@ -556,15 +572,7 @@ const VideoStudioTool: React.FC = () => {
     // Build pipeline configuration from current state
     const config: VideoPipelineConfig = {
       source: videoMetadata,
-      trim: {
-        enabled: state.trimEnabled,
-        start: state.trimStart,
-        end: state.trimEnd || videoMetadata.duration,
-      },
-      cut: {
-        enabled: state.cutEnabled,
-        segments: state.cutSegments,
-      },
+      ...getTimeConfig(state, videoMetadata.duration),
       crop: {
         enabled: state.cropEnabled,
         area: state.cropArea,
@@ -794,6 +802,8 @@ const VideoStudioTool: React.FC = () => {
     });
   };
 
+  const videoDuration = videoMetadata?.duration || 60;
+
   return (
     <div className="flex flex-col min-h-full lg:h-full">
       <div className="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
@@ -885,8 +895,12 @@ const VideoStudioTool: React.FC = () => {
             <TrimPanel
               data-step="trim"
               trimStart={state.trimStart}
-              trimEnd={state.trimEnd || videoMetadata?.duration || 60}
-              videoDuration={videoMetadata?.duration || 60}
+              trimEnd={state.trimEnd || videoDuration}
+              videoDuration={videoDuration}
+              outputDuration={getOutputDuration(
+                getTimeConfig(state, videoDuration),
+                videoDuration
+              )}
               onStartChange={(start) => updateState({ trimStart: start })}
               onEndChange={(end) => updateState({ trimEnd: end })}
               onSeekTo={handleSeek}
@@ -898,7 +912,7 @@ const VideoStudioTool: React.FC = () => {
             <CutPanel
               data-step="cut"
               cutSegments={state.cutSegments}
-              videoDuration={videoMetadata?.duration || 60}
+              videoDuration={videoDuration}
               onSegmentsChange={handleCutSegmentsChange}
               onSeekTo={handleSeek}
               t={t}

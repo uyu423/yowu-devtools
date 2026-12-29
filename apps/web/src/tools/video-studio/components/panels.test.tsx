@@ -23,7 +23,8 @@ async function enter(input: HTMLElement, text: string, finish = '{Tab}') {
 describe('TrimPanel', () => {
   function setup(props: Partial<React.ComponentProps<typeof TrimPanel>> = {}) {
     const handlers = { onStartChange: vi.fn(), onEndChange: vi.fn(), onSeekTo: vi.fn() };
-    const all = { trimStart: 10, trimEnd: 50, videoDuration: 90, t, ...handlers, ...props };
+    const times = { trimStart: 10, trimEnd: 50, videoDuration: 90, outputDuration: 35 };
+    const all = { ...times, t, ...handlers, ...props };
     const view = render(<TrimPanel {...all} />);
     const [start, end] = screen.getAllByRole<HTMLInputElement>('textbox');
     const [startSlider, endSlider] = screen.getAllByRole('slider');
@@ -31,9 +32,11 @@ describe('TrimPanel', () => {
     return { ...handlers, start, end, startSlider, endSlider, update };
   }
 
-  it('shows the kept and the original duration', () => {
+  it('shows the output and the original duration', () => {
     setup();
-    expect(screen.getByText('0:40.00')).toBeTruthy();
+    expect(screen.getByText('Output Duration').parentElement!.nextSibling!.textContent).toBe(
+      '0:35.00'
+    );
     expect(screen.getByText('Original Duration: 1:30.00')).toBeTruthy();
   });
 

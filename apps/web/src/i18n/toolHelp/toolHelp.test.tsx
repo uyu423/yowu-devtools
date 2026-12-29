@@ -33,13 +33,11 @@ import { timeTool } from '@/tools/time';
 import { urlTool } from '@/tools/url';
 import { urlParserTool } from '@/tools/url-parser';
 import { uuidTool } from '@/tools/uuid';
+import { videoStudioTool } from '@/tools/video-studio';
 import {
-  formatTime,
   MAX_FILE_SIZE as MAX_VIDEO_SIZE,
   parseTime,
 } from '@/tools/video-studio/constants';
-import { getOutputDuration } from '@/tools/video-studio/processing/pipeline';
-import type { VideoPipelineConfig } from '@/tools/video-studio/processing/types';
 import { convert } from '@/tools/yaml/convert';
 import type { ToolKey } from '../staticPages';
 import { TOOL_HELP } from '.';
@@ -62,7 +60,6 @@ const OWN_LABELS: Partial<Record<ToolKey, number>> = {
   password: 0, // Compares three kinds of passwords
   apiTester: 0, // Names the fields that have no label
   imageStudio: 0, // Compares the file before and after
-  videoStudio: 0, // The same for the length
   apiBurstTest: 0, // Calculates with five response times
 };
 const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
@@ -783,19 +780,33 @@ describe('image-studio', () => {
 });
 
 describe('video-studio', () => {
-  it('calculates the length of the example', () => {
+  it('shows the length of the example', () => {
     const [length, kept, removed, result] = valuesOf('videoStudio');
     const range = (text: string) => {
       const [start, end] = text.split(' – ').map(parseTime);
       return { start, end };
     };
-    const config = {
-      trim: { enabled: true, ...range(kept) },
-      cut: { enabled: true, segments: [{ id: '1', ...range(removed) }] },
-    } as VideoPipelineConfig;
-    expect(formatTime(getOutputDuration(config, parseTime(length)))).toBe(
-      result
-    );
+    const { start, end } = range(kept);
+    seed('video-studio', {
+      trimEnabled: true,
+      trimStart: start,
+      trimEnd: end,
+      cutEnabled: true,
+      cutSegments: [{ id: '1', ...range(removed) }],
+    });
+    renderApp(<videoStudioTool.Component />);
+    // Without a video, the tool assumes the length of the example
+    expect(screen.getByText(`Original Duration: ${length}`)).toBeTruthy();
+    expect(
+      screen.getByText('Output Duration').parentElement!.nextSibling!
+        .textContent
+    ).toBe(result);
+  });
+
+  it('names the codecs of both formats', () => {
+    renderApp(<videoStudioTool.Component />);
+    expect(screen.getByText('MP4 (H.264)')).toBeTruthy();
+    expect(screen.getByText('WebM (VP8)')).toBeTruthy();
   });
 
   it('has the limit that the help names', () => {

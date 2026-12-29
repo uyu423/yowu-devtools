@@ -20,12 +20,12 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
     examples: [
       {
         title: 'Shorten a video and remove a part',
-        text: 'Both times count from the start of the original video. “Output Duration” only takes trimming into account, not the removed segments.',
+        text: 'Both times count from the start of the original video. The new video is 40 seconds minus 5 seconds long. A removed segment outside the trimmed part would change nothing.',
         values: [
-          ['Length of the video', LENGTH],
-          ['Part to keep', KEPT],
-          ['Segment to remove', REMOVED],
-          ['Length of the new video', RESULT],
+          ['Original Duration', LENGTH],
+          ['Trim', KEPT],
+          ['Segments to Remove', REMOVED],
+          ['Output Duration', RESULT],
         ],
       },
     ],
@@ -48,7 +48,7 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'MP4 or WebM?',
         answer:
-          'MP4 with H.264 plays on almost every device and is the safe choice for sharing. WebM is meant for the web. In MP4 files, width and height are always even numbers, so an odd size changes by one pixel.',
+          'MP4 with H.264 plays on almost every device and is the safe choice for sharing. WebM is meant for the web; this tool encodes it with VP8, not with the newer VP9. In MP4 files, width and height are always even numbers, so an odd size changes by one pixel.',
       },
       {
         question: 'What happens to my video?',
@@ -67,12 +67,12 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
     examples: [
       {
         title: '비디오를 줄이고 중간 구간 지우기',
-        text: '두 시간 모두 원본 비디오의 시작부터 셉니다. ‘출력 시간’에는 트림만 반영되고 제거한 구간은 반영되지 않습니다.',
+        text: '두 시간 모두 원본 비디오의 시작부터 셉니다. 새 비디오의 길이는 40초에서 5초를 뺀 값입니다. 트림으로 남긴 부분 밖에 있는 구간은 제거해도 길이가 달라지지 않습니다.',
         values: [
-          ['비디오 길이', LENGTH],
-          ['남길 부분', KEPT],
-          ['지울 구간', REMOVED],
-          ['새 비디오 길이', RESULT],
+          ['원본 시간', LENGTH],
+          ['트림', KEPT],
+          ['제거할 구간', REMOVED],
+          ['출력 시간', RESULT],
         ],
       },
     ],
@@ -95,7 +95,7 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'MP4와 WebM 중 무엇을 골라야 하나요?',
         answer:
-          'H.264를 쓰는 MP4는 거의 모든 기기에서 재생되므로 공유할 때 안전합니다. WebM은 웹용 형식입니다. MP4는 너비와 높이가 항상 짝수여서 홀수 크기는 1픽셀 달라집니다.',
+          'H.264를 쓰는 MP4는 거의 모든 기기에서 재생되므로 공유할 때 안전합니다. WebM은 웹용 형식이고, 이 도구는 더 나중에 나온 VP9가 아니라 VP8로 인코딩합니다. MP4는 너비와 높이가 항상 짝수여서 홀수 크기는 1픽셀 달라집니다.',
       },
       {
         question: '비디오는 어떻게 처리되나요?',
@@ -114,12 +114,12 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
     examples: [
       {
         title: '動画を短くして途中を削除する',
-        text: 'どちらの時間も元の動画の先頭から数えます。「出力時間」に反映されるのはトリミングだけで、削除した区間は含まれません。',
+        text: 'どちらの時間も元の動画の先頭から数えます。新しい動画の長さは40秒から5秒を引いたものです。トリミングで残した部分の外にある区間を削除しても、長さは変わりません。',
         values: [
-          ['動画の長さ', LENGTH],
-          ['残す部分', KEPT],
-          ['削除する区間', REMOVED],
-          ['新しい動画の長さ', RESULT],
+          ['元の時間', LENGTH],
+          ['トリミング', KEPT],
+          ['削除するセグメント', REMOVED],
+          ['出力時間', RESULT],
         ],
       },
     ],
@@ -142,7 +142,7 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'MP4とWebMのどちらがよいですか？',
         answer:
-          'H.264のMP4はほとんどの端末で再生できるので、共有するときに安心です。WebMはWeb向けの形式です。MP4では幅と高さが必ず偶数になるため、奇数のサイズは1ピクセル変わります。',
+          'H.264のMP4はほとんどの端末で再生できるので、共有するときに安心です。WebMはWeb向けの形式で、このツールでは新しいVP9ではなくVP8でエンコードします。MP4では幅と高さが必ず偶数になるため、奇数のサイズは1ピクセル変わります。',
       },
       {
         question: '動画はどう扱われますか？',
@@ -161,12 +161,12 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
     examples: [
       {
         title: '缩短视频并删除一段',
-        text: '两个时间都从原视频的开头算起。“输出时长”只计入修剪，不计入删除的片段。',
+        text: '两个时间都从原视频的开头算起。新视频的长度是40秒减去5秒。如果删除的片段在修剪保留的部分之外，长度不会改变。',
         values: [
-          ['视频长度', LENGTH],
-          ['保留的部分', KEPT],
-          ['删除的片段', REMOVED],
-          ['新视频的长度', RESULT],
+          ['原始时长', LENGTH],
+          ['修剪', KEPT],
+          ['要移除的片段', REMOVED],
+          ['输出时长', RESULT],
         ],
       },
     ],
@@ -189,7 +189,7 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'MP4还是WebM？',
         answer:
-          '采用H.264的MP4几乎能在所有设备上播放，适合分享。WebM是面向网页的格式。MP4的宽度和高度始终是偶数，因此奇数尺寸会相差一个像素。',
+          '采用H.264的MP4几乎能在所有设备上播放，适合分享。WebM是面向网页的格式，本工具用VP8编码，而不是较新的VP9。MP4的宽度和高度始终是偶数，因此奇数尺寸会相差一个像素。',
       },
       {
         question: '我的视频会怎样处理？',
@@ -208,12 +208,12 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
     examples: [
       {
         title: 'Acortar un vídeo y quitar una parte',
-        text: 'Los dos tiempos se cuentan desde el inicio del vídeo original. «Duración de salida» solo tiene en cuenta el recorte de tiempo, no los segmentos eliminados.',
+        text: 'Los dos tiempos se cuentan desde el inicio del vídeo original. El vídeo nuevo dura 40 segundos menos 5. Un segmento eliminado fuera de la parte que conservas no cambiaría nada.',
         values: [
-          ['Duración del vídeo', LENGTH],
-          ['Parte que se conserva', KEPT],
-          ['Segmento que se elimina', REMOVED],
-          ['Duración del vídeo nuevo', RESULT],
+          ['Duración original', LENGTH],
+          ['Recortar tiempo', KEPT],
+          ['Segmentos a eliminar', REMOVED],
+          ['Duración de salida', RESULT],
         ],
       },
     ],
@@ -236,7 +236,7 @@ export const videoStudioHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿MP4 o WebM?',
         answer:
-          'MP4 con H.264 se reproduce en casi todos los dispositivos y es la opción segura para compartir. WebM está pensado para la web. En los archivos MP4, el ancho y el alto son siempre números pares, así que un tamaño impar cambia en un píxel.',
+          'MP4 con H.264 se reproduce en casi todos los dispositivos y es la opción segura para compartir. WebM está pensado para la web; esta herramienta lo codifica con VP8, no con el más reciente VP9. En los archivos MP4, el ancho y el alto son siempre números pares, así que un tamaño impar cambia en un píxel.',
       },
       {
         question: '¿Qué pasa con mi vídeo?',

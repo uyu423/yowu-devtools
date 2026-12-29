@@ -10,7 +10,7 @@ export type {
   VideoProcessingProgress,
   VideoProcessingResult,
 } from './types';
-export { QUALITY_CRF_MAP, QUALITY_PRESET_MAP, FORMAT_CODEC_MAP } from './types';
+export { QUALITY_CRF_MAP, QUALITY_PRESET_MAP } from './types';
 
 // FFmpeg utilities
 export {

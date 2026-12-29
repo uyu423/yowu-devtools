@@ -147,7 +147,7 @@ export const koKR = {
     },
     videoFormat: {
       mp4: 'MP4 (H.264)',
-      webm: 'WebM (VP9)',
+      webm: 'WebM (VP8)',
     },
     // Preset Management
     preset: {
@@ -1105,14 +1105,11 @@ export const koKR = {
       urlDecodeTooltip: 'URL 인코딩된 값을 디코딩하여 가독성 향상',
       cookieDecode: '쿠키 디코드',
       cookieDecodeTooltip: 'URL 인코딩된 쿠키 값 디코딩',
-      hideSensitiveValues: '민감한 값 숨기기',
-      hideSensitiveTooltip: 'Authorization 헤더 등 민감한 데이터 마스킹',
       emptyState: 'cURL 명령어를 붙여넣어 파싱하고 시각화하세요',
       noQueryParams: '쿼리 파라미터 없음',
       noHeaders: '헤더 없음',
       noBody: '바디 없음',
       disabled: '비활성화됨',
-      sensitive: '민감함',
       raw: '원본',
       parsed: '파싱됨',
       code: '코드',
@@ -1520,24 +1517,14 @@ export const koKR = {
       },
       cut: {
         title: '구간 제거',
-        mode: '모드',
-        removeSegment: '구간 제거',
-        splitInto: '클립으로 분할',
         segmentsToRemove: '제거할 구간',
         addSegment: '구간 추가',
         noSegments:
           '추가된 구간이 없습니다. "구간 추가"를 클릭하여 비디오의 일부를 제거하세요.',
         nothingLeft:
           '제거할 구간이 비디오 전체를 포함하여 내보낼 내용이 없습니다.',
-        numberOfClips: '클립 수',
-        clips: '클립',
-        eachClipDuration: '각 클립 시간',
-        splitNote:
-          '비디오가 동일한 길이의 클립으로 분할되어 ZIP 파일로 다운로드됩니다.',
         removeHint:
           '비디오에서 제거할 시간 구간을 추가합니다. 여러 구간을 한 번에 제거할 수 있습니다.',
-        splitHint:
-          '비디오를 여러 개의 동일한 길이의 클립으로 분할합니다. 각 클립은 별도로 ZIP 파일로 내보내집니다.',
       },
       crop: {
         title: '자르기',
@@ -1875,7 +1862,7 @@ export const koKR = {
     curl: {
       title: 'curl 명령어 분석기',
       description:
-        'curl 명령어를 메서드, URL, 헤더, 쿠키, 본문으로 나눠 보여 줍니다. 민감한 값은 가리고 API Tester로 보낼 수 있습니다.',
+        'curl 명령어를 메서드, URL, 헤더, 쿠키, 본문으로 나눠 보여 줍니다. 값을 하나씩 복사하거나 API Tester로 보낼 수 있습니다.',
     },
     apiTester: {
       title: '온라인 API 테스트 도구',

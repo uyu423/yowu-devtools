@@ -9,6 +9,8 @@ interface TrimPanelProps {
   trimStart: number;
   trimEnd: number;
   videoDuration: number;
+  /** Length of the exported video, without the removed segments */
+  outputDuration: number;
   onStartChange: (time: number) => void;
   onEndChange: (time: number) => void;
   onSeekTo: (time: number) => void;
@@ -20,6 +22,7 @@ export const TrimPanel: React.FC<TrimPanelProps> = ({
   trimStart,
   trimEnd,
   videoDuration,
+  outputDuration,
   onStartChange,
   onEndChange,
   onSeekTo,
@@ -64,8 +67,6 @@ export const TrimPanel: React.FC<TrimPanelProps> = ({
       onEndChange(time);
     }
   };
-
-  const trimmedDuration = trimEnd - trimStart;
 
   return (
     <div className={cn('space-y-4', disabled && 'opacity-50 pointer-events-none')} data-step="trim">
@@ -151,7 +152,7 @@ export const TrimPanel: React.FC<TrimPanelProps> = ({
             <span>{t('tool.videoStudio.trim.outputDuration')}</span>
           </div>
           <span className="font-mono text-sm font-medium text-gray-900 dark:text-white">
-            {formatTime(trimmedDuration)}
+            {formatTime(outputDuration)}
           </span>
         </div>
         <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">

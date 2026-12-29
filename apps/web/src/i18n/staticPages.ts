@@ -111,7 +111,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
       curl: [
         'Method, URL, query parameters, headers, cookies and body',
         'Redirect, TLS and compression options shown by name',
-        'Mask authorization headers and other secrets',
+        'Copy single values or a whole section',
         'Open the request in the API Tester',
       ],
       apiTester: [
@@ -134,10 +134,10 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'Export as PNG, JPEG or WebP with adjustable quality',
       ],
       videoStudio: [
-        'Keep, remove or split parts of a video',
+        'Trim the start and end and remove parts in between',
         'Crop and resize the picture',
         'Save a frame as an image',
-        'Export as MP4 (H.264) or WebM (VP9)',
+        'Export as MP4 (H.264) or WebM (VP8)',
       ],
       apiBurstTest: [
         'Fixed number of requests or fixed duration',
@@ -244,7 +244,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
       curl: [
         '메서드, URL, 쿼리 파라미터, 헤더, 쿠키, 본문 분리',
         '리다이렉트, TLS, 압축 옵션 표시',
-        '인증 헤더 등 민감한 값 가리기',
+        '값 하나 또는 항목 전체 복사',
         'API Tester에서 요청 열기',
       ],
       apiTester: [
@@ -267,10 +267,10 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '품질을 조절해 PNG, JPEG, WebP로 저장',
       ],
       videoStudio: [
-        '구간 남기기, 구간 삭제, 여러 클립으로 나누기',
+        '앞뒤 자르기와 중간 구간 삭제',
         '화면 자르기와 크기 조절',
         '원하는 장면을 이미지로 저장',
-        'MP4(H.264) 또는 WebM(VP9)으로 저장',
+        'MP4(H.264) 또는 WebM(VP8)으로 저장',
       ],
       apiBurstTest: [
         '요청 횟수 또는 실행 시간 기준 테스트',
@@ -377,7 +377,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
       curl: [
         'メソッド、URL、クエリ、ヘッダー、Cookie、ボディに分解',
         'リダイレクト、TLS、圧縮のオプションを表示',
-        '認証ヘッダーなどの機密情報を非表示',
+        '値を1つずつ、または項目ごとにまとめてコピー',
         'リクエストをAPI Testerで開く',
       ],
       apiTester: [
@@ -400,10 +400,10 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '品質を調整してPNG、JPEG、WebPで保存',
       ],
       videoStudio: [
-        '区間の切り出し、削除、複数クリップへの分割',
+        '前後のトリミングと途中の区間の削除',
         '画面の切り抜きとサイズ変更',
         '好きな場面を画像として保存',
-        'MP4（H.264）またはWebM（VP9）で保存',
+        'MP4（H.264）またはWebM（VP8）で保存',
       ],
       apiBurstTest: [
         'リクエスト数または実行時間を指定',
@@ -510,7 +510,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
       curl: [
         '拆分请求方法、URL、查询参数、请求头、Cookie和请求体',
         '显示重定向、TLS和压缩选项',
-        '隐藏认证请求头等敏感信息',
+        '复制单个值或整个部分',
         '在API Tester中打开请求',
       ],
       apiTester: [
@@ -533,10 +533,10 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '调整质量并导出为PNG、JPEG或WebP',
       ],
       videoStudio: [
-        '截取、删除片段或拆分为多个片段',
+        '修剪开头和结尾，删除中间片段',
         '裁剪画面和调整尺寸',
         '将任意一帧保存为图片',
-        '导出为MP4（H.264）或WebM（VP9）',
+        '导出为MP4（H.264）或WebM（VP8）',
       ],
       apiBurstTest: [
         '按请求总数或持续时间进行测试',
@@ -643,7 +643,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
       curl: [
         'Método, URL, parámetros, cabeceras, cookies y cuerpo',
         'Opciones de redirección, TLS y compresión',
-        'Oculta cabeceras de autorización y otros datos sensibles',
+        'Copia un valor o una sección completa',
         'Abre la petición en API Tester',
       ],
       apiTester: [
@@ -666,10 +666,10 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'Exporta en PNG, JPEG o WebP con calidad ajustable',
       ],
       videoStudio: [
-        'Conserva, elimina o divide partes de un vídeo',
+        'Recorta el principio y el final y elimina partes intermedias',
         'Recorta el encuadre y cambia el tamaño',
         'Guarda un fotograma como imagen',
-        'Exporta en MP4 (H.264) o WebM (VP9)',
+        'Exporta en MP4 (H.264) o WebM (VP8)',
       ],
       apiBurstTest: [
         'Número fijo de peticiones o duración fija',
