@@ -58,9 +58,22 @@
         );
       })();
     </script>
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2516647367332809"
-     crossorigin="anonymous"></script>
+    <!-- Google AdSense, only on the live site: Google counts every page that
+         loads it. Same host as src/lib/ads.ts (tested). The meta tag proves the
+         ownership of the site without the script. -->
+    <meta name="google-adsense-account" content="ca-pub-2516647367332809" />
+    <script>
+      if (location.hostname === 'tools.yowu.dev') {
+        (function () {
+          var script = document.createElement('script');
+          script.async = true;
+          script.crossOrigin = 'anonymous';
+          script.src =
+            'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2516647367332809';
+          document.head.appendChild(script);
+        })();
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
