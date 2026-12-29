@@ -61,7 +61,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'base64',
     keywords:
       'base64 encoder, base64 decoder, base64 encode, base64 decode, base64url, base64 converter, text to base64',
-    related: ['url', 'jwtDecoder', 'hash'],
+    related: ['url', 'jwtDecoder', 'hash', 'propertiesYaml'],
   },
   {
     id: 'time',
@@ -79,7 +79,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'yaml',
     keywords:
       'yaml to json, json to yaml, yaml converter, yaml parser, yaml formatter, yaml json converter, yaml validator',
-    related: ['json', 'diff', 'cron'],
+    related: ['propertiesYaml', 'json', 'diff', 'cron'],
   },
   {
     id: 'diff',
@@ -88,7 +88,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'diff',
     keywords:
       'text diff, diff tool, text compare, diff checker, text difference, unified diff, side by side diff',
-    related: ['apiDiff', 'json', 'stringLength', 'sql'],
+    related: ['apiDiff', 'json', 'stringLength', 'sql', 'propertiesYaml'],
   },
   {
     id: 'cron',
@@ -233,6 +233,15 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     keywords:
       'sql formatter, sql beautifier, sql minifier, mybatis log to sql, mybatis log parser, mysql formatter, postgresql formatter, plsql formatter, sql server formatter, mybatis preparing parameters',
     related: ['diff', 'stringLength', 'json'],
+  },
+  {
+    id: 'properties-yaml',
+    path: '/properties-yaml',
+    title: 'Properties to YAML',
+    i18nKey: 'propertiesYaml',
+    keywords:
+      'properties to yaml, yaml to properties, properties to yml, yml to properties, application.properties to yaml, application.yml converter, spring boot config converter, java properties converter',
+    related: ['yaml', 'diff', 'base64'],
   },
 ];
 

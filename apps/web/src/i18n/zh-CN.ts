@@ -57,6 +57,7 @@ export const zhCN = {
     workerTimeout: '处理时间超过 {seconds} 秒，已中止。输入内容可能过大。',
     workerCrash: '后台处理意外停止。请重试。',
     noDataFound: '未找到数据',
+    moreItems: '另有{count}条',
     invalidInput: '无效输入',
     // File operations
     fileDownloadSuccess: '文件下载成功',
@@ -1531,7 +1532,6 @@ export const zhCN = {
       line: '第{line}行',
       statement: 'SQL {number}（第{line}行）',
       checkStatements: '需要检查的SQL',
-      moreIssues: '另有{count}条',
       problem: {
         unclosed: '引号或注释没有闭合。请补全，或选择正确的数据库。',
         xmlTags:
@@ -1554,6 +1554,57 @@ export const zhCN = {
           '日志没有说明哪些值属于这条SQL，已按数量和顺序匹配。',
         notInLog: '日志中只有{type}类型对象的引用，没有其内容。',
         notFormatted: '无法格式化，按原样显示。',
+      },
+    },
+    propertiesYaml: {
+      description:
+        '按照Spring Boot的读取方式在.properties与YAML之间互相转换，并在值或键的含义可能改变时给出警告。',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: '交换输入和结果',
+      asciiOnly: '写成\\uXXXX',
+      asciiOnlyTooltip:
+        '把ASCII以外的字符都写成\\uXXXX，适用于按ISO-8859-1读取文件的程序。',
+      propertiesInput: 'Properties输入',
+      propertiesOutput: 'Properties输出',
+      yamlInput: 'YAML输入',
+      yamlOutput: 'YAML输出',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: '无法转换',
+      line: '第{line}行',
+      checkResult: '需要检查的行',
+      problem: {
+        badUnicode: '{detail}不完整，\\u后面需要4位十六进制数字。',
+        rootNotMap: 'Spring要求文档最上层是键，不能是列表或单个值。',
+        badKey: '键必须是文本或数字，不能是空值、列表或映射。',
+        badAlias:
+          '{detail}没有可用的数据：锚点不存在、包含自身，或者不是映射。',
+        badTag: '不支持标签{detail}，或者它与值不匹配。',
+        tooLarge: '别名展开后超过200,000个值。',
+      },
+      warning: {
+        duplicateKey:
+          '{key}定义了多次。这里使用最后一个，但Spring Boot不接受这样的YAML。',
+        valueAndParent:
+          '{key}既有值，又有下级键。Spring可能无法同时绑定两者。',
+        listGap:
+          '{key}的索引不连续，因此没有写成YAML列表。Spring无法绑定索引不连续的列表。',
+        mixedList: '{key}下既有索引又有其他键，因此没有写成YAML列表。',
+        separatorIgnored:
+          '上一行或下一行是以相同字符开头的注释，因此这个---不会分隔文档。',
+        versionsDiffer:
+          '{key}：Spring Boot（YAML 1.1）把{value}读作{read}，而YAML 1.2读作{other}。如果是文本，请加引号。',
+        valueChanged: '{key}：{value}会被读作{read}。如果是文本，请加引号。',
+        date: '{key}：Spring Boot把{value}读作文本，但其他YAML 1.1解析器会读作日期。',
+        keyRead:
+          '键{key}不是文本，在Spring中的名称是{read}。如需保留名称，请加引号。',
+        aliasExpanded: '{key}：别名{value}已替换为数据的副本。',
+        mergeExpanded: '合并键<<已替换为数据的副本。',
+        emptyList: '{key}：properties没有空列表，Spring会读作空值。',
+        emptyMap: '{key}：properties没有空映射，因此省略了这个键。',
+        commentMoved:
+          'Spring Boot会忽略与注释相邻的分隔行，因此{key}的注释已移到它的下方。',
       },
     },
     apiBurstTest: {
@@ -1869,6 +1920,11 @@ export const zhCN = {
       title: 'SQL格式化·MyBatis日志',
       description:
         '格式化或压缩MySQL、PostgreSQL、Oracle等数据库的SQL，并把MyBatis日志中的参数填回?的位置，得到可读的SQL。',
+    },
+    propertiesYaml: {
+      title: 'Properties与YAML互转',
+      description:
+        '在Spring Boot的application.properties与YAML之间互相转换，保留注释，并在取值的读法可能改变时给出提示。',
     },
     apiBurstTest: {
       title: 'API接口压力测试',

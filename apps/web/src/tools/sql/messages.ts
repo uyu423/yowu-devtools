@@ -1,3 +1,4 @@
+import type { Issue } from '@/components/common/IssueList';
 import type { SqlProblem } from './process';
 import type { RestoredStatement, RestoreIssue } from './restore';
 
@@ -34,17 +35,11 @@ export function describeIssue(issue: RestoreIssue, t: Translate) {
   return fill(text, { expected, found, type });
 }
 
-export interface StatementIssue {
-  id: string;
-  isError: boolean;
-  text: string;
-}
-
 /** Errors and warnings with the number and line of their statement */
 export const listIssues = (
   statements: RestoredStatement[],
   t: Translate
-): StatementIssue[] =>
+): Issue[] =>
   statements.flatMap(({ error, warnings, line }, index) =>
     [...(error ? [error] : []), ...warnings].map((issue, position) => ({
       id: `${index}-${position}`,

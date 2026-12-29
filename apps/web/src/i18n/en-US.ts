@@ -56,6 +56,7 @@ export const enUS = {
       'Processing took longer than {seconds} seconds and was stopped. The input may be too large.',
     workerCrash: 'Background processing stopped unexpectedly. Please try again.',
     noDataFound: 'No data found',
+    moreItems: 'And {count} more',
     invalidInput: 'Invalid input',
     // File operations
     fileDownloadSuccess: 'File downloaded successfully',
@@ -1659,7 +1660,6 @@ export const enUS = {
       line: 'Line {line}',
       statement: 'Statement {number} (line {line})',
       checkStatements: 'Check these statements',
-      moreIssues: 'And {count} more',
       problem: {
         unclosed:
           'A quote or comment is not closed. Close it, or select the right database.',
@@ -1687,6 +1687,63 @@ export const enUS = {
         notInLog:
           'The log has only a reference to an object of type {type}, not its content.',
         notFormatted: 'Could not be formatted and is shown as it was.',
+      },
+    },
+    propertiesYaml: {
+      description:
+        'Convert .properties files to YAML and YAML to .properties as Spring Boot reads them, with a warning wherever a value or key could mean something else.',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: 'Swap input and result',
+      asciiOnly: 'Write \\uXXXX',
+      asciiOnlyTooltip:
+        'Writes all letters outside ASCII as \\uXXXX, for programs that read the file as ISO-8859-1.',
+      propertiesInput: 'Properties input',
+      propertiesOutput: 'Properties output',
+      yamlInput: 'YAML input',
+      yamlOutput: 'YAML output',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: 'The text could not be converted',
+      line: 'Line {line}',
+      checkResult: 'Check these lines',
+      problem: {
+        badUnicode:
+          '{detail} is not complete: \\u needs four hexadecimal digits.',
+        rootNotMap:
+          'Spring expects keys at the top of a document, not a list or a single value.',
+        badKey: 'A key must be text or a number, not empty, a list or a map.',
+        badAlias:
+          '{detail} does not lead to usable data. The anchor is missing, contains itself or is not a map.',
+        badTag: 'The tag {detail} is not supported or does not fit the value.',
+        tooLarge: 'The aliases expand to more than 200,000 values.',
+      },
+      warning: {
+        duplicateKey:
+          '{key} is defined more than once. The last one is used here; Spring Boot refuses such YAML.',
+        valueAndParent:
+          '{key} has a value and is also the parent of other keys. Spring may not bind both.',
+        listGap:
+          'The indexes of {key} have gaps, so it is not a list in YAML. Spring cannot bind a list with gaps.',
+        mixedList:
+          '{key} has indexes and other keys, so it is not a list in YAML.',
+        separatorIgnored:
+          'This --- does not separate documents, because the line above or below is a comment with the same character.',
+        versionsDiffer:
+          '{key}: Spring Boot (YAML 1.1) reads {value} as {read}, but YAML 1.2 reads {other}. Use quotes to keep the text.',
+        valueChanged:
+          '{key}: {value} is read as {read}. Use quotes to keep the text.',
+        date: '{key}: Spring Boot reads {value} as text, but other YAML 1.1 parsers read a date.',
+        keyRead:
+          'The key {key} is not text, so Spring calls it {read}. Use quotes to keep the name.',
+        aliasExpanded:
+          '{key}: The alias {value} is replaced by a copy of its data.',
+        mergeExpanded: 'The merge key << is replaced by copies of its data.',
+        emptyList:
+          '{key}: Properties have no empty list. Spring reads this as an empty value.',
+        emptyMap: '{key}: Properties have no empty map, so this key is left out.',
+        commentMoved:
+          'The comments of {key} were moved below it, because Spring Boot ignores a separator next to a comment.',
       },
     },
     apiBurstTest: {
@@ -2044,6 +2101,11 @@ export const enUS = {
       title: 'SQL Formatter & MyBatis Log to SQL',
       description:
         'Format or minify SQL for MySQL, PostgreSQL, Oracle, SQL Server and SQLite. Turn MyBatis Preparing and Parameters log lines into readable SQL.',
+    },
+    propertiesYaml: {
+      title: 'Properties to YAML & YAML to Properties',
+      description:
+        'Convert Spring Boot application.properties to YAML and back. Keeps comments, quotes risky values and warns where YAML 1.1 and 1.2 disagree.',
     },
     apiBurstTest: {
       title: 'HTTP API Load Testing Tool',

@@ -57,6 +57,7 @@ export const koKR = {
     workerTimeout: '처리가 {seconds}초를 넘겨 중단했습니다. 입력이 너무 클 수 있습니다.',
     workerCrash: '백그라운드 처리가 예기치 않게 중단되었습니다. 다시 시도해 주세요.',
     noDataFound: '데이터를 찾을 수 없습니다',
+    moreItems: '외 {count}건',
     invalidInput: '잘못된 입력입니다',
     // File operations
     fileDownloadSuccess: '파일이 다운로드되었습니다',
@@ -1625,7 +1626,6 @@ export const koKR = {
       line: '{line}번째 줄',
       statement: '{number}번 SQL({line}번째 줄)',
       checkStatements: '확인이 필요한 SQL',
-      moreIssues: '외 {count}건',
       problem: {
         unclosed:
           '따옴표나 주석이 닫히지 않았습니다. 닫는 기호를 넣거나 데이터베이스를 바르게 선택하세요.',
@@ -1653,6 +1653,62 @@ export const koKR = {
         notInLog:
           '로그에 {type} 객체의 참조만 있고 내용은 없습니다.',
         notFormatted: '정렬하지 못해 원래 모양대로 보여 줍니다.',
+      },
+    },
+    propertiesYaml: {
+      description:
+        '.properties와 YAML을 Spring Boot가 읽는 방식대로 서로 변환합니다. 값이나 키의 의미가 달라질 수 있는 곳은 경고로 알려 줍니다.',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: '입력과 결과 바꾸기',
+      asciiOnly: '\\uXXXX로 쓰기',
+      asciiOnlyTooltip:
+        '한글처럼 ASCII가 아닌 글자를 \\uXXXX로 씁니다. 파일을 ISO-8859-1로 읽는 프로그램에 필요합니다.',
+      propertiesInput: 'Properties 입력',
+      propertiesOutput: 'Properties 출력',
+      yamlInput: 'YAML 입력',
+      yamlOutput: 'YAML 출력',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: '변환하지 못했습니다',
+      line: '{line}번째 줄',
+      checkResult: '확인이 필요한 줄',
+      problem: {
+        badUnicode:
+          '{detail}은(는) 완전하지 않습니다. \\u 뒤에는 16진수 4자리가 필요합니다.',
+        rootNotMap:
+          'Spring 설정 문서의 최상위에는 목록이나 단일 값이 아니라 키가 있어야 합니다.',
+        badKey: '키는 문자열이나 숫자여야 합니다. 빈 키, 목록, 맵은 쓸 수 없습니다.',
+        badAlias:
+          '{detail}에 넣을 데이터가 없습니다. 앵커가 없거나, 자기 자신을 포함하거나, 맵이 아닙니다.',
+        badTag: '{detail} 태그는 지원하지 않거나 값과 맞지 않습니다.',
+        tooLarge: '별칭을 펼치면 값이 200,000개를 넘습니다.',
+      },
+      warning: {
+        duplicateKey:
+          '{key} 키가 여러 번 나옵니다. 여기서는 마지막 값을 쓰지만 Spring Boot는 이런 YAML을 읽지 않습니다.',
+        valueAndParent:
+          '{key}에 값이 있는데 하위 키도 있습니다. Spring이 둘 다 바인딩하지 못할 수 있습니다.',
+        listGap:
+          '{key}의 인덱스에 빈 번호가 있어 YAML 목록으로 쓰지 않았습니다. Spring은 번호가 빠진 목록을 바인딩하지 못합니다.',
+        mixedList:
+          '{key} 아래에 인덱스와 다른 키가 섞여 있어 YAML 목록으로 쓰지 않았습니다.',
+        separatorIgnored:
+          '바로 위나 아래 줄이 같은 문자로 시작하는 주석이라 이 ---는 문서를 나누지 않습니다.',
+        versionsDiffer:
+          '{key}: Spring Boot(YAML 1.1)는 {value}을(를) {read}(으)로 읽지만 YAML 1.2는 {other}(으)로 읽습니다. 문자열이면 따옴표로 감싸세요.',
+        valueChanged:
+          '{key}: {value}은(는) {read}(으)로 읽힙니다. 문자열이면 따옴표로 감싸세요.',
+        date: '{key}: Spring Boot는 {value}을(를) 문자열로 읽지만 다른 YAML 1.1 파서는 날짜로 읽습니다.',
+        keyRead:
+          '{key} 키는 문자열이 아니라서 Spring에서는 이름이 {read}입니다. 이름을 그대로 두려면 따옴표로 감싸세요.',
+        aliasExpanded: '{key}: 별칭 {value}을(를) 데이터의 복사본으로 바꿨습니다.',
+        mergeExpanded: '병합 키 <<를 데이터의 복사본으로 바꿨습니다.',
+        emptyList:
+          '{key}: properties에는 빈 목록이 없습니다. Spring은 빈 값으로 읽습니다.',
+        emptyMap: '{key}: properties에는 빈 맵이 없어서 이 키를 뺐습니다.',
+        commentMoved:
+          'Spring Boot는 주석 옆에 있는 --- 구분선을 무시하므로 {key}의 주석을 그 아래로 옮겼습니다.',
       },
     },
     apiBurstTest: {
@@ -1976,6 +2032,11 @@ export const koKR = {
       title: 'SQL 정렬·MyBatis 로그',
       description:
         'MySQL, PostgreSQL, Oracle 등의 SQL을 정렬하고 MyBatis 로그의 ?에 파라미터를 채워 보여 줍니다.',
+    },
+    propertiesYaml: {
+      title: 'Properties·YML 변환',
+      description:
+        'Spring Boot의 application.properties와 YAML을 서로 변환합니다. 주석을 유지하고 달리 읽히는 값은 경고합니다.',
     },
     apiBurstTest: {
       title: 'API 부하 테스트 도구',

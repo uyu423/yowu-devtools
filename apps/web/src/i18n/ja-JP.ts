@@ -57,6 +57,7 @@ export const jaJP = {
     workerTimeout: '処理が{seconds}秒を超えたため中断しました。入力が大きすぎる可能性があります。',
     workerCrash: 'バックグラウンド処理が予期せず停止しました。もう一度お試しください。',
     noDataFound: 'データが見つかりません',
+    moreItems: 'ほか{count}件',
     invalidInput: '無効な入力',
     // File operations
     fileDownloadSuccess: 'ファイルがダウンロードされました',
@@ -1632,7 +1633,6 @@ export const jaJP = {
       line: '{line}行目',
       statement: 'SQL {number}（{line}行目）',
       checkStatements: '確認が必要なSQL',
-      moreIssues: 'ほか{count}件',
       problem: {
         unclosed:
           '引用符またはコメントが閉じていません。閉じるか、正しいデータベースを選んでください。',
@@ -1660,6 +1660,62 @@ export const jaJP = {
         notInLog:
           'ログには{type}型オブジェクトの参照だけがあり、内容はありません。',
         notFormatted: '整形できなかったため、元の形のまま表示します。',
+      },
+    },
+    propertiesYaml: {
+      description:
+        '.propertiesとYAMLを、Spring Bootの読み方に従って相互に変換します。値やキーの意味が変わりうる箇所は警告します。',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: '入力と結果を入れ替え',
+      asciiOnly: '\\uXXXXで書く',
+      asciiOnlyTooltip:
+        'ASCII以外の文字をすべて\\uXXXXで書きます。ファイルをISO-8859-1として読むプログラム向けです。',
+      propertiesInput: 'Properties入力',
+      propertiesOutput: 'Properties出力',
+      yamlInput: 'YAML入力',
+      yamlOutput: 'YAML出力',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: '変換できませんでした',
+      line: '{line}行目',
+      checkResult: '確認が必要な行',
+      problem: {
+        badUnicode:
+          '{detail}は不完全です。\\uの後には16進数が4桁必要です。',
+        rootNotMap:
+          'Springの設定では、文書の最上位はリストや単独の値ではなくキーである必要があります。',
+        badKey: 'キーは文字列か数値にしてください。空のキー、リスト、マップは使えません。',
+        badAlias:
+          '{detail}に入れるデータがありません。アンカーがないか、自分自身を含むか、マップではありません。',
+        badTag: 'タグ{detail}は未対応か、値に合いません。',
+        tooLarge: 'エイリアスを展開すると値が200,000個を超えます。',
+      },
+      warning: {
+        duplicateKey:
+          '{key}が複数回定義されています。ここでは最後の値を使いますが、Spring BootはこのようなYAMLを読み込みません。',
+        valueAndParent:
+          '{key}には値があり、下位のキーもあります。Springが両方をバインドできない場合があります。',
+        listGap:
+          '{key}の番号に抜けがあるため、YAMLのリストにはしていません。Springは番号の抜けたリストをバインドできません。',
+        mixedList:
+          '{key}には番号とほかのキーが混在しているため、YAMLのリストにはしていません。',
+        separatorIgnored:
+          '上または下の行が同じ文字で始まるコメントなので、この---は文書を区切りません。',
+        versionsDiffer:
+          '{key}: Spring Boot（YAML 1.1）は{value}を{read}と読みますが、YAML 1.2は{other}と読みます。文字列なら引用符で囲んでください。',
+        valueChanged:
+          '{key}: {value}は{read}と読まれます。文字列なら引用符で囲んでください。',
+        date: '{key}: Spring Bootは{value}を文字列として読みますが、ほかのYAML 1.1パーサーは日付として読みます。',
+        keyRead:
+          'キー{key}は文字列ではないため、Springでは{read}という名前になります。名前を保つには引用符で囲んでください。',
+        aliasExpanded: '{key}: エイリアス{value}をデータのコピーに置き換えました。',
+        mergeExpanded: 'マージキー<<をデータのコピーに置き換えました。',
+        emptyList:
+          '{key}: propertiesには空のリストがありません。Springは空の値として読みます。',
+        emptyMap: '{key}: propertiesには空のマップがないため、このキーは省きました。',
+        commentMoved:
+          'Spring Bootはコメントと隣り合う区切り行を無視するため、{key}のコメントをその下に移しました。',
       },
     },
     apiBurstTest: {
@@ -1975,6 +2031,11 @@ export const jaJP = {
       title: 'SQL整形・MyBatisログ復元',
       description:
         'MySQL、PostgreSQL、OracleなどのSQLを整形・圧縮。MyBatisログの?にパラメータを入れて読みやすいSQLに戻します。',
+    },
+    propertiesYaml: {
+      title: 'Properties・YAML変換',
+      description:
+        'Spring Bootのapplication.propertiesとYAMLを相互に変換。コメントを残し、値の読み方が変わる場合は警告します。',
     },
     apiBurstTest: {
       title: 'API負荷テストツール',

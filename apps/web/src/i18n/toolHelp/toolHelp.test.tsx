@@ -28,6 +28,10 @@ import { jsonTool } from '@/tools/json';
 import { jwtDecoderTool } from '@/tools/jwt-decoder';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
 import { passwordTool } from '@/tools/password';
+import {
+  convert as convertProperties,
+  type Direction,
+} from '@/tools/properties-yaml/convert';
 import { regexTool } from '@/tools/regex';
 import { sqlTool } from '@/tools/sql';
 import { processSql, type SqlRequest } from '@/tools/sql/process';
@@ -404,6 +408,31 @@ describe('sql', () => {
     ]);
     expect(run({ source: '<if test="a">select 1</if>' })).toBe('xmlTags');
     expect(run({ source: 'select (1' })).toBe('syntax');
+  });
+});
+
+describe('properties-yaml', () => {
+  const run = (source: string, direction: Direction) =>
+    convertProperties({ source, direction, indent: 2, asciiOnly: false });
+
+  it('converts the examples', () => {
+    const [properties, yaml] = valuesOf('propertiesYaml', 0);
+    const [looseYaml, read] = valuesOf('propertiesYaml', 1);
+    expect(run(properties, 'properties2yaml').output).toBe(`${yaml}\n`);
+    expect(run(yaml, 'yaml2properties').output).toBe(`${properties}\n`);
+    expect(run(looseYaml, 'yaml2properties').output).toBe(`${read}\n`);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    const lossy = run('a: &x [1]\nb: *x\nc: {}\nd: []\n\ne: on', 'yaml2properties');
+    expect(lossy.output).toBe('a[0]=1\nb[0]=1\nd=\ne=true\n');
+    expect(lossy.warnings.map(({ code }) => code)).toEqual([
+      'aliasExpanded',
+      'emptyMap',
+      'emptyList',
+      'versionsDiffer',
+    ]);
+    expect(run('a[1]=x', 'properties2yaml').output).toBe('a:\n  "[1]": x\n');
   });
 });
 

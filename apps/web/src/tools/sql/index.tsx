@@ -1,12 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import { AlertTriangle, CircleX, Copy, Info } from 'lucide-react';
+import { Copy, Info } from 'lucide-react';
 import { ActionBar } from '@/components/common/ActionBar';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { FileDownload } from '@/components/common/FileDownload';
 import { FileInput } from '@/components/common/FileInput';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { IssueList } from '@/components/common/IssueList';
 import { ModeToggle } from '@/components/common/ModeToggle';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
@@ -57,7 +58,6 @@ const DIALECT_OPTIONS: { value: Dialect; label: string }[] = [
 ];
 
 const MAX_FILE_SIZE = 1024 * 1024;
-const MAX_SHOWN_ISSUES = 20;
 
 const SqlTool: React.FC = () => {
   const { state, updateState, resetState, t, handleShare, shareModalProps } =
@@ -89,7 +89,6 @@ const SqlTool: React.FC = () => {
         : ['', []],
     [statements, t]
   );
-  const hasErrors = issues.some(({ isError }) => isError);
   const canUseOutput = output !== '' && isCurrent;
   const hasLayout = isRestoring ? state.isPretty : state.mode === 'format';
 
@@ -262,38 +261,8 @@ const SqlTool: React.FC = () => {
                 {t('tool.sql.restore')}
               </button>
             )}
-            {issues.length > 0 && (
-              <div
-                className={
-                  hasErrors
-                    ? 'rounded-md border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/30 px-3 py-2 text-sm text-red-800 dark:text-red-200'
-                    : 'rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200'
-                }
-              >
-                <p className="font-semibold">{t('tool.sql.checkStatements')}</p>
-                <ul className="mt-1 space-y-1">
-                  {issues.slice(0, MAX_SHOWN_ISSUES).map(({ id, isError, text }) => (
-                    <li key={id} className="flex items-start gap-2">
-                      {isError ? (
-                        <CircleX aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-                      ) : (
-                        <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-                      )}
-                      <span className="min-w-0 break-words">{text}</span>
-                    </li>
-                  ))}
-                </ul>
-                {issues.length > MAX_SHOWN_ISSUES && (
-                  <p className="mt-1">
-                    {t('tool.sql.moreIssues').replace(
-                      '{count}',
-                      String(issues.length - MAX_SHOWN_ISSUES)
-                    )}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+            <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
+</div>
         </div>
       </div>
 

@@ -59,6 +59,7 @@ export const esES = {
     workerCrash:
       'El procesamiento en segundo plano se detuvo inesperadamente. Inténtalo de nuevo.',
     noDataFound: 'No se encontraron datos',
+    moreItems: 'Y {count} más',
     invalidInput: 'Entrada no válida',
     // File operations
     fileDownloadSuccess: 'Archivo descargado correctamente',
@@ -1692,7 +1693,6 @@ export const esES = {
       line: 'Línea {line}',
       statement: 'Sentencia {number} (línea {line})',
       checkStatements: 'Revisa estas sentencias',
-      moreIssues: 'Y {count} más',
       problem: {
         unclosed:
           'Hay una comilla o un comentario sin cerrar. Ciérralo o elige la base de datos correcta.',
@@ -1720,6 +1720,65 @@ export const esES = {
         notInLog:
           'El log solo tiene una referencia a un objeto de tipo {type}, no su contenido.',
         notFormatted: 'No se pudo formatear y se muestra tal cual.',
+      },
+    },
+    propertiesYaml: {
+      description:
+        'Convierte archivos .properties a YAML y YAML a .properties tal como los lee Spring Boot, con un aviso donde un valor o una clave podría significar otra cosa.',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: 'Intercambiar entrada y resultado',
+      asciiOnly: 'Escribir \\uXXXX',
+      asciiOnlyTooltip:
+        'Escribe como \\uXXXX todas las letras que no son ASCII, para programas que leen el archivo como ISO-8859-1.',
+      propertiesInput: 'Entrada Properties',
+      propertiesOutput: 'Salida Properties',
+      yamlInput: 'Entrada YAML',
+      yamlOutput: 'Salida YAML',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: 'No se pudo convertir el texto',
+      line: 'Línea {line}',
+      checkResult: 'Revisa estas líneas',
+      problem: {
+        badUnicode:
+          '{detail} está incompleto: \\u necesita cuatro dígitos hexadecimales.',
+        rootNotMap:
+          'Spring espera claves en el nivel superior del documento, no una lista ni un valor suelto.',
+        badKey:
+          'Una clave debe ser texto o un número, no puede estar vacía ni ser una lista o un mapa.',
+        badAlias:
+          '{detail} no lleva a datos utilizables. El ancla falta, se contiene a sí misma o no es un mapa.',
+        badTag: 'La etiqueta {detail} no se admite o no encaja con el valor.',
+        tooLarge: 'Los alias se expanden a más de 200 000 valores.',
+      },
+      warning: {
+        duplicateKey:
+          '{key} está definida más de una vez. Aquí se usa la última, pero Spring Boot rechaza ese YAML.',
+        valueAndParent:
+          '{key} tiene un valor y también claves por debajo. Es posible que Spring no pueda enlazar ambos.',
+        listGap:
+          'Los índices de {key} tienen huecos, así que no se escribe como lista en YAML. Spring no puede enlazar una lista con huecos.',
+        mixedList:
+          '{key} tiene índices y otras claves, así que no se escribe como lista en YAML.',
+        separatorIgnored:
+          'Este --- no separa documentos, porque la línea anterior o la siguiente es un comentario con el mismo carácter.',
+        versionsDiffer:
+          '{key}: Spring Boot (YAML 1.1) lee {value} como {read}, pero YAML 1.2 lee {other}. Usa comillas para conservar el texto.',
+        valueChanged:
+          '{key}: {value} se lee como {read}. Usa comillas para conservar el texto.',
+        date: '{key}: Spring Boot lee {value} como texto, pero otros analizadores de YAML 1.1 leen una fecha.',
+        keyRead:
+          'La clave {key} no es texto, así que Spring la llama {read}. Usa comillas para conservar el nombre.',
+        aliasExpanded:
+          '{key}: el alias {value} se sustituye por una copia de sus datos.',
+        mergeExpanded:
+          'La clave de fusión << se sustituye por copias de sus datos.',
+        emptyList:
+          '{key}: en properties no hay listas vacías. Spring lee un valor vacío.',
+        emptyMap: '{key}: en properties no hay mapas vacíos, así que se omite.',
+        commentMoved:
+          'Los comentarios de {key} se han movido debajo, porque Spring Boot ignora un separador junto a un comentario.',
       },
     },
     apiBurstTest: {
@@ -2035,6 +2094,11 @@ export const esES = {
       title: 'Formatear SQL y logs de MyBatis',
       description:
         'Formatea o minifica SQL de MySQL, PostgreSQL, Oracle, SQL Server y SQLite, y convierte las líneas Preparing y Parameters de MyBatis en SQL legible.',
+    },
+    propertiesYaml: {
+      title: 'Properties a YAML y YAML a Properties',
+      description:
+        'Convierte application.properties de Spring Boot a YAML y viceversa. Conserva los comentarios y avisa si YAML 1.1 y 1.2 leen un valor de otra forma.',
     },
     apiBurstTest: {
       title: 'Prueba de carga para API HTTP',

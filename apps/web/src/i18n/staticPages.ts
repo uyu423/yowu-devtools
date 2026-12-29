@@ -151,6 +151,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'Puts the parameters of MyBatis logs back into SQL, also for batches and several threads',
         'Marks statements whose values cannot be read clearly',
       ],
+      propertiesYaml: [
+        'Properties to YAML and YAML to properties, with comments',
+        'Lists, map keys in brackets and several documents in one file',
+        'Quotes values that YAML would read as another type',
+        'Shows values that YAML 1.1 and 1.2 read differently',
+      ],
     },
   },
   'ko-KR': {
@@ -289,6 +295,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'MyBatis의 #{id}와 ${name}을 그대로 유지',
         'MyBatis 로그의 파라미터를 SQL에 채우기, 배치와 여러 스레드 지원',
         '값을 한 가지로 읽을 수 없는 SQL 표시',
+      ],
+      propertiesYaml: [
+        '주석을 유지하며 properties와 YAML을 서로 변환',
+        '목록, 대괄호로 쓴 맵 키, 한 파일에 든 여러 문서 지원',
+        'YAML이 다른 타입으로 읽을 값에 따옴표 추가',
+        'YAML 1.1과 1.2가 다르게 읽는 값 표시',
       ],
     },
   },
@@ -429,6 +441,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'MyBatisログのパラメータをSQLに復元、バッチと複数スレッドにも対応',
         '値を一通りに読めないSQLに印を付ける',
       ],
+      propertiesYaml: [
+        'コメントを残したままpropertiesとYAMLを相互に変換',
+        'リスト、角括弧のマップキー、1ファイル内の複数文書に対応',
+        'YAMLが別の型として読む値を引用符で囲む',
+        'YAML 1.1と1.2で読み方が異なる値を表示',
+      ],
     },
   },
   'zh-CN': {
@@ -568,6 +586,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '把MyBatis日志中的参数填回SQL，支持批处理和多线程',
         '标记参数值有多种读法的SQL',
       ],
+      propertiesYaml: [
+        '在properties与YAML之间互相转换并保留注释',
+        '支持列表、方括号中的映射键和一个文件中的多个文档',
+        '为YAML会读成其他类型的值加上引号',
+        '显示YAML 1.1与1.2读法不同的值',
+      ],
     },
   },
   'es-ES': {
@@ -706,6 +730,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'Conserva #{id} y ${name} de MyBatis sin cambios',
         'Devuelve los parámetros de los logs de MyBatis al SQL, también con lotes y varios hilos',
         'Marca las sentencias cuyos valores no se leen de una única forma',
+      ],
+      propertiesYaml: [
+        'De properties a YAML y de YAML a properties, con los comentarios',
+        'Listas, claves de mapa entre corchetes y varios documentos por archivo',
+        'Pone comillas a los valores que YAML leería como otro tipo',
+        'Muestra los valores que YAML 1.1 y 1.2 leen de forma distinta',
       ],
     },
   },

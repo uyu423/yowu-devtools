@@ -21,6 +21,7 @@ import { jsonHelp } from './json';
 import { jwtDecoderHelp } from './jwtDecoder';
 import { jwtEncoderHelp } from './jwtEncoder';
 import { passwordHelp } from './password';
+import { propertiesYamlHelp } from './propertiesYaml';
 import { regexHelp } from './regex';
 import { sqlHelp } from './sql';
 import { stringLengthHelp } from './stringLength';
@@ -56,6 +57,7 @@ export const TOOL_HELP: Partial<
   videoStudio: videoStudioHelp,
   apiBurstTest: apiBurstTestHelp,
   sql: sqlHelp,
+  propertiesYaml: propertiesYamlHelp,
 };
 
 export const TOOL_HELP_TITLES: Record<LocaleCode, ToolHelpTitles> = {
