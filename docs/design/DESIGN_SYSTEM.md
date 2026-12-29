@@ -4,12 +4,13 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.12.1 the code has:
+Most of this guide is a specification. As of v1.13.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | No. Tailwind 3 palette classes with `dark:` | #60 |
-| Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | No. Tailwind 3.4, where 4px is `rounded` | #60 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML. Everything else still has palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
+| Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar` | No | #61 |
 | `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ModeToggle`, `FileInput`, `ErrorBanner`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, they do not meet every rule below | Changed in #61 |
 | Home and app shell as described | No | #62 |
@@ -29,15 +30,15 @@ Update this table when an issue is done.
 
 Fixed decisions: NanumSquareNeo and Pretendard, lucide icons, blue as brand colour, class based dark mode. Do not add UI, icon or animation libraries.
 
-Browsers: from #60 on the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. Do not use CSS or APIs that need newer ones without a fallback.
+Browsers: since v1.13.0 the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. `build.target` in `apps/web/vite.config.ts` has the same versions (before: Chrome 107, Edge 107, Safari 16, Firefox 104). It changes only the syntax, it adds no missing APIs. Do not use CSS or APIs that need newer ones without a fallback.
 
 ## Colour tokens
 
-#60 defines each token as `--color-<name>` in `@theme` and overrides the same variable in `.dark`. A class such as `bg-surface` then works in both themes without `dark:`.
+`apps/web/src/index.css` defines each token as `--color-<name>` in `@theme` and overrides the same variable in `.dark`. A class such as `bg-surface` works in both themes without `dark:`.
 
 ```css
-@custom-variant dark (&:where(.dark, .dark *));
-@theme {
+@custom-variant dark (&:is(.dark, .dark *));
+@theme static {
   --color-surface: #ffffff;
 }
 .dark {
@@ -45,11 +46,13 @@ Browsers: from #60 on the minimum is Chrome 111, Edge 111, Safari 16.4 and Firef
 }
 ```
 
-Values are hex on purpose: the default palette of Tailwind 4 uses other values, so references to it could change the ratios below.
+Values are hex on purpose: the default palette of Tailwind 4 uses other values, so references to it could change the ratios below. `static` keeps tokens that no class uses yet. The variant has `:is()`, not `:where()`: a `dark:` class must win over `hover:` and other states without `dark:`, as in Tailwind 3. For the same reason a `group-hover:` class needs a `dark:group-hover:` class next to a `dark:` class for the same property.
 
-"Today" is the class to use until #60 is done.
+`src/lib/designTokens.test.ts` fails if the table and `index.css` differ. Change both together.
 
-| Token | Light | Dark | Use | Today |
+"Replaces" is the palette class that existing pages have until #63. Do not use it in new code.
+
+| Token | Light | Dark | Use | Replaces |
 |---|---|---|---|---|
 | `canvas` | `#f9fafb` | `#111827` | Page background | `bg-gray-50 dark:bg-gray-900` |
 | `surface` | `#ffffff` | `#1f2937` | Panels, fields, dialogs, menus | `bg-white dark:bg-gray-800` |
@@ -89,7 +92,7 @@ Values are hex on purpose: the default palette of Tailwind 4 uses other values, 
 | `match` | `#fef08a` | `#713f12` | Search match | `bg-yellow-200 dark:bg-yellow-900` |
 | `match-current` | `#fdba74` | `#9a3412` | Current search match | `bg-orange-300 dark:bg-orange-800` |
 
-"Today" is the nearest palette class. For `surface-muted`, `muted` and `control` in dark mode and `control` in light mode it is not the same colour.
+"Replaces" names the nearest palette class. For `surface-muted`, `muted` and `control` in dark mode and `control` in light mode it is not the same colour.
 
 Rules:
 
@@ -131,7 +134,7 @@ Contrast by WCAG 2, light / dark. Text needs 4.5:1, borders of controls and focu
 | `code-keyword` on `surface` / `surface-muted` | 5.18 / 4.71 | 8.70 / 9.60 |
 | `foreground` on `match` / `match-current` | 15.24 / 10.52 | 7.88 / 6.64 |
 
-`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs.
+`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs. `pnpm test` runs the same pairs with the values of `index.css`.
 
 ## Type
 
@@ -206,7 +209,7 @@ Use only these values. Toasts keep the value of the library `sonner`.
 - Only colours change on hover and focus: `transition-colors duration-150`. No movement, scaling, pulsing or gradients.
 - A drawer may slide for 200ms. Dialogs and menus appear at once.
 - Movement that shows waiting is allowed: spinner and progress bar.
-- With `prefers-reduced-motion: reduce` there are no transitions and no smooth scrolling. A spinner becomes a static icon next to its text. #60 adds the global rule.
+- With `prefers-reduced-motion: reduce` there are no transitions and no smooth scrolling. A spinner becomes a static icon next to its text. `index.css` has the global rule. It stops the `animate-*` classes of Tailwind, so add any other endless animation to its list. Scrolling by script takes its `behavior` from `getScrollBehavior()` in `src/lib/motion.ts`.
 
 ## Components
 
