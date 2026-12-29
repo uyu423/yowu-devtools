@@ -145,6 +145,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'Average, p50, p90, p95 and p99 latency',
         'Status codes, errors and results as JSON or CSV',
       ],
+      sql: [
+        'MySQL, MariaDB, PostgreSQL, Oracle (PL/SQL), SQL Server and SQLite',
+        'Keeps #{id} and ${name} of MyBatis unchanged',
+        'Puts the parameters of MyBatis logs back into SQL, also for batches and several threads',
+        'Marks statements whose values cannot be read clearly',
+      ],
     },
   },
   'ko-KR': {
@@ -277,6 +283,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '동시 요청 수와 초당 요청 수 제한',
         '평균, p50, p90, p95, p99 응답 시간',
         '상태 코드와 오류 집계, JSON이나 CSV로 저장',
+      ],
+      sql: [
+        'MySQL, MariaDB, PostgreSQL, Oracle(PL/SQL), SQL Server, SQLite 지원',
+        'MyBatis의 #{id}와 ${name}을 그대로 유지',
+        'MyBatis 로그의 파라미터를 SQL에 채우기, 배치와 여러 스레드 지원',
+        '값을 한 가지로 읽을 수 없는 SQL 표시',
       ],
     },
   },
@@ -411,6 +423,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '平均、p50、p90、p95、p99の応答時間',
         'ステータスコードとエラーの集計、JSONやCSVで保存',
       ],
+      sql: [
+        'MySQL、MariaDB、PostgreSQL、Oracle（PL/SQL）、SQL Server、SQLiteに対応',
+        'MyBatisの#{id}と${name}をそのまま維持',
+        'MyBatisログのパラメータをSQLに復元、バッチと複数スレッドにも対応',
+        '値を一通りに読めないSQLに印を付ける',
+      ],
     },
   },
   'zh-CN': {
@@ -544,6 +562,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '平均值、p50、p90、p95和p99延迟',
         '统计状态码和错误，结果可保存为JSON或CSV',
       ],
+      sql: [
+        '支持MySQL、MariaDB、PostgreSQL、Oracle（PL/SQL）、SQL Server和SQLite',
+        '保留MyBatis的#{id}和${name}',
+        '把MyBatis日志中的参数填回SQL，支持批处理和多线程',
+        '标记参数值有多种读法的SQL',
+      ],
     },
   },
   'es-ES': {
@@ -676,6 +700,12 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'Límites de concurrencia y de peticiones por segundo',
         'Latencia media, p50, p90, p95 y p99',
         'Códigos de estado, errores y resultados en JSON o CSV',
+      ],
+      sql: [
+        'MySQL, MariaDB, PostgreSQL, Oracle (PL/SQL), SQL Server y SQLite',
+        'Conserva #{id} y ${name} de MyBatis sin cambios',
+        'Devuelve los parámetros de los logs de MyBatis al SQL, también con lotes y varios hilos',
+        'Marca las sentencias cuyos valores no se leen de una única forma',
       ],
     },
   },

@@ -290,7 +290,7 @@ export const jaJP = {
   },
   homepage: {
     heroDescription:
-      'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど18以上のツールを提供。高速、安全、信頼性が高い。',
+      'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど20以上のツールを提供。高速、安全、信頼性が高い。',
     whyItExists: 'なぜ作ったのか',
     privacyFirst: 'プライバシー優先',
     privacyFirstDescription:
@@ -1605,6 +1605,63 @@ export const jaJP = {
           '動画処理は計算負荷が高いです。大きなファイルは処理に数分かかる場合があります。',
       },
     },
+    sql: {
+      description:
+        'SQLを整形または圧縮します。MyBatisのプレースホルダーはそのまま残し、MyBatisログのパラメータをSQLに戻します。',
+      restore: 'ログから復元',
+      dialect: 'データベース',
+      dialectTooltip: '引用符、コメント、演算子の規則はデータベースごとに異なります。',
+      formatResult: '結果を整形',
+      tab: 'タブ',
+      keywordCase: 'キーワード',
+      upper: '大文字',
+      lower: '小文字',
+      preserve: 'そのまま',
+      sqlInput: 'SQL入力',
+      logInput: 'MyBatisログ、または?を含むSQL',
+      parametersInput: 'パラメータの個別入力',
+      parametersTooltip:
+        'Parameters行がないSQLにだけ使います。値(型)の形式で書き、nullには型を付けません。',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        '結果は確認とデバッグ用です。クエリを安全に組み立てる方法ではないため、プログラムでは引き続きパラメータをバインドしてください。',
+      failed: 'SQLを処理できませんでした',
+      line: '{line}行目',
+      statement: 'SQL {number}（{line}行目）',
+      checkStatements: '確認が必要なSQL',
+      moreIssues: 'ほか{count}件',
+      problem: {
+        unclosed:
+          '引用符またはコメントが閉じていません。閉じるか、正しいデータベースを選んでください。',
+        xmlTags:
+          '<if>や<foreach>などのマッパーXMLのタグが含まれています。このツールはタグを評価しません。タグを削除するか、ログのSQLを使ってください。',
+        syntax:
+          'フォーマッターがこの部分の構文を読めませんでした。括弧と選択したデータベースを確認してください。',
+        notPreserved:
+          '整形するとこの部分の意味が変わる可能性があるため、結果を出していません。この部分を除いて整形してください。',
+        isLog: '通常のSQLではなくMyBatisのログです。',
+      },
+      issue: {
+        countMismatch:
+          'SQLのパラメータは{expected}個ですが、値は{found}個です。',
+        commentHidesRest:
+          'ログのSQLは1行なので、--コメントより後ろがすべてコメントになります。コメントを削除してやり直してください。',
+        missingParameters: 'パラメータ{expected}個分の値がありません。',
+        missingStatement: 'この値に対応するPreparing行がありません。',
+        unreadableValues:
+          '値を読み取れません。値(型)またはnullの形式にしてください。',
+        ambiguousValues:
+          '値にカンマや型の表記が含まれる可能性があり、複数の読み方ができます。値を1つずつ確認してください。',
+        unclearPair:
+          'どの値がこのSQLのものかログからは分からないため、個数と順序で対応させました。',
+        notInLog:
+          'ログには{type}型オブジェクトの参照だけがあり、内容はありません。',
+        notFormatted: '整形できなかったため、元の形のまま表示します。',
+      },
+    },
     apiBurstTest: {
       description: 'シンプルなブラウザベース負荷テストツール',
       run: '実行',
@@ -1913,6 +1970,11 @@ export const jaJP = {
       title: '動画トリミング・変換',
       description:
         '動画の必要な部分だけを切り出し、画面の切り抜きやサイズ変更をしてMP4やWebMで保存します。アップロード不要でブラウザ内で処理します。',
+    },
+    sql: {
+      title: 'SQL整形・MyBatisログ復元',
+      description:
+        'MySQL、PostgreSQL、OracleなどのSQLを整形・圧縮。MyBatisログの?にパラメータを入れて読みやすいSQLに戻します。',
     },
     apiBurstTest: {
       title: 'API負荷テストツール',

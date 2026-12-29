@@ -29,6 +29,8 @@ import { jwtDecoderTool } from '@/tools/jwt-decoder';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
 import { passwordTool } from '@/tools/password';
 import { regexTool } from '@/tools/regex';
+import { sqlTool } from '@/tools/sql';
+import { processSql, type SqlRequest } from '@/tools/sql/process';
 import { stringLengthTool } from '@/tools/string-length';
 import { timeTool } from '@/tools/time';
 import { urlTool } from '@/tools/url';
@@ -365,6 +367,43 @@ describe('yaml', () => {
     ]) {
       expect(() => toJson(broken), broken).toThrow();
     }
+  });
+});
+
+describe('sql', () => {
+  const run = (state: object) => {
+    const { statements, problem } = processSql({
+      ...sqlTool.defaultState!,
+      ...state,
+    } as SqlRequest);
+    return problem?.code ?? statements;
+  };
+  const restore = (values: string, sql = 'select ?, ?') =>
+    run({
+      mode: 'restore',
+      source: `==>  Preparing: ${sql}\n==> Parameters: ${values}`,
+    });
+
+  it('shows the results of the examples', () => {
+    const [log, restored] = valuesOf('sql', 0);
+    const [mapperSql, formatted] = valuesOf('sql', 1);
+    expect(run({ mode: 'restore', source: log })).toEqual([
+      { sql: restored, line: 1, warnings: [] },
+    ]);
+    expect(run({ source: mapperSql })).toEqual([
+      { sql: formatted, line: 1, warnings: [] },
+    ]);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    expect(restore('a(String), b(String), 1(Long)')).toMatchObject([
+      { warnings: [] },
+    ]);
+    expect(restore('a(String), b(String), c(String)')).toMatchObject([
+      { warnings: [{ code: 'ambiguousValues' }] },
+    ]);
+    expect(run({ source: '<if test="a">select 1</if>' })).toBe('xmlTags');
+    expect(run({ source: 'select (1' })).toBe('syntax');
   });
 });
 

@@ -1,6 +1,7 @@
 import {
   Binary,
   Clock,
+  Database,
   Eye,
   FileCode2,
   FileDiff,
@@ -363,6 +364,35 @@ export const tools: ToolDefinition[] = [
     width: 'max-w-7xl mx-auto',
     load: () =>
       import('./api-burst-test').then((module) => module.apiBurstTestTool),
+  },
+  {
+    id: 'sql',
+    title: 'SQL Formatter',
+    description: 'Format SQL and restore it from MyBatis logs',
+    path: '/sql',
+    icon: Database,
+    keywords: [
+      'sql',
+      'formatter',
+      'beautify',
+      'minify',
+      'mybatis',
+      'ibatis',
+      'log',
+      'preparing',
+      'parameters',
+      'query',
+      'mysql',
+      'mariadb',
+      'postgresql',
+      'oracle',
+      'plsql',
+      'mssql',
+      'sqlite',
+    ],
+    category: 'converter',
+    width: WIDE,
+    load: () => import('./sql').then((module) => module.sqlTool),
   },
 ];
 

@@ -22,6 +22,7 @@ import { jwtDecoderHelp } from './jwtDecoder';
 import { jwtEncoderHelp } from './jwtEncoder';
 import { passwordHelp } from './password';
 import { regexHelp } from './regex';
+import { sqlHelp } from './sql';
 import { stringLengthHelp } from './stringLength';
 import { timeHelp } from './time';
 import { urlHelp } from './url';
@@ -54,6 +55,7 @@ export const TOOL_HELP: Partial<
   imageStudio: imageStudioHelp,
   videoStudio: videoStudioHelp,
   apiBurstTest: apiBurstTestHelp,
+  sql: sqlHelp,
 };
 
 export const TOOL_HELP_TITLES: Record<LocaleCode, ToolHelpTitles> = {

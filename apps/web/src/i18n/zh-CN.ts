@@ -285,7 +285,7 @@ export const zhCN = {
   },
   homepage: {
     heroDescription:
-      '为希望将数据保留在本地的开发者打造的隐私优先工具箱。您输入的内容在浏览器中处理，不会发送到我们的服务器。开源可审计，提供18+工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
+      '为希望将数据保留在本地的开发者打造的隐私优先工具箱。您输入的内容在浏览器中处理，不会发送到我们的服务器。开源可审计，提供20多种工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
     whyItExists: '为什么创建这个',
     privacyFirst: '隐私优先',
     privacyFirstDescription:
@@ -1504,6 +1504,58 @@ export const zhCN = {
           '视频处理是计算密集型的。大文件可能需要几分钟来处理。',
       },
     },
+    sql: {
+      description:
+        '格式化或压缩SQL，保留MyBatis占位符，并把MyBatis日志中的参数填回SQL。',
+      restore: '从日志还原',
+      dialect: '数据库',
+      dialectTooltip: '引号、注释和运算符的规则因数据库而异。',
+      formatResult: '格式化结果',
+      tab: '制表符',
+      keywordCase: '关键字',
+      upper: '大写',
+      lower: '小写',
+      preserve: '保持不变',
+      sqlInput: 'SQL输入',
+      logInput: 'MyBatis日志或带?的SQL',
+      parametersInput: '单独输入参数',
+      parametersTooltip:
+        '仅用于没有Parameters行的SQL。按“值(类型)”的格式书写，null不带类型。',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        '结果仅供阅读和调试，不是构造查询的安全方式。在程序中请继续使用参数绑定。',
+      failed: '无法处理该SQL',
+      line: '第{line}行',
+      statement: 'SQL {number}（第{line}行）',
+      checkStatements: '需要检查的SQL',
+      moreIssues: '另有{count}条',
+      problem: {
+        unclosed: '引号或注释没有闭合。请补全，或选择正确的数据库。',
+        xmlTags:
+          '文本中含有<if>、<foreach>等映射文件的XML标签，本工具不会解析。请删除标签，或使用日志中的SQL。',
+        syntax: '格式化程序无法识别此处的语法。请检查括号和所选的数据库。',
+        notPreserved:
+          '格式化可能改变此处SQL的含义，因此没有输出结果。请去掉这一部分，再格式化其余内容。',
+        isLog: '这是MyBatis日志，不是普通SQL。',
+      },
+      issue: {
+        countMismatch: 'SQL有{expected}个参数，但找到{found}个值。',
+        commentHidesRest:
+          '日志中的SQL只有一行，--注释之后的内容都会变成注释。请删除注释后重试。',
+        missingParameters: '缺少{expected}个参数的值。',
+        missingStatement: '缺少这些值对应的Preparing行。',
+        unreadableValues: '无法读取这些值。格式应为“值(类型)”或null。',
+        ambiguousValues:
+          '值本身可能含有逗号或类型标记，因此有多种读法。请逐个检查。',
+        unclearPair:
+          '日志没有说明哪些值属于这条SQL，已按数量和顺序匹配。',
+        notInLog: '日志中只有{type}类型对象的引用，没有其内容。',
+        notFormatted: '无法格式化，按原样显示。',
+      },
+    },
     apiBurstTest: {
       description: '简单的基于浏览器的负载测试工具',
       run: '运行',
@@ -1812,6 +1864,11 @@ export const zhCN = {
       title: '视频裁剪与格式转换',
       description:
         '截取视频片段、裁剪画面、调整尺寸，并导出为MP4或WebM。视频在浏览器中处理，不会上传。',
+    },
+    sql: {
+      title: 'SQL格式化·MyBatis日志',
+      description:
+        '格式化或压缩MySQL、PostgreSQL、Oracle等数据库的SQL，并把MyBatis日志中的参数填回?的位置，得到可读的SQL。',
     },
     apiBurstTest: {
       title: 'API接口压力测试',

@@ -289,7 +289,7 @@ export const koKR = {
   },
   homepage: {
     heroDescription:
-      '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 18개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
+      '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 20개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
     whyItExists: '왜 만들었나요?',
     privacyFirst: '프라이버시 우선',
     privacyFirstDescription:
@@ -1598,6 +1598,63 @@ export const koKR = {
           '비디오 처리는 계산 집약적입니다. 대용량 파일은 처리하는 데 몇 분이 걸릴 수 있습니다.',
       },
     },
+    sql: {
+      description:
+        'SQL을 정렬하거나 한 줄로 줄입니다. MyBatis 플레이스홀더는 그대로 두고, MyBatis 로그의 파라미터를 SQL에 채워 넣습니다.',
+      restore: '로그에서 복원',
+      dialect: '데이터베이스',
+      dialectTooltip: '따옴표, 주석, 연산자의 규칙은 데이터베이스마다 다릅니다.',
+      formatResult: '결과 정렬',
+      tab: '탭',
+      keywordCase: '키워드',
+      upper: '대문자',
+      lower: '소문자',
+      preserve: '그대로',
+      sqlInput: 'SQL 입력',
+      logInput: 'MyBatis 로그 또는 ?가 있는 SQL',
+      parametersInput: '파라미터 별도 입력',
+      parametersTooltip:
+        'Parameters 줄이 없는 SQL에만 씁니다. 값(타입) 형식으로 쓰고 null에는 타입을 붙이지 않습니다.',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        '결과는 읽기와 디버깅에만 쓰세요. 쿼리를 안전하게 만드는 방법이 아니므로 프로그램에서는 계속 파라미터를 바인딩해야 합니다.',
+      failed: 'SQL을 처리하지 못했습니다',
+      line: '{line}번째 줄',
+      statement: '{number}번 SQL({line}번째 줄)',
+      checkStatements: '확인이 필요한 SQL',
+      moreIssues: '외 {count}건',
+      problem: {
+        unclosed:
+          '따옴표나 주석이 닫히지 않았습니다. 닫는 기호를 넣거나 데이터베이스를 바르게 선택하세요.',
+        xmlTags:
+          '<if>, <foreach> 같은 매퍼 XML 태그가 있습니다. 이 도구는 태그를 해석하지 않습니다. 태그를 지우거나 로그에 찍힌 SQL을 쓰세요.',
+        syntax:
+          '포매터가 이 부분의 문법을 읽지 못했습니다. 괄호와 선택한 데이터베이스를 확인하세요.',
+        notPreserved:
+          '정렬하면 이 부분의 의미가 달라질 수 있어 결과를 만들지 않았습니다. 이 부분을 제외하고 나머지만 정렬하세요.',
+        isLog: '일반 SQL이 아니라 MyBatis 로그입니다.',
+      },
+      issue: {
+        countMismatch:
+          'SQL의 파라미터는 {expected}개인데 값은 {found}개입니다.',
+        commentHidesRest:
+          '로그의 SQL은 한 줄이라서 -- 주석 뒤가 모두 주석이 됩니다. 주석을 지우고 다시 시도하세요.',
+        missingParameters: '파라미터 {expected}개에 넣을 값이 없습니다.',
+        missingStatement: '이 값에 해당하는 Preparing 줄이 없습니다.',
+        unreadableValues:
+          '값을 읽지 못했습니다. 값(타입) 또는 null 형식이어야 합니다.',
+        ambiguousValues:
+          '값에 쉼표나 타입 표기가 들어 있을 수 있어 여러 방식으로 읽힙니다. 값을 하나씩 확인하세요.',
+        unclearPair:
+          '어느 값이 이 SQL에 해당하는지 로그에 나와 있지 않아 개수와 순서로 짝을 지었습니다.',
+        notInLog:
+          '로그에 {type} 객체의 참조만 있고 내용은 없습니다.',
+        notFormatted: '정렬하지 못해 원래 모양대로 보여 줍니다.',
+      },
+    },
     apiBurstTest: {
       description: '간단한 브라우저 기반 부하 테스트 도구',
       run: '실행',
@@ -1914,6 +1971,11 @@ export const koKR = {
       title: '동영상 자르기·MP4 변환',
       description:
         '동영상의 필요한 구간만 자르고 화면 크기를 바꿔 MP4나 WebM으로 저장합니다. 업로드 없이 브라우저에서 처리합니다.',
+    },
+    sql: {
+      title: 'SQL 정렬·MyBatis 로그',
+      description:
+        'MySQL, PostgreSQL, Oracle 등의 SQL을 정렬하고 MyBatis 로그의 ?에 파라미터를 채워 보여 줍니다.',
     },
     apiBurstTest: {
       title: 'API 부하 테스트 도구',
