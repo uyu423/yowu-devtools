@@ -48,7 +48,7 @@ export function CurlParserTool() {
   };
 
   return (
-    <div className="mx-auto flex min-h-full max-w-5xl flex-col p-4 md:p-6">
+    <div className="flex min-h-full max-w-5xl mx-auto flex-col p-4 md:p-6">
       <ToolHeader
         title={t('tool.curl.title')}
         description={t('tool.curl.description')}

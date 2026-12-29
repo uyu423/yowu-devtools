@@ -187,7 +187,7 @@ export function ApiBurstTestTool() {
   });
 
   return (
-    <div className="mx-auto flex min-h-full max-w-[90rem] flex-col p-4 md:p-6">
+    <div className="flex min-h-full max-w-[90rem] mx-auto flex-col p-4 md:p-6">
       <ToolHeader
         title={t('tool.apiBurstTest.title')}
         description={t('tool.apiBurstTest.description')}
