@@ -386,6 +386,18 @@ describe('collapsed mode', () => {
     expect(onCloseMobile).toHaveBeenCalledOnce();
   });
 
+  // jsdom has no layout, so this checks what the width depends on
+  it('leaves room for a scrollbar and never scrolls sideways', () => {
+    renderSidebar({ isCollapsed: true });
+    const list = screen.getByRole('navigation', { name: 'All Tools' });
+    const scroller = list.parentElement!;
+    expect(scroller.classList).toContain('overflow-x-hidden');
+    expect(scroller.classList).toContain('[scrollbar-width:thin]');
+    for (const box of [scroller, list, ...nav().getAllByRole('list')]) {
+      expect(box.className).not.toMatch(/(^|\s)(p|px|pl|pr|m|mx|ml|mr)-/);
+    }
+  });
+
   it('leads to the home page', async () => {
     const { user, location } = renderSidebar({
       isCollapsed: true,

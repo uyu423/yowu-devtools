@@ -259,13 +259,22 @@ export function Sidebar({
             onClick={openSearch}
           />
         </div>
-        <div ref={listRef} className="min-h-0 w-full flex-1 overflow-y-auto">
+        {/* 63px without the border. A scrollbar that takes space has up to 17px,
+            so the links of 40px fit beside it only without padding. */}
+        <div
+          ref={listRef}
+          className="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]"
+        >
           <nav
             aria-label={t('sidebar.allTools')}
-            className="divide-y divide-line px-3"
+            className="divide-y divide-line"
           >
             {sections.map((section) => (
-              <ul key={section.title} aria-label={section.title} className="py-2">
+              <ul
+                key={section.title}
+                aria-label={section.title}
+                className="flex flex-col items-center py-2"
+              >
                 {section.tools.map((tool) => (
                   <li key={tool.id}>
                     <CollapsedToolLink tool={tool} onClick={onCloseMobile} />

@@ -371,7 +371,7 @@ Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The t
 - The open tool has `surface-selected`, `link`, a bar in `accent` at its left and `aria-current`. If it is out of sight, the list scrolls to it.
 - The star is an `IconButton` next to the link, always visible, named with the tool.
 - Group names are not headings: the first heading of a page is its `h1`.
-- Collapsed (64px): expand, home, search, icon links with a `Tooltip`, settings. The settings dialog has language, theme, order of the tools, stored data and installation, so nothing is missing there.
+- Collapsed (64px): expand, home, search, icon links with a `Tooltip`, settings. The settings dialog has language, theme, order of the tools, stored data and installation, so nothing is missing there. The list has a thin scrollbar and no padding at the sides: on Windows and Linux the scrollbar takes up to 17px, and the icons of 40px have to fit beside it.
 - Below `lg` the same content is a modal menu from the left. A top bar has the menu button, the name of the app and a search button.
 
 **Command palette**: the field is a `combobox` that keeps the focus, the results are a `listbox` with groups, and `aria-activedescendant` names the active option. Without a search: favourites, recent tools, then the groups, each tool once. With a search, the group of the best match comes first. An option contains no other control, so the button for favourites is in the footer.
