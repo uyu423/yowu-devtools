@@ -16,6 +16,7 @@ Most of this guide is a specification. As of v1.18.0 the code has:
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
 | `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
 | `KeyField`, `NumberField`, `GeneratedList`, `GenerateButton`, `onFile` of `file` | Yes, as described below | Done in #63 (v1.18.0) |
+| `KeyValueEditor`, `KeyValueTable` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
 | Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0). The other tools partly | #63 |
@@ -297,6 +298,12 @@ Label in the header, connected with the editor. Copy and download in the header 
 - Text in a highlighted range uses `foreground`.
 
 `ResizablePanels` puts two panels side by side with a handle between them. New uses set `splitFrom="xl"`; the default `lg` is only for API Tester until its turn in #63.
+
+### KeyValueEditor and KeyValueTable
+
+`KeyValueEditor` edits parameters, headers and form fields: one row per pair, with a checkbox if the rows have `enabled`. The value stands below the name until the editor is 20rem wide. `keyLabel` names the first column, `createItem` makes a new row, which gets the focus, and `limit` says why no more rows can be added.
+
+`KeyValueTable` shows pairs that the user reads and copies. It has no border: put it into a `Panel` with `contentClassName="p-0"`. `formatRow` adds a copy button to every row, named with its key, and a button that opens JSON in the JSON Viewer. A web address becomes a link. `warning` stands in place of a value that cannot be shown.
 
 ### Dialog, ConfirmDialog, Drawer
 

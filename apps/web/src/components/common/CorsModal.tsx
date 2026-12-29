@@ -1,36 +1,19 @@
-/**
- * CorsModal - Modal shown when CORS error is detected
- *
- * Features:
- * - Explains why CORS errors occur and why extension is needed
- * - Option to remember choice for the domain
- * - Mobile detection: shows message that extension is not available on mobile
- * - i18n support
- */
-
-import React, { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ExternalLink, Zap } from 'lucide-react';
-
 import { Notice } from '@/components/common/Notice';
 import { Button } from '@/components/ui/Button';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { buttonClasses, FOCUS_RING } from '@/components/ui/controlStyles';
 import { Dialog } from '@/components/ui/Dialog';
 import { Disclosure } from '@/components/ui/Disclosure';
+import { getOrigin } from '@/hooks/useCorsAllowlist';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { EXTENSION_STORE_URL } from '@/lib/extension';
-import type { ExtensionStatus } from '@/lib/extension';
+import { EXTENSION_STORE_URL, type ExtensionStatus } from '@/lib/extension';
 import { cn } from '@/lib/utils';
 
-/**
- * Detect if the device is mobile
- */
-const isMobileDevice = (): boolean => {
-  if (typeof window === 'undefined') return false;
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-    navigator.userAgent
-  );
-};
+/** Chrome has no extensions on these devices */
+const isMobileDevice = () =>
+  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
 interface CorsModalProps {
   isOpen: boolean;
@@ -40,33 +23,22 @@ interface CorsModalProps {
   targetUrl?: string;
 }
 
-/**
- * Extract origin from URL for display
- */
-const getOriginFromUrl = (url?: string): string | null => {
-  if (!url) return null;
-  try {
-    return new URL(url).origin;
-  } catch {
-    return null;
-  }
-};
-
-export const CorsModal: React.FC<CorsModalProps> = ({
+/** Offers the extension after the browser blocked a request */
+export function CorsModal({
   isOpen,
   onClose,
   onRetryWithExtension,
   extensionStatus,
   targetUrl,
-}) => {
+}: CorsModalProps) {
   const { t } = useI18n();
   const [rememberChoice, setRememberChoice] = useState(true);
-  const isMobile = useMemo(() => isMobileDevice(), []);
+  const isMobile = isMobileDevice();
 
   const isExtensionAvailable =
     extensionStatus === 'connected' ||
     extensionStatus === 'permission-required';
-  const origin = getOriginFromUrl(targetUrl);
+  const origin = getOrigin(targetUrl ?? '');
 
   return (
     <Dialog
@@ -147,6 +119,4 @@ export const CorsModal: React.FC<CorsModalProps> = ({
       </div>
     </Dialog>
   );
-};
-
-export default CorsModal;
+}

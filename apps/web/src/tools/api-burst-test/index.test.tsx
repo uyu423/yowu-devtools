@@ -263,16 +263,34 @@ describe('configuration', () => {
     const params = screen.getByRole('button', { name: 'Parameters 1' });
     const headers = screen.getByRole('button', { name: 'Headers 1' });
     await user.click(params);
-    fireEvent.change(screen.getAllByPlaceholderText('Key')[1], { target: { value: 'b' } });
+    fireEvent.change(screen.getAllByLabelText('Parameter')[1], { target: { value: 'b' } });
     expect(params.textContent).toBe('Parameters 2');
     expect(params.getAttribute('aria-expanded')).toBe('true');
     expect(stored().params.map((p) => p.key)).toEqual(['a', 'b']);
     await user.click(params);
-    expect(screen.queryByPlaceholderText('Key')).toBeNull();
+    expect(screen.queryByLabelText('Parameter')).toBeNull();
     await user.click(headers);
     await user.click(screen.getByRole('checkbox'));
     expect(headers.textContent!.trim()).toBe('Headers');
     expect(stored().headers[0].enabled).toBe(false);
+  });
+
+  it('stops at 20 parameters and 20 headers', async () => {
+    store({
+      params: Array.from({ length: 20 }, () => createBurstParamItem()),
+      headers: Array.from({ length: 19 }, () => createBurstHeaderItem()),
+    });
+    const { user } = renderApp(<Tool />);
+    await user.click(screen.getByRole('button', { name: 'Parameters' }));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add Parameter' }).disabled).toBe(true);
+    expect(screen.getByText('Maximum parameters reached (20)')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Headers' }));
+    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add Header' });
+    expect(add.disabled).toBe(false);
+    await user.click(add);
+    expect(add.disabled).toBe(true);
+    expect(screen.getByText('Maximum headers reached (20)')).toBeTruthy();
+    expect(stored().headers).toHaveLength(20);
   });
 
   it('collapses the load settings on small screens', async () => {

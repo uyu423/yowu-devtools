@@ -3,46 +3,25 @@
  */
 
 import type { HttpFailure } from '@/lib/http';
+import type {
+  EditableRequest,
+  HttpMethod,
+  KeyValueItem,
+  RequestBody,
+} from '@/lib/http/editableRequest';
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+export type {
+  FormDataItem,
+  HttpMethod,
+  KeyValueItem,
+  RequestBody,
+} from '@/lib/http/editableRequest';
 
-export type BodyKind = 'none' | 'text' | 'json' | 'urlencoded' | 'multipart';
+export type BodyKind = RequestBody['kind'];
 
-export interface KeyValueItem {
-  id: string;
-  key: string;
-  value: string;
-  enabled: boolean;
-}
-
-export interface FormDataItem {
-  id: string;
-  key: string;
-  type: 'text' | 'file';
-  textValue?: string;
-  fileName?: string;
-  fileData?: string; // Base64 encoded
-  mimeType?: string;
-}
-
-export type RequestBody =
-  | { kind: 'none' }
-  | { kind: 'text'; text: string }
-  | { kind: 'json'; text: string }
-  | { kind: 'urlencoded'; items: KeyValueItem[] }
-  | { kind: 'multipart'; items: FormDataItem[] };
-
-export interface ApiTesterState {
-  // Request settings
-  method: HttpMethod;
-  url: string;
-  queryParams: KeyValueItem[];
-  headers: KeyValueItem[];
-  body: RequestBody;
-
+export interface ApiTesterState extends EditableRequest {
   // Options
   timeoutMs: number;
-  followRedirects: boolean;
   credentials: 'omit' | 'same-origin' | 'include';
   /** Include browser cookies in extension mode requests */
   includeCookies: boolean;
@@ -92,33 +71,6 @@ export type { ExtensionStatus } from '@/lib/extension';
 
 // HTTP Methods that support request body
 export const BODY_SUPPORTED_METHODS: HttpMethod[] = ['POST', 'PUT', 'PATCH', 'DELETE'];
-
-// Common headers for autocomplete
-export const COMMON_HEADERS = [
-  'Accept',
-  'Accept-Encoding',
-  'Accept-Language',
-  'Authorization',
-  'Cache-Control',
-  'Content-Type',
-  'Cookie',
-  'Origin',
-  'Referer',
-  'User-Agent',
-  'X-API-Key',
-  'X-Requested-With',
-];
-
-// Common Content-Type values
-export const COMMON_CONTENT_TYPES = [
-  'application/json',
-  'application/x-www-form-urlencoded',
-  'multipart/form-data',
-  'text/plain',
-  'text/html',
-  'text/xml',
-  'application/xml',
-];
 
 // Status code colors
 export const getStatusColor = (status?: number): string => {

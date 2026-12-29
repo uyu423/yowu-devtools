@@ -12,12 +12,10 @@ import {
   DetailedSummary,
   ErrorsTable,
   ExportButtons,
-  HeadersEditor,
   LatencyDistribution,
   LatencyHistogram,
   LoadModeForm,
   NetworkTimingInfo,
-  ParamsEditor,
   PreflightWarning,
   RunControlBar,
   StatusCodeChart,
@@ -39,10 +37,19 @@ import type {
   RateLimit,
 } from './types';
 import { Flame } from 'lucide-react';
-import { DEFAULT_BURST_STATE, NO_BODY_METHODS, withItemIds } from './types';
+import {
+  createBurstHeaderItem,
+  createBurstParamItem,
+  DEFAULT_BURST_STATE,
+  HARD_LIMITS,
+  NO_BODY_METHODS,
+  withItemIds,
+} from './types';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createExtensionExecutor, runBurstTest, type RequestExecutor } from './core';
 
+import { COMMON_CONTENT_TYPES, COMMON_HEADERS } from '@/lib/http/editableRequest';
+import { KeyValueEditor } from '@/components/common/KeyValueEditor';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import type { ToolModule } from '@/tools/types';
@@ -482,9 +489,16 @@ const ApiBurstTestTool: React.FC = () => {
             summary={renderCount(state.params)}
             headingLevel={2}
           >
-            <ParamsEditor
-              params={params}
+            <KeyValueEditor
+              items={params}
               onChange={handleParamsChange}
+              createItem={createBurstParamItem}
+              keyLabel={t('common.keyValue.parameter')}
+              addLabel={t('tool.apiBurstTest.addParam')}
+              limit={{
+                count: HARD_LIMITS.MAX_PARAMS,
+                message: `${t('tool.apiBurstTest.maxParamsReached')} (${HARD_LIMITS.MAX_PARAMS})`,
+              }}
               disabled={isRunning}
             />
           </Disclosure>
@@ -495,9 +509,18 @@ const ApiBurstTestTool: React.FC = () => {
             summary={renderCount(state.headers)}
             headingLevel={2}
           >
-            <HeadersEditor
-              headers={headers}
+            <KeyValueEditor
+              items={headers}
               onChange={handleHeadersChange}
+              createItem={createBurstHeaderItem}
+              keyLabel={t('common.keyValue.header')}
+              addLabel={t('tool.apiBurstTest.addHeader')}
+              keySuggestions={COMMON_HEADERS}
+              valueSuggestions={COMMON_CONTENT_TYPES}
+              limit={{
+                count: HARD_LIMITS.MAX_HEADERS,
+                message: `${t('tool.apiBurstTest.maxHeadersReached')} (${HARD_LIMITS.MAX_HEADERS})`,
+              }}
               disabled={isRunning}
             />
           </Disclosure>

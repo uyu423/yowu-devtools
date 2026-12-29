@@ -12,17 +12,11 @@ import type {
   KeyValueItem,
   RequestBody,
 } from './types';
-import {
-  BODY_SUPPORTED_METHODS,
-  COMMON_CONTENT_TYPES,
-  COMMON_HEADERS,
-} from './types';
+import { BODY_SUPPORTED_METHODS } from './types';
 import {
   BodyEditor,
   CollapsibleSection,
-  CorsModal,
   HistorySidebar,
-  KeyValueEditor,
   MethodSelector,
   ResponseViewer,
   SendButton,
@@ -37,17 +31,24 @@ import {
 } from '@/lib/curl/convertToApiTester';
 import {
   buildUrlWithParams,
-  createKeyValueItem,
   headersForBody,
   headersWithContentType,
   moveQueryToParams,
   parseUrlParams,
   toCurlCommand,
 } from './utils';
-import { useApiHistory, useCorsAllowlist, useRequestExecutor } from './hooks';
+import { useApiHistory, useRequestExecutor } from './hooks';
 
+import {
+  COMMON_CONTENT_TYPES,
+  COMMON_HEADERS,
+  createKeyValueItem,
+} from '@/lib/http/editableRequest';
+import { CorsModal } from '@/components/common/CorsModal';
 import { ExtensionStatus } from '@/components/common/ExtensionStatus';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { KeyValueEditor } from '@/components/common/KeyValueEditor';
+import { useCorsAllowlist } from '@/hooks/useCorsAllowlist';
 import { ResizablePanels } from '@/components/common/ResizablePanels';
 import { ShareModal } from '@/components/common/ShareModal';
 import type { ToolModule } from '@/tools/types';
@@ -286,7 +287,7 @@ const ApiTesterTool: React.FC = () => {
     renameHistory,
   } = useApiHistory();
 
-  const { isAllowed: isCorsAllowed, addOrigin: addCorsOrigin } =
+  const { isAllowed: isCorsAllowed, addOrigins: addCorsOrigins } =
     useCorsAllowlist();
 
   // UI state
@@ -474,13 +475,13 @@ const ApiTesterTool: React.FC = () => {
 
       // Add to allowlist if user wants to remember
       if (rememberChoice && state.url) {
-        addCorsOrigin(state.url);
+        addCorsOrigins([state.url]);
       }
 
       clearResponse();
       await executeWithAutoMode(state, true);
     },
-    [state, executeWithAutoMode, clearResponse, addCorsOrigin]
+    [state, executeWithAutoMode, clearResponse, addCorsOrigins]
   );
 
   // Handle history item select
@@ -809,7 +810,8 @@ const ApiTesterTool: React.FC = () => {
                   <KeyValueEditor
                     items={state.queryParams}
                     onChange={handleQueryParamsChange}
-                    keyPlaceholder={t('tool.apiTester.parameter')}
+                    createItem={createKeyValueItem}
+                    keyLabel={t('common.keyValue.parameter')}
                     disabled={isLoading}
                   />
                 </CollapsibleSection>
@@ -824,9 +826,10 @@ const ApiTesterTool: React.FC = () => {
                   <KeyValueEditor
                     items={state.headers}
                     onChange={(headers) => updateState({ headers })}
-                    keyPlaceholder={t('tool.apiTester.header')}
-                    keyAutocomplete={COMMON_HEADERS}
-                    valueAutocomplete={COMMON_CONTENT_TYPES}
+                    createItem={createKeyValueItem}
+                    keyLabel={t('common.keyValue.header')}
+                    keySuggestions={COMMON_HEADERS}
+                    valueSuggestions={COMMON_CONTENT_TYPES}
                     disabled={isLoading}
                   />
                 </CollapsibleSection>

@@ -99,8 +99,8 @@ describe('request fields', () => {
     const { user, state } = setup();
     await user.type(screen.getByPlaceholderText('https://api-a.example.com'), 'https://a.dev');
     await user.type(screen.getByPlaceholderText('https://api-b.example.com'), 'https://b.dev');
-    await user.type(screen.getByPlaceholderText('param'), 'q');
-    await user.type(screen.getByPlaceholderText('header'), 'X-Id');
+    await user.type(screen.getByLabelText('Parameter'), 'q');
+    await user.type(screen.getByLabelText('Header'), 'X-Id');
     expect(state()).toMatchObject({
       domainA: 'https://a.dev',
       domainB: 'https://b.dev',
@@ -119,7 +119,7 @@ describe('request fields', () => {
     const { user, container, state } = setup();
     expect(editor(container)).toBeNull();
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-      await user.selectOptions(screen.getByRole('combobox'), method);
+      await user.selectOptions(screen.getByDisplayValue(/^[A-Z]+$/), method);
       expect(state().method).toBe(method);
       expect(editor(container)).not.toBeNull();
     }
@@ -127,7 +127,7 @@ describe('request fields', () => {
       EditorView.findFromDOM(editor(container)!)!.dispatch({ changes: { from: 0, insert: '{"a":1}' } })
     );
     expect(state().body).toBe('{"a":1}');
-    await user.selectOptions(screen.getByRole('combobox'), 'GET');
+    await user.selectOptions(screen.getByDisplayValue(/^[A-Z]+$/), 'GET');
     expect(editor(container)).toBeNull();
   });
 

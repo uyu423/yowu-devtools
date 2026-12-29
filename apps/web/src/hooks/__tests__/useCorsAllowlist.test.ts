@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
-import { useCorsAllowlist } from './useCorsAllowlist';
+import { getOrigin, useCorsAllowlist } from '../useCorsAllowlist';
 
 const KEY = STORAGE_KEYS.apiTester.corsAllowlist;
 const stored = () => JSON.parse(localStorage.getItem(KEY)!);
@@ -14,7 +14,7 @@ describe('useCorsAllowlist', () => {
 
   it('allows every path of an added origin, but not other origins', () => {
     const result = setup();
-    act(() => result.current.addOrigin('https://api.test/users?id=1'));
+    act(() => result.current.addOrigins(['https://api.test/users?id=1']));
     expect(stored()).toEqual(['https://api.test']);
     expect(result.current.isAllowed('https://api.test/orders')).toBe(true);
     expect(result.current.isAllowed('http://api.test/orders')).toBe(false);
@@ -24,25 +24,23 @@ describe('useCorsAllowlist', () => {
 
   it('ignores text that is not a URL', () => {
     const result = setup();
-    act(() => result.current.addOrigin('api.test'));
+    act(() => result.current.addOrigins(['api.test']));
     expect(result.current.allowedOrigins.size).toBe(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
     expect(result.current.isAllowed('api.test')).toBe(false);
-    expect(result.current.getOrigin('api.test')).toBeNull();
+    expect(getOrigin('api.test')).toBeNull();
   });
 
   it('returns the origin of a URL including its port', () => {
-    expect(setup().current.getOrigin('http://localhost:3000/a')).toBe(
-      'http://localhost:3000'
-    );
+    expect(getOrigin('http://localhost:3000/a')).toBe('http://localhost:3000');
   });
 
-  it('removes one origin and clears all of them', () => {
+  it('adds several origins, removes one and clears all of them', () => {
     const result = setup();
-    act(() => {
-      result.current.addOrigin('https://a.test');
-      result.current.addOrigin('https://b.test');
-      result.current.addOrigin('https://c.test');
-    });
+    act(() =>
+      result.current.addOrigins(['https://a.test', 'https://b.test', 'https://c.test', 'https://a.test/x'])
+    );
+    expect(stored()).toEqual(['https://a.test', 'https://b.test', 'https://c.test']);
     act(() => result.current.removeOrigin('https://a.test'));
     expect(stored()).toEqual(['https://b.test', 'https://c.test']);
     act(() => result.current.clearAllowlist());
@@ -64,7 +62,7 @@ describe('useCorsAllowlist', () => {
       throw new Error('QuotaExceededError');
     });
     const result = setup();
-    act(() => result.current.addOrigin('https://api.test'));
+    act(() => result.current.addOrigins(['https://api.test']));
     expect(result.current.isAllowed('https://api.test')).toBe(true);
   });
 });

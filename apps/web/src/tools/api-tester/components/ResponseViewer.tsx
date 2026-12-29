@@ -264,7 +264,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                   isLoading={isNavigating}
                   onClick={handleOpenInJsonViewer}
                 >
-                  {t('tool.apiTester.openInJsonViewer')}
+                  {t('common.openInJsonViewer')}
                 </Button>
               </>
             )}

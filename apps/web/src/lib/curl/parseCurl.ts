@@ -434,20 +434,12 @@ export function parseCurl(input: string): CurlParseResult {
   };
   const warnDataFile = (value: string) => {
     hasDataFile = true;
-    warnings.push({
-      code: 'UNSUPPORTED_DATA_FILE',
-      message: `Data file not supported: ${value}. Please paste data directly.`,
-    });
+    warnings.push({ code: 'UNSUPPORTED_DATA_FILE', value });
   };
 
   for (const { option, value, expands } of readArguments(words.slice(1))) {
     if (option === 'next') break; // A separate request
-    if (expands) {
-      warnings.push({
-        code: 'SHELL_EXPANSION',
-        message: `Shell expansion detected: ${value}. Variable substitution is not supported.`,
-      });
-    }
+    if (expands) warnings.push({ code: 'SHELL_EXPANSION', value });
     switch (option) {
       case null:
       case 'url':
@@ -459,10 +451,7 @@ export function parseCurl(input: string): CurlParseResult {
         const isKnown = HTTP_METHODS.includes(upper);
         method = (isKnown ? upper : value) || undefined;
         if (method && !isKnown) {
-          warnings.push({
-            code: 'UNSUPPORTED_METHOD',
-            message: `Method ${method} is not supported in API Tester.`,
-          });
+          warnings.push({ code: 'UNSUPPORTED_METHOD', value: method });
         }
         break;
       }
@@ -501,10 +490,7 @@ export function parseCurl(input: string): CurlParseResult {
           (/\.(txt|cookie)$/.test(value) ||
             /^(\/|\.\.?\/|[a-zA-Z]:\\)/.test(value)); // Windows path like C:\
         if (looksLikeFilePath) {
-          warnings.push({
-            code: 'UNSUPPORTED_COOKIE_FILE',
-            message: `Cookie file not supported: ${value}. Please paste cookie string directly.`,
-          });
+          warnings.push({ code: 'UNSUPPORTED_COOKIE_FILE', value });
         } else if (value) {
           cookieFlags.push(value);
         }
@@ -561,10 +547,7 @@ export function parseCurl(input: string): CurlParseResult {
         break;
       case 'insecure':
         request.options.insecureTLS = true;
-        warnings.push({
-          code: 'INSECURE_TLS',
-          message: 'Insecure TLS (-k) is not supported in browser. Use Extension mode for local testing.',
-        });
+        warnings.push({ code: 'INSECURE_TLS', value: '-k' });
         break;
       case 'compressed':
         request.options.compressed = true;
@@ -587,10 +570,7 @@ export function parseCurl(input: string): CurlParseResult {
       }
 
       case 'config':
-        warnings.push({
-          code: 'UNSUPPORTED_CONFIG_FILE',
-          message: `Config file not supported: ${value}. Please paste command directly.`,
-        });
+        warnings.push({ code: 'UNSUPPORTED_CONFIG_FILE', value });
         break;
     }
   }

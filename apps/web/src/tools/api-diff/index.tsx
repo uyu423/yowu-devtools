@@ -25,15 +25,14 @@ import React, {
 import { compareResponses, sanitizePathAndParams } from './utils';
 import { useApiDiffExecutor, useDomainPresets, useHistory } from './hooks';
 
-// Not from the index file: that would load all components of the API Tester
-import { CorsModal } from '../api-tester/components/CorsModal';
+import { CorsModal } from '@/components/common/CorsModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ShareModal } from '@/components/common/ShareModal';
 import type { ToolModule } from '../types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { removeSecrets } from '@/lib/secrets';
 import { toast } from 'sonner';
-import { useCorsAllowlist } from '../api-tester/hooks';
+import { useCorsAllowlist } from '@/hooks/useCorsAllowlist';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -83,7 +82,7 @@ const ApiDiffTool: React.FC = () => {
   } = useApiDiffExecutor();
 
   // CORS allowlist
-  const { isAllowed: isCorsAllowed, addOrigin: addCorsOrigin } =
+  const { isAllowed: isCorsAllowed, addOrigins: addCorsOrigins } =
     useCorsAllowlist();
 
   // CORS modal state
@@ -246,14 +245,13 @@ const ApiDiffTool: React.FC = () => {
 
       // Add to CORS allowlist if user chose to remember
       if (rememberChoice) {
-        addCorsOrigin(state.domainA);
-        addCorsOrigin(state.domainB);
+        addCorsOrigins([state.domainA, state.domainB]);
       }
 
       // Retry with extension
       handleExecute(true);
     },
-    [state.domainA, state.domainB, updateState, addCorsOrigin, handleExecute]
+    [state.domainA, state.domainB, updateState, addCorsOrigins, handleExecute]
   );
 
   // Handle reset

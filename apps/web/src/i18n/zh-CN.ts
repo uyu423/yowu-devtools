@@ -117,6 +117,18 @@ export const zhCN = {
       '浏览器无法保存此更改。在您刷新或关闭此页面之前，更改会保留。',
     storedDataKept:
       '无法读取之前保存的数据，因此没有覆盖它。新的更改会保留到您刷新或关闭此页面为止。如需重新保存，请在“本地存储管理”中删除旧数据。',
+    openInJsonViewer: '在JSON Viewer中打开',
+    // Rows of parameters and headers
+    keyValue: {
+      key: '键',
+      value: '值',
+      parameter: '参数',
+      header: '请求头',
+      add: '添加',
+      remove: '删除',
+      empty: '(空)',
+      disabled: '已禁用',
+    },
     // Pipeline/Processing
     enable: '启用',
     disable: '禁用',
@@ -1142,13 +1154,18 @@ export const zhCN = {
       copiedBody: '正文已复制到剪贴板！',
       copyBody: '复制正文',
       copiedBodyField: '字段"{key}"已复制到剪贴板！',
-      // 表格列头
-      key: '键',
-      value: '值',
-      actions: '操作',
-      empty: '空',
-      // JSON Viewer集成
-      openInJsonViewer: '在JSON Viewer中打开',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION: 'Shell会替换“{value}”中的变量，但在这里会原样保留。',
+        UNSUPPORTED_METHOD: 'API Tester不支持{value}方法，因此改用GET。',
+        UNSUPPORTED_COOKIE_FILE:
+          '无法读取Cookie文件{value}。请将Cookie直接粘贴到命令中。',
+        UNSUPPORTED_DATA_FILE:
+          '无法读取数据文件{value}。请将其内容直接粘贴到命令中。',
+        UNSUPPORTED_CONFIG_FILE:
+          '无法读取配置文件{value}。请将选项直接粘贴到命令中。',
+        INSECURE_TLS: '浏览器始终会检查TLS证书，因此-k不起作用。',
+      },
     },
     apiTester: {
       description: '使用请求构建器测试REST API，支持CORS绕过。',
@@ -1246,19 +1263,12 @@ export const zhCN = {
       errorPermissionDenied: '{origin}的权限被拒绝。请授予权限后重试。',
       errorExtension: 'Extension请求失败',
       rename: '重命名',
-      openInJsonViewer: '在JSON Viewer中打开',
       openInYamlConverter: '在YAML Converter中打开',
       processing: '处理中...',
       delete: '删除',
       requestName: '请求名称',
       requestBody: '请求体',
       noBody: '此请求没有请求体',
-      parameter: '参数',
-      header: '请求头',
-      key: '键',
-      value: '值',
-      add: '添加',
-      remove: '删除',
       fieldText: '文本',
       fieldFile: '文件',
       justNow: '刚刚',
@@ -1319,15 +1329,6 @@ export const zhCN = {
       headerValue: '值',
       missing: '缺失',
       timeout: '{seconds} 秒内未收到响应，请求已中止。',
-      editor: {
-        key: '键',
-        value: '值',
-        add: '添加',
-        remove: '删除',
-        paramPlaceholder: '参数',
-        headerPlaceholder: '请求头',
-        valuePlaceholder: '值',
-      },
       preset: {
         title: '域名预设',
         select: '从预设中选择',
@@ -1680,8 +1681,6 @@ export const zhCN = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: '方法',
       params: '参数',
-      paramKey: '键',
-      paramValue: '值',
       addParam: '添加参数',
       maxParamsReached: '已达到最大参数数',
       loadConfig: '负载配置',
@@ -1745,8 +1744,6 @@ export const zhCN = {
         fullDesc: '读取并解码完整响应体（最慢，最准确的大小）',
       },
       headers: '请求头',
-      headerKey: '请求头',
-      headerValue: '值',
       addHeader: '添加请求头',
       maxHeadersReached: '已达到最大请求头数',
       body: {

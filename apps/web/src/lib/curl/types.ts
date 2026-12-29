@@ -74,9 +74,19 @@ export interface CurlRequest {
   options: CurlOptions;
 }
 
+export type CurlWarningCode =
+  | 'SHELL_EXPANSION'
+  | 'UNSUPPORTED_METHOD'
+  | 'UNSUPPORTED_COOKIE_FILE'
+  | 'UNSUPPORTED_DATA_FILE'
+  | 'UNSUPPORTED_CONFIG_FILE'
+  | 'INSECURE_TLS';
+
+/** `describeCurlWarning` has its text */
 export interface CurlWarning {
-  code: string;
-  message: string;
+  code: CurlWarningCode;
+  /** The part of the command it is about */
+  value: string;
 }
 
 export interface CurlParseResult {

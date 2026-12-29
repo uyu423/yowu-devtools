@@ -2,7 +2,8 @@
  * API Tester - Utility Functions
  */
 
-import { formatJson as formatExactJson } from '@/tools/json/formatJson';
+import { formatJson as formatExactJson } from '@/lib/formatJson';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import type { ApiTesterState, KeyValueItem, RequestBody, HttpMethod } from '../types';
 
 /**
@@ -11,16 +12,6 @@ import type { ApiTesterState, KeyValueItem, RequestBody, HttpMethod } from '../t
 export const generateId = (): string => {
   return crypto.randomUUID();
 };
-
-/**
- * Create a new empty key-value item
- */
-export const createKeyValueItem = (key = '', value = '', enabled = true): KeyValueItem => ({
-  id: generateId(),
-  key,
-  value,
-  enabled,
-});
 
 /**
  * Read `localhost:3000/api` as host and port. The URL parser would take

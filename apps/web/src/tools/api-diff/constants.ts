@@ -58,19 +58,3 @@ import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 export const STORAGE_KEY_HISTORY = STORAGE_KEYS.apiDiff.history;
 export const STORAGE_KEY_DIFF_TABLE_HEIGHT = STORAGE_KEYS.apiDiff.diffTableHeight;
-
-// Common headers for autocomplete
-export const COMMON_HEADERS = [
-  'Accept',
-  'Accept-Encoding',
-  'Accept-Language',
-  'Authorization',
-  'Cache-Control',
-  'Content-Type',
-  'Cookie',
-  'Origin',
-  'Referer',
-  'User-Agent',
-  'X-API-Key',
-  'X-Requested-With',
-];

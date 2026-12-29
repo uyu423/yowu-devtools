@@ -12,8 +12,9 @@ import CodeMirror from '@uiw/react-codemirror';
 import DomainPresetModal from './DomainPresetModal';
 import { ExtensionStatus } from '@/components/common/ExtensionStatus';
 import type { ExtensionStatus as ExtensionStatusType } from '@/lib/extension';
-import { HTTP_METHODS } from '../constants';
-import KeyValueEditor from './KeyValueEditor';
+import { HTTP_METHODS, createEmptyKeyValue } from '../constants';
+import { KeyValueEditor } from '@/components/common/KeyValueEditor';
+import { COMMON_CONTENT_TYPES, COMMON_HEADERS } from '@/lib/http/editableRequest';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
 import { json } from '@codemirror/lang-json';
@@ -304,8 +305,9 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
           <KeyValueEditor
             items={params}
             onChange={onParamsChange}
-            keyPlaceholder={t('tool.apiDiff.editor.paramPlaceholder')}
-            valuePlaceholder={t('tool.apiDiff.editor.valuePlaceholder')}
+            createItem={createEmptyKeyValue}
+            keyLabel={t('common.keyValue.parameter')}
+            keepsOneRow
           />
         </div>
 
@@ -322,8 +324,11 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
           <KeyValueEditor
             items={headers}
             onChange={onHeadersChange}
-            keyPlaceholder={t('tool.apiDiff.editor.headerPlaceholder')}
-            valuePlaceholder={t('tool.apiDiff.editor.valuePlaceholder')}
+            createItem={createEmptyKeyValue}
+            keyLabel={t('common.keyValue.header')}
+            keySuggestions={COMMON_HEADERS}
+            valueSuggestions={COMMON_CONTENT_TYPES}
+            keepsOneRow
           />
         </div>
       </div>

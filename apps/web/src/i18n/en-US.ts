@@ -118,6 +118,18 @@ export const enUS = {
       'Your browser could not save this change. It is kept until you reload or close this page.',
     storedDataKept:
       'The data saved here earlier cannot be read, so it was not replaced. New changes are kept until you reload or close this page. To save again, delete the old data in the “Local storage manager”.',
+    openInJsonViewer: 'Open in JSON Viewer',
+    // Rows of parameters and headers
+    keyValue: {
+      key: 'Key',
+      value: 'Value',
+      parameter: 'Parameter',
+      header: 'Header',
+      add: 'Add',
+      remove: 'Remove',
+      empty: '(empty)',
+      disabled: 'disabled',
+    },
     // Pipeline/Processing
     enable: 'Enable',
     disable: 'Disable',
@@ -1246,13 +1258,21 @@ export const enUS = {
       copiedBody: 'Body copied to clipboard!',
       copyBody: 'Copy body',
       copiedBodyField: 'Field "{key}" copied to clipboard!',
-      // Table column headers
-      key: 'Key',
-      value: 'Value',
-      actions: 'Actions',
-      empty: 'empty',
-      // JSON Viewer integration
-      openInJsonViewer: 'Open in JSON Viewer',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          'The shell would replace the variables in “{value}”. Here they stay as they are.',
+        UNSUPPORTED_METHOD:
+          'API Tester does not support the method {value} and uses GET instead.',
+        UNSUPPORTED_COOKIE_FILE:
+          'The cookie file {value} cannot be read. Paste the cookies into the command.',
+        UNSUPPORTED_DATA_FILE:
+          'The data file {value} cannot be read. Paste its content into the command.',
+        UNSUPPORTED_CONFIG_FILE:
+          'The config file {value} cannot be read. Paste its options into the command.',
+        INSECURE_TLS:
+          'The browser always checks the TLS certificate, so -k has no effect.',
+      },
     },
     apiTester: {
       description:
@@ -1360,19 +1380,12 @@ export const enUS = {
         'Permission denied for {origin}. Please grant permission and try again.',
       errorExtension: 'Extension request failed',
       rename: 'Rename',
-      openInJsonViewer: 'Open in JSON Viewer',
       openInYamlConverter: 'Open in YAML Converter',
       processing: 'Processing...',
       delete: 'Delete',
       requestName: 'Request name',
       requestBody: 'Request Body',
       noBody: 'This request does not have a body',
-      parameter: 'Parameter',
-      header: 'Header',
-      key: 'Key',
-      value: 'Value',
-      add: 'Add',
-      remove: 'Remove',
       fieldText: 'Text',
       fieldFile: 'File',
       justNow: 'just now',
@@ -1436,15 +1449,6 @@ export const enUS = {
       headerValue: 'Value',
       missing: 'missing',
       timeout: 'No response within {seconds} seconds, so the request was stopped.',
-      editor: {
-        key: 'Key',
-        value: 'Value',
-        add: 'Add',
-        remove: 'Remove',
-        paramPlaceholder: 'param',
-        headerPlaceholder: 'header',
-        valuePlaceholder: 'value',
-      },
       preset: {
         title: 'Domain Presets',
         select: 'Select from presets',
@@ -1824,8 +1828,6 @@ export const enUS = {
       method: 'Method',
       // Query Parameters
       params: 'Parameters',
-      paramKey: 'Key',
-      paramValue: 'Value',
       addParam: 'Add Parameter',
       maxParamsReached: 'Maximum parameters reached',
       // Load config
@@ -1899,8 +1901,6 @@ export const enUS = {
       },
       // Headers
       headers: 'Headers',
-      headerKey: 'Header',
-      headerValue: 'Value',
       addHeader: 'Add Header',
       maxHeadersReached: 'Maximum headers reached',
       // Body

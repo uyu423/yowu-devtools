@@ -5,6 +5,7 @@ import { I18N } from '@/i18n';
 import type { LocaleCode } from '@/lib/constants';
 import { parseCurl } from '@/lib/curl/parseCurl';
 import { digestBytes,encodeDigest, type HashAlgorithm } from '@/lib/hash';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
@@ -18,7 +19,7 @@ import {
   formatDiffValue,
 } from '@/tools/api-diff/utils/comparison';
 import type { ApiTesterState } from '@/tools/api-tester/types';
-import { createKeyValueItem, toCurlCommand } from '@/tools/api-tester/utils';
+import { toCurlCommand } from '@/tools/api-tester/utils';
 import { base64Tool } from '@/tools/base64';
 import { cronTool } from '@/tools/cron';
 import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';

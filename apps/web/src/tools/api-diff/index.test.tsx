@@ -382,10 +382,10 @@ describe('form, history and sharing', () => {
     const { user, container } = setup({ ...request, method: 'POST', body: '{"a":1}' });
     await user.type(screen.getByPlaceholderText('https://api-a.example.com'), '/v2');
     await user.type(screen.getByPlaceholderText('https://api-b.example.com'), '/v3');
-    await user.type(screen.getAllByPlaceholderText('param')[0], 'q');
-    await user.type(screen.getAllByPlaceholderText('header')[0], 'X-Id');
+    await user.type(screen.getAllByLabelText('Parameter')[0], 'q');
+    await user.type(screen.getAllByLabelText('Header')[0], 'X-Id');
     await user.type(screen.getByPlaceholderText('/api/v1/example'), '/7');
-    await user.selectOptions(screen.getByRole('combobox'), 'PUT');
+    await user.selectOptions(screen.getByDisplayValue('POST'), 'PUT');
     const editor = EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)!;
     act(() =>
       editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: '[2]' } })

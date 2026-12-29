@@ -2,7 +2,7 @@
 // 큰 JSON 데이터를 파싱할 때 UI 프리징을 방지하기 위해 백그라운드에서 처리
 
 import { indexJsonLines, type JsonLines } from '@/lib/jsonLines';
-import { formatJson, type JsonFormatRequest } from '@/tools/json/formatJson';
+import { formatJson, type JsonFormatRequest } from '@/lib/formatJson';
 
 interface ParseRequest extends JsonFormatRequest {
   requestId?: number | string; // v1.2.0: Request ID for response ordering

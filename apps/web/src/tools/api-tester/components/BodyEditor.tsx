@@ -6,9 +6,10 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { AlertCircle, Check } from 'lucide-react';
 import type { RequestBody, BodyKind, KeyValueItem, FormDataItem } from '../types';
-import { validateJson, formatJson, minifyJson, createKeyValueItem, generateId } from '../utils';
+import { validateJson, formatJson, minifyJson, generateId } from '../utils';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import { buttonClasses, PEER_FOCUS_RING } from '@/components/ui/controlStyles';
-import { KeyValueEditor } from './KeyValueEditor';
+import { KeyValueEditor } from '@/components/common/KeyValueEditor';
 import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -172,6 +173,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
         <KeyValueEditor
           items={body.items}
           onChange={handleItemsChange}
+          createItem={createKeyValueItem}
           disabled={disabled}
         />
       )}
@@ -262,7 +264,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             type="text"
             value={item.key}
             onChange={(e) => handleUpdateItem(item.id, { key: e.target.value })}
-            placeholder={t('tool.apiTester.key')}
+            placeholder={t('common.keyValue.key')}
             disabled={disabled}
             className={cn(
               FORM_FIELD,
@@ -279,7 +281,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               type="text"
               value={item.textValue || ''}
               onChange={(e) => handleUpdateItem(item.id, { textValue: e.target.value })}
-              placeholder={t('tool.apiTester.value')}
+              placeholder={t('common.keyValue.value')}
               disabled={disabled}
               className={cn(
                 FORM_FIELD,
@@ -321,7 +323,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             disabled={disabled}
             className="row-start-1 col-start-2 [@container(min-width:24rem)]:col-start-4 p-1.5 rounded-sm text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
-            <span className="sr-only">{t('tool.apiTester.remove')}</span>×
+            <span className="sr-only">{t('common.keyValue.remove')}</span>×
           </button>
         </div>
       ))}

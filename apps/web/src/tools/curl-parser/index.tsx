@@ -31,15 +31,8 @@ import { removeSecrets } from '@/lib/secrets';
 import type { CurlParseResult } from '@/lib/curl/types';
 import type { CurlParserState } from './types';
 import { DEFAULT_STATE } from './types';
-import {
-  RequestSummary,
-  QueryParamsView,
-  HeadersView,
-  CookiesView,
-  BodyView,
-  OptionsView,
-  WarningsView,
-} from './components';
+import { RequestDetails } from './components/RequestDetails';
+import { RequestSummary } from './components/RequestSummary';
 
 const removeSharedSecrets = (shared: Partial<CurlParserState>) =>
   removeSecrets((filter) => ({
@@ -157,8 +150,8 @@ const CurlParserTool: React.FC = () => {
           )}
           {parseResult.result && (
             <RequestSummary
-              result={parseResult.result}
-              urlDecoded={state.displayOptions.urlDecodeInDisplay}
+              request={parseResult.result.request}
+              isDecoded={state.displayOptions.urlDecodeInDisplay}
             />
           )}
           {!parseResult.error && !parseResult.result && debouncedInput.trim() === '' && (
@@ -170,39 +163,7 @@ const CurlParserTool: React.FC = () => {
       <GoogleAdsenseBlock />
 
       <div className="flex-1">
-        {/* Parse result - Static sections (no collapsible) */}
-        {parseResult.result && (
-          <div className="space-y-6">
-            {/* Query Parameters */}
-            {parseResult.result.request.query.length > 0 && (
-              <QueryParamsView params={parseResult.result.request.query} />
-            )}
-
-            {/* Headers */}
-            {parseResult.result.request.headers.length > 0 && (
-              <HeadersView headers={parseResult.result.request.headers} />
-            )}
-
-            {/* Cookies */}
-            {parseResult.result.request.cookies && (
-              <CookiesView cookies={parseResult.result.request.cookies} />
-            )}
-
-            {/* Body */}
-            {parseResult.result.request.body &&
-              parseResult.result.request.body.kind !== 'none' && (
-                <BodyView body={parseResult.result.request.body} />
-              )}
-
-            {/* Options */}
-            <OptionsView options={parseResult.result.request.options} />
-
-            {/* Warnings */}
-            {parseResult.result.warnings.length > 0 && (
-              <WarningsView warnings={parseResult.result.warnings} />
-            )}
-          </div>
-        )}
+        {parseResult.result && <RequestDetails result={parseResult.result} />}
       </div>
     </div>
   );

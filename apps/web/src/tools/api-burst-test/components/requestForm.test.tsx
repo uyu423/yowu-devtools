@@ -7,18 +7,13 @@ import { LOCALE_STORAGE_KEY } from '@/lib/constants';
 import { renderApp } from '@/test/renderApp';
 import {
   createBurstHeaderItem,
-  createBurstParamItem,
   DEFAULT_BURST_STATE,
   type BurstBody,
-  type BurstHeaderItem,
-  type BurstParamItem,
 } from '../types';
 import {
   AcknowledgmentModal,
   BodyEditor,
-  HeadersEditor,
   LoadModeForm,
-  ParamsEditor,
   PreflightWarning,
   RunControlBar,
   TabVisibilityWarning,
@@ -45,71 +40,6 @@ describe('UrlMethodInput', () => {
   it('lets the URL shrink with a narrow card', () => {
     renderApp(<UrlMethodInput url="" method="OPTIONS" onUrlChange={() => {}} onMethodChange={() => {}} />);
     expect([...screen.getByRole('textbox').classList]).toEqual(expect.arrayContaining(['flex-1', 'min-w-0']));
-  });
-});
-
-describe('ParamsEditor', () => {
-  function Harness({ initial, onChange, disabled }: {
-    initial: BurstParamItem[]; onChange?: (items: BurstParamItem[]) => void; disabled?: boolean;
-  }) {
-    const [params, setParams] = useState(initial);
-    return <ParamsEditor params={params} disabled={disabled} onChange={(next) => { setParams(next); onChange?.(next); }} />;
-  }
-
-  it('adds, edits, disables and removes parameters', async () => {
-    const onChange = vi.fn();
-    const { user } = renderApp(<Harness initial={[createBurstParamItem('keep', '1')]} onChange={onChange} />);
-    await user.click(screen.getByRole('button', { name: 'Add Parameter' }));
-    await user.type(screen.getAllByPlaceholderText('Key')[1], 'page');
-    await user.type(screen.getAllByPlaceholderText('Value')[1], '2');
-    await user.click(screen.getAllByRole('checkbox')[1]);
-    expect(onChange.mock.lastCall![0]).toMatchObject([
-      { key: 'keep', value: '1', enabled: true },
-      { key: 'page', value: '2', enabled: false },
-    ]);
-    await user.click(screen.getAllByRole('button')[0]);
-    expect(onChange.mock.lastCall![0]).toMatchObject([{ key: 'page' }]);
-    expect(screen.queryByDisplayValue('keep')).toBeNull();
-  });
-
-  it('stops at 20 parameters', () => {
-    renderApp(<Harness initial={Array.from({ length: 20 }, () => createBurstParamItem())} />);
-    expect(screen.getByRole('button', { name: 'Add Parameter' })).toHaveProperty('disabled', true);
-    expect(screen.getByText(/Maximum parameters reached \(20\)/)).toBeTruthy();
-  });
-
-  it('locks every control while disabled', () => {
-    renderApp(<Harness disabled initial={[createBurstParamItem('a', 'b')]} />);
-    const controls = [...screen.getAllByRole('button'), ...screen.getAllByRole('textbox'), screen.getByRole('checkbox')];
-    expect(controls.every((c) => (c as HTMLInputElement).disabled)).toBe(true);
-  });
-});
-
-describe('HeadersEditor', () => {
-  function Harness({ initial, onChange }: { initial: BurstHeaderItem[]; onChange?: (items: BurstHeaderItem[]) => void }) {
-    const [headers, setHeaders] = useState(initial);
-    return <HeadersEditor headers={headers} onChange={(next) => { setHeaders(next); onChange?.(next); }} />;
-  }
-
-  it('adds, edits, disables and removes headers', async () => {
-    const onChange = vi.fn();
-    const { user } = renderApp(<Harness initial={[createBurstHeaderItem('X-Keep', '1')]} onChange={onChange} />);
-    await user.click(screen.getByRole('button', { name: 'Add Header' }));
-    change(screen.getAllByPlaceholderText('Header')[1], 'Accept');
-    change(screen.getAllByPlaceholderText('Value')[1], 'text/html');
-    await user.click(screen.getAllByRole('checkbox')[1]);
-    expect(onChange.mock.lastCall![0]).toMatchObject([
-      { key: 'X-Keep', value: '1', enabled: true },
-      { key: 'Accept', value: 'text/html', enabled: false },
-    ]);
-    await user.click(screen.getAllByRole('button')[0]);
-    expect(onChange.mock.lastCall![0]).toMatchObject([{ key: 'Accept' }]);
-  });
-
-  it('stops at 20 headers', () => {
-    renderApp(<Harness initial={Array.from({ length: 20 }, () => createBurstHeaderItem())} />);
-    expect(screen.getByRole('button', { name: 'Add Header' })).toHaveProperty('disabled', true);
-    expect(screen.getByText(/Maximum headers reached \(20\)/)).toBeTruthy();
   });
 });
 

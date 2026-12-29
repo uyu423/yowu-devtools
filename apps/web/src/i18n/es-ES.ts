@@ -123,6 +123,18 @@ export const esES = {
       'El navegador no pudo guardar este cambio. Se conserva hasta que recargues o cierres esta página.',
     storedDataKept:
       'Los datos guardados anteriormente no se pueden leer, así que no se han reemplazado. Los cambios nuevos se conservan hasta que recargues o cierres esta página. Para volver a guardar, elimina los datos antiguos en «Gestor de almacenamiento local».',
+    openInJsonViewer: 'Abrir en JSON Viewer',
+    // Rows of parameters and headers
+    keyValue: {
+      key: 'Clave',
+      value: 'Valor',
+      parameter: 'Parámetro',
+      header: 'Encabezado',
+      add: 'Añadir',
+      remove: 'Eliminar',
+      empty: '(vacío)',
+      disabled: 'desactivado',
+    },
     // Pipeline/Processing
     enable: 'Habilitar',
     disable: 'Deshabilitar',
@@ -1271,13 +1283,21 @@ export const esES = {
       copiedBody: '¡Cuerpo copiado al portapapeles!',
       copyBody: 'Copiar cuerpo',
       copiedBodyField: '¡Campo "{key}" copiado al portapapeles!',
-      // Encabezados de columna de tabla
-      key: 'Clave',
-      value: 'Valor',
-      actions: 'Acciones',
-      empty: 'vacío',
-      // Integración con JSON Viewer
-      openInJsonViewer: 'Abrir en JSON Viewer',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          'El shell sustituiría las variables de «{value}». Aquí se quedan como están.',
+        UNSUPPORTED_METHOD:
+          'API Tester no admite el método {value} y usa GET en su lugar.',
+        UNSUPPORTED_COOKIE_FILE:
+          'No se puede leer el archivo de cookies {value}. Pega las cookies en el comando.',
+        UNSUPPORTED_DATA_FILE:
+          'No se puede leer el archivo de datos {value}. Pega su contenido en el comando.',
+        UNSUPPORTED_CONFIG_FILE:
+          'No se puede leer el archivo de configuración {value}. Pega sus opciones en el comando.',
+        INSECURE_TLS:
+          'El navegador siempre comprueba el certificado TLS, así que -k no tiene efecto.',
+      },
     },
     apiTester: {
       description:
@@ -1384,19 +1404,12 @@ export const esES = {
         'Permiso denegado para {origin}. Por favor, concede el permiso e inténtalo de nuevo.',
       errorExtension: 'La solicitud de Extension falló',
       rename: 'Renombrar',
-      openInJsonViewer: 'Abrir en JSON Viewer',
       openInYamlConverter: 'Abrir en YAML Converter',
       processing: 'Procesando...',
       delete: 'Eliminar',
       requestName: 'Nombre de solicitud',
       requestBody: 'Cuerpo de la solicitud',
       noBody: 'Esta solicitud no tiene cuerpo',
-      parameter: 'Parámetro',
-      header: 'Encabezado',
-      key: 'Clave',
-      value: 'Valor',
-      add: 'Añadir',
-      remove: 'Eliminar',
       fieldText: 'Texto',
       fieldFile: 'Archivo',
       justNow: 'ahora mismo',
@@ -1459,15 +1472,6 @@ export const esES = {
       headerValue: 'Valor',
       missing: 'ausente',
       timeout: 'No hubo respuesta en {seconds} segundos, por lo que se detuvo la solicitud.',
-      editor: {
-        key: 'Clave',
-        value: 'Valor',
-        add: 'Agregar',
-        remove: 'Eliminar',
-        paramPlaceholder: 'parámetro',
-        headerPlaceholder: 'encabezado',
-        valuePlaceholder: 'valor',
-      },
       preset: {
         title: 'Presets de dominio',
         select: 'Seleccionar desde presets',
@@ -1857,8 +1861,6 @@ export const esES = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: 'Método',
       params: 'Parámetros',
-      paramKey: 'Clave',
-      paramValue: 'Valor',
       addParam: 'Añadir parámetro',
       maxParamsReached: 'Máximo de parámetros alcanzado',
       loadConfig: 'Configuración de carga',
@@ -1922,8 +1924,6 @@ export const esES = {
         fullDesc: 'Leer y decodificar cuerpo completo (más lento, tamaño más preciso)',
       },
       headers: 'Encabezados',
-      headerKey: 'Encabezado',
-      headerValue: 'Valor',
       addHeader: 'Añadir encabezado',
       maxHeadersReached: 'Máximo de encabezados alcanzado',
       body: {

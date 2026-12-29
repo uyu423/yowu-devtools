@@ -119,6 +119,18 @@ export const jaJP = {
       '変更をブラウザに保存できませんでした。このページを再読み込みするか閉じるまでは保持されます。',
     storedDataKept:
       '以前に保存したデータを読み取れないため、上書きしませんでした。新しい変更は、このページを再読み込みするか閉じるまで保持されます。再び保存するには、「ローカルストレージ管理」で古いデータを削除してください。',
+    openInJsonViewer: 'JSON Viewerで開く',
+    // Rows of parameters and headers
+    keyValue: {
+      key: 'キー',
+      value: '値',
+      parameter: 'パラメータ',
+      header: 'ヘッダー',
+      add: '追加',
+      remove: '削除',
+      empty: '(空)',
+      disabled: '無効',
+    },
     // Pipeline/Processing
     enable: '有効',
     disable: '無効',
@@ -1225,13 +1237,21 @@ export const jaJP = {
       copiedBody: 'ボディをクリップボードにコピーしました！',
       copyBody: 'ボディをコピー',
       copiedBodyField: 'フィールド「{key}」をクリップボードにコピーしました！',
-      // テーブル列ヘッダー
-      key: 'キー',
-      value: '値',
-      actions: 'アクション',
-      empty: '空',
-      // JSON Viewer連携
-      openInJsonViewer: 'JSON Viewerで開く',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          'シェルは「{value}」の変数を値に置き換えますが、ここではそのまま残ります。',
+        UNSUPPORTED_METHOD:
+          'API Testerは{value}メソッドに対応していないため、GETを使用します。',
+        UNSUPPORTED_COOKIE_FILE:
+          'Cookieファイル{value}は読み込めません。Cookieをコマンドに直接貼り付けてください。',
+        UNSUPPORTED_DATA_FILE:
+          'データファイル{value}は読み込めません。内容をコマンドに直接貼り付けてください。',
+        UNSUPPORTED_CONFIG_FILE:
+          '設定ファイル{value}は読み込めません。オプションをコマンドに直接貼り付けてください。',
+        INSECURE_TLS:
+          'ブラウザは常にTLS証明書を検証するため、-kは効果がありません。',
+      },
     },
     apiTester: {
       description:
@@ -1337,19 +1357,12 @@ export const jaJP = {
         '{origin}の権限が拒否されました。権限を付与してから再試行してください。',
       errorExtension: 'Extensionリクエストが失敗しました',
       rename: '名前を変更',
-      openInJsonViewer: 'JSON Viewerで開く',
       openInYamlConverter: 'YAML Converterで開く',
       processing: '処理中...',
       delete: '削除',
       requestName: 'リクエスト名',
       requestBody: 'リクエストボディ',
       noBody: 'このリクエストにはボディがありません',
-      parameter: 'パラメータ',
-      header: 'ヘッダー',
-      key: 'キー',
-      value: '値',
-      add: '追加',
-      remove: '削除',
       fieldText: 'テキスト',
       fieldFile: 'ファイル',
       justNow: 'たった今',
@@ -1413,15 +1426,6 @@ export const jaJP = {
       headerValue: '値',
       missing: 'なし',
       timeout: '{seconds}秒以内に応答がなかったため、リクエストを中断しました。',
-      editor: {
-        key: 'キー',
-        value: '値',
-        add: '追加',
-        remove: '削除',
-        paramPlaceholder: 'パラメータ',
-        headerPlaceholder: 'ヘッダー',
-        valuePlaceholder: '値',
-      },
       preset: {
         title: 'ドメインプリセット',
         select: 'プリセットから選択',
@@ -1793,8 +1797,6 @@ export const jaJP = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: 'メソッド',
       params: 'パラメータ',
-      paramKey: 'キー',
-      paramValue: '値',
       addParam: 'パラメータ追加',
       maxParamsReached: '最大パラメータ数に達しました',
       loadConfig: '負荷設定',
@@ -1858,8 +1860,6 @@ export const jaJP = {
         fullDesc: 'フルボディを読み取りデコード（最遅、最も正確なサイズ）',
       },
       headers: 'ヘッダー',
-      headerKey: 'ヘッダー',
-      headerValue: '値',
       addHeader: 'ヘッダー追加',
       maxHeadersReached: '最大ヘッダー数に達しました',
       body: {

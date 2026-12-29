@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestSpec } from '@yowu-devtools/shared';
 import type { ApiTesterState, ResponseData } from '../types';
-import { createKeyValueItem } from '../utils';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import { useRequestExecutor } from './useRequestExecutor';
 
 const request = (overrides: Partial<ApiTesterState> = {}): ApiTesterState => ({

@@ -11,7 +11,7 @@ import {
   normalizeNumber,
   parseExactJson,
   unmarkNumbers,
-} from '@/tools/json/formatJson';
+} from '@/lib/formatJson';
 import type { ResponseSide } from '../types';
 
 /** A number that JavaScript cannot store, such as 0.1234567890123456789 or 1e400 */

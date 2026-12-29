@@ -8,8 +8,6 @@ export { PreflightWarning } from './PreflightWarning';
 export { AcknowledgmentModal } from './AcknowledgmentModal';
 export { UrlMethodInput } from './UrlMethodInput';
 export { LoadModeForm } from './LoadModeForm';
-export { ParamsEditor } from './ParamsEditor';
-export { HeadersEditor } from './HeadersEditor';
 export { BodyEditor } from './BodyEditor';
 export { RunControlBar } from './RunControlBar';
 export { SummaryCards } from './SummaryCards';

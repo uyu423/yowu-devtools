@@ -41,8 +41,8 @@ it('breaks a pasted command into its parts', async () => {
   expect(screen.getByRole('row', { name: /^sid abc/ })).toBeTruthy();
   expect(screen.getByText('Body (json)')).toBeTruthy();
   expect(screen.getByText('{"n":1}')).toBeTruthy();
-  expect(screen.getByText('-L:')).toBeTruthy();
-  expect(screen.getByText('Code: INSECURE_TLS')).toBeTruthy();
+  expect(screen.getByText('-L')).toBeTruthy();
+  expect(screen.getByText(/so -k has no effect/)).toBeTruthy();
   expect(saved().input).toBe(COMMAND);
 });
 

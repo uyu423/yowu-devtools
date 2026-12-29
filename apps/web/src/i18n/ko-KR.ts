@@ -119,6 +119,18 @@ export const koKR = {
       '브라우저에 변경 내용을 저장하지 못했습니다. 이 페이지를 새로고침하거나 닫을 때까지만 유지됩니다.',
     storedDataKept:
       '이전에 저장한 데이터를 읽을 수 없어 덮어쓰지 않았습니다. 새 변경 내용은 이 페이지를 새로고침하거나 닫을 때까지만 유지됩니다. 다시 저장하려면 ‘로컬 스토리지 관리’에서 이전 데이터를 삭제해 주세요.',
+    openInJsonViewer: 'JSON Viewer에서 열기',
+    // Rows of parameters and headers
+    keyValue: {
+      key: '키',
+      value: '값',
+      parameter: '파라미터',
+      header: '헤더',
+      add: '추가',
+      remove: '삭제',
+      empty: '(비어 있음)',
+      disabled: '사용 안 함',
+    },
     // Pipeline/Processing
     enable: '활성화',
     disable: '비활성화',
@@ -1216,13 +1228,21 @@ export const koKR = {
       copiedBody: '본문이 클립보드에 복사되었습니다!',
       copyBody: '본문 복사',
       copiedBodyField: '필드 "{key}"이(가) 클립보드에 복사되었습니다!',
-      // 테이블 컬럼 헤더
-      key: '키',
-      value: '값',
-      actions: '작업',
-      empty: '비어있음',
-      // JSON Viewer 연동
-      openInJsonViewer: 'JSON Viewer에서 열기',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          '셸은 “{value}”의 변수를 값으로 바꾸지만 여기서는 그대로 남습니다.',
+        UNSUPPORTED_METHOD:
+          'API Tester가 {value} 메서드를 지원하지 않아 GET을 사용합니다.',
+        UNSUPPORTED_COOKIE_FILE:
+          '쿠키 파일 {value}을(를) 읽을 수 없습니다. 쿠키를 명령어에 직접 붙여넣어 주세요.',
+        UNSUPPORTED_DATA_FILE:
+          '데이터 파일 {value}을(를) 읽을 수 없습니다. 파일 내용을 명령어에 직접 붙여넣어 주세요.',
+        UNSUPPORTED_CONFIG_FILE:
+          '설정 파일 {value}을(를) 읽을 수 없습니다. 옵션을 명령어에 직접 붙여넣어 주세요.',
+        INSECURE_TLS:
+          '브라우저는 TLS 인증서를 항상 검사하므로 -k가 적용되지 않습니다.',
+      },
     },
     apiTester: {
       description:
@@ -1329,19 +1349,12 @@ export const koKR = {
         '{origin}에 대한 권한이 거부되었습니다. 권한을 부여하고 다시 시도해 주세요.',
       errorExtension: 'Extension 요청 실패',
       rename: '이름 변경',
-      openInJsonViewer: 'JSON Viewer에서 열기',
       openInYamlConverter: 'YAML Converter에서 열기',
       processing: '처리 중...',
       delete: '삭제',
       requestName: '요청 이름',
       requestBody: '요청 바디',
       noBody: '이 요청에는 바디가 없습니다',
-      parameter: '파라미터',
-      header: '헤더',
-      key: '키',
-      value: '값',
-      add: '추가',
-      remove: '삭제',
       fieldText: '텍스트',
       fieldFile: '파일',
       justNow: '방금 전',
@@ -1405,15 +1418,6 @@ export const koKR = {
       headerValue: '값',
       missing: '없음',
       timeout: '{seconds}초 안에 응답이 오지 않아 요청을 중단했습니다.',
-      editor: {
-        key: '키',
-        value: '값',
-        add: '추가',
-        remove: '삭제',
-        paramPlaceholder: '파라미터',
-        headerPlaceholder: '헤더',
-        valuePlaceholder: '값',
-      },
       preset: {
         title: '도메인 프리셋',
         select: '프리셋에서 선택',
@@ -1786,8 +1790,6 @@ export const koKR = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: '메서드',
       params: '파라미터',
-      paramKey: '키',
-      paramValue: '값',
       addParam: '파라미터 추가',
       maxParamsReached: '최대 파라미터 수 도달',
       loadConfig: '부하 설정',
@@ -1856,8 +1858,6 @@ export const koKR = {
         fullDesc: '전체 바디 읽기 및 디코딩 (가장 느림, 정확한 크기)',
       },
       headers: '헤더',
-      headerKey: '헤더',
-      headerValue: '값',
       addHeader: '헤더 추가',
       maxHeadersReached: '최대 헤더 수 도달',
       body: {

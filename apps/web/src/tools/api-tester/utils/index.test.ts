@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import type { ApiTesterState, KeyValueItem, RequestBody } from '../types';
 import {
   buildUrlWithParams,
-  createKeyValueItem,
   formatJson,
   getBaseUrl,
   getContentTypeForBody,

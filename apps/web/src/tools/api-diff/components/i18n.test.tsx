@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import { renderApp } from '@/test/renderApp';
 import type { ResponseTab } from '../types';
-import { HistorySidebar, KeyValueEditor, ResultBanner, SidePanel, TopSharedPanel } from '.';
+import { HistorySidebar, ResultBanner, SidePanel, TopSharedPanel } from '.';
 
 const KO = '/ko-KR/api-diff/';
 const noop = () => {};
@@ -25,14 +25,6 @@ it('has every text in all five languages', () => {
 });
 
 describe('Korean page', () => {
-  it('names the buttons and fields of the key-value editor', () => {
-    renderApp(<KeyValueEditor items={[{ id: '1', key: '', value: '' }]} onChange={noop} />, KO);
-    expect(screen.getByPlaceholderText('키')).toBeTruthy();
-    expect(screen.getByPlaceholderText('값')).toBeTruthy();
-    expect(screen.getByTitle('삭제')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '추가' })).toBeTruthy();
-  });
-
   it('names the parameter and header fields', () => {
     const row = [{ id: '1', key: '', value: '' }];
     renderApp(
