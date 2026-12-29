@@ -246,7 +246,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             onChange={(e) => handleUpdateItem(item.id, { type: e.target.value as 'text' | 'file' })}
             disabled={disabled}
             className={cn(
-              'justify-self-start h-8 px-2 text-sm rounded border',
+              'justify-self-start h-8 px-2 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100'
@@ -265,7 +265,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             disabled={disabled}
             className={cn(
               FORM_FIELD,
-              'w-full h-8 px-2 py-1 text-sm rounded border',
+              'w-full h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100'
@@ -282,7 +282,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               disabled={disabled}
               className={cn(
                 FORM_FIELD,
-                'w-full h-8 px-2 py-1 text-sm rounded border',
+                'w-full h-8 px-2 py-1 text-sm rounded-sm border',
                 'border-gray-200 dark:border-gray-700',
                 'bg-white dark:bg-gray-900',
                 'text-gray-900 dark:text-gray-100'
@@ -303,7 +303,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               <label
                 htmlFor={`file-${item.id}`}
                 className={cn(
-                  'px-3 py-1.5 text-sm rounded border cursor-pointer',
+                  'px-3 py-1.5 text-sm rounded-sm border cursor-pointer',
                   'border-gray-200 dark:border-gray-700',
                   'bg-gray-50 dark:bg-gray-800',
                   'text-gray-700 dark:text-gray-300',
@@ -324,7 +324,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
           <button
             onClick={() => handleRemoveItem(item.id)}
             disabled={disabled}
-            className="row-start-1 col-start-2 [@container(min-width:24rem)]:col-start-4 p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="row-start-1 col-start-2 [@container(min-width:24rem)]:col-start-4 p-1.5 rounded-sm text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
             <span className="sr-only">{t('tool.apiTester.remove')}</span>×
           </button>

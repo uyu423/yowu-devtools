@@ -150,7 +150,7 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
             disabled={isLoading}
           >
             <X className="w-5 h-5 text-gray-400" />
@@ -179,7 +179,7 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
                 }
                 bg-white dark:bg-gray-900 text-gray-900 dark:text-white
                 placeholder-gray-400 dark:placeholder-gray-500
-                focus:outline-none focus:ring-2
+                focus:outline-hidden focus:ring-2
                 disabled:opacity-50 disabled:cursor-not-allowed`}
             />
             {/* Validation Error */}
@@ -347,7 +347,7 @@ const StringLengthTool: React.FC = () => {
 
       <div className="flex-1 flex flex-col gap-6">
         {/* Action Bar */}
-        <ActionBar className="flex flex-wrap items-center gap-2 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-3 sm:p-4 shadow-sm">
+        <ActionBar className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 sm:p-4 shadow-xs">
           <input
             type="file"
             ref={fileInputRef}
@@ -406,7 +406,7 @@ const StringLengthTool: React.FC = () => {
         <GoogleAdsenseBlock />
 
         {/* Statistics Panel */}
-        <div className="rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm">
+        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs">
           <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
             {t('tool.stringLength.statistics')}
           </h2>

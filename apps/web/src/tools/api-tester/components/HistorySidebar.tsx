@@ -169,7 +169,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           {!!item.response?.status && (
             <span
               className={cn(
-                'text-xs px-1.5 py-0.5 rounded',
+                'text-xs px-1.5 py-0.5 rounded-sm',
                 'bg-gray-100 dark:bg-gray-800',
                 getStatusColor(item.response.status)
               )}
@@ -186,7 +186,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 onToggleFavorite(item.id);
               }}
               className={cn(
-                'p-1 rounded',
+                'p-1 rounded-sm',
                 isFavorite
                   ? 'text-yellow-500'
                   : 'text-gray-400 hover:text-yellow-500 dark:hover:text-yellow-400'
@@ -199,7 +199,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 e.stopPropagation();
                 setContextMenuId(contextMenuId === item.id ? null : item.id);
               }}
-              className="p-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+              className="p-1 rounded-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -216,7 +216,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 onChange={(e) => setEditName(e.target.value)}
                 placeholder={t('tool.apiTester.requestName')}
                 autoFocus
-                className="flex-1 text-sm px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
+                className="flex-1 text-sm px-2 py-1 rounded-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSaveRename();
                   if (e.key === 'Escape') setEditingId(null);
@@ -301,7 +301,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           {t('tool.apiTester.history')}
         </span>
         {history.length > 0 && (
-          <span className="px-1 py-0.5 text-[10px] sm:text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded">
+          <span className="px-1 py-0.5 text-xs sm:text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-sm">
             {history.length}
           </span>
         )}
@@ -336,7 +336,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
               {t('tool.apiTester.history')}
             </h2>
             {history.length > 0 && (
-              <span className="px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded">
+              <span className="px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-sm">
                 {history.length}
               </span>
             )}
@@ -346,7 +346,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
               <button
                 onClick={handleClear}
                 className={cn(
-                  'text-xs px-2 py-1 rounded transition-colors',
+                  'text-xs px-2 py-1 rounded-sm transition-colors',
                   confirmClear
                     ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                     : 'text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400'
@@ -382,7 +382,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 'bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
                 'text-gray-900 dark:text-gray-100',
                 'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
               )}
             />
             {searchTerm && (

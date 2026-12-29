@@ -25,8 +25,8 @@ export function IssueList({ title, issues }: IssueListProps) {
       className={cn(
         'rounded-md border px-3 py-2 text-sm',
         hasErrors
-          ? 'border-red-600 dark:border-red-400 bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300'
-          : 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+          ? 'border-danger-border bg-danger-surface text-danger-text'
+          : 'border-warning-border bg-warning-surface text-warning-text'
       )}
     >
       <p className="font-semibold">{title}</p>

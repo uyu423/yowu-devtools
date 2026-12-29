@@ -855,7 +855,7 @@ const RegexTool: React.FC = () => {
               value={state.pattern}
               onChange={(e) => updateState({ pattern: e.target.value })}
               placeholder={t('tool.regex.patternPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
           </div>
 
@@ -880,7 +880,7 @@ const RegexTool: React.FC = () => {
                         flags: { ...state.flags, [flag]: e.target.checked },
                       })
                     }
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
                   />
                   <span className="text-sm text-gray-700 dark:text-gray-300 font-mono">
                     {flag}
@@ -897,7 +897,7 @@ const RegexTool: React.FC = () => {
                         flags: { ...state.flags, d: e.target.checked },
                       })
                     }
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
                   />
                   <span className="text-sm text-gray-700 dark:text-gray-300 font-mono">
                     d
@@ -914,7 +914,7 @@ const RegexTool: React.FC = () => {
                         flags: { ...state.flags, v: e.target.checked },
                       })
                     }
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
                   />
                   <span className="text-sm text-gray-700 dark:text-gray-300 font-mono">
                     v
@@ -953,7 +953,7 @@ const RegexTool: React.FC = () => {
                   onChange={(e) =>
                     updateState({ replacementEnabled: e.target.checked })
                   }
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
                 />
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   {t('tool.regex.replacementPreview')}
@@ -999,7 +999,7 @@ const RegexTool: React.FC = () => {
                       updateState({ replacement: e.target.value })
                     }
                     placeholder={t('tool.regex.replacementPlaceholder')}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
                   />
                 </div>
                 {replaceResult !== null && (
@@ -1010,7 +1010,7 @@ const RegexTool: React.FC = () => {
                       </label>
                       <button
                         onClick={() => handleCopy(replaceResult)}
-                        className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                        className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                         title={t('common.copy')}
                       >
                         <Copy className="w-4 h-4" />
@@ -1047,7 +1047,7 @@ const RegexTool: React.FC = () => {
             <div className="mb-4">
               <details className="group">
                 <summary className="flex items-center gap-2 cursor-pointer list-none p-2.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors">
-                  <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                  <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
                     {t('tool.regex.patternFeatures')} ({detectedFeatures.length}
                     )
@@ -1088,7 +1088,7 @@ const RegexTool: React.FC = () => {
                         <div className="font-semibold text-blue-800 dark:text-blue-200 mb-0.5">
                           {data.categoryName}
                         </div>
-                        <div className="text-blue-600 dark:text-blue-400 mb-1.5 text-[11px]">
+                        <div className="text-blue-600 dark:text-blue-400 mb-1.5 text-xs">
                           {data.categoryDescription}
                         </div>
                         <div className="space-y-2 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
@@ -1100,10 +1100,10 @@ const RegexTool: React.FC = () => {
                               <div className="font-medium mb-0.5">
                                 {feature.name}
                               </div>
-                              <div className="text-blue-600 dark:text-blue-400 mb-1 text-[11px] leading-relaxed">
+                              <div className="text-blue-600 dark:text-blue-400 mb-1 text-xs leading-relaxed">
                                 {feature.description}
                               </div>
-                              <div className="font-mono text-blue-500 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded text-[10px]">
+                              <div className="font-mono text-blue-500 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-sm text-xs">
                                 {feature.example}
                               </div>
                             </div>
@@ -1119,7 +1119,7 @@ const RegexTool: React.FC = () => {
         </div>
 
         {/* Right column: Match Results */}
-        <div className="flex flex-col lg:w-80 xl:w-96 flex-shrink-0">
+        <div className="flex flex-col lg:w-80 xl:w-96 shrink-0">
           {matches.length > 0 ? (
             <>
               <div className="flex items-center justify-between mb-2">

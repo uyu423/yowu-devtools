@@ -9,7 +9,9 @@ import {
 
 const state = { input: '{"이름":"요우 + & = #"}', indent: 2 };
 
-const inlineScript = /<script>([\s\S]*?)<\/script>/.exec(html)![1];
+const inlineScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  .map(([, script]) => script)
+  .find((script) => script.includes('sharedPayload'))!;
 
 /** Opens an address the way a browser does: inline script first, then the app */
 function open(address: string) {

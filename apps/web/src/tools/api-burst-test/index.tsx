@@ -455,7 +455,7 @@ const ApiBurstTestTool: React.FC = () => {
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex-shrink-0 mb-4">
+      <div className="shrink-0 mb-4">
         <ToolHeader
           title={t('tool.apiBurstTest.title')}
           description={t('tool.apiBurstTest.description')}

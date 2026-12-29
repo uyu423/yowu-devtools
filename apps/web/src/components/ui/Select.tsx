@@ -201,7 +201,7 @@ export function Select<T extends string = string>({
           'bg-white dark:bg-gray-800',
           'text-gray-900 dark:text-gray-100',
           'hover:bg-gray-50 dark:hover:bg-gray-700',
-          'focus:outline-none focus:ring-2 focus:ring-blue-500',
+          'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
           'transition-colors cursor-pointer',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           sizeClasses[size],
@@ -238,7 +238,6 @@ export function Select<T extends string = string>({
             'rounded-md shadow-lg',
             'py-1 overflow-hidden',
             'max-h-60 overflow-y-auto',
-            'animate-in fade-in-0 zoom-in-95 duration-150',
             dropdownClassName
           )}
           role="listbox"
@@ -254,7 +253,7 @@ export function Select<T extends string = string>({
               className={cn(
                 'w-full flex items-center justify-between gap-2 text-sm',
                 'text-left transition-colors',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
+                'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
                 sizeClasses[size],
                 option.disabled
                   ? 'opacity-50 cursor-not-allowed'

@@ -331,7 +331,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
         {...position}
         className={cn(
           className,
-          'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded'
+          'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-sm'
         )}
         style={style}
         onClick={() => onToggle(line)}
@@ -346,7 +346,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
             aria-label={key === undefined ? summary : `${key} (${summary})`}
             className={cn(
               MUTED,
-              'select-none mr-1 w-3 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
+              'select-none mr-1 w-3 text-left rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500'
             )}
           >
             {isOpen ? '▾' : '▸'}

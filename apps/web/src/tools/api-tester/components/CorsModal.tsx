@@ -94,7 +94,7 @@ export const CorsModal: React.FC<CorsModalProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-md outline-none bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        className="relative w-full max-w-md outline-hidden bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -107,7 +107,7 @@ export const CorsModal: React.FC<CorsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
             aria-label={t('common.close')}
           >
             <X className="w-5 h-5 text-gray-400" />
@@ -172,10 +172,10 @@ export const CorsModal: React.FC<CorsModalProps> = ({
               <div className="relative flex items-center justify-center mt-0.5">
                 <div
                   className={cn(
-                    'w-4 h-4 rounded border-2 flex items-center justify-center transition-colors',
+                    'w-4 h-4 rounded-sm border-2 flex items-center justify-center transition-colors',
                     rememberChoice
                       ? 'bg-blue-600 border-blue-600'
-                      : 'border-gray-300 dark:border-gray-600 group-hover:border-blue-400'
+                      : 'border-gray-300 dark:border-gray-600 group-hover:border-blue-400 dark:group-hover:border-blue-400'
                   )}
                 >
                   {rememberChoice && <Check className="w-3 h-3 text-white" />}

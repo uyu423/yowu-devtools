@@ -4,8 +4,6 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { Tooltip } from '@/components/ui/Tooltip';
 
 interface BetaBadgeProps {
-  /** Size variant */
-  size?: 'sm' | 'md';
   /** Show tooltip on hover */
   showTooltip?: boolean;
   /** Additional class names */
@@ -19,7 +17,6 @@ interface BetaBadgeProps {
  * Used to indicate experimental features that may be unstable.
  */
 export const BetaBadge: React.FC<BetaBadgeProps> = ({
-  size = 'sm',
   showTooltip = false,
   className,
   dotOnly = false,
@@ -31,7 +28,7 @@ export const BetaBadge: React.FC<BetaBadgeProps> = ({
     return (
       <span
         className={cn(
-          'w-1.5 h-1.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500',
+          'w-1.5 h-1.5 rounded-full bg-linear-to-r/srgb from-violet-500 to-fuchsia-500',
           'ring-1 ring-white dark:ring-gray-900',
           className
         )}
@@ -42,15 +39,13 @@ export const BetaBadge: React.FC<BetaBadgeProps> = ({
   const badge = (
     <span
       className={cn(
-        'inline-flex items-center gap-1 font-medium',
+        'inline-flex items-center gap-1 text-xs font-medium',
         'text-violet-600 dark:text-violet-400',
-        size === 'sm' && 'text-[9px]',
-        size === 'md' && 'text-[10px]',
         showTooltip && 'cursor-help',
         className
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 animate-pulse" />
+      <span className="w-1.5 h-1.5 rounded-full bg-linear-to-r/srgb from-violet-500 to-fuchsia-500 animate-pulse" />
       <span className="uppercase tracking-wide">{t('sidebar.beta')}</span>
     </span>
   );

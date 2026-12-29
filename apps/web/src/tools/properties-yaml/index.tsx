@@ -82,7 +82,7 @@ const PropertiesYamlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-gray-100">
+      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-3 text-sm text-foreground">
         <ModeToggle
           className="max-w-full flex-wrap"
           options={[
@@ -157,7 +157,7 @@ const PropertiesYamlTool: React.FC = () => {
             type="button"
             onClick={handleSwap}
             disabled={!canUseOutput}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-500 dark:border-gray-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-control bg-surface text-foreground enabled:hover:bg-surface-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label={t('tool.propertiesYaml.swap')}
             title={t('tool.propertiesYaml.swap')}
           >

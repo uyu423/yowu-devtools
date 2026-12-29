@@ -20,6 +20,13 @@ export const SITE_URL = SITE;
 /** Page for the service worker: the app without the content of any page. */
 export const APP_SHELL = 'app-shell.html';
 
+/**
+ * Browser bar and start screen of the installed app: --color-canvas in dark and
+ * in light mode. A manifest cannot read CSS variables (tested).
+ */
+export const THEME_COLOR = '#111827';
+export const BACKGROUND_COLOR = '#f9fafb';
+
 export interface ToolPage {
   id: string;
   path: string;
@@ -296,14 +303,14 @@ const STATIC_CONTENT_HEAD = `<script>
     </script>
     <style>
       html[data-js] #static-content { display: none; }
-      #static-content { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font: 16px/1.6 system-ui, sans-serif; color: #1f2937; background: #fff; }
+      #static-content { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font: 16px/1.6 system-ui, sans-serif; color: var(--color-foreground); background: var(--color-canvas); }
       #static-content h1 { font-size: 1.75rem; font-weight: 700; margin: 1rem 0; }
       #static-content h2 { font-size: 1.25rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
       #static-content h3 { font-weight: 600; margin: 1rem 0 0.25rem; }
       #static-content ul { list-style: disc; padding-left: 1.5rem; }
       #static-content ol { list-style: decimal; padding-left: 1.5rem; }
       #static-content code { white-space: pre-wrap; overflow-wrap: anywhere; }
-      #static-content a { color: #1d4ed8; text-decoration: underline; }
+      #static-content a { color: var(--color-link); text-decoration: underline; }
     </style>`;
 
 // /json/index.html -> /json/, so that the router knows the address. Runs before

@@ -4,6 +4,17 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.14.0 (December 2026) - New Base for the Design
+
+- 🔧 The app needs Chrome 111, Edge 111, Safari 16.4 or Firefox 128, or a newer version. It is styled with Tailwind CSS 4 now, which requires them (#60)
+- 🔧 A design guide with colours for light and dark mode is the base for the next versions (#59, #60). Pages keep their layout and colours for now
+- ✨ With "reduce motion" switched on in the system, the app shows no transitions, moving icons or smooth scrolling
+- ✨ Checkboxes and radio buttons have borders with more contrast
+- 🔧 The smallest texts, for example in the sidebar, have 12px instead of 9 to 11px
+- 🐛 Pages in dark mode no longer start with a white background
+
+---
+
 ## v1.13.1 (December 2026) - Cron Parser Works Again
 
 - 🐛 **Cron Parser**: expressions are read again. Since v1.12.2, every expression failed with "no.default.parse is not a function" (#65)

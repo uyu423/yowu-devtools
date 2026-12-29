@@ -13,6 +13,7 @@ import { useFavorites } from '@/hooks/useFavorites';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { buildLocalePath } from '@/lib/i18nUtils';
+import { getScrollBehavior } from '@/lib/motion';
 import { BetaBadge } from '@/components/ui/BetaBadge';
 import { useDialog } from '@/components/ui/useDialog';
 
@@ -180,7 +181,7 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
     if (selectedItem) {
       selectedItem.scrollIntoView({
         block: 'nearest',
-        behavior: 'smooth',
+        behavior: getScrollBehavior(),
       });
     }
   }, [selectedIndex]);
@@ -251,7 +252,7 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
         aria-modal="true"
         aria-label={t('commandPalette.searchTools')}
         tabIndex={-1}
-        className="relative w-full max-w-2xl outline-none bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        className="relative w-full max-w-2xl outline-hidden bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
@@ -266,11 +267,11 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
               setSelectedIndex(0);
             }}
             placeholder={t('commandPalette.searchTools')}
-            className="flex-1 bg-transparent border-none outline-none text-gray-900 dark:text-white placeholder-gray-400 text-lg"
+            className="flex-1 bg-transparent border-none outline-hidden text-gray-900 dark:text-white placeholder-gray-400 text-lg"
           />
           <button
             onClick={onClose}
-            className="ml-2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+            className="ml-2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm"
             aria-label={t('common.close')}
           >
             <X className="w-5 h-5 text-gray-400" />
@@ -311,7 +312,7 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
                         <span className="font-medium text-gray-900 dark:text-white">
                           {tool.title}
                         </span>
-                        {tool.beta && <BetaBadge size="sm" />}
+                        {tool.beta && <BetaBadge />}
                         {isRecent && (
                           <span title={t('commandPalette.recent')}>
                             <Clock className="w-3.5 h-3.5 text-gray-400" />
@@ -330,7 +331,7 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
                     <button
                       onClick={(e) => handleFavoriteToggle(e, tool.id)}
                       className={cn(
-                        'ml-2 p-1.5 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors',
+                        'ml-2 p-1.5 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors',
                         isFav && 'bg-yellow-50 dark:bg-yellow-900/20'
                       )}
                       title={
@@ -356,15 +357,15 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
         {/* Footer Hint */}
         <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between">
           <span>
-            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm">
               ↑↓
             </kbd>{' '}
             {t('commandPalette.navigate')}{' '}
-            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm">
               Enter
             </kbd>{' '}
             {t('commandPalette.select')}{' '}
-            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm">
               Esc
             </kbd>{' '}
             {t('commandPalette.close')}

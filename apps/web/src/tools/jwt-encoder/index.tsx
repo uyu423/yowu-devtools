@@ -291,7 +291,7 @@ const JwtEncoderTool: React.FC = () => {
               </label>
               <button
                 onClick={handleCopyToken}
-                className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                 title={t('common.copy')}
               >
                 <Copy className="w-4 h-4" />

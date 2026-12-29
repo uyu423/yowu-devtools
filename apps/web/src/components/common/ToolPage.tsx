@@ -7,7 +7,7 @@ import { getToolI18nKey } from '@/tools';
 import type { ToolDefinition } from '@/tools/types';
 
 const BUTTON =
-  'min-h-11 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
+  'min-h-11 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 /**
  * Fills the page while the tool is loading, with the heading where the tool

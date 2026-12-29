@@ -692,7 +692,7 @@ const ApiTesterTool: React.FC = () => {
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-[90rem] mx-auto">
       {/* Header */}
-      <div className="flex-shrink-0 pb-3 border-b border-gray-200 dark:border-gray-700">
+      <div className="shrink-0 pb-3 border-b border-gray-200 dark:border-gray-700">
         <ToolHeader
           title={t('tool.apiTester.title')}
           description={t('tool.apiTester.description')}
@@ -705,7 +705,7 @@ const ApiTesterTool: React.FC = () => {
       {/* As wide as the page, so that the URL bar can use the page padding without being cut off */}
       <div className="flex-1 flex flex-col overflow-hidden -mx-4 md:-mx-6 px-4 md:px-6">
         {/* URL bar */}
-        <div className="flex-shrink-0 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 -mx-4 md:-mx-6 px-4 md:px-6">
+        <div className="shrink-0 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 -mx-4 md:-mx-6 px-4 md:px-6">
           <div className="flex items-center gap-2">
             <MethodSelector
               value={state.method}
@@ -747,7 +747,7 @@ const ApiTesterTool: React.FC = () => {
                         updateState({ includeCookies: e.target.checked })
                       }
                       disabled={isLoading}
-                      className="w-3.5 h-3.5 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
+                      className="w-3.5 h-3.5 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
                     />
                     <Cookie className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">
@@ -801,7 +801,7 @@ const ApiTesterTool: React.FC = () => {
                   'hover:bg-orange-100 dark:hover:bg-orange-900/30',
                   'hover:border-orange-300 dark:hover:border-orange-700',
                   'transition-all duration-200',
-                  'shadow-sm hover:shadow',
+                  'shadow-xs hover:shadow-sm',
                   !state.url.trim() && 'opacity-50 cursor-not-allowed'
                 )}
                 title={t('tool.apiTester.sendToBurstTest')}
@@ -824,7 +824,7 @@ const ApiTesterTool: React.FC = () => {
                     'hover:bg-blue-100 dark:hover:bg-blue-900/30',
                     'hover:border-blue-300 dark:hover:border-blue-700',
                     'transition-all duration-200',
-                    'shadow-sm hover:shadow',
+                    'shadow-xs hover:shadow-sm',
                     !state.url.trim() && 'opacity-50 cursor-not-allowed'
                   )}
                   title={t('tool.apiTester.sendToApiDiff')}
@@ -857,7 +857,7 @@ const ApiTesterTool: React.FC = () => {
                         'flex items-center gap-2'
                       )}
                     >
-                      <span className="w-5 h-5 flex items-center justify-center rounded bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold">
+                      <span className="w-5 h-5 flex items-center justify-center rounded-sm bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold">
                         A
                       </span>
                       {t('tool.apiTester.setAsDomainA')}
@@ -870,7 +870,7 @@ const ApiTesterTool: React.FC = () => {
                         'flex items-center gap-2'
                       )}
                     >
-                      <span className="w-5 h-5 flex items-center justify-center rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+                      <span className="w-5 h-5 flex items-center justify-center rounded-sm bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
                         B
                       </span>
                       {t('tool.apiTester.setAsDomainB')}

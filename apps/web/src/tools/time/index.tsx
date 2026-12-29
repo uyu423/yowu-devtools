@@ -66,7 +66,7 @@ const TimeFormatItem: React.FC<{
           onClick={() =>
             copyToClipboard(value, t('common.copiedToClipboard'), t('common.unableToCopy'))
           }
-          className="opacity-0 group-hover:opacity-100 p-1.5 rounded hover:bg-blue-200 dark:hover:bg-blue-700 transition-all flex-shrink-0"
+          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-sm hover:bg-blue-200 dark:hover:bg-blue-700 transition-all shrink-0"
           title={t('common.copy')}
         >
           <Copy className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400" />
@@ -155,7 +155,7 @@ const TimeTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
       <div className="space-y-8 mt-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm space-y-4">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <OptionLabel
               tooltip={t('tool.time.epochTooltip')}
@@ -192,7 +192,7 @@ const TimeTool: React.FC = () => {
             type="text"
             value={state.epochInput}
             onChange={(e) => handleEpochChange(e.target.value)}
-            className={`block w-full rounded-md border px-3 py-2 font-mono text-sm shadow-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 ${
+            className={`block w-full rounded-md border px-3 py-2 font-mono text-sm shadow-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 ${
               epochError
                 ? 'border-red-300 dark:border-red-700'
                 : 'border-gray-300 dark:border-gray-600'
@@ -213,7 +213,7 @@ const TimeTool: React.FC = () => {
           </button>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm space-y-4">
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
             <OptionLabel
               tooltip={t('tool.time.isoTooltip')}
@@ -249,7 +249,7 @@ const TimeTool: React.FC = () => {
             type="text"
             value={state.isoInput}
             onChange={(e) => handleIsoChange(e.target.value)}
-            className={`block w-full rounded-md border px-3 py-2 font-mono text-sm shadow-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 ${
+            className={`block w-full rounded-md border px-3 py-2 font-mono text-sm shadow-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 ${
               isoError
                 ? 'border-red-300 dark:border-red-700'
                 : 'border-gray-300 dark:border-gray-600'
@@ -262,9 +262,9 @@ const TimeTool: React.FC = () => {
         </div>
 
         {/* AdSense - Before Basic Format Block */}
-        <GoogleAdsenseBlock />
+        <GoogleAdsenseBlock className="" />
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
           {/* Basic Formats Section */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">

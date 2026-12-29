@@ -102,7 +102,7 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
             <button
               type="button"
               onClick={onResetPipeline}
-              className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+              className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -180,7 +180,7 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
                       onToggleStep(step.id as 'crop' | 'resize' | 'rotate');
                     }}
                     className={cn(
-                      'p-1 rounded transition-colors',
+                      'p-1 rounded-sm transition-colors',
                       isEnabled
                         ? 'text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'
                         : 'text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'

@@ -146,7 +146,7 @@ export const PipelinePresetModal: React.FC<PipelinePresetModalProps> = ({
         {/* Privacy Notice */}
         <div className="mx-4 mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
           <div className="flex items-start gap-2">
-            <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+            <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
             <p className="text-xs text-blue-700 dark:text-blue-300">
               {t('common.preset.privacyNotice')}
             </p>
@@ -166,14 +166,14 @@ export const PipelinePresetModal: React.FC<PipelinePresetModalProps> = ({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={t('common.preset.namePlaceholder')}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
               <input
                 type="text"
                 value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder={t('common.preset.descriptionPlaceholder')}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                 onKeyDown={(e) => e.key === 'Enter' && handleAddPreset()}
               />
               <button
@@ -223,26 +223,26 @@ export const PipelinePresetModal: React.FC<PipelinePresetModalProps> = ({
                       )}
                       <div className="flex flex-wrap items-center gap-1 mt-1 text-xs text-gray-400 dark:text-gray-500">
                         {preset.settings.trimEnabled && (
-                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded">
+                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded-sm">
                             Trim
                           </span>
                         )}
                         {preset.settings.cutEnabled && (
-                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded">
+                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded-sm">
                             Cut
                           </span>
                         )}
                         {preset.settings.cropEnabled && (
-                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded">
+                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded-sm">
                             Crop
                           </span>
                         )}
                         {preset.settings.resizeEnabled && (
-                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded">
+                          <span className="px-1.5 py-0.5 bg-gray-200 dark:bg-gray-700 rounded-sm">
                             Resize
                           </span>
                         )}
-                        <span className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded">
+                        <span className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-sm">
                           {preset.settings.exportFormat.toUpperCase()}
                         </span>
                       </div>
@@ -253,14 +253,14 @@ export const PipelinePresetModal: React.FC<PipelinePresetModalProps> = ({
                           e.stopPropagation();
                           handleSelect(preset);
                         }}
-                        className="p-1.5 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors"
+                        className="p-1.5 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-sm transition-colors"
                         title={t('common.preset.load')}
                       >
                         <Check className="w-4 h-4" />
                       </button>
                       <button
                         onClick={(e) => handleRemove(preset.id, e)}
-                        className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                        className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-sm transition-colors"
                         title={t('common.preset.remove')}
                       >
                         <Trash2 className="w-4 h-4" />

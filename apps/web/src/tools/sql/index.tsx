@@ -102,7 +102,7 @@ const SqlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-gray-100">
+      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-3 text-sm text-foreground">
         <ModeToggle
           className="max-w-full flex-wrap"
           options={[
@@ -165,7 +165,7 @@ const SqlTool: React.FC = () => {
       </ActionBar>
 
       {isRestoring && (
-        <p className="mb-4 flex items-start gap-3 rounded-md border border-blue-600 dark:border-blue-400 bg-blue-50 dark:bg-blue-950 px-3 py-2 text-sm text-blue-800 dark:text-blue-200">
+        <p className="mb-4 flex items-start gap-3 rounded-md border border-info-border bg-info-surface px-3 py-2 text-sm text-info-text">
           <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           {t('tool.sql.notForQueries')}
         </p>
@@ -212,7 +212,7 @@ const SqlTool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateState({ mode: 'restore' })}
-                className="mt-2 h-9 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+                className="mt-2 h-9 rounded-md bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover transition-colors"
               >
                 {t('tool.sql.restore')}
               </button>

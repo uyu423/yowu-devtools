@@ -286,7 +286,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       aria-label={label}
       title={label}
       className={cn(
-        'p-1 rounded transition-colors text-gray-500 dark:text-gray-400',
+        'p-1 rounded-sm transition-colors text-gray-500 dark:text-gray-400',
         'enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700',
         'disabled:opacity-40 disabled:cursor-not-allowed'
       )}
@@ -301,7 +301,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         // The negative margin keeps the height of the title bar
         title
           ? 'ml-auto -my-1'
-          : 'absolute bottom-2 right-4 z-10 rounded bg-white/80 dark:bg-gray-800/80'
+          : 'absolute bottom-2 right-4 z-10 rounded-sm bg-white/80 dark:bg-gray-800/80'
       )}
     >
       {renderResizeButton(
@@ -368,7 +368,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     <div
       ref={containerRef}
       className={cn(
-        "flex flex-col overflow-hidden rounded-md border shadow-sm",
+        "flex flex-col overflow-hidden rounded-md border shadow-xs",
         "bg-white dark:bg-gray-800",
         statusStyles[status],
         readOnly && 'bg-gray-50 dark:bg-gray-900/50',
@@ -380,7 +380,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       data-mode={mode}
     >
       {title && (
-        <div className="border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 shrink-0 flex items-center gap-1.5">
+        <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 shrink-0 flex items-center gap-1.5">
           <span>{title}</span>
           {titleTooltip && (
             <Tooltip content={titleTooltip} position="bottom" nowrap={false}>
@@ -397,8 +397,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           height={editorHeight}
           className={cn(
             'text-sm font-mono h-full',
-            '[&_.cm-editor]:!h-full',
-            '[&_.cm-scroller]:!h-full [&_.cm-scroller]:!overflow-auto'
+            '[&_.cm-editor]:h-full!',
+            '[&_.cm-scroller]:h-full! [&_.cm-scroller]:overflow-auto!'
           )}
           onChange={(next) => onChange?.(next)}
           editable={!readOnly}
@@ -427,7 +427,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           aria-valuemax={maxHeight}
           onKeyDown={handleResizeKeyDown}
           className={cn(
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
+            'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
             'absolute bottom-0 left-0 right-0 h-2 cursor-row-resize select-none',
             'flex items-center justify-center',
             'group hover:bg-blue-500/20 active:bg-blue-500/30 transition-colors',
@@ -442,6 +442,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               'w-16 h-1 rounded-full transition-colors',
               'bg-gray-300 dark:bg-gray-600',
               'group-hover:bg-blue-500 group-active:bg-blue-600',
+              'dark:group-hover:bg-blue-500 dark:group-active:bg-blue-600',
               isResizing && 'bg-blue-600'
             )}
           />

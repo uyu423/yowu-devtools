@@ -63,7 +63,7 @@ export const RunControlBar: React.FC<RunControlBarProps> = ({
   return (
     <div className={cn(
       'sticky top-0 z-10',
-      'bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm',
+      'bg-white/90 dark:bg-gray-900/90 backdrop-blur-xs',
       'border-b border-gray-200 dark:border-gray-700',
       '-mx-4 md:-mx-6 px-4 md:px-6 py-3'
     )}>
@@ -119,7 +119,7 @@ export const RunControlBar: React.FC<RunControlBarProps> = ({
                   checked={includeCookies}
                   onChange={(e) => onIncludeCookiesChange(e.target.checked)}
                   disabled={isRunning}
-                  className="w-3.5 h-3.5 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
+                  className="w-3.5 h-3.5 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
                 />
                 <Cookie className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t('tool.apiBurstTest.includeCookies')}</span>

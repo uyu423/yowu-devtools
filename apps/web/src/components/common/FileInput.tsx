@@ -159,7 +159,7 @@ export const FileInput: React.FC<FileInputProps> = ({
         disabled={disabled}
         className={cn(
           'w-full flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500',
           isDragging
             ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
             : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500',

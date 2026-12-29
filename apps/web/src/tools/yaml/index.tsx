@@ -167,8 +167,8 @@ const YamlTool: React.FC = () => {
             </div>
           )}
           {!isProcessing && (
-            <div className="flex-1 flex flex-col overflow-hidden rounded-md border shadow-sm border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-              <div className="flex items-center justify-between border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 shrink-0">
+            <div className="flex-1 flex flex-col overflow-hidden rounded-md border shadow-xs border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+              <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 shrink-0">
                 <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   {state.direction === 'yaml2json' ? t('tool.yaml.jsonOutput') : t('tool.yaml.yamlOutput')}
                 </span>
@@ -182,7 +182,7 @@ const YamlTool: React.FC = () => {
                     )
                   }
                   disabled={!conversion.output || !!conversion.error}
-                  className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   title={t('common.copy')}
                 >
                   <Copy className="w-4 h-4" />

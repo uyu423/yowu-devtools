@@ -85,7 +85,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({
           'bg-white dark:bg-gray-900',
           'text-gray-900 dark:text-gray-100 font-mono',
           'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-          'focus:outline-none focus:ring-2 focus:ring-blue-500',
+          'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
           'resize-y min-h-[100px] max-h-[300px]',
           'disabled:opacity-50'
         )}

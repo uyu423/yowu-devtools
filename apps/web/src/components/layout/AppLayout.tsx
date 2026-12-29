@@ -36,7 +36,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
   }, [toolPath]);
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white overflow-hidden">
+    <div className="flex h-screen bg-canvas text-gray-900 dark:text-white overflow-hidden">
       {/* Navigation Progress Bar */}
       <NavigationProgress />
 
@@ -59,7 +59,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
           tabIndex: -1,
         })}
         className={cn(
-          'focus:outline-none fixed inset-y-0 left-0 z-30 bg-white dark:bg-gray-900 border-r dark:border-gray-800 transform transition-all duration-200 ease-in-out lg:translate-x-0 lg:static',
+          'focus:outline-hidden fixed inset-y-0 left-0 z-30 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-200 ease-in-out lg:translate-x-0 lg:static',
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full',
           // Desktop: width based on collapse state
           isCollapsed ? 'lg:w-16' : 'lg:w-72',
@@ -75,9 +75,9 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-gray-50 dark:bg-gray-900">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-canvas">
         {/* Mobile Header */}
-        <div className="h-14 border-b dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center px-4 lg:hidden shrink-0">
+        <div className="h-14 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 flex items-center px-4 lg:hidden shrink-0">
           <button 
             onClick={(event) => {
               // Safari does not focus a clicked button, but closing returns here
@@ -97,7 +97,7 @@ export const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children })
         <main
           ref={mainRef}
           tabIndex={-1}
-          className="flex-1 overflow-auto bg-gray-50 dark:bg-gray-900 focus:outline-none"
+          className="flex-1 overflow-auto bg-canvas focus:outline-hidden"
         >
           {children}
         </main>

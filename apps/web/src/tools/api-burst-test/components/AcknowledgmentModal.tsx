@@ -30,7 +30,7 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-xs"
         onClick={onCancel}
       />
 
@@ -38,8 +38,7 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
       <div className={cn(
         'relative w-full max-w-md mx-4 p-6 rounded-xl',
         'bg-white dark:bg-gray-800',
-        'shadow-2xl',
-        'animate-in fade-in zoom-in-95 duration-200'
+        'shadow-2xl'
       )}>
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
@@ -63,7 +62,7 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
           'border border-amber-200 dark:border-amber-800'
         )}>
           <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <p className="text-sm text-amber-800 dark:text-amber-200">
               {t('tool.apiBurstTest.acknowledgment.warning')}
             </p>
@@ -78,7 +77,7 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
               checked={permissionChecked}
               onChange={(e) => setPermissionChecked(e.target.checked)}
               className={cn(
-                'w-5 h-5 mt-0.5 rounded',
+                'w-5 h-5 mt-0.5 rounded-sm',
                 'border-gray-300 dark:border-gray-600',
                 'text-blue-600 focus:ring-blue-500 focus:ring-offset-0'
               )}
@@ -94,7 +93,7 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
               checked={ipChecked}
               onChange={(e) => setIpChecked(e.target.checked)}
               className={cn(
-                'w-5 h-5 mt-0.5 rounded',
+                'w-5 h-5 mt-0.5 rounded-sm',
                 'border-gray-300 dark:border-gray-600',
                 'text-blue-600 focus:ring-blue-500 focus:ring-offset-0'
               )}

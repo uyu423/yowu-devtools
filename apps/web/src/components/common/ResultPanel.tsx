@@ -67,7 +67,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
       <div
         className={cn(
           'flex flex-wrap items-center justify-between gap-x-2 px-3 py-1.5',
-          'border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900',
+          'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900',
           'shrink-0 rounded-t-md border border-b-0'
         )}
       >
@@ -76,7 +76,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
         </span>
         <div className="flex items-center gap-2">
           {isProcessing !== undefined && (
-            <span role="status" className="text-xs text-gray-600 dark:text-gray-300">
+            <span role="status" className="text-xs text-muted">
               {isProcessing && t('common.processing')}
             </span>
           )}
@@ -86,7 +86,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
               fileName={download.fileName}
               mimeType={download.mimeType}
               disabled={!canCopy}
-              className="h-8 px-3 text-sm font-medium rounded-md border border-gray-500 dark:border-gray-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 px-3 text-sm font-medium rounded-md border border-control bg-surface text-foreground enabled:hover:bg-surface-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             />
           )}
           <button
@@ -95,7 +95,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
               canCopy && copyToClipboard(value, copyMessage, t('common.unableToCopy'))
             }
             disabled={!canCopy}
-            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={copyTooltip ?? t('common.copy')}
           >
             <Copy className="w-4 h-4" />

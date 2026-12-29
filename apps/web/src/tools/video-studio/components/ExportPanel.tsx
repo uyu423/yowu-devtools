@@ -96,7 +96,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
             >
               <div
                 className={cn(
-                  'w-4 h-4 mt-0.5 rounded-full border-2 flex-shrink-0',
+                  'w-4 h-4 mt-0.5 rounded-full border-2 shrink-0',
                   qualityPreset === option.value
                     ? 'border-blue-500 bg-blue-500'
                     : 'border-gray-300 dark:border-gray-600'
@@ -131,7 +131,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
           value={suffix}
           onChange={(e) => onSuffixChange(e.target.value)}
           placeholder="_edited"
-          className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
         />
       </div>
 

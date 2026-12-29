@@ -236,11 +236,11 @@ const QueryStringTool: React.FC = () => {
           heightStorageKey="url-parser:ui:input-height"
         />
 
-        <ActionBar className="flex-col items-start gap-4 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm sm:flex-row sm:items-center">
+        <ActionBar className="flex-col items-start gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center">
           <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
             <input
               type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
+              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
               checked={state.showDecoded}
               onChange={(e) => updateState({ showDecoded: e.target.checked })}
             />
@@ -252,7 +252,7 @@ const QueryStringTool: React.FC = () => {
           <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
             <input
               type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
+              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
               checked={state.showRaw}
               onChange={(e) => updateState({ showRaw: e.target.checked })}
             />
@@ -271,12 +271,12 @@ const QueryStringTool: React.FC = () => {
 
         {!parseResult.error && parseResult.urlInfo && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
               <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                 {t('tool.urlParser.urlInformation')}
               </span>
             </div>
-            <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+            <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
               <div className="p-4 space-y-3">
                 {parseResult.urlInfo.protocol && (
                   <div className="flex items-start gap-3">
@@ -288,7 +288,7 @@ const QueryStringTool: React.FC = () => {
                     </span>
                     <button
                       onClick={() => copy(parseResult.urlInfo!.protocol!, t('tool.urlParser.copiedProtocol'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
+                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
                       title={t('common.copy')}
                     >
                       <Copy className="w-4 h-4" />
@@ -305,7 +305,7 @@ const QueryStringTool: React.FC = () => {
                     </span>
                     <button
                       onClick={() => copy(parseResult.urlInfo!.host!, t('tool.urlParser.copiedHost'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
+                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
                       title={t('common.copy')}
                     >
                       <Copy className="w-4 h-4" />
@@ -322,7 +322,7 @@ const QueryStringTool: React.FC = () => {
                     </span>
                     <button
                       onClick={() => copy(parseResult.urlInfo!.path || '/', t('tool.urlParser.copiedPath'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
+                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
                       title={t('common.copy')}
                     >
                       <Copy className="w-4 h-4" />
@@ -339,7 +339,7 @@ const QueryStringTool: React.FC = () => {
                     </span>
                     <button
                       onClick={() => copy(parseResult.urlInfo!.fragment!, t('tool.urlParser.copiedFragment'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
+                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
                       title={t('common.copy')}
                     >
                       <Copy className="w-4 h-4" />
@@ -353,7 +353,7 @@ const QueryStringTool: React.FC = () => {
 
         {!parseResult.error && parseResult.params.length > 0 && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   {t('tool.urlParser.parameters')} ({parseResult.params.length})
@@ -362,17 +362,17 @@ const QueryStringTool: React.FC = () => {
               <button
                 onClick={handleCopyAll}
                 disabled={!parseResult.queryString}
-                className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title={t('tool.urlParser.copyQueryString')}
               >
                 <Copy className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+            <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                     <tr>
                       <th className="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                         {t('tool.urlParser.key')}
@@ -413,7 +413,7 @@ const QueryStringTool: React.FC = () => {
                         <td className="px-2 sm:px-4 py-2 sm:py-3">
                           <button
                             onClick={() => handleCopyParam(param)}
-                            className="p-1 sm:p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                            className="p-1 sm:p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                             title={t('common.copy')}
                           >
                             <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />

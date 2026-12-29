@@ -243,7 +243,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
               </button>
               
               {showErrorDetails && (
-                <pre className="mt-2 p-3 bg-red-100 dark:bg-red-900/30 rounded text-xs font-mono text-red-800 dark:text-red-200 overflow-auto whitespace-pre-wrap break-words max-h-64">
+                <pre className="mt-2 p-3 bg-red-100 dark:bg-red-900/30 rounded-sm text-xs font-mono text-red-800 dark:text-red-200 overflow-auto whitespace-pre-wrap break-words max-h-64">
                   {response.error.details}
                 </pre>
               )}
@@ -292,7 +292,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
 
         {/* Method badge */}
         {response.method && (
-          <div className="ml-auto text-xs px-2 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+          <div className="ml-auto text-xs px-2 py-0.5 rounded-sm bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
             {t('tool.apiTester.viaMethod').replace('{method}', response.method)}
           </div>
         )}
@@ -333,7 +333,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                   key={mode}
                   onClick={() => setViewMode(mode)}
                   className={cn(
-                    'px-2 py-1 text-xs rounded transition-colors',
+                    'px-2 py-1 text-xs rounded-sm transition-colors',
                     viewMode === mode
                       ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
                       : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -362,7 +362,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                 'hover:bg-blue-100 dark:hover:bg-blue-900/30',
                 'hover:border-blue-300 dark:hover:border-blue-700',
                 'transition-all duration-200',
-                'shadow-sm hover:shadow',
+                'shadow-xs hover:shadow-sm',
                 isNavigating === 'json' && 'opacity-75 cursor-wait',
                 isNavigating !== null && isNavigating !== 'json' && 'opacity-50 cursor-not-allowed'
               )}
@@ -392,7 +392,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                 'hover:bg-blue-100 dark:hover:bg-blue-900/30',
                 'hover:border-blue-300 dark:hover:border-blue-700',
                 'transition-all duration-200',
-                'shadow-sm hover:shadow',
+                'shadow-xs hover:shadow-sm',
                 isNavigating === 'yaml' && 'opacity-75 cursor-wait',
                 isNavigating !== null && isNavigating !== 'yaml' && 'opacity-50 cursor-not-allowed'
               )}
@@ -414,7 +414,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
           <button
             onClick={handleCopy}
             className={cn(
-              'p-1.5 rounded text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
+              'p-1.5 rounded-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
               'hover:bg-gray-100 dark:hover:bg-gray-800',
               'transition-colors',
               copied && 'text-emerald-500 dark:text-emerald-400'
@@ -452,7 +452,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                       theme={isDark ? oneDark : undefined}
                       editable={false}
                       basicSetup={{ lineNumbers: true, foldGutter: true }}
-                      className="w-full [&_.cm-editor]:!max-w-full [&_.cm-scroller]:!overflow-x-auto"
+                      className="w-full [&_.cm-editor]:max-w-full! [&_.cm-scroller]:overflow-x-auto!"
                     />
                   </div>
                 )}
@@ -474,7 +474,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                   theme={isDark ? oneDark : undefined}
                   editable={false}
                   basicSetup={{ lineNumbers: true, foldGutter: true }}
-                  className="w-full [&_.cm-editor]:!max-w-full [&_.cm-scroller]:!overflow-x-auto"
+                  className="w-full [&_.cm-editor]:max-w-full! [&_.cm-scroller]:overflow-x-auto!"
                 />
               </div>
             )}
@@ -490,7 +490,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                 <img
                   src={parsedBody.data}
                   alt={t('tool.apiTester.response')}
-                  className="max-w-full max-h-96 rounded-lg shadow"
+                  className="max-w-full max-h-96 rounded-lg shadow-sm"
                 />
               </div>
             )}

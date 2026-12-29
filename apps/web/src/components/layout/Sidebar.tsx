@@ -103,12 +103,12 @@ const ToolNavItem: React.FC<{
         }
       >
         {tool.icon && (
-          <tool.icon className="w-4 h-4 mr-3 opacity-70 flex-shrink-0" />
+          <tool.icon className="w-4 h-4 mr-3 opacity-70 shrink-0" />
         )}
         <span className="flex-1">{tool.title}</span>
-        {tool.beta && <BetaBadge size="sm" />}
+        {tool.beta && <BetaBadge />}
         {/* Room for the button, which must not be inside the link */}
-        <span className="w-[22px] h-[22px] flex-shrink-0" />
+        <span className="w-[22px] h-[22px] shrink-0" />
       </NavLink>
       <button
         type="button"
@@ -117,8 +117,8 @@ const ToolNavItem: React.FC<{
           'absolute right-3 top-1/2 -translate-y-1/2',
           // Same colors as the text of the link
           'text-gray-700 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:text-white',
-          'peer-aria-[current=page]:!text-blue-700 dark:peer-aria-[current=page]:!text-blue-300',
-          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-opacity',
+          'peer-aria-[current=page]:text-blue-700! dark:peer-aria-[current=page]:text-blue-300!',
+          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-sm transition-opacity',
           isStarred && keepStarVisible && 'opacity-100'
         )}
         title={
@@ -250,7 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return (
       <div className="flex flex-col h-full bg-gray-50/50 dark:bg-gray-900 dark:border-gray-800 transition-colors w-16">
         {/* Header - Logo */}
-        <div className="h-14 flex items-center justify-center border-b shrink-0 bg-white dark:bg-gray-900 dark:border-gray-800 dark:text-white transition-colors">
+        <div className="h-14 flex items-center justify-center border-b shrink-0 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 dark:text-white transition-colors">
           <a
             href="https://yowu.dev/"
             target="_blank"
@@ -368,7 +368,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <div className="flex flex-col h-full bg-gray-50/50 dark:bg-gray-900 dark:border-gray-800 transition-colors">
       {/* Header */}
-      <div className="h-14 flex items-center justify-between px-4 border-b shrink-0 bg-white dark:bg-gray-900 dark:border-gray-800 dark:text-white transition-colors">
+      <div className="h-14 flex items-center justify-between px-4 border-b shrink-0 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 dark:text-white transition-colors">
         <div className="flex items-center gap-2">
           <a
             href="https://yowu.dev/"
@@ -443,7 +443,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={onToggleCollapse}
               aria-label={t('sidebar.collapseSidebar')}
-              className="hidden lg:flex p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+              className="hidden lg:flex p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -451,7 +451,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             onClick={onCloseMobile}
             aria-label={t('sidebar.closeMenu')}
-            className="lg:hidden p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
+            className="lg:hidden p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-sm"
           >
             <X className="w-5 h-5" />
           </button>
@@ -524,7 +524,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     onClick={cycleSortType}
                     aria-label={sortConfig[sortType].label}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xs font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                   >
                     {React.createElement(sortConfig[sortType].icon, {
                       className: 'w-3 h-3',
@@ -551,7 +551,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Coming Soon Badge & Feature Request */}
         <div className="mt-6 px-4 flex flex-col items-center gap-2">
           <div
-            className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-medium bg-gradient-to-r from-purple-100 to-blue-100 text-purple-700 dark:from-purple-900/30 dark:to-blue-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 cursor-help transition-all hover:scale-105"
+            className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-linear-to-r/srgb from-purple-100 to-blue-100 text-purple-700 dark:from-purple-900/30 dark:to-blue-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 cursor-help transition-all hover:scale-105"
             title={t('sidebar.moreComingSoon')}
           >
             <Sparkles className="w-3 h-3 mr-1.5 animate-pulse" />
@@ -561,7 +561,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             href="https://github.com/uyu423/yowu-devtools/issues"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[10px] text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+            className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
           >
             <span>{t('sidebar.suggestFeature')}</span>
             <ExternalLink className="w-2.5 h-2.5" />
@@ -572,7 +572,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Footer / Language & Theme */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 transition-colors space-y-3">
         {/* License Info */}
-        <div className="flex items-center justify-center gap-1.5 text-[10px] text-gray-400 dark:text-gray-500">
+        <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
           <a
             href="https://github.com/uyu423/yowu-devtools/blob/main/LICENSE"
             target="_blank"
@@ -614,7 +614,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={cn(
                 'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
                 theme === 'light'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                  ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white'
                   : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
               )}
               title={t('sidebar.lightMode')}
@@ -627,7 +627,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={cn(
                 'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
                 theme === 'system'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                  ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white'
                   : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
               )}
               title={t('sidebar.systemMode')}
@@ -640,7 +640,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={cn(
                 'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
                 theme === 'dark'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                  ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white'
                   : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
               )}
               title={t('sidebar.darkMode')}

@@ -81,7 +81,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             checked={item.enabled}
             onChange={(e) => handleUpdateItem(item.id, 'enabled', e.target.checked)}
             disabled={disabled}
-            className="justify-self-center w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
+            className="justify-self-center w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
           />
 
           {/* Key input */}
@@ -93,12 +93,12 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             disabled={disabled}
             list={keyAutocomplete ? `${item.id}-key-autocomplete` : undefined}
             className={cn(
-              'w-full h-8 px-2 py-1 text-sm rounded border',
+              'w-full h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
               'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-              'focus:outline-none focus:ring-1 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-1 focus:ring-blue-500',
               'disabled:opacity-50',
               !item.enabled && 'opacity-50'
             )}
@@ -121,12 +121,12 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             list={valueAutocomplete ? `${item.id}-value-autocomplete` : undefined}
             className={cn(
               VALUE_CELL,
-              'w-full h-8 px-2 py-1 text-sm rounded border',
+              'w-full h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
               'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-              'focus:outline-none focus:ring-1 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-1 focus:ring-blue-500',
               'disabled:opacity-50',
               !item.enabled && 'opacity-50'
             )}
@@ -145,7 +145,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             disabled={disabled}
             className={cn(
               'col-start-1 row-start-2 [@container(min-width:20rem)]:col-start-4 [@container(min-width:20rem)]:row-start-1',
-              'p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
+              'p-1.5 rounded-sm text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
               'transition-colors',
               'disabled:opacity-50 disabled:cursor-not-allowed'
             )}

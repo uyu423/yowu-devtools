@@ -1,6 +1,8 @@
 # UI audit of apps/web
 
-State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target.
+State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools of that version. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target.
+
+Since v1.13.0 there are 23 tools. The new ones, sql and properties-yaml, were written with the guide and are not part of the findings and counts below. They use the tokens and change further only with the shared components (#61).
 
 **Method.** Findings come from reading the code and from text searches without test files. Some large components were searched, not read line by line (for example the charts of API Burst Test and the panels of Video Studio). Nothing was run in a browser: points marked **[browser]** still need one. Paths are relative to `apps/web/src`. Line numbers are those of v1.12.1. Contrast values of today's palette classes were calculated by hand with the WCAG 2 formula. The token pairs of the guide are confirmed by `docs/design/contrast.mjs`: 68 pairs, 0 failures.
 
@@ -128,7 +130,7 @@ History sidebar (2), key/value editor (4), body editor (2), `PipelinePanel`, `Pi
 | A11 | Missing focus ring | 2.4.7 | time and cron fields. For raw checkboxes with only a ring colour check the browser default **[browser]** |
 | A12 | Help only in tooltips | 1.3.1, 2.1.1 | `OptionLabel` and `HelpCircle` icons of 12 to 14px, no way to open them by touch |
 | A13 | Radio groups and language list without arrow keys | 4.1.2 | `components/ui/RadioGroup.tsx`, `components/common/LanguageSelector.tsx` |
-| A14 | No reaction to reduced motion | 2.3.3 (AAA) | Only the unused `App.css` has a rule |
+| A14 | No reaction to reduced motion. Fixed in #60 | 2.3.3 (AAA) | Only the unused `App.css` had a rule |
 | A15 | Targets below 24px | 2.5.8 | Clear search 16px, star in the sidebar 22px, help icons. Spacing may be enough for the exception **[browser]** |
 
 Further points:
@@ -143,17 +145,19 @@ P1 blocks people or other issues, P2 is visible inconsistency, P3 is cleanup.
 
 ### #60 Tailwind CSS 4 and tokens
 
+Done in v1.14.0, except the comparison of screenshots.
+
 | P | Task |
 |---|---|
 | P1 | Add the tokens and the class based `dark` variant |
 | P1 | Set a border colour on every `border` without one. Tailwind 4 uses the text colour as default: `AppLayout.tsx:62` and `:80`, `ToolHeader.tsx:20`, `json/index.tsx:323`, `ActionBar` in most tools |
 | P1 | Check renamed classes: `rounded`, `rounded-sm`, `shadow-sm`, `outline-none`, `ring` |
 | P1 | Global rule for reduced motion |
-| P1 | Raise `build.target` in `apps/web/vite.config.ts` to the new minimum: Chrome 111, Edge 111, Safari 16.4, Firefox 128. It is not set today. Name the new minimum in the release notes |
-| P2 | Compare screenshots before and after: the default palette, placeholder colour and button cursor change **[browser]** |
+| P1 | Raise `build.target` in `apps/web/vite.config.ts` to the new minimum: Chrome 111, Edge 111, Safari 16.4, Firefox 128. It was Chrome 107, Edge 107, Safari 16, Firefox 104 (an earlier version of this audit said that it was not set). Name the new minimum in the release notes |
+| P2 | Compare screenshots before and after: the default palette, placeholder colour and button cursor of Tailwind 4 differ. `index.css` keeps the old ones until #63 **[browser]** |
 | P3 | Remove `App.css`, the `animate-in` classes and the font size exceptions |
 
-The minimum browsers are decided and match the documentation of Tailwind. The other points about Tailwind 4 come from general knowledge, not from a test in this repository. Check them against the official upgrade guide.
+The generated CSS of both versions was compared by reading it. No page was opened in a browser.
 
 ### #61 Shared components
 
@@ -181,6 +185,8 @@ The minimum browsers are decided and match the documentation of Tailwind. The ot
 | P2 | Clean categories in `tools/index.ts` |
 
 ### #63 Tools
+
+At the end, remove the block marked `TEMPORARY` in `index.css`. Before that, make buttons that appear on hover only visible for touch (A4): the block keeps `hover:` active on touch devices for them.
 
 Order by severity and shared code:
 

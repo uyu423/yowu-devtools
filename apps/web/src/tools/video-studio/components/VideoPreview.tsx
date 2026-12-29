@@ -330,7 +330,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       {/* Mobile Warning */}
       {showMobileWarning && (
         <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-2 px-3 py-2 bg-amber-500 text-amber-900 text-xs">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{t('tool.videoStudio.mobileWarning')}</span>
           <button
             onClick={() => setShowMobileWarning(false)}
@@ -344,7 +344,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       {/* Replace video button */}
       <label
         htmlFor="video-studio-replace-input"
-        className="absolute top-2 left-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded cursor-pointer transition-colors"
+        className="absolute top-2 left-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded-sm cursor-pointer transition-colors"
       >
         <Upload className="w-3.5 h-3.5" />
         {t('common.changeFile')}
@@ -352,7 +352,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
 
       {/* Metadata display */}
       {metadata && (
-        <div className="absolute top-2 right-2 z-10 px-2 py-1 text-xs bg-black/60 text-white rounded">
+        <div className="absolute top-2 right-2 z-10 px-2 py-1 text-xs bg-black/60 text-white rounded-sm">
           {metadata.width} × {metadata.height} • {formatTime(metadata.duration)}
         </div>
       )}
@@ -400,7 +400,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
                 <div
                   key={handle}
                   className={cn(
-                    'absolute w-4 h-4 bg-white border-2 border-blue-500 rounded-sm',
+                    'absolute w-4 h-4 bg-white border-2 border-blue-500 rounded-xs',
                     handle === 'nw' && '-left-2 -top-2 cursor-nw-resize',
                     handle === 'ne' && '-right-2 -top-2 cursor-ne-resize',
                     handle === 'sw' && '-left-2 -bottom-2 cursor-sw-resize',
@@ -411,7 +411,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
               ))}
 
               {/* Crop dimensions display */}
-              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs bg-black/80 text-white rounded whitespace-nowrap">
+              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs bg-black/80 text-white rounded-sm whitespace-nowrap">
                 {Math.round(cropArea.width)} × {Math.round(cropArea.height)}
               </div>
             </div>
@@ -457,14 +457,14 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
 
           {/* Playhead */}
           <div
-            className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow"
+            className="absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-sm"
             style={{ left: `calc(${metadata ? (currentTime / metadata.duration) * 100 : 0}% - 6px)` }}
           />
 
           {/* Thumbnail marker */}
           {thumbnailTime !== null && (
             <div
-              className="absolute top-1/2 -translate-y-1/2 w-2 h-4 bg-yellow-400 rounded-sm"
+              className="absolute top-1/2 -translate-y-1/2 w-2 h-4 bg-yellow-400 rounded-xs"
               style={{ left: `calc(${metadata ? (thumbnailTime / metadata.duration) * 100 : 0}% - 4px)` }}
               title={`Thumbnail: ${formatTime(thumbnailTime)}`}
             />

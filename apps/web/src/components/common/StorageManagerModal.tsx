@@ -194,7 +194,7 @@ const OpenStorageManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-5xl outline-none bg-white dark:bg-gray-800 rounded-lg shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        className="relative w-full max-w-5xl outline-hidden bg-white dark:bg-gray-800 rounded-lg shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -251,7 +251,7 @@ const OpenStorageManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   size="md"
                 />
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400 px-2 py-1 rounded bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+              <div className="text-sm text-gray-500 dark:text-gray-400 px-2 py-1 rounded-sm bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                 {t('sidebar.storageSummary')
                   .replace('{count}', filteredEntries.length.toString())
                   .replace('{size}', formatSize(totalSize))}
@@ -268,7 +268,7 @@ const OpenStorageManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               {grouped.map(({ groupId, label, items, size }) => (
                 <div
                   key={groupId}
-                  className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800 shadow-sm"
+                  className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800 shadow-xs"
                 >
                   <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-900">
                     <div className="flex flex-col">
@@ -287,7 +287,8 @@ const OpenStorageManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       <span>{t('sidebar.storageDeleteMenu')}</span>
                     </button>
                   </div>
-                  <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {/* Below md the first row is hidden, and its line with it */}
+                  <div className="divide-y divide-gray-200 dark:divide-gray-700 max-md:border-t border-gray-200 dark:border-gray-700">
                     <div className="hidden md:grid grid-cols-12 gap-3 bg-gray-50/60 dark:bg-gray-900/40 text-xs font-medium text-gray-500 dark:text-gray-400 px-4 py-2">
                       <div className="col-span-6">{t('sidebar.storageKey')}</div>
                       <div className="col-span-3">{t('sidebar.storageValuePreview')}</div>
@@ -303,12 +304,12 @@ const OpenStorageManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                           <div className="font-mono text-xs text-gray-800 dark:text-gray-100 break-all">
                             {entry.key}
                           </div>
-                          <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
                             {t('sidebar.storageMenuLabel')}: {entry.groupLabel}
                           </div>
                         </div>
                         <div className="col-span-12 md:col-span-3 mt-2 md:mt-0">
-                          <pre className="text-[11px] text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-900/50 rounded-md p-2 max-h-24 overflow-auto whitespace-pre-wrap break-words">
+                          <pre className="text-xs text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-900/50 rounded-md p-2 max-h-24 overflow-auto whitespace-pre-wrap break-words">
                             {entry.value
                               ? `${entry.value.slice(0, VALUE_PREVIEW_LIMIT)}${
                                   entry.value.length > VALUE_PREVIEW_LIMIT ? '…' : ''

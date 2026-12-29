@@ -69,7 +69,7 @@ export function RadioGroup<T extends string = string>({
               className={cn(
                 'relative inline-flex items-center justify-center shrink-0',
                 'rounded-full border-2 transition-all duration-150',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 'dark:focus:ring-offset-gray-900',
                 sizeClasses[size],
                 isSelected

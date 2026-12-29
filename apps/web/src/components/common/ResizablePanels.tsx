@@ -188,7 +188,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       aria-label={label}
       title={label}
       className={cn(
-        'absolute left-1/2 -translate-x-1/2 z-10 p-1 rounded transition-colors',
+        'absolute left-1/2 -translate-x-1/2 z-10 p-1 rounded-sm transition-colors',
         'text-gray-500 dark:text-gray-400',
         'enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700',
         'disabled:opacity-40 disabled:cursor-not-allowed',
@@ -244,10 +244,10 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
             aria-valuemax={maxLeftWidth}
             onKeyDown={handleKeyDown}
             className={cn(
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500',
               'flex items-center justify-center relative',
               'w-full cursor-col-resize select-none',
-              'group hover:bg-blue-500/20 active:bg-blue-500/30 rounded transition-colors',
+              'group hover:bg-blue-500/20 active:bg-blue-500/30 rounded-sm transition-colors',
               isDragging && 'bg-blue-500/30'
             )}
             onMouseDown={handleMouseDown}
@@ -260,6 +260,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
                 'w-1 h-16 rounded-full transition-colors',
                 'bg-gray-400 dark:bg-gray-500',
                 'group-hover:bg-blue-500 group-active:bg-blue-600',
+                'dark:group-hover:bg-blue-500 dark:group-active:bg-blue-600',
                 isDragging && 'bg-blue-600'
               )}
             />
