@@ -4,11 +4,11 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.13.0 the code has:
+Most of this guide is a specification. As of v1.14.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML. Everything else still has palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the tools sql and properties-yaml, `IssueList`, the download button of `ResultPanel`. Everything else still has palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar` | No | #61 |
@@ -30,7 +30,7 @@ Update this table when an issue is done.
 
 Fixed decisions: NanumSquareNeo and Pretendard, lucide icons, blue as brand colour, class based dark mode. Do not add UI, icon or animation libraries.
 
-Browsers: since v1.13.0 the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. `build.target` in `apps/web/vite.config.ts` has the same versions (before: Chrome 107, Edge 107, Safari 16, Firefox 104). It changes only the syntax, it adds no missing APIs. Do not use CSS or APIs that need newer ones without a fallback.
+Browsers: since v1.14.0 the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. `build.target` in `apps/web/vite.config.ts` has the same versions (before: Chrome 107, Edge 107, Safari 16, Firefox 104). It changes only the syntax, it adds no missing APIs. Do not use CSS or APIs that need newer ones without a fallback.
 
 ## Colour tokens
 

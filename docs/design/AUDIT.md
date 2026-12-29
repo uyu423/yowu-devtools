@@ -1,6 +1,8 @@
 # UI audit of apps/web
 
-State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target.
+State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools of that version. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target.
+
+Since v1.13.0 there are 23 tools. The new ones, sql and properties-yaml, were written with the guide and are not part of the findings and counts below. They use the tokens and change further only with the shared components (#61).
 
 **Method.** Findings come from reading the code and from text searches without test files. Some large components were searched, not read line by line (for example the charts of API Burst Test and the panels of Video Studio). Nothing was run in a browser: points marked **[browser]** still need one. Paths are relative to `apps/web/src`. Line numbers are those of v1.12.1. Contrast values of today's palette classes were calculated by hand with the WCAG 2 formula. The token pairs of the guide are confirmed by `docs/design/contrast.mjs`: 68 pairs, 0 failures.
 
@@ -143,7 +145,7 @@ P1 blocks people or other issues, P2 is visible inconsistency, P3 is cleanup.
 
 ### #60 Tailwind CSS 4 and tokens
 
-Done in v1.13.0, except the comparison of screenshots.
+Done in v1.14.0, except the comparison of screenshots.
 
 | P | Task |
 |---|---|
