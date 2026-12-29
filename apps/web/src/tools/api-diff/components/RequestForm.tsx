@@ -87,10 +87,15 @@ export function RequestForm({
             ref={ref}
             value={state[field]}
             onChange={(event) => onChange({ [field]: event.target.value })}
+            onKeyDown={(event) => {
+              // With Ctrl or ⌘ the shortcut of the tool runs it
+              if (event.key !== 'Enter' || event.ctrlKey || event.metaKey) return;
+              if (!event.nativeEvent.isComposing && !isRunning) onRun();
+            }}
             placeholder={`https://api-${side.toLowerCase()}.example.com`}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
+            isCode
+            trimsPaste
+            inputMode="url"
             className="font-mono"
           />
         </Field>
@@ -125,6 +130,9 @@ export function RequestForm({
         onCommit={() => {
           const { path, params } = moveQueryToParams(state);
           if (path !== state.path) onChange({ path, params });
+        }}
+        onSubmit={() => {
+          if (!isRunning) onRun();
         }}
         placeholder="/api/v1/example"
         error={getError(state.path, 'pathRequired')}

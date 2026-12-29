@@ -55,7 +55,7 @@ export function BodyEditor({
           }
           disabled={disabled}
           rows={6}
-          spellCheck={false}
+          isCode
           className="max-h-80 min-h-24 resize-y font-mono"
         />
       </Field>

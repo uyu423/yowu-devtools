@@ -77,8 +77,7 @@ export function FormDataEditor({
             value={item.key}
             onChange={(event) => change(item.id, { key: event.target.value })}
             autoFocus={item.id === addedId}
-            autoComplete="off"
-            spellCheck={false}
+            isCode
             disabled={disabled}
             className={cn(FIELD, 'font-mono')}
           />
@@ -91,8 +90,7 @@ export function FormDataEditor({
               onChange={(event) =>
                 change(item.id, { textValue: event.target.value })
               }
-              autoComplete="off"
-              spellCheck={false}
+              isCode
               disabled={disabled}
               className={cn(FIELD, 'font-mono')}
             />

@@ -165,6 +165,9 @@ const TimeTool: React.FC = () => {
                 value={state.epochInput}
                 onChange={(e) => handleEpochChange(e.target.value)}
                 aria-invalid={epochError ? true : undefined}
+                isCode
+                trimsPaste
+                inputMode="numeric"
                 className="font-mono"
                 placeholder={t('tool.time.epochPlaceholder')}
               />
@@ -201,6 +204,8 @@ const TimeTool: React.FC = () => {
                 value={state.isoInput}
                 onChange={(e) => handleIsoChange(e.target.value)}
                 aria-invalid={isoError ? true : undefined}
+                isCode
+                trimsPaste
                 className="font-mono"
                 placeholder={t('tool.time.isoPlaceholder')}
               />

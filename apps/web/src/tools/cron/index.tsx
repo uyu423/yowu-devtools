@@ -332,6 +332,7 @@ const CronTool: React.FC = () => {
             value={state.expression}
             onChange={(e) => updateState({ expression: e.target.value })}
             aria-invalid={error ? true : undefined}
+            isCode
             className="font-mono"
             placeholder="*/5 * * * *"
           />

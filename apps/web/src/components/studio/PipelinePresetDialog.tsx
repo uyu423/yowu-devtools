@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Notice } from '@/components/common/Notice';
@@ -43,9 +43,16 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const addOnEnter = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) addPreset();
+  };
+
   const addPreset = () => {
     if (!name.trim()) {
       toast.error(t('common.preset.nameRequired'));
+      nameRef.current?.focus();
       return;
     }
     onAddPreset(name, description, settings);
@@ -91,15 +98,17 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
           {t('common.preset.saveCurrentSettings')}
         </h3>
         <Input
+          ref={nameRef}
           value={name}
           onChange={(event) => setName(event.target.value)}
+          onKeyDown={addOnEnter}
           placeholder={t('common.preset.namePlaceholder')}
           aria-label={t('common.preset.namePlaceholder')}
         />
         <Input
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && addPreset()}
+          onKeyDown={addOnEnter}
           placeholder={t('common.preset.descriptionPlaceholder')}
           aria-label={t('common.preset.descriptionPlaceholder')}
         />

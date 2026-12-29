@@ -287,6 +287,15 @@ Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and `t
 - `KeyField` is the field for a secret key. Below it stands the switch "Remember the key in this browser", off by default, with a line that says what happens to the key. It takes `keyMemory` of `useToolState`, which needs `keyField`. `isMultiline` also takes PEM text; a public key is not hidden. Buttons for the key, such as copy, go into `actions`.
 - A help icon next to a label is a `HelpTip` (`help` of `Field`, `RadioGroup` and `CheckboxWithLabel`): a button of 24px, because an `IconButton` would make the row of the label higher. It opens the explanation also by click and stands outside the `<label>`. Information needed to use a field is a visible hint, not a tooltip.
 
+### Forms
+
+- `type`, `inputMode` and `autocomplete` match the value. `Input` lets the browser fill in nothing: no field of the tools is something it knows about the user.
+- Fields for code, tokens and URLs have `isCode`: no spell check, no capital letter, no correction. Editors (CodeMirror) have this by default.
+- Pasting is never blocked. `trimsPaste` removes spaces around a pasted URL, token or time, where they can never be meant. Secret keys are not trimmed.
+- Enter runs the main action of a single-line form, Ctrl+Enter or ⌘Enter that of a text area. Enter does nothing while an input method composes (`isComposing`). The URL bar of the API Burst Test is no such form: Enter must not start a load test.
+- After a failed submit, the first invalid or missing field gets the focus.
+- Every field has a connected label: `Field`, `label` of a shared component, or `aria-label` in a table of fields.
+
 ### Select
 
 The shared `Select` for all lists of options. Up to 4 short options: `SegmentedControl`. Keyboard: arrows, Home, End, Enter, Escape, typing. Needs a label from `Field` or `label`, then its name is label and value. Don't use a native `<select>` next to it.

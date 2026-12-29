@@ -53,6 +53,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         }}
         placeholder={label}
         aria-label={label}
+        isCode
+        inputMode="search"
+        enterKeyHint="search"
         className="w-auto flex-1"
       />
       {([-1, 1] as const).map((step) => (

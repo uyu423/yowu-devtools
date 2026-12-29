@@ -85,6 +85,39 @@ describe('RequestBar', () => {
   });
 });
 
+describe('Enter in the address', () => {
+  const address = () => screen.getByRole('textbox', { name: 'URL' });
+
+  it('commits and then runs the main action', async () => {
+    const calls: string[] = [];
+    const { user } = setup({
+      onCommit: () => calls.push('commit'),
+      onSubmit: () => calls.push('submit'),
+    });
+    await user.click(address());
+    await user.keyboard('{Enter}');
+    expect(calls).toEqual(['commit', 'submit']);
+  });
+
+  it.each([
+    ['while an input method composes', { isComposing: true }],
+    ['with Ctrl, which is the shortcut of the tool', { ctrlKey: true }],
+  ])('does nothing %s', (_, more) => {
+    const onSubmit = vi.fn();
+    setup({ onSubmit });
+    fireEvent.keyDown(address(), { key: 'Enter', ...more });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('gives the pasted text without the spaces around it', async () => {
+    const onPaste = vi.fn();
+    const { user } = setup({ onPaste });
+    await user.click(address());
+    await user.paste('  https://api.test/a \n');
+    expect(onPaste).toHaveBeenCalledExactlyOnceWith('https://api.test/a');
+  });
+});
+
 describe('RunButton', () => {
   it('starts, turns into Stop and keeps the focus', async () => {
     const onStop = vi.fn();

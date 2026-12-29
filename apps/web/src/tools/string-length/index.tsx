@@ -128,7 +128,8 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !isLoading && validation.isValid && url.trim()) {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    if (!isLoading && validation.isValid && url.trim()) {
       handleSubmit();
     }
   };
@@ -173,6 +174,9 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
             value={url}
             onChange={(e) => handleUrlChange(e.target.value)}
             onKeyDown={handleKeyDown}
+            isCode
+            inputMode="url"
+            enterKeyHint="go"
             placeholder="https://example.com/file.txt"
             readOnly={isLoading}
           />

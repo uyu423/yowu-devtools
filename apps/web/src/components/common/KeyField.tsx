@@ -45,7 +45,8 @@ export function KeyField({
     value,
     placeholder,
     autoComplete: 'off',
-    spellCheck: false,
+    // Not trimmed: spaces can be part of a secret
+    isCode: true,
   };
 
   return (

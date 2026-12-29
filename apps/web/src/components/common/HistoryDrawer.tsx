@@ -91,6 +91,9 @@ export function HistoryDrawer({
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder={searchLabel}
               aria-label={searchLabel}
+              isCode
+              inputMode="search"
+              enterKeyHint="search"
               className="px-9"
             />
             {searchTerm && (

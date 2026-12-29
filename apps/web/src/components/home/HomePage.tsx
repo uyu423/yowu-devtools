@@ -147,9 +147,7 @@ export function HomePage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('toolSearch.example')}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
+              isCode
               enterKeyHint="go"
             />
           </Field>

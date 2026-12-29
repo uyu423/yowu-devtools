@@ -37,8 +37,8 @@ export function MacCheck({
           value={expected}
           onChange={(event) => onExpectedChange(event.target.value)}
           placeholder={t('tool.hash.enterExpectedMacPlaceholder')}
-          autoComplete="off"
-          spellCheck={false}
+          isCode
+          trimsPaste
           className="font-mono"
         />
       </Field>

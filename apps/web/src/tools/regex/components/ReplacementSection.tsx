@@ -60,6 +60,7 @@ export function ReplacementSection({
               value={state.replacement}
               onChange={(e) => onChange({ replacement: e.target.value })}
               placeholder={t('tool.regex.replacementPlaceholder')}
+              isCode
               className="font-mono"
             />
           </Field>

@@ -25,6 +25,7 @@ export function FileNameFields({
           value={suffix}
           onChange={(event) => onSuffixChange(event.target.value)}
           placeholder="_edited"
+          isCode
         />
       </Field>
       <dl className="text-sm">

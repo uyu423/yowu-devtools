@@ -69,6 +69,8 @@ export function TimeField({
       <Input
         value={draft?.text ?? formatTime(value)}
         placeholder="0:00.00"
+        isCode
+        trimsPaste
         disabled={disabled}
         onChange={(event) => setDraft({ text: event.target.value, value })}
         onFocus={() => onSeek(value)}

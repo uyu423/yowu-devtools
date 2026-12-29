@@ -132,9 +132,9 @@ function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
             }}
             onKeyDown={handleKeyDown}
             placeholder={t('toolSearch.example')}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
+            isCode
+            inputMode="search"
+            enterKeyHint="go"
             enterKeyHint="go"
           />
           <IconButton icon={X} label={t('common.close')} onClick={onClose} />

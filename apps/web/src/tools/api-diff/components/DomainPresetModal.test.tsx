@@ -47,6 +47,11 @@ it('adds a preset with the button and with Enter, then empties the form', async 
   await user.type(domain, 'https://dev.dev{Enter}');
   expect(onAddPreset).toHaveBeenLastCalledWith('Dev', 'https://dev.dev');
   expect(onAddPreset).toHaveBeenCalledTimes(2);
+
+  // Enter in the name goes on with the field that is still empty
+  await user.type(title, 'Prod{Enter}');
+  expect(onAddPreset).toHaveBeenCalledTimes(2);
+  expect(document.activeElement).toBe(domain);
 });
 
 it('refuses a preset without a domain and keeps the typed title', async () => {
