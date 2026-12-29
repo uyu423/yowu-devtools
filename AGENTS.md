@@ -111,6 +111,7 @@ When submitting work (commit/PR), state which commands you ran.
 ### Imports / Path Aliases
 - Use path aliases `@/` rooted at each package `src/`
 - Prefer local module boundaries (avoid cross-app imports unless via `packages/shared`)
+- Import CommonJS packages by name where possible: their default export differs between Vitest and the build. Add code that uses a new one to `src/test/commonJsPackages.ts`; `commonJsPackages.test.ts` runs it as the build bundles it.
 
 ### First Load
 - A page loads the app shell, one language and one tool. `src/tools/index.ts` has the metadata of all tools and loads each with `import()`. The file of a tool exports only `defaultState` and `Component`. `width` in the metadata must match the outer element of the tool (tested).
