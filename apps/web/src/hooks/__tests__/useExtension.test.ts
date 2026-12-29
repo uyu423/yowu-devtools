@@ -67,6 +67,16 @@ describe('connection', () => {
     );
   });
 
+  it('pings only once in Strict Mode', async () => {
+    send.mockImplementation((_id, _message, callback) => void setTimeout(() => callback(PONG)));
+    const { result } = renderHook(() => useExtension({ extensionId: 'ext' }), {
+      reactStrictMode: true,
+    });
+    expect(result.current.status).toBe('checking');
+    await waitFor(() => expect(result.current.status).toBe('connected'));
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('waits for an explicit check when automatic checks are off', () => {
     expect(setup().current.status).toBe('checking');
     expect(send).not.toHaveBeenCalled();

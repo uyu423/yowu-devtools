@@ -89,6 +89,14 @@ describe('TrimPanel', () => {
     expect([start.value, end.value]).toEqual(['0:20.00', '1:20.00']);
   });
 
+  it('replaces an unfinished text only in the field whose time changes', () => {
+    const { start, end, update } = setup();
+    change(start, '0:1');
+    change(end, '0:4');
+    update({ trimEnd: 45 });
+    expect([start.value, end.value]).toEqual(['0:1', '0:45.00']);
+  });
+
   it('asks to preview either end', async () => {
     const { onSeekTo } = setup();
     await click('Preview', 0);
@@ -483,7 +491,7 @@ describe('ThumbnailPanel', () => {
       onSeekTo: vi.fn(),
       onExtract: vi.fn(),
     };
-    render(
+    const panel = (next: typeof props = {}) => (
       <ThumbnailPanel
         thumbnailTime={5}
         thumbnailFormat="jpeg"
@@ -493,12 +501,27 @@ describe('ThumbnailPanel', () => {
         t={t}
         {...handlers}
         {...props}
+        {...next}
       />
     );
+    const { rerender } = render(panel());
     expect(screen.queryByRole('textbox')).toBeNull();
     await click(/^Extract Thumbnail/);
-    return { ...handlers, input: screen.getByRole<HTMLInputElement>('textbox') };
+    return {
+      ...handlers,
+      input: screen.getByRole<HTMLInputElement>('textbox'),
+      update: (next: typeof props) => rerender(panel(next)),
+    };
   }
+
+  it('keeps unfinished text until the time changes elsewhere', async () => {
+    const { input, update } = await setup();
+    fireEvent.change(input, { target: { value: '0:1' } });
+    update({ thumbnailFormat: 'png' });
+    expect(input.value).toBe('0:1');
+    update({ thumbnailTime: 12.5 });
+    expect(input.value).toBe('0:12.50');
+  });
 
   it('opens and closes from its header', async () => {
     await setup();

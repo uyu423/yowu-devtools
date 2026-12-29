@@ -30,6 +30,14 @@ import {
 } from './components';
 import { usePipelinePresets, type ImagePipelinePreset } from './hooks/usePipelinePresets';
 
+/** Not every browser can write WebP */
+function detectExportFormats(): Set<ExportFormat> {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const webpSupported = canvas.toDataURL('image/webp').startsWith('data:image/webp');
+  return new Set(webpSupported ? ['png', 'jpeg', 'webp'] : ['png', 'jpeg']);
+}
+
 const ImageStudioTool: React.FC = () => {
   const { t } = useI18n();
 
@@ -98,22 +106,14 @@ const ImageStudioTool: React.FC = () => {
     importPresets,
   } = usePipelinePresets();
 
-  // Supported formats detection
-  const [supportedFormats, setSupportedFormats] = React.useState<Set<ExportFormat>>(new Set(['png', 'jpeg']));
+  const [supportedFormats] = React.useState(detectExportFormats);
 
-  // Check WebP support on mount
+  // If current format is not supported, fallback to png
   React.useEffect(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const webpSupported = canvas.toDataURL('image/webp').startsWith('data:image/webp');
-    
-    setSupportedFormats(new Set(webpSupported ? ['png', 'jpeg', 'webp'] : ['png', 'jpeg']));
-    
-    // If current format is not supported, fallback to png
-    if (!webpSupported && state.exportFormat === 'webp') {
+    if (!supportedFormats.has('webp') && state.exportFormat === 'webp') {
       updateState({ exportFormat: 'png' });
     }
-  }, [state.exportFormat, updateState]);
+  }, [supportedFormats, state.exportFormat, updateState]);
 
   // Handle file selection
   const handleFileSelect = React.useCallback((file: File) => {

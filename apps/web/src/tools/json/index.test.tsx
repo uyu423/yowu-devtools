@@ -384,6 +384,20 @@ describe('large documents', () => {
     expect(button('Download Minified').disabled).toBe(false);
   });
 
+  it('sends each document once and ignores the answer for old settings', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const { user } = open({ input: large, viewMode: 'minified' });
+    const [worker] = FakeWorker.all;
+    expect(worker.requests).toHaveLength(1);
+    const { requestId } = worker.requests[0];
+    await user.click(screen.getByRole('checkbox', { name: /Sort keys/ }));
+    await waitFor(() => expect(worker.requests).toHaveLength(2));
+    worker.answer({ requestId, success: true, formatted: 'old', minified: 'old' });
+    expect(screen.getByText('Processing large JSON data...')).toBeTruthy();
+    worker.answer({ success: true, formatted: 'new', minified: 'new' });
+    expect(output()).toBe('new');
+  });
+
   it('reports what is wrong with a broken large document', () => {
     vi.stubGlobal('Worker', FakeWorker);
     open({ input: large });

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
@@ -323,6 +323,35 @@ describe('invalid patterns', () => {
     fireEvent.change(patternInput(), { target: { value: '(a)' } });
     await waitFor(() => expect(matches()).toEqual(['a@1']));
     expect(screen.queryByText(/^Invalid regular/)).toBeNull();
+  });
+
+  it('hides the error before the next search and keeps matches until it is done', () => {
+    vi.useFakeTimers();
+    const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+    const type = (value: string) =>
+      fireEvent.change(patternInput(), { target: { value } });
+    const error = () => screen.queryByText(/^Invalid regular/);
+    open('(a', '', 'ba');
+    wait(100);
+    expect(error()).toBeTruthy();
+
+    // 200 ms until typing counts as finished and 100 ms until the search starts
+    type('a');
+    wait(200);
+    expect(error()).toBeNull();
+    expect(matches()).toEqual([]);
+    wait(100);
+    expect(matches()).toEqual(['a@1']);
+
+    type('b');
+    wait(200);
+    expect(matches()).toEqual(['a@1']);
+    wait(100);
+    expect(matches()).toEqual(['b@0']);
+
+    type('');
+    wait(200);
+    expect(matches()).toEqual([]);
   });
 
   it('clears the results with the text', async () => {

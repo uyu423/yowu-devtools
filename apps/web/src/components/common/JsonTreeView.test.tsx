@@ -99,6 +99,21 @@ describe('expanding', () => {
     expect(text()).toContain('"list":[1,2,3]');
   });
 
+  it('forgets toggled nodes when the level changes', async () => {
+    const { text, setLevel } = renderTree(data, 1);
+    await userEvent.click(screen.getByText('"user"'));
+    setLevel(1);
+    expect(text()).toContain('"name":"kim"');
+    setLevel(2);
+    expect(text()).toContain('"list":[1,2,3]');
+    await userEvent.click(screen.getByText('"list"'));
+    expect(text()).toContain('"list":[...]');
+    setLevel(1);
+    expect(text()).not.toContain('"name"');
+    setLevel(2);
+    expect(text()).toContain('"list":[1,2,3]');
+  });
+
   it('separates collapsed siblings inside an array', () => {
     expect(renderTree([[1], { a: 1 }, [2]], 1).text()).toBe(
       '▾[▸[...](1 items),▸{...}(1 keys),▸[...](1 items)]'

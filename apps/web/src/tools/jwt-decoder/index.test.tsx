@@ -162,6 +162,22 @@ describe('time claims', () => {
     expect(pageText()).toContain(localTime(1300819380));
   });
 
+  it('checks a new token against the current time', () => {
+    at(1300819379);
+    open(RFC7515_A1);
+    expect(screen.getByText('Valid')).toBeTruthy();
+    vi.setSystemTime(1300819381 * 1000);
+    const input = screen.getByPlaceholderText(/^Paste JWT token/);
+    fireEvent.change(input, {
+      target: { value: unsigned('{"alg":"none"}', '{"exp":1300819380}') },
+    });
+    expect(screen.getByText('Invalid')).toBeTruthy();
+    fireEvent.change(input, {
+      target: { value: unsigned('{"alg":"none"}', '{"exp":1300819382}') },
+    });
+    expect(screen.getByText('Valid')).toBeTruthy();
+  });
+
   it('rejects a token at its expiry time, as RFC 7519 asks', () => {
     at(1300819380);
     open(RFC7515_A1);
@@ -240,6 +256,16 @@ describe('signature verification', () => {
     ['after', '', ' \n'],
   ])('verifies a token with white space %s it', async (_name, before, after) => {
     open(`${before}${SIGNED[0][1]}${after}`, SECRET);
+    expect(await screen.findByText('Verified')).toBeTruthy();
+  });
+
+  it('forgets the result when the token is removed', async () => {
+    open(SIGNED[0][1], SECRET);
+    expect(await screen.findByText('Verified')).toBeTruthy();
+    const input = screen.getByPlaceholderText(/^Paste JWT token/);
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.change(input, { target: { value: SIGNED[1][1] } });
+    expect(screen.getByText('Not verified')).toBeTruthy();
     expect(await screen.findByText('Verified')).toBeTruthy();
   });
 

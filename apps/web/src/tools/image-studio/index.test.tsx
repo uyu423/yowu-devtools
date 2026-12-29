@@ -214,6 +214,12 @@ describe('export', () => {
     expect(screen.queryByText('Failed to create blob from canvas')).toBeNull();
   });
 
+  it('keeps WebP when the browser can write it', async () => {
+    await setup({ exportFormat: 'webp' });
+    expect(button('WebP').disabled).toBe(false);
+    expect(stored().exportFormat).toBe('webp');
+  });
+
   it('falls back to PNG when the browser cannot write WebP', async () => {
     webpSupported = false;
     await setup({ exportFormat: 'webp' });

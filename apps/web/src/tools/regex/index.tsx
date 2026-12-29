@@ -279,16 +279,41 @@ const RegexTool: React.FC = () => {
     return flagsStr;
   }, [state.flags, supportsHasIndices, supportsUnicodeSets]);
 
+  // Everything the results depend on
+  const search = React.useMemo(
+    () => ({
+      pattern: debouncedPattern,
+      text: debouncedText,
+      flags: state.flags,
+      replacementEnabled: state.replacementEnabled,
+      replacement: state.replacement,
+      replaceMode: state.replaceMode,
+    }),
+    [
+      debouncedPattern,
+      debouncedText,
+      state.flags,
+      state.replacementEnabled,
+      state.replacement,
+      state.replaceMode,
+    ]
+  );
+
+  // An error disappears with the first change, matches stay until there are new ones
+  const [previousSearch, setPreviousSearch] = React.useState(search);
+  if (previousSearch !== search) {
+    setPreviousSearch(search);
+    setError(null);
+    if (!search.pattern || !search.text) {
+      setMatches([]);
+      setReplaceResult(null);
+    }
+  }
+
   // Execute regex matching
   React.useEffect(() => {
-    if (!debouncedPattern || !debouncedText) {
-      setMatches([]);
-      setError(null);
-      setReplaceResult(null);
-      return;
-    }
-
-    setError(null);
+    const { pattern, text, flags, replacementEnabled, replacement, replaceMode } = search;
+    if (!pattern || !text) return;
 
     // Use setTimeout to allow UI to update
     const timeoutId = setTimeout(() => {
@@ -300,20 +325,15 @@ const RegexTool: React.FC = () => {
             ? `${flagsStr}d`
             : flagsStr;
         setMatches(
-          findMatches(new RegExp(debouncedPattern, searchFlags), debouncedText)
+          findMatches(new RegExp(pattern, searchFlags), text)
         );
 
         // Calculate replacement result
-        if (state.replacementEnabled) {
+        if (replacementEnabled) {
           const replaceFlags =
-            state.replaceMode === 'all' && !state.flags.g
-              ? `${flagsStr}g`
-              : flagsStr;
+            replaceMode === 'all' && !flags.g ? `${flagsStr}g` : flagsStr;
           setReplaceResult(
-            debouncedText.replace(
-              new RegExp(debouncedPattern, replaceFlags),
-              state.replacement
-            )
+            text.replace(new RegExp(pattern, replaceFlags), replacement)
           );
         } else {
           setReplaceResult(null);
@@ -327,16 +347,7 @@ const RegexTool: React.FC = () => {
     }, 100);
 
     return () => clearTimeout(timeoutId);
-  }, [
-    debouncedPattern,
-    debouncedText,
-    state.flags,
-    state.replacementEnabled,
-    state.replacement,
-    state.replaceMode,
-    buildFlagsString,
-    supportsHasIndices,
-  ]);
+  }, [search, buildFlagsString, supportsHasIndices]);
 
   // The g flag always replaces every match
   const replacesAll = state.flags.g || state.replaceMode === 'all';
