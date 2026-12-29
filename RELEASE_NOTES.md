@@ -4,6 +4,28 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.12.1 (December 2026) - Large Documents in JSON Viewer, Exact Numbers in API Tools
+
+### JSON Viewer
+
+- ⚡ Large documents no longer freeze the page. The tree, pretty and minified views render only the part near the visible rows, also for a single very long line
+- ✨ The search works in all three views, finds text in closed parts of the tree and steps through the matches with buttons, Enter and Shift+Enter
+- ✨ Arrow keys, Home and End move through the tree
+- 🔧 Files can have up to 20 MB instead of 50 MB
+- 🔧 Input above 1 million characters is no longer saved in the browser, and a note below the input says so
+- 🔧 The tree shows strings as they are written in JSON, with escapes such as `\n`
+
+### API Tester
+
+- 🐛 Format and Minify keep every digit of large numbers in the request body. `9007199254740993` was sent as `9007199254740992` after formatting
+- 🐛 The response view, its copies and "Open in JSON Viewer" keep these digits too
+
+### API Diff
+
+- 🐛 Differences between long decimals and between numbers such as `1e400` and `1e500` are reported. They counted as identical. In older browsers, this also applied to large integers
+
+---
+
 ## v1.12.0 (December 2026) - Faster First Visit
 
 - ⚡ The first visit downloads only the open tool and the chosen language instead of all 21 tools and five languages. That is about 76% less JavaScript for the home page and 52% less for JSON Viewer
