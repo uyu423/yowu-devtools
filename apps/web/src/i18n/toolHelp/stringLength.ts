@@ -17,7 +17,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'Counts the characters, words, lines and UTF-8 bytes of a text while you type.',
     steps: [
-      'Type or paste text under “Input”. You can also press “Upload File” for a text file of up to 10 MB, or “Load from URL”.',
+      'Type or paste text under “Input”. You can also press “Choose File” for a text file of up to 10 MB, or “Load from URL”.',
       'Read the counts under “Statistics”. “Without Spaces” leaves out spaces, tabs and line breaks.',
     ],
     examples: [
@@ -53,7 +53,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'Why does loading from a URL fail?',
         answer:
-          'Your browser only lets this page read a file if its server allows that with CORS headers, and many servers do not. Download the file instead and open it with “Upload File”.',
+          'Your browser only lets this page read a file if its server allows that with CORS headers, and many servers do not. Download the file instead and open it with “Choose File”.',
       },
       {
         question: 'What happens to my input?',
@@ -65,7 +65,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
     about:
       '입력하는 동안 텍스트의 문자, 단어, 줄, UTF-8 바이트 수를 계산합니다.',
     steps: [
-      '‘입력’에 텍스트를 입력하거나 붙여넣습니다. ‘파일 업로드’로 10MB 이하의 텍스트 파일을 열거나 ‘URL에서 로드’를 쓸 수도 있습니다.',
+      '‘입력’에 텍스트를 입력하거나 붙여넣습니다. ‘파일 선택’으로 10MB 이하의 텍스트 파일을 열거나 ‘URL에서 로드’를 쓸 수도 있습니다.',
       '‘통계’에서 결과를 확인합니다. ‘공백 제외’는 공백, 탭, 줄바꿈을 뺀 문자 수입니다.',
     ],
     examples: [
@@ -101,7 +101,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'URL에서 왜 불러오지 못하나요?',
         answer:
-          '파일이 있는 서버가 CORS 헤더로 허용해야 브라우저가 이 페이지에서 그 파일을 읽게 해 주는데, 허용하지 않는 서버가 많습니다. 파일을 내려받은 뒤 ‘파일 업로드’로 여세요.',
+          '파일이 있는 서버가 CORS 헤더로 허용해야 브라우저가 이 페이지에서 그 파일을 읽게 해 주는데, 허용하지 않는 서버가 많습니다. 파일을 내려받은 뒤 ‘파일 선택’으로 여세요.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -113,7 +113,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
     about:
       '入力中のテキストの文字数、単語数、行数、UTF-8のバイト数を数えます。',
     steps: [
-      '「入力」にテキストを入力するか貼り付けます。「ファイルをアップロード」で10MBまでのテキストファイルを開くことも、「URLから読み込み」を使うこともできます。',
+      '「入力」にテキストを入力するか貼り付けます。「ファイルを選択」で10MBまでのテキストファイルを開くことも、「URLから読み込み」を使うこともできます。',
       '「統計」で結果を確認します。「文字数（空白除く）」はスペース、タブ、改行を除いた数です。',
     ],
     examples: [
@@ -149,7 +149,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'URLから読み込めないのはなぜですか？',
         answer:
-          'ファイルのあるサーバーがCORSヘッダーで許可していないと、ブラウザはこのページにファイルを読ませません。許可していないサーバーは多くあります。ファイルをダウンロードして「ファイルをアップロード」で開いてください。',
+          'ファイルのあるサーバーがCORSヘッダーで許可していないと、ブラウザはこのページにファイルを読ませません。許可していないサーバーは多くあります。ファイルをダウンロードして「ファイルを選択」で開いてください。',
       },
       {
         question: '入力した内容はどう扱われますか？',
@@ -160,7 +160,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
   'zh-CN': {
     about: '在您输入时统计文本的字符数、单词数、行数和UTF-8字节数。',
     steps: [
-      '在“输入”中输入或粘贴文本。也可以用“上传文件”打开不超过10 MB的文本文件，或使用“从URL加载”。',
+      '在“输入”中输入或粘贴文本。也可以用“选择文件”打开不超过10 MB的文本文件，或使用“从URL加载”。',
       '在“统计”中查看结果。“字符数（不含空格）”不计空格、制表符和换行。',
     ],
     examples: [
@@ -196,7 +196,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '为什么无法从URL加载？',
         answer:
-          '只有文件所在的服务器通过CORS响应头允许时，浏览器才让本页面读取该文件，而许多服务器并不允许。请先下载文件，再用“上传文件”打开。',
+          '只有文件所在的服务器通过CORS响应头允许时，浏览器才让本页面读取该文件，而许多服务器并不允许。请先下载文件，再用“选择文件”打开。',
       },
       {
         question: '我输入的内容会怎样处理？',
@@ -208,7 +208,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'Cuenta los caracteres, palabras, líneas y bytes UTF-8 de un texto mientras escribes.',
     steps: [
-      'Escribe o pega el texto en «Entrada». También puedes usar «Subir archivo» para un archivo de texto de hasta 10 MB, o «Cargar desde URL».',
+      'Escribe o pega el texto en «Entrada». También puedes usar «Elegir archivo» para un archivo de texto de hasta 10 MB, o «Cargar desde URL».',
       'Consulta los totales en «Estadísticas». «Caracteres (sin espacios)» no cuenta espacios, tabuladores ni saltos de línea.',
     ],
     examples: [
@@ -244,7 +244,7 @@ export const stringLengthHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Por qué falla la carga desde una URL?',
         answer:
-          'El navegador solo deja que esta página lea un archivo si su servidor lo permite con cabeceras CORS, y muchos no lo hacen. Descarga el archivo y ábrelo con «Subir archivo».',
+          'El navegador solo deja que esta página lea un archivo si su servidor lo permite con cabeceras CORS, y muchos no lo hacen. Descarga el archivo y ábrelo con «Elegir archivo».',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

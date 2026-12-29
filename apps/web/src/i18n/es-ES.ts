@@ -4,6 +4,7 @@ import type { I18nResource } from './en-US';
 export const esES = {
   common: {
     copy: 'Copiar',
+    copyItem: 'Copiar {name}',
     copied: '¡Copiado!',
     copyFailed: 'Error al copiar',
     paste: 'Pegar',
@@ -383,11 +384,13 @@ export const esES = {
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
-      pasteJsonHint: 'Pega JSON a la izquierda para ver el resultado.',
+      pasteJsonHint: 'Pega JSON en la entrada para ver el resultado.',
       processingLargeJson: 'Procesando JSON grande...',
       jsonParsingFailed: 'Error al analizar JSON',
       copiedJson: 'JSON copiado.',
       copyJson: 'Copiar JSON',
+      copyPrettyJson: 'Copiar Pretty JSON',
+      copyMinifiedJson: 'Copiar Minified JSON',
       copiedPrettyJson: 'Pretty JSON copiado.',
       copiedMinifiedJson: 'Minified JSON copiado.',
       downloadPretty: 'Descargar Pretty',
@@ -513,6 +516,7 @@ export const esES = {
       contextLinesTooltip:
         'Número de líneas sin cambios que se muestran alrededor de cada cambio.',
       expandCollapsed: 'Expandir {n} líneas ocultas',
+      collapseLines: 'Contraer',
     },
     cron: {
       description:
@@ -783,6 +787,7 @@ export const esES = {
       showRawTooltip:
         'Muestra valores raw (codificados) junto a los decodificados.',
       encoded: 'Codificado',
+      raw: 'Raw',
       empty: '(vacío)',
       parsingFailed: 'Error de análisis',
       noQueryStringFound:
@@ -805,6 +810,8 @@ export const esES = {
       flags: 'Flags',
       testText: 'Texto de prueba',
       testTextPlaceholder: 'Ingresa texto para probar contra el patrón...',
+      replacement: 'Texto de reemplazo',
+      replaceMode: 'Coincidencias que se reemplazan',
       replacementPreview: 'Vista previa de reemplazo',
       replacementPlaceholder:
         'Ingresa cadena de reemplazo (usa $1, $2, $<nombre> para grupos)...',
@@ -831,7 +838,6 @@ export const esES = {
       appliedPreset: 'Preset aplicado: {name}',
       presetApplied: 'Preset aplicado: {name}',
       patternFeatures: 'Características del patrón',
-      clickToExpand: 'Clic para expandir',
       note: 'Nota',
       securityNote:
         'Esta herramienta usa el motor JavaScript RegExp. Ten cuidado con patrones complejos.',
@@ -1151,7 +1157,6 @@ export const esES = {
       lines: 'Líneas',
       bytes: 'Bytes (UTF-8)',
       statistics: 'Estadísticas',
-      uploadFile: 'Subir archivo',
       loadFromUrl: 'Cargar desde URL',
       loadSample: 'Ejemplo',
       urlInputLabel: 'Ingresa URL',
