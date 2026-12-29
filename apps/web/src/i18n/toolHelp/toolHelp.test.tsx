@@ -28,7 +28,15 @@ import { jsonTool } from '@/tools/json';
 import { jwtDecoderTool } from '@/tools/jwt-decoder';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
 import { passwordTool } from '@/tools/password';
+import { propertiesYamlTool } from '@/tools/properties-yaml';
+import {
+  convert as convertProperties,
+  type Conversion,
+  type Direction,
+} from '@/tools/properties-yaml/convert';
 import { regexTool } from '@/tools/regex';
+import { sqlTool } from '@/tools/sql';
+import { processSql, type SqlRequest } from '@/tools/sql/process';
 import { stringLengthTool } from '@/tools/string-length';
 import { timeTool } from '@/tools/time';
 import { urlTool } from '@/tools/url';
@@ -365,6 +373,74 @@ describe('yaml', () => {
     ]) {
       expect(() => toJson(broken), broken).toThrow();
     }
+  });
+});
+
+describe('sql', () => {
+  const run = (state: object) => {
+    const { statements, problem } = processSql({
+      ...sqlTool.defaultState!,
+      ...state,
+    } as SqlRequest);
+    return problem?.code ?? statements;
+  };
+  const restore = (values: string, sql = 'select ?, ?') =>
+    run({
+      mode: 'restore',
+      source: `==>  Preparing: ${sql}\n==> Parameters: ${values}`,
+    });
+
+  it('shows the results of the examples', () => {
+    const [log, restored] = valuesOf('sql', 0);
+    const [mapperSql, formatted] = valuesOf('sql', 1);
+    expect(run({ mode: 'restore', source: log })).toEqual([
+      { sql: restored, line: 1, warnings: [] },
+    ]);
+    expect(run({ source: mapperSql })).toEqual([
+      { sql: formatted, line: 1, warnings: [] },
+    ]);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    expect(restore('a(String), b(String), 1(Long)')).toMatchObject([
+      { warnings: [] },
+    ]);
+    expect(restore('a(String), b(String), c(String)')).toMatchObject([
+      { warnings: [{ code: 'ambiguousValues' }] },
+    ]);
+    expect(run({ source: '<if test="a">select 1</if>' })).toBe('xmlTags');
+    expect(run({ source: 'select (1' })).toBe('syntax');
+  });
+});
+
+describe('properties-yaml', () => {
+  const run = (source: string, direction: Direction) =>
+    convertProperties({
+      ...propertiesYamlTool.defaultState!,
+      source,
+      direction,
+    } as Conversion);
+
+  it('converts the examples', () => {
+    const [properties, yaml] = valuesOf('propertiesYaml', 0);
+    const [looseYaml, read] = valuesOf('propertiesYaml', 1);
+    expect(run(properties, 'properties2yaml').output).toBe(`${yaml}\n`);
+    expect(run(yaml, 'yaml2properties').output).toBe(`${properties}\n`);
+    expect(run(looseYaml, 'yaml2properties').output).toBe(`${read}\n`);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    const lossy = run('a: &x [1]\nb: *x\nc: {}\nd: []\n\ne: on', 'yaml2properties');
+    expect(lossy.output).toBe('a[0]=1\nb[0]=1\nc=\nd=\ne=true\n');
+    expect(lossy.warnings.map(({ code }) => code)).toEqual([
+      'aliasExpanded',
+      'emptyMap',
+      'emptyList',
+      'versionsDiffer',
+    ]);
+    expect(run('a[1]=x', 'properties2yaml').output).toBe('a:\n  "[1]": x\n');
+    // The option is on, and comments stay readable
+    expect(run('# é\na: 한', 'yaml2properties').output).toBe('# é\na=\\uD55C\n');
   });
 });
 

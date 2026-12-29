@@ -4,6 +4,24 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.13.0 (December 2026) - SQL Formatter with MyBatis Logs, Properties and YAML Converter
+
+### SQL Formatter (new)
+
+- ✨ Formats and minifies SQL for MySQL, MariaDB, PostgreSQL, Oracle, SQL Server and SQLite, with options for indentation and keyword case (#57)
+- ✨ MyBatis placeholders such as `#{id,jdbcType=BIGINT}` and `${name}` stay unchanged
+- ✨ Restores SQL from MyBatis logs: the logged parameters replace each `?`, also for batches and for several threads in one log. Values that can be read in more than one way are marked. The result is for reading and debugging, not for building queries
+- ✨ SQL that the formatter cannot handle gives a message instead of a damaged result
+
+### Properties and YAML Converter (new)
+
+- ✨ Converts Spring Boot `.properties` files to YAML and back, with lists, map keys in brackets, multiple documents and comments (#58)
+- ✨ Shows how Spring Boot reads values such as `0123`, `yes` and `12:30:45`, and puts quotes around text that YAML would read as another type
+- ✨ Writes letters outside ASCII as `\uXXXX`, because Spring Boot reads `.properties` files as ISO-8859-1 by default. This can be turned off
+- ✨ Warns about duplicate keys, gaps in lists, keys that have both a value and children, and expanded anchors
+
+---
+
 ## v1.12.2 (December 2026) - Updated Build Tools and Icons
 
 - 🔧 The app is built with Vite 8. Tools, offline use and supported browsers stay the same

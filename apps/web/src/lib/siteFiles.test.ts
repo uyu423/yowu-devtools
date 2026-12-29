@@ -52,6 +52,8 @@ const toolsWithHelp = [
   '/image-studio',
   '/video-studio',
   '/api-burst-test',
+  '/sql',
+  '/properties-yaml',
 ];
 
 describe('page list', () => {
@@ -66,7 +68,7 @@ describe('page list', () => {
   it('has one page per tool and language', () => {
     expect(
       Object.keys(files).filter((name) => name.endsWith('index.html'))
-    ).toHaveLength(110);
+    ).toHaveLength(120);
     expect(pages.every((page) => page.html)).toBe(true);
     expect(files['ko-KR/curl/index.html']).toBeTruthy();
   });
@@ -92,8 +94,8 @@ describe('titles and descriptions', () => {
 
   it('are unique', () => {
     const seo = pages.map(({ doc }) => seoOf(doc));
-    expect(new Set(seo.map(({ title }) => title)).size).toBe(110);
-    expect(new Set(seo.map((page) => page.descriptions[0])).size).toBe(110);
+    expect(new Set(seo.map(({ title }) => title)).size).toBe(120);
+    expect(new Set(seo.map((page) => page.descriptions[0])).size).toBe(120);
   });
 
   it('fit into a search result', () => {
@@ -220,7 +222,7 @@ describe('page names', () => {
       const names = pages
         .filter((page) => page.locale === locale)
         .map(({ doc }) => doc.querySelector('h1')!.textContent);
-      expect(new Set(names).size).toBe(22);
+      expect(new Set(names).size).toBe(24);
     }
   });
 });
@@ -278,7 +280,7 @@ describe('content', () => {
       }
       expect(hrefs).not.toContain(address);
       // Home page: all tools. Tools: home page and at least three tools
-      expect(new Set(hrefs).size).toBeGreaterThanOrEqual(path === '/' ? 21 : 4);
+      expect(new Set(hrefs).size).toBeGreaterThanOrEqual(path === '/' ? 23 : 4);
     }
   });
 });

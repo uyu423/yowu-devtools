@@ -57,6 +57,7 @@ export const zhCN = {
     workerTimeout: '处理时间超过 {seconds} 秒，已中止。输入内容可能过大。',
     workerCrash: '后台处理意外停止。请重试。',
     noDataFound: '未找到数据',
+    moreItems: '另有{count}条',
     invalidInput: '无效输入',
     // File operations
     fileDownloadSuccess: '文件下载成功',
@@ -285,7 +286,7 @@ export const zhCN = {
   },
   homepage: {
     heroDescription:
-      '为希望将数据保留在本地的开发者打造的隐私优先工具箱。您输入的内容在浏览器中处理，不会发送到我们的服务器。开源可审计，提供18+工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
+      '为希望将数据保留在本地的开发者打造的隐私优先工具箱。您输入的内容在浏览器中处理，不会发送到我们的服务器。开源可审计，提供20多种工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
     whyItExists: '为什么创建这个',
     privacyFirst: '隐私优先',
     privacyFirstDescription:
@@ -1504,6 +1505,113 @@ export const zhCN = {
           '视频处理是计算密集型的。大文件可能需要几分钟来处理。',
       },
     },
+    sql: {
+      description:
+        '格式化或压缩SQL，保留MyBatis占位符，并把MyBatis日志中的参数填回SQL。',
+      restore: '从日志还原',
+      dialect: '数据库',
+      dialectTooltip: '引号、注释和运算符的规则因数据库而异。',
+      formatResult: '格式化结果',
+      tab: '制表符',
+      keywordCase: '关键字',
+      upper: '大写',
+      lower: '小写',
+      preserve: '保持不变',
+      sqlInput: 'SQL输入',
+      logInput: 'MyBatis日志或带?的SQL',
+      parametersInput: '单独输入参数',
+      parametersTooltip:
+        '仅用于没有Parameters行的SQL。按“值(类型)”的格式书写，null不带类型。',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        '结果仅供阅读和调试，不是构造查询的安全方式。在程序中请继续使用参数绑定。',
+      failed: '无法处理该SQL',
+      line: '第{line}行',
+      statement: 'SQL {number}（第{line}行）',
+      checkStatements: '需要检查的SQL',
+      problem: {
+        unclosed: '引号或注释没有闭合。请补全，或选择正确的数据库。',
+        xmlTags:
+          '文本中含有<if>、<foreach>等映射文件的XML标签，本工具不会解析。请删除标签，或使用日志中的SQL。',
+        syntax: '格式化程序无法识别此处的语法。请检查括号和所选的数据库。',
+        notPreserved:
+          '格式化可能改变此处SQL的含义，因此没有输出结果。请去掉这一部分，再格式化其余内容。',
+        isLog: '这是MyBatis日志，不是普通SQL。',
+      },
+      issue: {
+        countMismatch: 'SQL有{expected}个参数，但找到{found}个值。',
+        commentHidesRest:
+          '日志中的SQL只有一行，--注释之后的内容都会变成注释。请删除注释后重试。',
+        missingParameters: '缺少{expected}个参数的值。',
+        missingStatement: '缺少这些值对应的Preparing行。',
+        unreadableValues: '无法读取这些值。格式应为“值(类型)”或null。',
+        ambiguousValues:
+          '值本身可能含有逗号或类型标记，因此有多种读法。请逐个检查。',
+        unclearPair:
+          '日志没有说明哪些值属于这条SQL，已按数量和顺序匹配。',
+        notInLog: '日志中只有{type}类型对象的引用，没有其内容。',
+        notFormatted: '无法格式化，按原样显示。',
+      },
+    },
+    propertiesYaml: {
+      description:
+        '按照Spring Boot的读取方式在.properties与YAML之间互相转换，并在值或键的含义可能改变时给出警告。',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: '交换输入和结果',
+      asciiOnly: '写成\\uXXXX',
+      asciiOnlyTooltip:
+        '把键和值中ASCII以外的字符写成\\uXXXX，因为Spring Boot默认按ISO-8859-1读取.properties文件。注释保持不变。',
+      propertiesInput: 'Properties输入',
+      propertiesOutput: 'Properties输出',
+      yamlInput: 'YAML输入',
+      yamlOutput: 'YAML输出',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: '无法转换',
+      line: '第{line}行',
+      checkResult: '需要检查的行',
+      problem: {
+        badUnicode: '{detail}不完整，\\u后面需要4位十六进制数字。',
+        rootNotMap: 'Spring要求文档最上层是键，不能是列表或单个值。',
+        badKey: '键必须是文本或数字，不能是空值、列表或映射。',
+        badAlias:
+          '{detail}没有可用的数据：锚点不存在、包含自身，或者不是映射。',
+        badTag: '不支持标签{detail}，或者它与值不匹配。',
+        tooLarge: '别名展开后超过200,000个值。',
+      },
+      warning: {
+        duplicateKey:
+          '同一映射中多次定义了{key}。Spring Boot无法用这样的YAML启动。结果中使用最后一个值。',
+        repeatedName: '{key}定义了多次，使用最后一个值。',
+        inputNotAscii:
+          '这是第一处含有ASCII以外字符的行。Spring Boot默认按ISO-8859-1读取.properties文件，因此程序目前得到的是乱码。YAML中的文本与您看到的一致。',
+        outputNotAscii:
+          '这是第一处含有ASCII以外字符的行。Spring Boot默认按ISO-8859-1读取.properties文件，因此程序会得到乱码。请开启“写成\\uXXXX”。',
+        valueAndParent:
+          '{key}既有值，又有下级键。Spring可能无法同时绑定两者。',
+        listGap:
+          '{key}的索引不连续，因此没有写成YAML列表。Spring无法绑定索引不连续的列表。',
+        mixedList: '{key}下既有索引又有其他键，因此没有写成YAML列表。',
+        separatorIgnored:
+          '上一行或下一行是以相同字符开头的注释，因此这个---不会分隔文档。',
+        versionsDiffer:
+          '{key}：Spring Boot（YAML 1.1）把{value}读作{read}，而YAML 1.2读作{other}。如果是文本，请加引号。',
+        valueChanged: '{key}：{value}会被读作{read}。如果是文本，请加引号。',
+        date: '{key}：Spring Boot把{value}读作文本，但其他YAML 1.1解析器会读作日期。',
+        keyRead:
+          '键{key}不是文本，在Spring中的名称是{read}。如需保留名称，请加引号。',
+        aliasExpanded: '{key}：别名{value}已替换为数据的副本。',
+        mergeExpanded: '合并键<<已替换为数据的副本。',
+        emptyList: '{key}：properties没有空列表，Spring会读作空值。',
+        emptyMap: '{key}：properties没有空映射，Spring会读作空值。',
+        commentMoved:
+          'Spring Boot会忽略与注释相邻的分隔行，因此{key}的注释已移到它的下方。',
+      },
+    },
     apiBurstTest: {
       description: '简单的基于浏览器的负载测试工具',
       run: '运行',
@@ -1812,6 +1920,16 @@ export const zhCN = {
       title: '视频裁剪与格式转换',
       description:
         '截取视频片段、裁剪画面、调整尺寸，并导出为MP4或WebM。视频在浏览器中处理，不会上传。',
+    },
+    sql: {
+      title: 'SQL格式化·MyBatis日志',
+      description:
+        '格式化或压缩MySQL、PostgreSQL、Oracle等数据库的SQL，并把MyBatis日志中的参数填回?的位置，得到可读的SQL。',
+    },
+    propertiesYaml: {
+      title: 'Properties与YAML互转',
+      description:
+        '在Spring Boot的application.properties与YAML之间互相转换，保留注释，并在取值的读法可能改变时给出提示。',
     },
     apiBurstTest: {
       title: 'API接口压力测试',

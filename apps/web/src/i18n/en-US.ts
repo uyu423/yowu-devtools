@@ -56,6 +56,7 @@ export const enUS = {
       'Processing took longer than {seconds} seconds and was stopped. The input may be too large.',
     workerCrash: 'Background processing stopped unexpectedly. Please try again.',
     noDataFound: 'No data found',
+    moreItems: 'And {count} more',
     invalidInput: 'Invalid input',
     // File operations
     fileDownloadSuccess: 'File downloaded successfully',
@@ -288,7 +289,7 @@ export const enUS = {
   },
   homepage: {
     heroDescription:
-      'A privacy-first toolbox for developers who want to keep their data on their own machines. Your input is processed in your browser and never sent to our servers. Open source and auditable, with 18+ tools including JSON viewer, API tester, cURL parser, regex tester, hash generator, and more. Fast, secure, and trustworthy.',
+      'A privacy-first toolbox for developers who want to keep their data on their own machines. Your input is processed in your browser and never sent to our servers. Open source and auditable, with more than 20 tools including JSON viewer, API tester, cURL parser, regex tester, hash generator, and more. Fast, secure, and trustworthy.',
     whyItExists: 'Why it exists',
     privacyFirst: 'Privacy-first',
     privacyFirstDescription:
@@ -1632,6 +1633,125 @@ export const enUS = {
           'Video processing is computationally intensive. Large files may take several minutes to process.',
       },
     },
+    sql: {
+      description:
+        'Format or minify SQL, keep MyBatis placeholders as they are, and put the parameters of a MyBatis log back into its statements.',
+      restore: 'Restore from log',
+      dialect: 'Database',
+      dialectTooltip: 'Quotes, comments and operators depend on the database.',
+      formatResult: 'Format the result',
+      tab: 'Tab',
+      keywordCase: 'Keywords',
+      upper: 'UPPERCASE',
+      lower: 'lowercase',
+      preserve: 'Keep as is',
+      sqlInput: 'SQL input',
+      logInput: 'MyBatis log or SQL with ?',
+      parametersInput: 'Separate parameters',
+      parametersTooltip:
+        'Only for a statement without a Parameters line. Write value(Type), and null without a type.',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        'The result is for reading and debugging. It is not a safe way to build queries: in your program, keep using parameters.',
+      failed: 'The SQL could not be processed',
+      line: 'Line {line}',
+      statement: 'Statement {number} (line {line})',
+      checkStatements: 'Check these statements',
+      problem: {
+        unclosed:
+          'A quote or comment is not closed. Close it, or select the right database.',
+        xmlTags:
+          'The text contains tags of a mapper file, such as <if> or <foreach>, which this tool does not evaluate. Remove them, or use the SQL from the log.',
+        syntax:
+          'The formatter does not know the syntax here. Check the brackets and the selected database.',
+        notPreserved:
+          'Formatting could change the meaning of the SQL here, so there is no result. Leave this part out and format the rest.',
+        isLog: 'This is a MyBatis log, not plain SQL.',
+      },
+      issue: {
+        countMismatch:
+          'Parameters in the statement: {expected}. Values: {found}.',
+        commentHidesRest:
+          'The log has the SQL in one line, so a -- comment hides the rest of it. Remove the comment and try again.',
+        missingParameters: 'Parameters without a value: {expected}.',
+        missingStatement: 'The Preparing line for these values is missing.',
+        unreadableValues:
+          'The values cannot be read. They must look like value(Type), or null.',
+        ambiguousValues:
+          'The values can be read in more than one way, because a value may contain a comma or a type itself. Check each value.',
+        unclearPair:
+          'The log does not show which values belong to this statement. They were matched by number and order.',
+        notInLog:
+          'The log has only a reference to an object of type {type}, not its content.',
+        notFormatted: 'Could not be formatted and is shown as it was.',
+      },
+    },
+    propertiesYaml: {
+      description:
+        'Convert .properties files to YAML and YAML to .properties as Spring Boot reads them, with a warning wherever a value or key could mean something else.',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: 'Swap input and result',
+      asciiOnly: 'Write \\uXXXX',
+      asciiOnlyTooltip:
+        'Writes letters outside ASCII in keys and values as \\uXXXX, because Spring Boot reads .properties files as ISO-8859-1 by default. Comments stay readable.',
+      propertiesInput: 'Properties input',
+      propertiesOutput: 'Properties output',
+      yamlInput: 'YAML input',
+      yamlOutput: 'YAML output',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: 'The text could not be converted',
+      line: 'Line {line}',
+      checkResult: 'Check these lines',
+      problem: {
+        badUnicode:
+          '{detail} is not complete: \\u needs four hexadecimal digits.',
+        rootNotMap:
+          'Spring expects keys at the top of a document, not a list or a single value.',
+        badKey: 'A key must be text or a number, not empty, a list or a map.',
+        badAlias:
+          '{detail} does not lead to usable data. The anchor is missing, contains itself or is not a map.',
+        badTag: 'The tag {detail} is not supported or does not fit the value.',
+        tooLarge: 'The aliases expand to more than 200,000 values.',
+      },
+      warning: {
+        duplicateKey:
+          '{key} is defined more than once in the same map. Spring Boot does not start with this YAML. The result has the last value.',
+        repeatedName: '{key} is defined more than once. The last value is used.',
+        inputNotAscii:
+          'This is the first line with letters outside ASCII. Spring Boot reads .properties files as ISO-8859-1 by default, so your program gets other letters today. The YAML has the text as you see it.',
+        outputNotAscii:
+          'This is the first line with letters outside ASCII. Spring Boot reads .properties files as ISO-8859-1 by default, so your program gets other letters. Turn on “Write \\uXXXX” to avoid this.',
+        valueAndParent:
+          '{key} has a value and is also the parent of other keys. Spring may not bind both.',
+        listGap:
+          'The indexes of {key} have gaps, so it is not a list in YAML. Spring cannot bind a list with gaps.',
+        mixedList:
+          '{key} has indexes and other keys, so it is not a list in YAML.',
+        separatorIgnored:
+          'This --- does not separate documents, because the line above or below is a comment with the same character.',
+        versionsDiffer:
+          '{key}: Spring Boot (YAML 1.1) reads {value} as {read}, but YAML 1.2 reads {other}. Use quotes to keep the text.',
+        valueChanged:
+          '{key}: {value} is read as {read}. Use quotes to keep the text.',
+        date: '{key}: Spring Boot reads {value} as text, but other YAML 1.1 parsers read a date.',
+        keyRead:
+          'The key {key} is not text, so Spring calls it {read}. Use quotes to keep the name.',
+        aliasExpanded:
+          '{key}: The alias {value} is replaced by a copy of its data.',
+        mergeExpanded: 'The merge key << is replaced by copies of its data.',
+        emptyList:
+          '{key}: Properties have no empty list. Spring reads this as an empty value.',
+        emptyMap:
+          '{key}: Properties have no empty map. Spring reads this as an empty value.',
+        commentMoved:
+          'The comments of {key} were moved below it, because Spring Boot ignores a separator next to a comment.',
+      },
+    },
     apiBurstTest: {
       description: 'Simple browser-based load testing for quick API checks',
       // Controls
@@ -1982,6 +2102,16 @@ export const enUS = {
       title: 'Video Trimmer, Cropper & Converter',
       description:
         'Trim videos, remove parts, crop, resize and export them as MP4 or WebM. Videos are processed in your browser and never uploaded.',
+    },
+    sql: {
+      title: 'SQL Formatter & MyBatis Log to SQL',
+      description:
+        'Format or minify SQL for MySQL, PostgreSQL, Oracle, SQL Server and SQLite. Turn MyBatis Preparing and Parameters log lines into readable SQL.',
+    },
+    propertiesYaml: {
+      title: 'Properties to YAML & YAML to Properties',
+      description:
+        'Convert Spring Boot application.properties to YAML and back. Keeps comments, quotes risky values and warns where YAML 1.1 and 1.2 disagree.',
     },
     apiBurstTest: {
       title: 'HTTP API Load Testing Tool',

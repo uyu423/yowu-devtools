@@ -59,6 +59,7 @@ export const esES = {
     workerCrash:
       'El procesamiento en segundo plano se detuvo inesperadamente. Inténtalo de nuevo.',
     noDataFound: 'No se encontraron datos',
+    moreItems: 'Y {count} más',
     invalidInput: 'Entrada no válida',
     // File operations
     fileDownloadSuccess: 'Archivo descargado correctamente',
@@ -295,7 +296,7 @@ export const esES = {
   },
   homepage: {
     heroDescription:
-      'Una caja de herramientas con privacidad primero para desarrolladores que quieren mantener sus datos en sus propias máquinas. Lo que introduces se procesa en tu navegador y nunca se envía a nuestros servidores. Código abierto y auditable, con más de 18 herramientas incluyendo visor JSON, probador de API, analizador cURL, probador de regex, generador de hash y más. Rápido, seguro y confiable.',
+      'Una caja de herramientas con privacidad primero para desarrolladores que quieren mantener sus datos en sus propias máquinas. Lo que introduces se procesa en tu navegador y nunca se envía a nuestros servidores. Código abierto y auditable, con más de 20 herramientas incluyendo visor JSON, probador de API, analizador cURL, probador de regex, generador de hash y más. Rápido, seguro y confiable.',
     whyItExists: 'Por qué existe',
     privacyFirst: 'Privacidad primero',
     privacyFirstDescription:
@@ -1664,6 +1665,128 @@ export const esES = {
           'El procesamiento de video es computacionalmente intensivo. Los archivos grandes pueden tardar varios minutos en procesarse.',
       },
     },
+    sql: {
+      description:
+        'Formatea o minifica SQL sin tocar los marcadores de MyBatis y devuelve los parámetros de un log de MyBatis a sus sentencias.',
+      restore: 'Restaurar desde el log',
+      dialect: 'Base de datos',
+      dialectTooltip:
+        'Las comillas, los comentarios y los operadores dependen de la base de datos.',
+      formatResult: 'Formatear el resultado',
+      tab: 'Tabulador',
+      keywordCase: 'Palabras clave',
+      upper: 'MAYÚSCULAS',
+      lower: 'minúsculas',
+      preserve: 'Sin cambios',
+      sqlInput: 'Entrada SQL',
+      logInput: 'Log de MyBatis o SQL con ?',
+      parametersInput: 'Parámetros por separado',
+      parametersTooltip:
+        'Solo para una sentencia sin línea Parameters. Escribe valor(Tipo), y null sin tipo.',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        'El resultado sirve para leer y depurar. No es una forma segura de crear consultas: en tu programa, sigue usando parámetros.',
+      failed: 'No se pudo procesar el SQL',
+      line: 'Línea {line}',
+      statement: 'Sentencia {number} (línea {line})',
+      checkStatements: 'Revisa estas sentencias',
+      problem: {
+        unclosed:
+          'Hay una comilla o un comentario sin cerrar. Ciérralo o elige la base de datos correcta.',
+        xmlTags:
+          'El texto contiene etiquetas de un mapper, como <if> o <foreach>, que esta herramienta no evalúa. Quítalas o usa el SQL del log.',
+        syntax:
+          'El formateador no reconoce la sintaxis en este punto. Revisa los paréntesis y la base de datos elegida.',
+        notPreserved:
+          'Formatear podría cambiar aquí el significado del SQL, así que no hay resultado. Quita esta parte y formatea el resto.',
+        isLog: 'Esto es un log de MyBatis, no SQL normal.',
+      },
+      issue: {
+        countMismatch:
+          'Parámetros en la sentencia: {expected}. Valores: {found}.',
+        commentHidesRest:
+          'El log tiene el SQL en una sola línea, así que un comentario -- oculta el resto. Quita el comentario e inténtalo de nuevo.',
+        missingParameters: 'Parámetros sin valor: {expected}.',
+        missingStatement: 'Falta la línea Preparing de estos valores.',
+        unreadableValues:
+          'No se pueden leer los valores. Deben tener la forma valor(Tipo) o null.',
+        ambiguousValues:
+          'Los valores se pueden leer de varias maneras, porque un valor puede contener una coma o un tipo. Revisa cada uno.',
+        unclearPair:
+          'El log no indica qué valores son de esta sentencia. Se han asignado por número y orden.',
+        notInLog:
+          'El log solo tiene una referencia a un objeto de tipo {type}, no su contenido.',
+        notFormatted: 'No se pudo formatear y se muestra tal cual.',
+      },
+    },
+    propertiesYaml: {
+      description:
+        'Convierte archivos .properties a YAML y YAML a .properties tal como los lee Spring Boot, con un aviso donde un valor o una clave podría significar otra cosa.',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: 'Intercambiar entrada y resultado',
+      asciiOnly: 'Escribir \\uXXXX',
+      asciiOnlyTooltip:
+        'Escribe como \\uXXXX las letras de claves y valores que no son ASCII, porque Spring Boot lee los archivos .properties como ISO-8859-1 por defecto. Los comentarios quedan legibles.',
+      propertiesInput: 'Entrada Properties',
+      propertiesOutput: 'Salida Properties',
+      yamlInput: 'Entrada YAML',
+      yamlOutput: 'Salida YAML',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: 'No se pudo convertir el texto',
+      line: 'Línea {line}',
+      checkResult: 'Revisa estas líneas',
+      problem: {
+        badUnicode:
+          '{detail} está incompleto: \\u necesita cuatro dígitos hexadecimales.',
+        rootNotMap:
+          'Spring espera claves en el nivel superior del documento, no una lista ni un valor suelto.',
+        badKey:
+          'Una clave debe ser texto o un número, no puede estar vacía ni ser una lista o un mapa.',
+        badAlias:
+          '{detail} no lleva a datos utilizables. El ancla falta, se contiene a sí misma o no es un mapa.',
+        badTag: 'La etiqueta {detail} no se admite o no encaja con el valor.',
+        tooLarge: 'Los alias se expanden a más de 200 000 valores.',
+      },
+      warning: {
+        duplicateKey:
+          '{key} está definida más de una vez en el mismo mapa. Spring Boot no arranca con este YAML. El resultado tiene el último valor.',
+        repeatedName: '{key} está definida más de una vez. Se usa el último valor.',
+        inputNotAscii:
+          'Esta es la primera línea con letras que no son ASCII. Spring Boot lee los archivos .properties como ISO-8859-1 por defecto, así que tu programa recibe hoy otras letras. El YAML tiene el texto tal como lo ves.',
+        outputNotAscii:
+          'Esta es la primera línea con letras que no son ASCII. Spring Boot lee los archivos .properties como ISO-8859-1 por defecto, así que tu programa recibe otras letras. Activa «Escribir \\uXXXX» para evitarlo.',
+        valueAndParent:
+          '{key} tiene un valor y también claves por debajo. Es posible que Spring no pueda enlazar ambos.',
+        listGap:
+          'Los índices de {key} tienen huecos, así que no se escribe como lista en YAML. Spring no puede enlazar una lista con huecos.',
+        mixedList:
+          '{key} tiene índices y otras claves, así que no se escribe como lista en YAML.',
+        separatorIgnored:
+          'Este --- no separa documentos, porque la línea anterior o la siguiente es un comentario con el mismo carácter.',
+        versionsDiffer:
+          '{key}: Spring Boot (YAML 1.1) lee {value} como {read}, pero YAML 1.2 lee {other}. Usa comillas para conservar el texto.',
+        valueChanged:
+          '{key}: {value} se lee como {read}. Usa comillas para conservar el texto.',
+        date: '{key}: Spring Boot lee {value} como texto, pero otros analizadores de YAML 1.1 leen una fecha.',
+        keyRead:
+          'La clave {key} no es texto, así que Spring la llama {read}. Usa comillas para conservar el nombre.',
+        aliasExpanded:
+          '{key}: el alias {value} se sustituye por una copia de sus datos.',
+        mergeExpanded:
+          'La clave de fusión << se sustituye por copias de sus datos.',
+        emptyList:
+          '{key}: en properties no hay listas vacías. Spring lee un valor vacío.',
+        emptyMap:
+          '{key}: en properties no hay mapas vacíos. Spring lee un valor vacío.',
+        commentMoved:
+          'Los comentarios de {key} se han movido debajo, porque Spring Boot ignora un separador junto a un comentario.',
+      },
+    },
     apiBurstTest: {
       description: 'Herramienta simple de pruebas de carga basada en navegador',
       run: 'Ejecutar',
@@ -1972,6 +2095,16 @@ export const esES = {
       title: 'Recortar y convertir vídeos online',
       description:
         'Acorta vídeos, elimina partes, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
+    },
+    sql: {
+      title: 'Formatear SQL y logs de MyBatis',
+      description:
+        'Formatea o minifica SQL de MySQL, PostgreSQL, Oracle, SQL Server y SQLite, y convierte las líneas Preparing y Parameters de MyBatis en SQL legible.',
+    },
+    propertiesYaml: {
+      title: 'Properties a YAML y YAML a Properties',
+      description:
+        'Convierte application.properties de Spring Boot a YAML y viceversa. Conserva los comentarios y avisa si YAML 1.1 y 1.2 leen un valor de otra forma.',
     },
     apiBurstTest: {
       title: 'Prueba de carga para API HTTP',

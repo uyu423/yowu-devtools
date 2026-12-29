@@ -1,6 +1,6 @@
 {
   "name": "@yowu-devtools/web",
-  "version": "1.12.2",
+  "version": "1.13.0",
   "license": "GPL-3.0-or-later",
   "author": {
     "name": "Yongwoo Yu (Yowu)",
@@ -48,6 +48,7 @@
     "react-json-view-lite": "^2.5.0",
     "react-router-dom": "^7.18.8",
     "sonner": "^2.0.8",
+    "sql-formatter": "^15.10.1",
     "tailwind-merge": "^3.7.3",
     "yaml": "^2.9.1"
   },

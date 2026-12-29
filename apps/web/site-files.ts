@@ -61,7 +61,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'base64',
     keywords:
       'base64 encoder, base64 decoder, base64 encode, base64 decode, base64url, base64 converter, text to base64',
-    related: ['url', 'jwtDecoder', 'hash'],
+    related: ['url', 'jwtDecoder', 'hash', 'propertiesYaml'],
   },
   {
     id: 'time',
@@ -79,7 +79,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'yaml',
     keywords:
       'yaml to json, json to yaml, yaml converter, yaml parser, yaml formatter, yaml json converter, yaml validator',
-    related: ['json', 'diff', 'cron'],
+    related: ['propertiesYaml', 'json', 'diff', 'cron'],
   },
   {
     id: 'diff',
@@ -88,7 +88,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'diff',
     keywords:
       'text diff, diff tool, text compare, diff checker, text difference, unified diff, side by side diff',
-    related: ['apiDiff', 'json', 'stringLength'],
+    related: ['apiDiff', 'json', 'stringLength', 'sql', 'propertiesYaml'],
   },
   {
     id: 'cron',
@@ -169,7 +169,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     i18nKey: 'stringLength',
     keywords:
       'string length, character count, word count, line count, byte count, text counter, string counter, character counter, utf8 bytes, text analyzer, text statistics',
-    related: ['diff', 'regex', 'password'],
+    related: ['diff', 'regex', 'password', 'sql'],
   },
   {
     id: 'api-tester',
@@ -224,6 +224,24 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     keywords:
       'api load test, http load test, api performance test, api benchmark, http benchmark, latency test, rps test, stress test, burst test, hey alternative, ab alternative, load testing tool',
     related: ['apiTester', 'apiDiff', 'curl'],
+  },
+  {
+    id: 'sql',
+    path: '/sql',
+    title: 'SQL Formatter',
+    i18nKey: 'sql',
+    keywords:
+      'sql formatter, sql beautifier, sql minifier, mybatis log to sql, mybatis log parser, mysql formatter, postgresql formatter, plsql formatter, sql server formatter, mybatis preparing parameters',
+    related: ['diff', 'stringLength', 'json'],
+  },
+  {
+    id: 'properties-yaml',
+    path: '/properties-yaml',
+    title: 'Properties to YAML',
+    i18nKey: 'propertiesYaml',
+    keywords:
+      'properties to yaml, yaml to properties, properties to yml, yml to properties, application.properties to yaml, application.yml converter, spring boot config converter, java properties converter',
+    related: ['yaml', 'diff', 'base64'],
   },
 ];
 
