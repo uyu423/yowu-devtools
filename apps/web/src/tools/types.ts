@@ -18,9 +18,12 @@ export interface ToolDefinition {
   // If not provided, defaults to camelCase version of id
   i18nKey?: string;
 
-  // Command Palette support (v1.2.0)
-  keywords?: string[]; // Search keywords for Command Palette
-  category?: string; // Tool category (e.g., 'converter', 'viewer', 'generator')
+  /**
+   * What people may type to find the tool, besides its names: in English and in
+   * the other languages, because the app loads the texts of only one of them.
+   * The category of a tool is in categories.ts.
+   */
+  keywords: string[];
 
   // Beta flag - marks tool as experimental/unstable
   beta?: boolean;
