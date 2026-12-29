@@ -16,6 +16,7 @@ Most of this guide is a specification. As of v1.16.0 the code has:
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
 | `Panel` and `Switch` as components | No. Use the classes below | #63 |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
+| Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
 | Page patterns in the tools | Partly | #63 |
 | Automatic checks | No | #64 |
 
@@ -347,9 +348,32 @@ Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The t
 
 ### Ads
 
-**Rule today:** each tool keeps its one ad where it is now. In most tools that is between input and result, in API Burst Test at the end, in the studios below the preview. If a layout changes, the ad keeps its neighbours. Do not move, add or remove an ad. Where this guide places something directly above or below the result, the ad of today may stand in between.
+One ad per tool page, none on the home page, always the component `GoogleAdsenseBlock`. The owner decided the rule in #66 and follows the figures of AdSense since then.
 
-**Proposal, not decided:** move ads below the work area, so that nothing separates input, action, error and result. This may affect revenue, so it waits for the answer of the owner. Do not implement it before. When the owner has decided, replace this section.
+**Place.** The ad never stands between the primary action and its error or result.
+
+| Layout | Place |
+|---|---|
+| Input and result side by side | Directly below both panels and their action bar. The panels have a fixed height, so that the ad starts at about 60 to 90% of a screen 800px high |
+| Single column | After the input or the short result: whichever keeps input and result together and the ad inside the first screen. If both are impossible, the ad follows directly after the result |
+| Small screen | At 60 to 100% of the first screen if that does not separate action and result, else directly after the result |
+| Studio | Below the preview |
+
+- More detail of a result may follow below the ad, such as the signature of a JWT or the next runs of a cron expression.
+- **The ad does not move when a result grows.** The area above it has a height for all states (empty, error, result) and scrolls inside. Use the layout for that, never a script. It stands outside of `flex-1` and gap wrappers. What the user changes on purpose (more rows, an opened disclosure, a resized editor) may move it.
+- **48px to controls** above, below and, from `lg`, at the sides. The component has this distance as padding: no `className`, no wrapper with a margin.
+- **Reserved height:** 320px in a block narrower than 32rem, 200px from there on. Label and frame are visible only with an ad (`data-ad-status="filled"`). Without one the space stays empty, so nothing moves.
+- **Label:** "Advertisement" (`ads.label`) above the ad, 12px, `muted`. No other text, no request to support the site.
+- **One request per mount**, never while typing or after a change of the state.
+- **Only on `tools.yowu.dev`.** On every other host the page has a placeholder of the same size and sends nothing to Google (`src/lib/ads.ts`, inline script in `index.html`).
+
+`src/tools/adPlacement.test.tsx` checks number, order and requests for every tool. Add a new tool there. Heights and distances need a look in the browser.
+
+Sources:
+
+- Google Ad Manager, "Viewability best practices" and "5 factors of viewability": the best place is right above the fold, not at the top. 68% of the ads above the fold are viewable, 40% of those below. Too many ads on the first screen drive visitors away.
+- AdSense program policies on ad placement: only "Advertisements" or "Sponsored Links" as a label, nothing that asks for support, no buttons, links, menus or downloads close to an ad, no new ad without a request of the user. `data-ad-status` may be used to hide empty units.
+- ui-ux-pro-max has no rules for ads. Applied: "Content Jumping" (reserve the space) and "Touch Spacing" (at least 8px, 48px here).
 
 ### Home and shell
 
