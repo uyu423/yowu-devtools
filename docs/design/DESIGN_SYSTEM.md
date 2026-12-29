@@ -13,7 +13,8 @@ Most of this guide is a specification. As of v1.19.0 the code has:
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
 | `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
-| `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
+| `Notice`, `PresetDialog`, `HistoryDrawer` | Yes, in `src/components/common` | Done in #61 |
+| `PipelineStep`, `PipelinePresetDialog` | Yes, in `src/components/studio` | Done in #63 (v1.20.0) |
 | `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
 | `KeyField`, `NumberField`, `GeneratedList`, `GenerateButton`, `onFile` of `file` | Yes, as described below | Done in #63 (v1.18.0) |
 | `KeyValueEditor`, `KeyValueTable`, `RequestBar`, `RunButton`, `AllowedOrigins`, `CodeView`, `PlainText` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |

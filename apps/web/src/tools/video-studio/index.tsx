@@ -5,6 +5,8 @@ import type { ToolModule } from '@/tools/types';
 import { ExternalLink } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { pickSettings } from '@/components/studio/pipelinePreset';
+import { PipelinePresetDialog } from '@/components/studio/PipelinePresetDialog';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -20,14 +22,15 @@ import type {
   CropArea,
   ProcessingState,
   CutSegment,
-  ThumbnailFormat,
 } from './types';
 import {
   DEFAULT_STATE,
   MAX_FILE_SIZE,
+  PIPELINE_KEYS,
   SUPPORTED_INPUT_FORMATS,
   buildOutputFileName,
   toEven,
+  type PipelineSettings,
 } from './constants';
 import {
   executeVideoPipeline,
@@ -44,7 +47,6 @@ import {
 import {
   VideoPreview,
   PipelinePanel,
-  PipelinePresetModal,
   ThumbnailPanel,
   TrimPanel,
   CutPanel,
@@ -54,11 +56,15 @@ import {
   LeaveConfirmModal,
   CancelConfirmModal,
 } from './components';
-import {
-  usePipelinePresets,
-  type VideoPipelinePreset,
-} from './hooks/usePipelinePresets';
+import { usePipelinePresets } from './hooks/usePipelinePresets';
 import { setPopStateGuard } from './popStateGuard';
+
+const getStepNames = (settings: PipelineSettings) => [
+  ...(settings.trimEnabled ? ['Trim'] : []),
+  ...(settings.cutEnabled ? ['Cut'] : []),
+  ...(settings.cropEnabled ? ['Crop'] : []),
+  ...(settings.resizeEnabled ? ['Resize'] : []),
+];
 
 const INITIAL_PROCESSING_STATE: ProcessingState = {
   isProcessing: false,
@@ -99,40 +105,10 @@ const VideoStudioTool: React.FC = () => {
     shareViaWebShare,
     getShareStateInfo,
   } = useToolState<VideoStudioState>('video-studio', DEFAULT_STATE, {
-    shareStateFilter: ({
-      // Thumbnail is separate - not part of pipeline
-      trimEnabled,
-      cutEnabled,
-      cropEnabled,
-      resizeEnabled,
-      trimStart,
-      trimEnd,
-      resizeWidth,
-      resizeHeight,
-      resizeLockAspect,
-      resizeMode,
-      exportFormat,
-      qualityPreset,
-      exportSuffix,
-    }) => ({
-      trimEnabled,
-      cutEnabled,
-      cropEnabled,
-      resizeEnabled,
-      // Thumbnail settings are not shared (separate action)
-      thumbnailTime: 0,
-      thumbnailFormat: 'jpeg' as ThumbnailFormat,
-      trimStart,
-      trimEnd,
-      cutSegments: [], // Don't share segments (video-specific)
-      cropArea: null, // Don't share crop area (video-specific)
-      resizeWidth,
-      resizeHeight,
-      resizeLockAspect,
-      resizeMode,
-      exportFormat,
-      qualityPreset,
-      exportSuffix,
+    // The other settings start from their defaults for whoever opens the link
+    shareStateFilter: (shared) => ({
+      ...DEFAULT_STATE,
+      ...pickSettings(shared, [...PIPELINE_KEYS, 'trimStart', 'trimEnd']),
     }),
   });
 
@@ -404,40 +380,20 @@ const VideoStudioTool: React.FC = () => {
 
   // Reset entire pipeline settings (not the video)
   const handleResetPipeline = React.useCallback(() => {
-    const resetValues: Partial<VideoStudioState> = {
-      // Pipeline steps
-      trimEnabled: DEFAULT_STATE.trimEnabled,
-      cutEnabled: DEFAULT_STATE.cutEnabled,
-      cropEnabled: DEFAULT_STATE.cropEnabled,
-      resizeEnabled: DEFAULT_STATE.resizeEnabled,
-      // Thumbnail settings (kept separate but reset anyway)
-      thumbnailTime: DEFAULT_STATE.thumbnailTime,
-      thumbnailFormat: DEFAULT_STATE.thumbnailFormat,
-      // Trim settings
-      trimStart: DEFAULT_STATE.trimStart,
-      trimEnd: videoMetadata?.duration || DEFAULT_STATE.trimEnd,
-      // Cut settings
-      cutSegments: DEFAULT_STATE.cutSegments,
-      // Crop settings
-      cropArea: videoMetadata
-        ? {
-            x: 0,
-            y: 0,
-            width: videoMetadata.width,
-            height: videoMetadata.height,
-          }
-        : DEFAULT_STATE.cropArea,
-      // Resize settings
-      resizeWidth: toEven(videoMetadata?.width || DEFAULT_STATE.resizeWidth),
-      resizeHeight: toEven(videoMetadata?.height || DEFAULT_STATE.resizeHeight),
-      resizeLockAspect: DEFAULT_STATE.resizeLockAspect,
-      resizeMode: DEFAULT_STATE.resizeMode,
-      // Export settings
-      exportFormat: DEFAULT_STATE.exportFormat,
-      qualityPreset: DEFAULT_STATE.qualityPreset,
-      exportSuffix: DEFAULT_STATE.exportSuffix,
-    };
-    updateState(resetValues);
+    updateState({
+      ...DEFAULT_STATE,
+      ...(videoMetadata && {
+        trimEnd: videoMetadata.duration,
+        cropArea: {
+          x: 0,
+          y: 0,
+          width: videoMetadata.width,
+          height: videoMetadata.height,
+        },
+        resizeWidth: toEven(videoMetadata.width),
+        resizeHeight: toEven(videoMetadata.height),
+      }),
+    });
     toast.success(t('common.reset'));
   }, [videoMetadata, updateState, t]);
 
@@ -761,41 +717,6 @@ const VideoStudioTool: React.FC = () => {
     }
   });
 
-  // Get current settings for preset (excluding thumbnail - separate action)
-  const getCurrentSettings = React.useCallback(
-    (): VideoPipelinePreset['settings'] => ({
-      trimEnabled: state.trimEnabled,
-      cutEnabled: state.cutEnabled,
-      cropEnabled: state.cropEnabled,
-      resizeEnabled: state.resizeEnabled,
-      resizeWidth: state.resizeWidth,
-      resizeHeight: state.resizeHeight,
-      resizeLockAspect: state.resizeLockAspect,
-      resizeMode: state.resizeMode,
-      exportFormat: state.exportFormat,
-      qualityPreset: state.qualityPreset,
-      exportSuffix: state.exportSuffix,
-    }),
-    [state]
-  );
-
-  // Handle preset selection (load preset)
-  const handleSelectPreset = (preset: VideoPipelinePreset) => {
-    updateState({
-      trimEnabled: preset.settings.trimEnabled,
-      cutEnabled: preset.settings.cutEnabled,
-      cropEnabled: preset.settings.cropEnabled,
-      resizeEnabled: preset.settings.resizeEnabled,
-      resizeWidth: preset.settings.resizeWidth,
-      resizeHeight: preset.settings.resizeHeight,
-      resizeLockAspect: preset.settings.resizeLockAspect,
-      resizeMode: preset.settings.resizeMode,
-      exportFormat: preset.settings.exportFormat,
-      qualityPreset: preset.settings.qualityPreset,
-      exportSuffix: preset.settings.exportSuffix,
-    });
-  };
-
   const videoDuration = videoMetadata?.duration || 60;
 
   return (
@@ -963,18 +884,20 @@ const VideoStudioTool: React.FC = () => {
 
       <ShareModal {...shareModalProps} />
 
-      <PipelinePresetModal
+      <PipelinePresetDialog
         isOpen={presetModalOpen}
         onClose={() => setPresetModalOpen(false)}
         presets={presets}
-        onSelect={handleSelectPreset}
+        onSelect={({ settings }) =>
+          updateState(pickSettings(settings, PIPELINE_KEYS))
+        }
         onAddPreset={addPreset}
         onRemovePreset={removePreset}
         onClearAll={clearAllPresets}
         onExport={exportPresets}
         onImport={importPresets}
-        getCurrentSettings={getCurrentSettings}
-        t={t}
+        settings={pickSettings(state, PIPELINE_KEYS)}
+        getSteps={getStepNames}
       />
 
       <LeaveConfirmModal

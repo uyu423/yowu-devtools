@@ -3,7 +3,7 @@ import { Copy, Download, RotateCcw, Settings } from 'lucide-react';
 import type { ImageStudioState } from '../types';
 import { PIPELINE_STEPS } from '../constants';
 import React from 'react';
-import { PipelineStep } from '@/components/common/PipelineStep';
+import { PipelineStep } from '@/components/studio/PipelineStep';
 import { Button } from '@/components/ui/Button';
 import { iconButtonClasses } from '@/components/ui/controlStyles';
 import { Tooltip } from '@/components/ui/Tooltip';

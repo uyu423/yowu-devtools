@@ -1,28 +1,25 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { Notice } from '@/components/common/Notice';
+import {
+  PresetDialog,
+  type PresetDialogProps,
+} from '@/components/common/PresetDialog';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
-import { Notice } from './Notice';
-import { PresetDialog, type PresetDialogProps } from './PresetDialog';
-
-interface PipelinePreset<S> {
-  id: string;
-  name: string;
-  description?: string;
-  createdAt: number;
-  settings: S;
-}
+import { useI18n } from '@/hooks/useI18nHooks';
+import type { PipelinePreset } from './pipelinePreset';
 
 export interface PipelinePresetDialogProps<S>
   extends Omit<
     PresetDialogProps<PipelinePreset<S>>,
-    'title' | 'children' | 'renderPreset'
+    'title' | 'children' | 'renderPreset' | 't'
   > {
   onAddPreset: (name: string, description: string, settings: S) => void;
-  getCurrentSettings: () => S;
+  /** The settings on the screen, which a new preset gets */
+  settings: S;
   /** Names of the steps that are switched on */
   getSteps: (settings: S) => string[];
 }
@@ -38,12 +35,11 @@ const formatDate = (timestamp: number, locale: string) =>
 export function PipelinePresetDialog<S extends { exportFormat: string }>({
   onSelect,
   onAddPreset,
-  getCurrentSettings,
+  settings,
   getSteps,
   ...props
 }: PipelinePresetDialogProps<S>) {
-  const { t } = props;
-  const { locale } = useOptionalI18n();
+  const { t, locale } = useI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
@@ -52,7 +48,7 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
       toast.error(t('common.preset.nameRequired'));
       return;
     }
-    onAddPreset(name, description, getCurrentSettings());
+    onAddPreset(name, description, settings);
     setName('');
     setDescription('');
     toast.success(t('common.preset.added'));
@@ -61,6 +57,7 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
   return (
     <PresetDialog
       {...props}
+      t={t}
       title={t('common.preset.managePresets')}
       onSelect={(preset) => {
         onSelect(preset);

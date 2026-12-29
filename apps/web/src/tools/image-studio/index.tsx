@@ -4,6 +4,8 @@ import type { ToolModule } from '@/tools/types';
 import { ExternalLink } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { pickSettings } from '@/components/studio/pipelinePreset';
+import { PipelinePresetDialog } from '@/components/studio/PipelinePresetDialog';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -13,7 +15,14 @@ import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { toast } from 'sonner';
 
 import type { ImageStudioState, ImageMetadata, CropArea, ExportFormat } from './types';
-import { DEFAULT_STATE, getCropRatio, MAX_FILE_SIZE, SUPPORTED_INPUT_FORMATS } from './constants';
+import {
+  DEFAULT_STATE,
+  getCropRatio,
+  MAX_FILE_SIZE,
+  PIPELINE_KEYS,
+  SUPPORTED_INPUT_FORMATS,
+  type PipelineSettings,
+} from './constants';
 import {
   buildOutputFileName,
   executeAndDownload,
@@ -23,13 +32,18 @@ import {
 import {
   ImagePreview,
   PipelinePanel,
-  PipelinePresetModal,
   CropPanel,
   ResizePanel,
   RotatePanel,
   ExportPanel,
 } from './components';
-import { usePipelinePresets, type ImagePipelinePreset } from './hooks/usePipelinePresets';
+import { usePipelinePresets } from './hooks/usePipelinePresets';
+
+const getStepNames = (settings: PipelineSettings) => [
+  ...(settings.cropEnabled ? ['Crop'] : []),
+  ...(settings.resizeEnabled ? ['Resize'] : []),
+  ...(settings.rotateEnabled ? ['Rotate'] : []),
+];
 
 /** Not every browser can write WebP */
 function detectExportFormats(): Set<ExportFormat> {
@@ -50,43 +64,12 @@ const ImageStudioTool: React.FC = () => {
     shareViaWebShare,
     getShareStateInfo,
   } = useToolState<ImageStudioState>('image-studio', DEFAULT_STATE, {
-      shareStateFilter: ({
-        cropEnabled,
-        resizeEnabled,
-        rotateEnabled,
-        cropAspectRatio,
-        cropCustomRatio,
-        resizeWidth,
-        resizeHeight,
-        resizeLockAspect,
-        resizeMode,
-        resizeQuality,
-        rotation,
-        flipHorizontal,
-        flipVertical,
-        exportFormat,
-        exportQuality,
-        exportSuffix,
-      }) => ({
-        cropEnabled,
-        resizeEnabled,
-        rotateEnabled,
-        cropAspectRatio,
-        cropCustomRatio,
-        cropArea: null, // Don't share crop area (image-specific)
-        resizeWidth,
-        resizeHeight,
-        resizeLockAspect,
-        resizeMode,
-        resizeQuality,
-        rotation,
-        flipHorizontal,
-        flipVertical,
-        exportFormat,
-        exportQuality,
-        exportSuffix,
-      }),
-    });
+    // The crop area belongs to an image, which is not shared
+    shareStateFilter: (shared) => ({
+      ...pickSettings(shared, PIPELINE_KEYS),
+      cropArea: null,
+    }),
+  });
 
   // Not stored: opening the tool must not change the saved choice
   const [supportedFormats] = React.useState(detectExportFormats);
@@ -227,33 +210,14 @@ const ImageStudioTool: React.FC = () => {
 
   // Reset entire pipeline settings (not the image)
   const handleResetPipeline = React.useCallback(() => {
-    const resetValues: Partial<ImageStudioState> = {
-      // Pipeline steps
-      cropEnabled: DEFAULT_STATE.cropEnabled,
-      resizeEnabled: DEFAULT_STATE.resizeEnabled,
-      rotateEnabled: DEFAULT_STATE.rotateEnabled,
-      // Crop settings
-      cropAspectRatio: DEFAULT_STATE.cropAspectRatio,
-      cropCustomRatio: DEFAULT_STATE.cropCustomRatio,
-      cropArea: imageMetadata
-        ? { x: 0, y: 0, width: imageMetadata.width, height: imageMetadata.height }
-        : DEFAULT_STATE.cropArea,
-      // Resize settings
-      resizeWidth: imageMetadata?.width || DEFAULT_STATE.resizeWidth,
-      resizeHeight: imageMetadata?.height || DEFAULT_STATE.resizeHeight,
-      resizeLockAspect: DEFAULT_STATE.resizeLockAspect,
-      resizeMode: DEFAULT_STATE.resizeMode,
-      resizeQuality: DEFAULT_STATE.resizeQuality,
-      // Rotate/Flip settings
-      rotation: DEFAULT_STATE.rotation,
-      flipHorizontal: DEFAULT_STATE.flipHorizontal,
-      flipVertical: DEFAULT_STATE.flipVertical,
-      // Export settings
-      exportFormat: DEFAULT_STATE.exportFormat,
-      exportQuality: DEFAULT_STATE.exportQuality,
-      exportSuffix: DEFAULT_STATE.exportSuffix,
-    };
-    updateState(resetValues);
+    updateState({
+      ...DEFAULT_STATE,
+      ...(imageMetadata && {
+        cropArea: { x: 0, y: 0, width: imageMetadata.width, height: imageMetadata.height },
+        resizeWidth: imageMetadata.width,
+        resizeHeight: imageMetadata.height,
+      }),
+    });
     toast.success(t('common.reset'));
   }, [imageMetadata, updateState, t]);
 
@@ -436,48 +400,6 @@ const ImageStudioTool: React.FC = () => {
     }
   });
 
-  // Get current settings for preset
-  const getCurrentSettings = React.useCallback((): ImagePipelinePreset['settings'] => ({
-    cropEnabled: state.cropEnabled,
-    cropAspectRatio: state.cropAspectRatio,
-    cropCustomRatio: state.cropCustomRatio,
-    resizeEnabled: state.resizeEnabled,
-    resizeWidth: state.resizeWidth,
-    resizeHeight: state.resizeHeight,
-    resizeLockAspect: state.resizeLockAspect,
-    resizeMode: state.resizeMode,
-    resizeQuality: state.resizeQuality,
-    rotateEnabled: state.rotateEnabled,
-    rotation: state.rotation,
-    flipHorizontal: state.flipHorizontal,
-    flipVertical: state.flipVertical,
-    exportFormat: state.exportFormat,
-    exportQuality: state.exportQuality,
-    exportSuffix: state.exportSuffix,
-  }), [state]);
-
-  // Handle preset selection (load preset)
-  const handleSelectPreset = (preset: ImagePipelinePreset) => {
-    updateState({
-      cropEnabled: preset.settings.cropEnabled,
-      cropAspectRatio: preset.settings.cropAspectRatio,
-      cropCustomRatio: preset.settings.cropCustomRatio,
-      resizeEnabled: preset.settings.resizeEnabled,
-      resizeWidth: preset.settings.resizeWidth,
-      resizeHeight: preset.settings.resizeHeight,
-      resizeLockAspect: preset.settings.resizeLockAspect,
-      resizeMode: preset.settings.resizeMode,
-      resizeQuality: preset.settings.resizeQuality,
-      rotateEnabled: preset.settings.rotateEnabled,
-      rotation: preset.settings.rotation,
-      flipHorizontal: preset.settings.flipHorizontal,
-      flipVertical: preset.settings.flipVertical,
-      exportFormat: preset.settings.exportFormat,
-      exportQuality: preset.settings.exportQuality,
-      exportSuffix: preset.settings.exportSuffix,
-    });
-  };
-
   return (
     <div className="flex flex-col min-h-full lg:h-full">
       <div className="p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
@@ -610,18 +532,18 @@ const ImageStudioTool: React.FC = () => {
 
       <ShareModal {...shareModalProps} />
 
-      <PipelinePresetModal
+      <PipelinePresetDialog
         isOpen={presetModalOpen}
         onClose={() => setPresetModalOpen(false)}
         presets={presets}
-        onSelect={handleSelectPreset}
+        onSelect={({ settings }) => updateState(pickSettings(settings, PIPELINE_KEYS))}
         onAddPreset={addPreset}
         onRemovePreset={removePreset}
         onClearAll={clearAllPresets}
         onExport={exportPresets}
         onImport={importPresets}
-        getCurrentSettings={getCurrentSettings}
-        t={t}
+        settings={pickSettings(state, PIPELINE_KEYS)}
+        getSteps={getStepNames}
       />
     </div>
   );

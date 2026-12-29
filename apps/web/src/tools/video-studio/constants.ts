@@ -34,6 +34,26 @@ export const DEFAULT_STATE: VideoStudioState = {
   exportSuffix: '',
 };
 
+/** The settings that a preset contains. The others depend on the video. */
+export const PIPELINE_KEYS = [
+  'trimEnabled',
+  'cutEnabled',
+  'cropEnabled',
+  'resizeEnabled',
+  'resizeWidth',
+  'resizeHeight',
+  'resizeLockAspect',
+  'resizeMode',
+  'exportFormat',
+  'qualityPreset',
+  'exportSuffix',
+] as const satisfies (keyof VideoStudioState)[];
+
+export type PipelineSettings = Pick<
+  VideoStudioState,
+  (typeof PIPELINE_KEYS)[number]
+>;
+
 export const QUALITY_PRESET_OPTIONS: { value: QualityPreset; label: string; description: string }[] = [
   { value: 'fast', label: 'Fast', description: 'Faster encoding, larger file size' },
   { value: 'balanced', label: 'Balanced', description: 'Good balance of speed and quality' },
@@ -126,16 +146,5 @@ export const parseTime = (timeStr: string): number => {
   if (!match) return NaN;
   const [h, m, s] = match.slice(1).map((part) => Number(part || 0));
   return h * 3600 + m * 60 + s;
-};
-
-// Processing stage messages
-export const PROCESSING_MESSAGES: Record<string, string> = {
-  'loading-engine': 'Loading video processing engine...',
-  'preparing': 'Preparing video...',
-  'processing': 'Processing video...',
-  'finalizing': 'Finalizing output...',
-  'complete': 'Processing complete!',
-  'error': 'An error occurred',
-  'cancelled': 'Processing cancelled',
 };
 

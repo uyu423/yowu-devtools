@@ -35,23 +35,6 @@ describe('editing', () => {
     expect(a.id).not.toBe(b.id);
   });
 
-  it('updates only the given fields of one preset', () => {
-    const hook = setup();
-    act(() => {
-      hook.current.addPreset('a', 'first', settings);
-      hook.current.addPreset('b', 'second', settings);
-    });
-    const [a, b] = hook.current.presets;
-
-    act(() => hook.current.updatePreset(a.id, { name: ' renamed ' }));
-    expect(hook.current.presets).toEqual([{ ...a, name: 'renamed' }, b]);
-
-    const changed = { ...settings, exportFormat: 'webp' as const };
-    act(() => hook.current.updatePreset(b.id, { description: ' ', settings: changed }));
-    expect(hook.current.presets[1]).toMatchObject({ name: 'b', settings: changed });
-    expect(hook.current.presets[1].description).toBeUndefined();
-  });
-
   it('removes one preset, then all of them', () => {
     const hook = setup();
     act(() => {
@@ -220,12 +203,9 @@ describe('files', () => {
   });
 
   it('reports a file that cannot be read', async () => {
-    vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (
-      this: FileReader
-    ) {
-      this.dispatchEvent(new ProgressEvent('error'));
-    });
-    const result = await setup().current.importPresets(jsonFile('{}'));
+    const file = jsonFile('{}');
+    file.text = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    const result = await setup().current.importPresets(file);
     expect(result).toEqual({ success: false, count: 0, error: 'common.fileReadFailed' });
   });
 });

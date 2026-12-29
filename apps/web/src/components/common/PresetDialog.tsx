@@ -7,14 +7,8 @@ import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
+import type { PresetImportResult } from '@/hooks/createPresetStore';
 import { cn } from '@/lib/utils';
-
-export interface PresetImportResult {
-  success: boolean;
-  count: number;
-  /** Key of a text */
-  error?: string;
-}
 
 export interface PresetDialogProps<P extends { id: string }> {
   isOpen: boolean;

@@ -30,6 +30,31 @@ export const DEFAULT_STATE: ImageStudioState = {
   exportSuffix: '',
 };
 
+/** The settings that a preset and a share link contain: all but the crop area */
+export const PIPELINE_KEYS = [
+  'cropEnabled',
+  'cropAspectRatio',
+  'cropCustomRatio',
+  'resizeEnabled',
+  'resizeWidth',
+  'resizeHeight',
+  'resizeLockAspect',
+  'resizeMode',
+  'resizeQuality',
+  'rotateEnabled',
+  'rotation',
+  'flipHorizontal',
+  'flipVertical',
+  'exportFormat',
+  'exportQuality',
+  'exportSuffix',
+] as const satisfies (keyof ImageStudioState)[];
+
+export type PipelineSettings = Pick<
+  ImageStudioState,
+  (typeof PIPELINE_KEYS)[number]
+>;
+
 export const ASPECT_RATIO_OPTIONS: { value: AspectRatio; label: string; ratio?: number }[] = [
   { value: 'free', label: 'Free' },
   { value: '1:1', label: '1:1 (Square)', ratio: 1 },
