@@ -120,6 +120,11 @@ When submitting work (commit/PR), state which commands you ran.
 - `INITIAL_JS_LIMITS` in `apps/web/bundle.ts` limits the initial JavaScript, and `checkPrecache()` requires every script, language and `tool-info` file in the service worker. `pnpm build` fails otherwise. Look for a new static import before raising a limit.
 - Tests: `renderApp` loads all languages. Import `src/test/loadTools.ts` to open tools through `<App />`.
 
+### Tool Groups and Search
+- `src/tools/categories.ts` puts every tool into one group for the home page, the sidebar, the command palette and the static HTML. The build reads it, so it imports neither icons nor tools.
+- A new tool needs its id in `categories.ts`, `toolSummary.<key>` in every locale file and `keywords` in all 5 languages in `src/tools/index.ts`. Tests check the first two.
+- `src/lib/homeContent.ts` is the only source for the content of the home page, for both `HomePage.tsx` and `site-files.ts`. `usePageSeo.test.tsx` requires the same lines in both.
+
 ### Performance & Workers
 - For heavy parsing/formatting or CPU-heavy operations, prefer `src/workers/` to keep UI responsive.
 - Avoid blocking the main thread for large inputs.

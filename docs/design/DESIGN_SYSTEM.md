@@ -4,18 +4,18 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.15.0 the code has:
+Most of this guide is a specification. As of v1.16.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the tools sql and properties-yaml. The shell, the home page and the parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page, the tools sql and properties-yaml. The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
 | `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `FileInput`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
 | `Panel` and `Switch` as components | No. Use the classes below | #63 |
-| Home and app shell as described | No | #62 |
+| Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Page patterns in the tools | Partly | #63 |
 | Automatic checks | No | #64 |
 
@@ -203,10 +203,10 @@ Breakpoints are those of Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. The
 | 10 | Sticky bars and handles inside the page |
 | 20 | Backdrop of the navigation |
 | 30 | Navigation |
-| 40 | Notices such as the install prompt |
+| 40 | The prompt for a new version |
 | 50 | Dialog or drawer with its backdrop |
 | 60 | Menu and select list, also inside a dialog |
-| 70 | Tooltip, progress bar of the navigation |
+| 70 | Tooltip, progress bar of the navigation, skip link while it has the focus |
 
 Use only these values. Toasts keep the value of the library `sonner`.
 
@@ -349,9 +349,36 @@ Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The t
 
 **Proposal, not decided:** move ads below the work area, so that nothing separates input, action, error and result. This may affect revenue, so it waits for the answer of the owner. Do not implement it before. When the owner has decided, replace this section.
 
-### Home and shell (#62)
+### Home and shell
 
-The home page starts with one sentence, a search field and the tools in groups. Text about the project comes after the tools. The search for tools has a visible button in the shell. The install prompt covers neither content nor the primary action.
+**Groups.** `src/tools/categories.ts` puts each tool into one of 5 groups. The home page, the sidebar, the command palette and the static HTML use the same groups in the same order. A group has a name in `toolCategory`, a tool has one short line in `toolSummary` (about 30 Latin or 20 Korean, Japanese or Chinese characters, so that it stays on one line of a card).
+
+**Home page**, from top to bottom:
+
+1. `h1` and one sentence. No hero, no picture. The first screen shows tools at 1280 x 800 and at 375 x 812.
+2. Search field with a label. It filters while typing, Enter opens the first result, up and down move between the field and the results, Escape clears. A `role="status"` tells the number of results. Without a result: `EmptyState` and a button that shows all tools.
+3. Favourites and recent tools, only if there are any. They show only icon and name, and no tool twice.
+4. All tools in groups. A card is a link with icon, name and short line; the name of the link is the name of the tool.
+5. Text about the project, at most `max-w-prose` wide.
+
+`src/lib/homeContent.ts` has the content for the page and for the static HTML. Do not add text to only one of them.
+
+**Sidebar**: search button with its shortcut, favourites, recent tools, groups. Only this list scrolls. The head, the language, the settings and the theme stay.
+
+- Recent tools leave out favourites and the open tool.
+- The open tool has `surface-selected`, `link`, a bar in `accent` at its left and `aria-current`. If it is out of sight, the list scrolls to it.
+- The star is an `IconButton` next to the link, always visible, named with the tool.
+- Group names are not headings: the first heading of a page is its `h1`.
+- Collapsed (64px): expand, home, search, icon links with a `Tooltip`, settings. The settings dialog has language, theme, order of the tools, stored data and installation, so nothing is missing there.
+- Below `lg` the same content is a modal menu from the left. A top bar has the menu button, the name of the app and a search button.
+
+**Command palette**: the field is a `combobox` that keeps the focus, the results are a `listbox` with groups, and `aria-activedescendant` names the active option. Without a search: favourites, recent tools, then the groups, each tool once. With a search, the group of the best match comes first. An option contains no other control, so the button for favourites is in the footer.
+
+**Search**: `src/lib/toolSearch.ts` for both the home page and the palette. It finds names, page names, short lines, descriptions and keywords, and ignores case, accents and full width letters. Keywords in `src/tools/index.ts` are in all 5 languages.
+
+**Install prompt**: a part of the page, never over it. It stands in the open sidebar on large screens, else on the home page between the tools and the text. Tools do not show it. Only the prompt for a new version is fixed, because it matters on every page.
+
+**Focus**: the skip link is the first stop. After another tool is opened, the focus is on `main` unless it is already inside. Closing a menu, a dialog or the palette returns it to the button that opened it.
 
 ## Mobile and touch
 
