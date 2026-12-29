@@ -104,7 +104,7 @@ When submitting work (commit/PR), state which commands you ran.
 
 ### Styling and Design System
 - `docs/design/DESIGN_SYSTEM.md` is the source of truth for the UI of `apps/web`: tokens, components, page patterns, mobile, writing and the checklist before merging. Read it before UI work and change it together with the code. It wins over design skills and existing code.
-- `docs/design/claude-rule.md` has the short rules for UI work. They apply to every agent. It becomes `.claude/rules/design-system.md` when the owner moves it there.
+- `.claude/rules/design-system.md` has the short rules for UI work. Claude Code loads it for UI files; every other agent must read it too.
 - `docs/design/AUDIT.md` lists what differs from the guide today and which issue changes it.
 - Tailwind utility classes; `clsx` / `tailwind-merge` for conditional classes.
 

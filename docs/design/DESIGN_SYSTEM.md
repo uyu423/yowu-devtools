@@ -20,7 +20,7 @@ Update this table when an issue is done.
 
 ## Principles
 
-1. The tool comes first. Input, main action and result are visible before explanations and ads.
+1. The tool comes first. Input, main action and result come before explanations.
 2. The same thing looks the same everywhere. A tool never has its own button, field or dialog.
 3. Neutral surfaces and 1px borders separate areas. Colour means something: action, selection, focus or status.
 4. Dense but readable. Controls are compact with a mouse and grow for touch. Text does not shrink.
@@ -28,6 +28,8 @@ Update this table when an issue is done.
 6. Input is never lost: errors keep it, and actions that delete something ask first or can be undone.
 
 Fixed decisions: NanumSquareNeo and Pretendard, lucide icons, blue as brand colour, class based dark mode. Do not add UI, icon or animation libraries.
+
+Browsers: from #60 on the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. Do not use CSS or APIs that need newer ones without a fallback.
 
 ## Colour tokens
 
@@ -95,7 +97,7 @@ Rules:
 - `primary` is for the one primary action. A selected option uses `surface-selected`, `link` and an `accent` border. In dark mode `primary` has only 2.84:1 against `surface`, so it never marks a state.
 - `line` has too little contrast to show where a control is. Use `control` for that.
 - Status is never shown by colour alone: add an icon, a sign (`+`, `-`) or a word.
-- HTTP methods and versions are plain badges with text, not a palette of their own.
+- HTTP methods use the status tokens, always with the name of the method: GET `success`, POST `info`, PUT and PATCH `warning`, DELETE `danger`, all others neutral (`muted` on `surface-muted`). They have no tokens of their own.
 - Do not reduce the contrast of text with opacity. Disabled controls are the only exception.
 
 ### Allowed pairs
@@ -104,19 +106,19 @@ Contrast by WCAG 2, light / dark. Text needs 4.5:1, borders of controls and focu
 
 | Front | canvas | surface | surface-muted | surface-hover | surface-selected |
 |---|---|---|---|---|---|
-| `foreground` | 16.97 / 16.12 | 17.74 / 13.34 | 16.12 / 14.70 | 14.33 / 9.36 | 16.30 / 13.34 |
-| `muted` | 7.23 / 8.79 | 7.56 / 7.28 | 6.87 / 8.02 | 6.11 / 5.11 | 6.95 / 7.28 |
-| `link` | 6.41 / 9.84 | 6.70 / 8.14 | 6.09 / 8.97 | 5.41 / 5.71 | 6.16 / 8.14 |
-| `danger-text` | 6.19 / 9.34 | 6.47 / 7.74 | 5.88 / 8.52 | 5.23 / 5.43 | not allowed |
-| `control` (3:1) | 3.70 / 5.73 | 3.86 / 4.75 | 3.51 / 5.23 | 3.12 / 3.33 | 3.55 / 4.75 |
-| `accent`, `focus` (3:1) | 4.95 / 6.98 | 5.17 / 5.78 | 4.70 / 6.36 | 4.17 / 4.05 | 4.75 / 5.78 |
+| `foreground` | 16.98 / 16.12 | 17.74 / 13.34 | 16.12 / 14.71 | 14.33 / 9.37 | 16.30 / 13.35 |
+| `muted` | 7.23 / 8.79 | 7.56 / 7.27 | 6.87 / 8.02 | 6.10 / 5.11 | 6.94 / 7.28 |
+| `link` | 6.41 / 9.84 | 6.70 / 8.14 | 6.09 / 8.98 | 5.41 / 5.72 | 6.16 / 8.15 |
+| `danger-text` | 6.19 / 9.35 | 6.47 / 7.73 | 5.88 / 8.53 | 5.23 / 5.43 | not allowed |
+| `control` (3:1) | 3.70 / 5.73 | 3.86 / 4.74 | 3.51 / 5.23 | 3.12 / 3.33 | 3.55 / 4.75 |
+| `accent`, `focus` (3:1) | 4.95 / 6.98 | 5.17 / 5.77 | 4.70 / 6.37 | 4.17 / 4.05 | 4.75 / 5.78 |
 
 | Status | text on its surface | text on `surface` | `foreground` on its surface | border on its surface | border on `surface` |
 |---|---|---|---|---|---|
-| danger | 5.91 / 8.51 | 6.47 / 7.74 | 16.21 / 14.68 | 4.42 / 5.84 | 4.83 / 5.31 |
-| success | 6.81 / 10.62 | 7.13 / 10.46 | 16.94 / 13.55 | 3.15 / 6.55 | 3.30 / 6.44 |
-| warning | 6.84 / 10.39 | 7.09 / 10.18 | 17.10 / 13.61 | 3.07 / 6.97 | 3.19 / 6.84 |
-| info | 8.01 / 10.34 | 8.72 / 10.34 | 16.30 / 13.34 | 4.75 / 5.78 | 5.17 / 5.78 |
+| danger | 5.91 / 8.51 | 6.47 / 7.73 | 16.22 / 14.67 | 4.41 / 5.84 | 4.83 / 5.31 |
+| success | 6.81 / 10.62 | 7.13 / 10.45 | 16.95 / 13.54 | 3.15 / 6.54 | 3.30 / 6.44 |
+| warning | 6.84 / 10.39 | 7.09 / 10.18 | 17.11 / 13.61 | 3.07 / 6.97 | 3.19 / 6.83 |
+| info | 8.01 / 10.34 | 8.72 / 10.33 | 16.30 / 13.35 | 4.75 / 5.78 | 5.17 / 5.77 |
 
 | Pair | Light | Dark |
 |---|---|---|
@@ -124,12 +126,12 @@ Contrast by WCAG 2, light / dark. Text needs 4.5:1, borders of controls and focu
 | `on-primary` on `danger` / `danger-hover` | 6.47 / 8.31 | 6.47 / 8.31 |
 | `on-accent` on `accent` | 5.17 | 6.98 |
 | `on-inverse` on `inverse` | 17.74 | 16.12 |
-| `code-string` on `surface` / `surface-muted` | 5.48 / 4.98 | 9.63 / 10.61 |
-| `code-number` on `surface` / `surface-muted` | 6.98 / 6.34 | 8.31 / 9.15 |
-| `code-keyword` on `surface` / `surface-muted` | 5.18 / 4.70 | 8.71 / 9.59 |
+| `code-string` on `surface` / `surface-muted` | 5.48 / 4.98 | 9.63 / 10.62 |
+| `code-number` on `surface` / `surface-muted` | 6.98 / 6.35 | 8.30 / 9.16 |
+| `code-keyword` on `surface` / `surface-muted` | 5.18 / 4.71 | 8.70 / 9.60 |
 | `foreground` on `match` / `match-current` | 15.24 / 10.52 | 7.88 / 6.64 |
 
-`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs. The ratios in the tables were calculated by hand with the WCAG formula. The script has not been run yet: run it at the start of #60, correct the tables if a value differs, and remove this note.
+`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs.
 
 ## Type
 
@@ -294,7 +296,7 @@ Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-
 
 ### Badge
 
-`text-xs rounded-sm px-1.5`, neutral or one status colour. For counts, versions, states. No gradient, no animation.
+`text-xs rounded-sm px-1.5`, neutral or one status colour. For counts, versions, states and HTTP methods (colours: see the rules for tokens). No gradient, no animation.
 
 ### Disclosure
 
@@ -315,7 +317,7 @@ Toasts are for confirmations. Never put an error only into a toast if the user h
 
 ## Page patterns
 
-Order for all tools: `ToolHeader`, work area, ad, `ToolInfoSection` with help. Ads are never between input, action, error and result. `ToolHeader` has the `h1`, one line of description and share and reset. Reset clears input only after a question or with undo.
+Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The table below gives the order inside the work area. `ToolHeader` has the `h1`, one line of description and share and reset. Reset clears input only after a question or with undo.
 
 | Pattern | Tools | Options | Primary action | Result and errors |
 |---|---|---|---|---|
@@ -330,7 +332,15 @@ Order for all tools: `ToolHeader`, work area, ad, `ToolInfoSection` with help. A
 - Shortcuts are listed in tooltips and in the help. They never are the only way.
 - Links to other tools ("Open in ...") are `secondary` buttons in the header of the result.
 
-Home and shell (#62): the home page starts with one sentence, a search field and the tools in groups. Text about the project comes after the tools. The search for tools has a visible button in the shell. The install prompt covers neither content nor the primary action.
+### Ads
+
+**Rule today:** each tool keeps its one ad where it is now. In most tools that is between input and result, in API Burst Test at the end, in the studios below the preview. If a layout changes, the ad keeps its neighbours. Do not move, add or remove an ad. Where this guide places something directly above or below the result, the ad of today may stand in between.
+
+**Proposal, not decided:** move ads below the work area, so that nothing separates input, action, error and result. This may affect revenue, so it waits for the answer of the owner. Do not implement it before. When the owner has decided, replace this section.
+
+### Home and shell (#62)
+
+The home page starts with one sentence, a search field and the tools in groups. Text about the project comes after the tools. The search for tools has a visible button in the shell. The install prompt covers neither content nor the primary action.
 
 ## Mobile and touch
 

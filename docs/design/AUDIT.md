@@ -2,7 +2,7 @@
 
 State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target.
 
-**Method.** Findings come from reading the code and from text searches without test files. Some large components were searched, not read line by line (for example the charts of API Burst Test and the panels of Video Studio). Nothing was run in a browser: points marked **[browser]** still need one. Paths are relative to `apps/web/src`. Line numbers are those of v1.12.1. Contrast values were calculated by hand with the WCAG 2 formula.
+**Method.** Findings come from reading the code and from text searches without test files. Some large components were searched, not read line by line (for example the charts of API Burst Test and the panels of Video Studio). Nothing was run in a browser: points marked **[browser]** still need one. Paths are relative to `apps/web/src`. Line numbers are those of v1.12.1. Contrast values of today's palette classes were calculated by hand with the WCAG 2 formula. The token pairs of the guide are confirmed by `docs/design/contrast.mjs`: 68 pairs, 0 failures.
 
 ## Summary
 
@@ -145,16 +145,15 @@ P1 blocks people or other issues, P2 is visible inconsistency, P3 is cleanup.
 
 | P | Task |
 |---|---|
-| P1 | Run `node docs/design/contrast.mjs`, then add the tokens and the class based `dark` variant |
+| P1 | Add the tokens and the class based `dark` variant |
 | P1 | Set a border colour on every `border` without one. Tailwind 4 uses the text colour as default: `AppLayout.tsx:62` and `:80`, `ToolHeader.tsx:20`, `json/index.tsx:323`, `ActionBar` in most tools |
 | P1 | Check renamed classes: `rounded`, `rounded-sm`, `shadow-sm`, `outline-none`, `ring` |
 | P1 | Global rule for reduced motion |
+| P1 | Raise `build.target` in `apps/web/vite.config.ts` to the new minimum: Chrome 111, Edge 111, Safari 16.4, Firefox 128. It is not set today. Name the new minimum in the release notes |
 | P2 | Compare screenshots before and after: the default palette, placeholder colour and button cursor change **[browser]** |
-| P2 | Decide about old browsers. Tailwind 4 needs Safari 16.4, Chrome 111 and Firefox 128 |
 | P3 | Remove `App.css`, the `animate-in` classes and the font size exceptions |
-| P3 | Replace the styling rules in `.cursorrules` (lines 154-169) by a link to the guide. They name other colours |
 
-The points about Tailwind 4 come from general knowledge, not from a test in this repository. Check them against the official upgrade guide.
+The minimum browsers are decided and match the documentation of Tailwind. The other points about Tailwind 4 come from general knowledge, not from a test in this repository. Check them against the official upgrade guide.
 
 ### #61 Shared components
 
@@ -196,6 +195,10 @@ Order by severity and shared code:
 | P2 | json, yaml, diff | Place of options, errors and downloads, two columns at `lg` |
 | P3 | url, base64, jwt-decoder, jwt-encoder, url-parser, curl-parser | Mostly replacing classes and copy buttons |
 
+Ads stay where they are in all of these tasks. Moving them below the work area is a proposal that waits for the owner (see "Ads" in the guide).
+
+HTTP methods keep their colours, but with the status tokens: PUT is orange and PATCH purple today (`tools/api-tester/components/MethodSelector.tsx:17`), both become `warning`.
+
 ### #64 Automatic checks
 
 | P | Check |
@@ -208,4 +211,4 @@ Order by severity and shared code:
 | P2 | Screenshots at 320px and 1440px in both themes, no horizontal scrolling |
 | P3 | Hard-coded texts in JSX |
 
-New packages for these checks are a decision of the owner.
+Development packages are allowed for these checks if they are maintained and needed. Prefer a small ESLint rule of our own where it is enough, for example for palette classes, raw elements and `onClick` on a `div`.
