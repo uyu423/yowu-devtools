@@ -1,0 +1,375 @@
+# Design system of apps/web
+
+This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over design skills, over older documents and over existing code. [AUDIT.md](AUDIT.md) lists where the code differs.
+
+## Status
+
+Most of this guide is a specification. As of v1.12.1 the code has:
+
+| Part | In the code | Comes with |
+|---|---|---|
+| Colour tokens, dark overrides, reduced motion rule | No. Tailwind 3 palette classes with `dark:` | #60 |
+| Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | No. Tailwind 3.4, where 4px is `rounded` | #60 |
+| `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar` | No | #61 |
+| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ModeToggle`, `FileInput`, `ErrorBanner`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, they do not meet every rule below | Changed in #61 |
+| Home and app shell as described | No | #62 |
+| Page patterns in the tools | Partly | #63 |
+| Automatic checks | No | #64 |
+
+Update this table when an issue is done.
+
+## Principles
+
+1. The tool comes first. Input, main action and result are visible before explanations and ads.
+2. The same thing looks the same everywhere. A tool never has its own button, field or dialog.
+3. Neutral surfaces and 1px borders separate areas. Colour means something: action, selection, focus or status.
+4. Dense but readable. Controls are compact with a mouse and grow for touch. Text does not shrink.
+5. Everything works by keyboard, by touch and in both themes.
+6. Input is never lost: errors keep it, and actions that delete something ask first or can be undone.
+
+Fixed decisions: NanumSquareNeo and Pretendard, lucide icons, blue as brand colour, class based dark mode. Do not add UI, icon or animation libraries.
+
+## Colour tokens
+
+#60 defines each token as `--color-<name>` in `@theme` and overrides the same variable in `.dark`. A class such as `bg-surface` then works in both themes without `dark:`.
+
+```css
+@custom-variant dark (&:where(.dark, .dark *));
+@theme {
+  --color-surface: #ffffff;
+}
+.dark {
+  --color-surface: #1f2937;
+}
+```
+
+Values are hex on purpose: the default palette of Tailwind 4 uses other values, so references to it could change the ratios below.
+
+"Today" is the class to use until #60 is done.
+
+| Token | Light | Dark | Use | Today |
+|---|---|---|---|---|
+| `canvas` | `#f9fafb` | `#111827` | Page background | `bg-gray-50 dark:bg-gray-900` |
+| `surface` | `#ffffff` | `#1f2937` | Panels, fields, dialogs, menus | `bg-white dark:bg-gray-800` |
+| `surface-muted` | `#f3f4f6` | `#18212f` | Panel headers, tracks, read-only areas | `bg-gray-100 dark:bg-gray-900` |
+| `surface-hover` | `#e5e7eb` | `#374151` | Hover of rows and neutral buttons | `bg-gray-200 dark:bg-gray-700` |
+| `surface-selected` | `#eff6ff` | `#172554` | Selected option, row or page | `bg-blue-50 dark:bg-blue-950` |
+| `foreground` | `#111827` | `#f3f4f6` | Main text | `text-gray-900 dark:text-gray-100` |
+| `muted` | `#4b5563` | `#b0b7c3` | Secondary text, placeholders, icons | `text-gray-600 dark:text-gray-300` |
+| `link` | `#1d4ed8` | `#93c5fd` | Links, text of a selected option | `text-blue-700 dark:text-blue-300` |
+| `line` | `#e5e7eb` | `#374151` | Decorative borders and dividers | `border-gray-200 dark:border-gray-700` |
+| `control` | `#7b8290` | `#8b93a1` | Borders of fields, checkboxes and outlined buttons | `border-gray-500 dark:border-gray-400` |
+| `primary` | `#2563eb` | `#2563eb` | Fill of the primary button | `bg-blue-600` |
+| `primary-hover` | `#1d4ed8` | `#1d4ed8` | Its hover | `hover:bg-blue-700` |
+| `on-primary` | `#ffffff` | `#ffffff` | Text on `primary` and `danger` | `text-white` |
+| `accent` | `#2563eb` | `#60a5fa` | Border of a selected option, checked box, progress | `blue-600 dark:blue-400` |
+| `on-accent` | `#ffffff` | `#111827` | Check mark on `accent` | `text-white dark:text-gray-900` |
+| `focus` | `#2563eb` | `#60a5fa` | Focus ring only | `ring-blue-600 dark:ring-blue-400` |
+| `danger` | `#b91c1c` | `#b91c1c` | Fill of a destructive or stop button | `bg-red-700` |
+| `danger-hover` | `#991b1b` | `#991b1b` | Its hover | `hover:bg-red-800` |
+| `danger-text` | `#b91c1c` | `#fca5a5` | Error text, removed lines | `text-red-700 dark:text-red-300` |
+| `danger-surface` | `#fef2f2` | `#450a0a` | Error box | `bg-red-50 dark:bg-red-950` |
+| `danger-border` | `#dc2626` | `#f87171` | Border of an error box or invalid field | `border-red-600 dark:border-red-400` |
+| `success-text` | `#166534` | `#86efac` | Success text, added lines | `text-green-800 dark:text-green-300` |
+| `success-surface` | `#f0fdf4` | `#052e16` | Success box | `bg-green-50 dark:bg-green-950` |
+| `success-border` | `#16a34a` | `#22c55e` | Its border | `border-green-600 dark:border-green-500` |
+| `warning-text` | `#92400e` | `#fcd34d` | Warning text | `text-amber-800 dark:text-amber-300` |
+| `warning-surface` | `#fffbeb` | `#451a03` | Warning box | `bg-amber-50 dark:bg-amber-950` |
+| `warning-border` | `#d97706` | `#f59e0b` | Its border | `border-amber-600 dark:border-amber-500` |
+| `info-text` | `#1e40af` | `#bfdbfe` | Note text | `text-blue-800 dark:text-blue-200` |
+| `info-surface` | `#eff6ff` | `#172554` | Note box | `bg-blue-50 dark:bg-blue-950` |
+| `info-border` | `#2563eb` | `#60a5fa` | Its border | `border-blue-600 dark:border-blue-400` |
+| `inverse` | `#111827` | `#f3f4f6` | Tooltip | `bg-gray-900 dark:bg-gray-100` |
+| `on-inverse` | `#ffffff` | `#111827` | Text in a tooltip | `text-white dark:text-gray-900` |
+| `code-string` | `#047857` | `#6ee7b7` | Strings | `text-emerald-700 dark:text-emerald-300` |
+| `code-number` | `#7e22ce` | `#d8b4fe` | Numbers | `text-purple-700 dark:text-purple-300` |
+| `code-keyword` | `#c2410c` | `#fdba74` | Booleans, keywords | `text-orange-700 dark:text-orange-300` |
+| `match` | `#fef08a` | `#713f12` | Search match | `bg-yellow-200 dark:bg-yellow-900` |
+| `match-current` | `#fdba74` | `#9a3412` | Current search match | `bg-orange-300 dark:bg-orange-800` |
+
+"Today" is the nearest palette class. For `surface-muted`, `muted` and `control` in dark mode and `control` in light mode it is not the same colour.
+
+Rules:
+
+- Keys in code use `foreground`, `null` uses `muted`. Text inside a match always uses `foreground`.
+- `primary` is for the one primary action. A selected option uses `surface-selected`, `link` and an `accent` border. In dark mode `primary` has only 2.84:1 against `surface`, so it never marks a state.
+- `line` has too little contrast to show where a control is. Use `control` for that.
+- Status is never shown by colour alone: add an icon, a sign (`+`, `-`) or a word.
+- HTTP methods and versions are plain badges with text, not a palette of their own.
+- Do not reduce the contrast of text with opacity. Disabled controls are the only exception.
+
+### Allowed pairs
+
+Contrast by WCAG 2, light / dark. Text needs 4.5:1, borders of controls and focus rings 3:1. Text may only be used on the backgrounds listed for it.
+
+| Front | canvas | surface | surface-muted | surface-hover | surface-selected |
+|---|---|---|---|---|---|
+| `foreground` | 16.97 / 16.12 | 17.74 / 13.34 | 16.12 / 14.70 | 14.33 / 9.36 | 16.30 / 13.34 |
+| `muted` | 7.23 / 8.79 | 7.56 / 7.28 | 6.87 / 8.02 | 6.11 / 5.11 | 6.95 / 7.28 |
+| `link` | 6.41 / 9.84 | 6.70 / 8.14 | 6.09 / 8.97 | 5.41 / 5.71 | 6.16 / 8.14 |
+| `danger-text` | 6.19 / 9.34 | 6.47 / 7.74 | 5.88 / 8.52 | 5.23 / 5.43 | not allowed |
+| `control` (3:1) | 3.70 / 5.73 | 3.86 / 4.75 | 3.51 / 5.23 | 3.12 / 3.33 | 3.55 / 4.75 |
+| `accent`, `focus` (3:1) | 4.95 / 6.98 | 5.17 / 5.78 | 4.70 / 6.36 | 4.17 / 4.05 | 4.75 / 5.78 |
+
+| Status | text on its surface | text on `surface` | `foreground` on its surface | border on its surface | border on `surface` |
+|---|---|---|---|---|---|
+| danger | 5.91 / 8.51 | 6.47 / 7.74 | 16.21 / 14.68 | 4.42 / 5.84 | 4.83 / 5.31 |
+| success | 6.81 / 10.62 | 7.13 / 10.46 | 16.94 / 13.55 | 3.15 / 6.55 | 3.30 / 6.44 |
+| warning | 6.84 / 10.39 | 7.09 / 10.18 | 17.10 / 13.61 | 3.07 / 6.97 | 3.19 / 6.84 |
+| info | 8.01 / 10.34 | 8.72 / 10.34 | 16.30 / 13.34 | 4.75 / 5.78 | 5.17 / 5.78 |
+
+| Pair | Light | Dark |
+|---|---|---|
+| `on-primary` on `primary` / `primary-hover` | 5.17 / 6.70 | 5.17 / 6.70 |
+| `on-primary` on `danger` / `danger-hover` | 6.47 / 8.31 | 6.47 / 8.31 |
+| `on-accent` on `accent` | 5.17 | 6.98 |
+| `on-inverse` on `inverse` | 17.74 | 16.12 |
+| `code-string` on `surface` / `surface-muted` | 5.48 / 4.98 | 9.63 / 10.61 |
+| `code-number` on `surface` / `surface-muted` | 6.98 / 6.34 | 8.31 / 9.15 |
+| `code-keyword` on `surface` / `surface-muted` | 5.18 / 4.70 | 8.71 / 9.59 |
+| `foreground` on `match` / `match-current` | 15.24 / 10.52 | 7.88 / 6.64 |
+
+`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs. The ratios in the tables were calculated by hand with the WCAG formula. The script has not been run yet: run it at the start of #60, correct the tables if a value differs, and remove this note.
+
+## Type
+
+| Class | Size / line | Use |
+|---|---|---|
+| `text-xs` | 12 / 16 | Badges, counters, hints, table headers. The smallest size allowed |
+| `text-sm` | 14 / 20 | Controls, labels, tables, code, body text in tools |
+| `text-base` | 16 / 24 | Body text of help and text pages, fields on touch devices |
+| `text-lg` | 18 / 28 | Dialog title |
+| `text-xl` | 20 / 28 | `h1` of a tool |
+| `text-2xl` | 24 / 32 | `h1` of the home page, one large result value |
+
+- Weights: 400 text, 500 controls and labels, 600 headings. No other weights.
+- Section headings (`h2`) in a tool are `text-sm font-semibold`. No uppercase and no letter spacing: they do nothing for Korean, Japanese and Chinese.
+- `font-mono` for input and output of tools, URLs, tokens and hashes. `tabular-nums` for changing numbers.
+- Fields have `pointer-coarse:text-base`. Safari on iOS zooms into fields with a smaller font.
+- Running text has at most `max-w-prose`.
+
+## Space, shape and size
+
+| Property | Values |
+|---|---|
+| Spacing | 4px steps: `1` inside a group of icons, `2` between controls, `3` inside panels, `4` between panels, `6` between page sections |
+| Page padding | `p-4 md:p-6` |
+| Radius (Tailwind 4 names) | `rounded-sm` 4px badge and checkbox, `rounded-md` 6px control, `rounded-lg` 8px panel and dialog, `rounded-full` switch, range and spinner only |
+| Border | 1px. 2px only for the drop area of a file |
+| Elevation | None on the page. Menu, select list and tooltip: border and `shadow-lg`. Dialog and drawer: border and `shadow-xl` |
+| Icons | 16px (`size-4`) in controls, 20px (`size-5`) in the header of the app, 24px in empty states. `aria-hidden` next to text |
+
+Do not put a panel into a panel. Use a heading and a divider.
+
+### Control height
+
+| Size | Mouse | Touch | Use |
+|---|---|---|---|
+| `md` | 36px `h-9` | 44px `pointer-coarse:min-h-11` | Default for buttons, fields, selects, tabs |
+| `sm` | 32px `h-8` | 44px for main actions, else at least 32px | Panel headers, table rows, dense option bars |
+
+- All controls in one row have the same height. No `mt-*` to line up a button with a field: put both into a grid with aligned ends.
+- No target is smaller than 24 x 24px (WCAG 2.2, 2.5.8), also inside tables.
+- 44px is required on touch for: primary action, copy and download of the main result, menu, close, file selection, navigation.
+
+### Width and breakpoints
+
+| Name | Class | Tools |
+|---|---|---|
+| Narrow | `max-w-3xl` | One small form: time, cron |
+| Medium | `max-w-5xl` | One column with input and result |
+| Wide | `max-w-[90rem]` | Two panels side by side, viewers, request tools |
+| Full | none | Studio |
+
+`width` in `src/tools/index.ts` must match. API Burst Test has `max-w-7xl` today and becomes Wide in #63.
+
+Breakpoints are those of Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. The smallest supported width is 320px. The open sidebar takes 288px from `lg` on, so at 1024px a tool has only 736px. Use container queries inside tools, or `xl`, for a layout with two columns.
+
+### Layers
+
+| z-index | Layer |
+|---|---|
+| 10 | Sticky bars and handles inside the page |
+| 20 | Backdrop of the navigation |
+| 30 | Navigation |
+| 40 | Notices such as the install prompt |
+| 50 | Dialog or drawer with its backdrop |
+| 60 | Menu and select list, also inside a dialog |
+| 70 | Tooltip, progress bar of the navigation |
+
+Use only these values. Toasts keep the value of the library `sonner`.
+
+### Motion
+
+- Only colours change on hover and focus: `transition-colors duration-150`. No movement, scaling, pulsing or gradients.
+- A drawer may slide for 200ms. Dialogs and menus appear at once.
+- Movement that shows waiting is allowed: spinner and progress bar.
+- With `prefers-reduced-motion: reduce` there are no transitions and no smooth scrolling. A spinner becomes a static icon next to its text. #60 adds the global rule.
+
+## Components
+
+Rules for all controls:
+
+- Focus: `focus-visible:outline-2 outline-offset-2 outline-focus`. Never remove the outline without a replacement. Sticky bars must not cover the focused element.
+- Disabled: `disabled`, 50% opacity, no hover. If the reason is not obvious, say it next to the control. An action that starts work stays enabled and explains what is missing.
+- Loading: the control keeps its width, shows a spinner with text, has `aria-busy` and ignores further clicks.
+- Names: visible text or `aria-label`. `title` or a tooltip alone is not a name for touch users.
+- A clickable thing is a `button` or `a`, never a `div`. A row that opens something contains a button that fills it, next to its other buttons.
+- Nothing appears on hover only. Secondary actions are always visible in `muted`.
+
+### Button
+
+| Variant | Look | Use |
+|---|---|---|
+| `primary` | `bg-primary text-on-primary` | The one main action of the page or dialog |
+| `secondary` | `bg-surface border-control text-foreground` | Other actions |
+| `ghost` | No border, `text-muted`, hover `surface-hover` | Actions in headers and rows |
+| `danger` | `bg-danger text-on-primary` | Confirm deletion, stop running work |
+
+Sizes `sm` and `md`. `type="button"` unless it submits. Icon before the text.
+
+- Do: name the action with a verb. Keep the text on mobile for the primary action.
+- Don't: give an action its own colour because it opens another tool. Use `secondary`, with the external icon only if it opens a new tab.
+
+### IconButton and CopyButton
+
+Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and tooltip. `CopyButton` copies, shows a check for 2 seconds and announces the result through the toast. It is disabled without a value and reports a failure.
+
+- Do: use icons without text only for copy, close, delete, reset, share, search, menu and previous or next.
+- Don't: hide the text of any other button on mobile.
+
+### Field, Input and Textarea
+
+`Field` connects label, control, hint and error (`htmlFor`, `aria-describedby`, `aria-invalid`). Label above the control, hint below, the error replaces the hint.
+
+- Look: `bg-surface border-control rounded-md px-3 text-sm`, placeholder in `muted`. Invalid: `border-danger-border`.
+- A placeholder shows an example. It never replaces the label. In a table of fields each field has an `aria-label` with its column.
+- Numbers: check on blur, not while typing. Do not silently replace what the user typed: show the limits.
+- Secrets have `type="password"` with a button that shows them, and `autocomplete="off"`.
+- A help icon next to a label is an `IconButton` that opens the explanation also by click. Information needed to use a field is a visible hint, not a tooltip.
+
+### Select
+
+The shared `Select` for all lists of options. Up to 4 short options: `SegmentedControl`. Keyboard: arrows, Home, End, Enter, Escape, typing. Needs a label from `Field`. Don't use a native `<select>` next to it.
+
+### SegmentedControl and ModeToggle
+
+One of 2 to 4 options that change the result at once, such as encode and decode. `role="group"` with a name, buttons with `aria-pressed`. Selected: `bg-surface-selected text-link border-accent`. Not selected: `bg-surface text-muted border-control`. It wraps on mobile. `ModeToggle` becomes this component in #61.
+
+### Tabs
+
+Switch between views of the same result (body and headers, summary and details). `tablist`, `tab`, `tabpanel`, one tab stop, arrows move, underline in `accent`. Don't use tabs for options that change the result.
+
+### Checkbox, Radio and Switch
+
+- Checkbox: an option that is on or off. Box 16px, `border-control`, checked `bg-accent`. The label belongs to the target.
+- Radio: one of several options with explanations. One tab stop, arrows move. The group has a visible label.
+- Switch: only for turning a step or feature on, `role="switch"` with a name.
+- Always the shared component, never a styled raw input.
+
+### Panel and ActionBar
+
+`Panel`: `bg-surface border-line rounded-lg`, optional header with `h2` on the left and actions on the right. `ActionBar` holds options on the left and actions on the right and wraps on small screens. Not sticky, except for the run bar of request tools.
+
+### EditorPanel and ResultPanel
+
+Label in the header, connected with the editor. Copy and download in the header of the result. Tab must be able to leave the editor: Escape, then Tab. The state is shown by an icon and text, not only by the colour of the border. Size changes by drag also work with arrow keys.
+
+### Dialog, ConfirmDialog, Drawer
+
+Built on `useDialog`: `role="dialog"`, `aria-modal`, name from its title, focus moves in and returns, Tab stays inside, Escape and backdrop close it. Title and close button on top, actions at the bottom right with the primary one last. On mobile it leaves 16px at the sides and its content scrolls.
+
+- Widths: `max-w-md` for questions, `max-w-2xl` for lists and forms.
+- `ConfirmDialog` for deleting several things or losing work: names what is lost, focus starts on cancel, the danger button repeats the verb. No `window.confirm` and no button that has to be clicked twice.
+- `Drawer` from the right for history, from the left for navigation.
+- Deleting one item needs no question if the toast offers undo.
+
+### Menu
+
+For 2 or more secondary actions. `role="menu"`, `aria-expanded` on the trigger, arrows move, Escape closes and returns the focus. If it contains settings instead of actions, it is a small dialog without `role="menu"`.
+
+### Tooltip
+
+Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-xs`. Escape hides it. Never the only place for something the user must know, because touch does not show it.
+
+### Badge
+
+`text-xs rounded-sm px-1.5`, neutral or one status colour. For counts, versions, states. No gradient, no animation.
+
+### Disclosure
+
+A button with chevron and `aria-expanded` that shows a section. Heading level fits the page. Use it for advanced options, not for the main input.
+
+### Empty, loading and error
+
+| State | Look | Behaviour |
+|---|---|---|
+| Empty | Text in `muted`, optional 24px icon, one action such as "Example" | Says what to do. Keeps the size of the later result |
+| Loading | `Spinner` with text after 300ms, `ProgressBar` if the share is known | `role="status"`. Work over 1 second can be cancelled |
+| Error of a field | Text below the field | `aria-invalid`, says how to fix it |
+| Error of the input or a request | `ErrorBanner` directly above the result | `role="alert"`, technical details can be opened, input stays |
+| Partial or old result | `warning` box | Says what is missing |
+| Success | Result itself, toast for copy, save and share | No box |
+
+Toasts are for confirmations. Never put an error only into a toast if the user has to act on it.
+
+## Page patterns
+
+Order for all tools: `ToolHeader`, work area, ad, `ToolInfoSection` with help. Ads are never between input, action, error and result. `ToolHeader` has the `h1`, one line of description and share and reset. Reset clears input only after a question or with undo.
+
+| Pattern | Tools | Options | Primary action | Result and errors |
+|---|---|---|---|---|
+| Converter | url, base64, yaml, hash, jwt-encoder | `ActionBar` between input and result | None if it converts while typing. Copy of the result is `secondary` | Below the input, or to its right from `xl` for Wide. Error above the result |
+| Generator | uuid, password | Panel on top | "Generate" at the end of the options | Below, copy per row and copy all in the header |
+| Viewer | json, diff, jwt-decoder, url-parser, curl-parser, string-length, regex, time, cron | `ActionBar` of the result, because options change the view | None | Next to or below the input. Search, copy and download in the header of the result |
+| Request | api-tester, api-diff, api-burst-test | Below the URL, in disclosures | "Send" or "Run" at the right end of the URL row, turns into "Stop" (`danger`) | To the right from `xl`, else below. `ErrorBanner` in place of the response |
+| Studio | image-studio, video-studio | Steps in the right panel, each a `Disclosure` with a `Switch` | "Export" at the bottom of the panel, always visible | Preview on the left. Progress and cancel at the export button |
+
+- The input is empty at the start and offers "Example" where a format is expected.
+- The file selection is a button in the header of the input, and the whole input accepts a dropped file. A large drop area is only for the studio.
+- Shortcuts are listed in tooltips and in the help. They never are the only way.
+- Links to other tools ("Open in ...") are `secondary` buttons in the header of the result.
+
+Home and shell (#62): the home page starts with one sentence, a search field and the tools in groups. Text about the project comes after the tools. The search for tools has a visible button in the shell. The install prompt covers neither content nor the primary action.
+
+## Mobile and touch
+
+- No horizontal scrolling of the page at 320px. Tables, code and diffs scroll in their own area.
+- Order on small screens: input, options, primary action, error, result.
+- The first screen of a tool shows its input.
+- Use `dvh`, not `vh`, for heights that fill the screen.
+- Everything that works by drag (crop, sort, resize) also works by buttons or fields (WCAG 2.2, 2.5.7) and with pointer events.
+- `hover:` styles are only decoration.
+
+## Texts
+
+- All texts come from `src/i18n`, in en-US, ko-KR, ja-JP, zh-CN and es-ES.
+- Buttons: a verb and at most 3 words. The same action has the same key everywhere, for example `common.copy`.
+- Errors: what happened, then what to do. No apology, no error code alone. "The URL has no host. Add one, for example https://example.com."
+- No sentences built from parts. Use placeholders such as `{count}` and translate the whole sentence.
+- No full stop in labels and buttons, full stop in sentences. No exclamation marks, no emoji, no capital letters for emphasis.
+- Format numbers and dates with the locale of the page, not of the browser.
+
+| Language | Style |
+|---|---|
+| English | Sentence case |
+| Korean | Buttons as nouns (`복사`), sentences in `~습니다`, requests in `~해 주세요` |
+| Japanese | Buttons as nouns, sentences in です・ます |
+| Chinese | Short verbs, full width punctuation in sentences |
+| Spanish | Buttons in the infinitive (`Copiar`), address with `tú` |
+
+Spanish and English texts are often much longer than Korean, Japanese and Chinese ones. Buttons grow and wrap, they never cut text. Check es-ES for length and ko-KR for line breaks (`break-keep`).
+
+## Before merging
+
+- [ ] One primary action, all controls in a row have one height
+- [ ] Only tokens and shared components, no new variant inside a tool
+- [ ] Empty, loading, error and disabled states exist
+- [ ] Light and dark mode checked
+- [ ] 320px, 768px, 1024px with open sidebar and 1440px checked
+- [ ] Whole task done by keyboard, focus always visible
+- [ ] Every control has a name, every field a label, errors are announced
+- [ ] Touch: nothing depends on hover, sizes as above
+- [ ] Texts in all 5 languages, no hard-coded string
+- [ ] New colour or pair: table changed and `contrast.mjs` passes
+- [ ] This guide changed if a token, component or pattern changed
