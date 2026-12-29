@@ -169,7 +169,6 @@ const TimeTool: React.FC = () => {
                 aria-invalid={epochError ? true : undefined}
                 isCode
                 trimsPaste
-                inputMode="numeric"
                 className="font-mono"
                 placeholder={t('tool.time.epochPlaceholder')}
               />

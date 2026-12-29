@@ -106,7 +106,7 @@ export const koKR = {
     unableToCopyShareLink: '공유 링크를 복사할 수 없습니다.',
     sharedSuccessfully: '공유되었습니다.',
     shareMessage:
-      '모든 처리를 브라우저에서 하므로 데이터가 공개되지 않습니다.',
+      '입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다.',
     unableToShare: '공유할 수 없습니다.',
     sharedUrlInvalid: '공유 URL이 유효하지 않습니다. 기본 상태로 복원합니다.',
     unableToCopy: '클립보드에 복사할 수 없습니다.',

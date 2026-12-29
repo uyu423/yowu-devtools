@@ -104,7 +104,7 @@ export const zhCN = {
     shareLinkCopied: '分享链接已复制。',
     unableToCopyShareLink: '无法复制分享链接。',
     sharedSuccessfully: '分享成功。',
-    shareMessage: '所有处理都在浏览器中完成，您的数据不会公开。',
+    shareMessage: '您输入的内容在浏览器中处理，不会发送到我们的服务器。',
     unableToShare: '无法分享。',
     sharedUrlInvalid: '分享URL无效。正在恢复默认状态。',
     unableToCopy: '无法复制到剪贴板。',

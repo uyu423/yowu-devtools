@@ -106,7 +106,7 @@ export const jaJP = {
     unableToCopyShareLink: '共有リンクをコピーできません。',
     sharedSuccessfully: '共有されました。',
     shareMessage:
-      'すべての処理はブラウザ内で行われ、データは公開されません。',
+      '入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。',
     unableToShare: '共有できません。',
     sharedUrlInvalid: '共有URLが無効です。デフォルト状態に戻します。',
     unableToCopy: 'クリップボードにコピーできません。',
