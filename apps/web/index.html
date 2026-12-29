@@ -8,7 +8,23 @@
          and other SEO tags of each page, and fills the empty root element. -->
     <title>Yowu's DevTools</title>
     <meta name="naver-site-verification" content="864d7acc0fcc19f0e3da6dc2422c36f1be1f4e95" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#111827" />
+    <!-- Theme before the first paint, or a dark page would start white. Same
+         choice as src/hooks/useTheme.tsx (tested), which takes over later. -->
+    <script>
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem('yowu-devtools:common:theme');
+        } catch (error) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+        }
+        document.documentElement.classList.add(theme);
+      })();
+    </script>
     <!-- Favicons for better Google Search recognition -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

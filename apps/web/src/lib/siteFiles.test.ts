@@ -1,9 +1,13 @@
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { useTheme } from '@/hooks/useThemeHooks';
 import { I18N } from '@/i18n';
 import { STATIC_PAGES } from '@/i18n/staticPages';
 import { TOOL_HELP, TOOL_HELP_TITLES } from '@/i18n/toolHelp';
 import type { LocaleCode } from '@/lib/constants';
 import { buildLocalePath } from '@/lib/i18nUtils';
+import { STORAGE_KEYS } from '@/lib/storageKeys';
 import {
   expectHeadingOrder,
   fileOf,
@@ -433,8 +437,51 @@ describe('scripts in the page', () => {
 
   afterEach(() => {
     document.documentElement.removeAttribute('data-js');
+    document.documentElement.removeAttribute('class');
     document.body.innerHTML = '';
     history.replaceState(null, '', '/');
+  });
+
+  it.each([
+    // Stored theme, dark system, class before the first paint
+    ['dark', false, 'dark'],
+    ['light', true, 'light'],
+    ['system', true, 'dark'],
+    ['system', false, 'light'],
+    [null, true, 'dark'],
+    [null, false, 'light'],
+  ])('set the theme %s with a dark system = %s to %s', (stored, dark, shown) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: dark && query === '(prefers-color-scheme: dark)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    if (stored) localStorage.setItem(STORAGE_KEYS.common.theme, stored);
+    runInlineScripts('/json/');
+    expect(document.documentElement.className).toBe(shown);
+    // The app agrees, so nothing changes when it starts
+    renderHook(() => useTheme(), { wrapper: ThemeProvider });
+    expect(document.documentElement.className).toBe(shown);
+  });
+
+  it('set the theme when the storage cannot be read', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    runInlineScripts('/');
+    expect(document.documentElement.className).toBe('light');
+  });
+
+  it('set the theme before third-party scripts and the app', () => {
+    for (const { doc, address } of pages) {
+      const scripts = [...doc.querySelectorAll('script')];
+      const theme = scripts.findIndex((script) =>
+        script.textContent!.includes(STORAGE_KEYS.common.theme)
+      );
+      const external = scripts.findIndex((script) => script.src);
+      expect(theme, address).toBeGreaterThanOrEqual(0);
+      expect(external, address).toBeGreaterThan(theme);
+    }
   });
 
   it('hide shared input before third-party scripts run', () => {
