@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { safeLocalStorage } from '@/lib/safeStorage';
 import type { StoredFormat } from '@/lib/storedValue';
 import { blockStorage, fillStorage } from '@/test/brokenStorage';
-import { useSaveSize, useStoredValue } from '../useStoredValue';
+import { useStoredValue } from '../useStoredValue';
 
 const KEY = 'yowu-devtools:test:list';
 const LIST: StoredFormat<string[]> = {
@@ -126,26 +126,5 @@ describe('useStoredValue', () => {
     // What changed without a listener is there when it is shown again
     store('later');
     expect(setup().current[0]).toEqual(['later']);
-  });
-});
-
-describe('useSaveSize', () => {
-  const open = (key: string | undefined, size: number) =>
-    renderHook((props: { size: number }) => useSaveSize(key, props.size), {
-      initialProps: { size },
-    });
-
-  it('stores a size only after it has changed', () => {
-    const { rerender } = open(KEY, 300);
-    expect(localStorage.getItem(KEY)).toBeNull();
-    rerender({ size: 340 });
-    expect(localStorage.getItem(KEY)).toBe('340');
-    rerender({ size: 300 });
-    expect(localStorage.getItem(KEY)).toBe('300');
-  });
-
-  it('stores nothing for a panel without a key', () => {
-    open(undefined, 300).rerender({ size: 340 });
-    expect(localStorage).toHaveLength(0);
   });
 });

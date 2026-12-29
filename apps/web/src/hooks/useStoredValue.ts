@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { safeLocalStorage } from '@/lib/safeStorage';
+import { useCallback, useSyncExternalStore } from 'react';
 import {
   changeStored,
   getStoredSource,
@@ -20,14 +19,4 @@ export function useStoredValue<T>(format: StoredFormat<T>) {
     [format]
   );
   return [value, change] as const;
-}
-
-/** Saves the size of a panel after the user changed it, not when it opens. */
-export function useSaveSize(key: string | undefined, size: number) {
-  const savedRef = useRef(size);
-  useEffect(() => {
-    if (size === savedRef.current) return;
-    savedRef.current = size;
-    if (key) safeLocalStorage.write(key, String(size));
-  }, [key, size]);
 }
