@@ -91,16 +91,6 @@ const DiffTool: React.FC = () => {
     return leftShouldUse || rightShouldUse;
   }, [state.left, state.right]);
 
-  // Request ID for Worker response ordering (v1.2.0)
-  const [requestId, setRequestId] = React.useState<number | undefined>(undefined);
-  
-  // Generate request ID when inputs change
-  React.useEffect(() => {
-    if (shouldUseWorker && hasDiff) {
-      setRequestId((prev) => (prev ?? 0) + 1);
-    }
-  }, [shouldUseWorker, hasDiff, debouncedLeft, debouncedRight]);
-
   const workerRequest = useMemo(() => {
     if (!shouldUseWorker || !hasDiff) {
       return null;
@@ -122,7 +112,6 @@ const DiffTool: React.FC = () => {
     workerUrl: createDiffWorker,
     shouldUseWorker: shouldUseWorker && hasDiff,
     request: workerRequest,
-    requestId,
     timeout: 10_000, // 10 seconds timeout
   });
 

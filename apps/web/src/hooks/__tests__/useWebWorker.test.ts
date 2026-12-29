@@ -89,6 +89,30 @@ describe('useWebWorker', () => {
     expect(result.current.result).toEqual({ success: true, output: 'A' });
   });
 
+  it('tells its own requests apart, even within a millisecond', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 0 });
+    const { result, rerender } = setup({ request: A });
+    rerender({ request: B });
+    const [worker] = FakeWorker.created;
+    const [first, second] = worker.postMessage.mock.calls.map(([message]) => message.requestId);
+    worker.reply({ success: true, output: 'A', requestId: first });
+    expect(result.current).toEqual({ ...IDLE, isProcessing: true });
+    worker.reply({ success: true, output: 'B', requestId: second });
+    expect(result.current.result?.output).toBe('B');
+  });
+
+  it('keeps the last answer during the next request, but not after a pause', () => {
+    const { result, rerender } = setup({ request: A, requestId: 1 });
+    const answer = { success: true, output: 'A', requestId: 1 };
+    FakeWorker.created[0].reply(answer);
+    rerender({ request: B, requestId: 2 });
+    expect(result.current).toEqual({ result: answer, isProcessing: true, error: null });
+    rerender({ request: null });
+    expect(result.current).toEqual(IDLE);
+    rerender({ request: A, requestId: 3 });
+    expect(result.current).toEqual({ ...IDLE, isProcessing: true });
+  });
+
   it('ignores the late answer to an earlier request', () => {
     const { result, rerender } = setup({ request: A, requestId: 1 });
     rerender({ request: B, requestId: 2 });
@@ -192,13 +216,24 @@ describe('useWebWorker', () => {
   it.each([
     [new Error('blocked by CSP'), { code: 'crash', message: 'blocked by CSP' }],
     ['text', { code: 'crash' }],
-  ])('reports a worker that cannot be created (%s)', (thrown, error) => {
+  ])('reports a worker that cannot be created (%s)', async (thrown, error) => {
     const workerUrl = () => {
       throw thrown;
     };
     const { result } = setup({ request: A, workerUrl });
+    await act(async () => {});
     expect(result.current).toEqual({ ...IDLE, error });
     expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  it('says nothing about a failed start once the request is withdrawn', async () => {
+    const workerUrl = () => {
+      throw new Error('blocked by CSP');
+    };
+    const { result, rerender } = setup({ request: A, workerUrl });
+    rerender({ request: null, workerUrl });
+    await act(async () => {});
+    expect(result.current).toEqual(IDLE);
   });
 
   it('stays idle in browsers without workers', () => {

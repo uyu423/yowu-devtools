@@ -1,8 +1,16 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { verifyJwtSignature } from '@/lib/jwtUtils';
 import { STORAGE_KEYS, buildToolStateKey } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
 import { jwtDecoderTool } from '.';
+
+// Verifies for real unless a test replaces it
+vi.mock('@/lib/jwtUtils', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/jwtUtils')>();
+  return { ...original, verifyJwtSignature: vi.fn(original.verifyJwtSignature) };
+});
+afterEach(() => void vi.mocked(verifyJwtSignature).mockReset());
 
 vi.mock('@uiw/react-codemirror', () => ({
   default: (props: {
@@ -162,6 +170,22 @@ describe('time claims', () => {
     expect(pageText()).toContain(localTime(1300819380));
   });
 
+  it('checks a new token against the current time', () => {
+    at(1300819379);
+    open(RFC7515_A1);
+    expect(screen.getByText('Valid')).toBeTruthy();
+    vi.setSystemTime(1300819381 * 1000);
+    const input = screen.getByPlaceholderText(/^Paste JWT token/);
+    fireEvent.change(input, {
+      target: { value: unsigned('{"alg":"none"}', '{"exp":1300819380}') },
+    });
+    expect(screen.getByText('Invalid')).toBeTruthy();
+    fireEvent.change(input, {
+      target: { value: unsigned('{"alg":"none"}', '{"exp":1300819382}') },
+    });
+    expect(screen.getByText('Valid')).toBeTruthy();
+  });
+
   it('rejects a token at its expiry time, as RFC 7519 asks', () => {
     at(1300819380);
     open(RFC7515_A1);
@@ -243,6 +267,86 @@ describe('signature verification', () => {
     expect(await screen.findByText('Verified')).toBeTruthy();
   });
 
+  it('forgets the result when the token is removed', async () => {
+    open(SIGNED[0][1], SECRET);
+    expect(await screen.findByText('Verified')).toBeTruthy();
+    const input = screen.getByPlaceholderText(/^Paste JWT token/);
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.change(input, { target: { value: SIGNED[1][1] } });
+    expect(screen.getByText('Not verified')).toBeTruthy();
+    expect(await screen.findByText('Verified')).toBeTruthy();
+  });
+
+  describe('while an earlier verification is still running', () => {
+    /** Verifications end when the test says so, in any order */
+    function holdVerifications() {
+      const pending: { args: string[]; end: (result: boolean | Error) => Promise<void> }[] = [];
+      vi.mocked(verifyJwtSignature).mockImplementation(
+        (...args) =>
+          new Promise((resolve, reject) => {
+            pending.push({
+              args,
+              end: (result) =>
+                act(async () => (result instanceof Error ? reject(result) : resolve(result))),
+            });
+          })
+      );
+      return pending;
+    }
+    const [[, first], [, second]] = SIGNED;
+    const change = (placeholder: RegExp, value: string) =>
+      fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } });
+    const changes = {
+      token: () => change(/^Paste JWT token/, second),
+      key: () => change(/^Enter HMAC secret key/, 'other'),
+    };
+
+    it.each(['token', 'key'] as const)(
+      'shows only the result for the new %s',
+      async (changed) => {
+        const pending = holdVerifications();
+        open(first, SECRET);
+        changes[changed]();
+        expect(pending.map(({ args }) => args.slice(0, 2))).toEqual([
+          [first, SECRET],
+          changed === 'token' ? [second, SECRET] : [first, 'other'],
+        ]);
+
+        await pending[0].end(true);
+        expect(screen.getByText('Not verified')).toBeTruthy();
+        await pending[1].end(false);
+        expect(screen.getByText('Verification failed')).toBeTruthy();
+      }
+    );
+
+    it.each([
+      ['result', true],
+      ['error', new Error('late')],
+    ])('keeps the new result when the earlier %s follows', async (_name, late) => {
+      const pending = holdVerifications();
+      open(first, SECRET);
+      changes.key();
+      await pending[1].end(false);
+      await pending[0].end(late);
+      expect(screen.getByText('Verification failed')).toBeTruthy();
+      expect(screen.queryByText(/late/)).toBeNull();
+    });
+
+    it.each(['token', 'key'] as const)(
+      'drops the finished result as soon as the %s changes',
+      async (changed) => {
+        const pending = holdVerifications();
+        open(first, SECRET);
+        await pending[0].end(true);
+        expect(screen.getByText('Verified')).toBeTruthy();
+        changes[changed]();
+        expect(screen.getByText('Not verified')).toBeTruthy();
+        expect(screen.queryByText('Signature is valid.')).toBeNull();
+        expect(screen.queryByText('Enter a key above to verify the signature')).toBeNull();
+      }
+    );
+  });
+
   it('detects a changed payload', async () => {
     const [header, , signature] = SIGNED[0][1].split('.');
     open(`${header}.eyJzdWIiOiJhZG1pbiJ9.${signature}`, SECRET);
@@ -252,6 +356,7 @@ describe('signature verification', () => {
 
   it('says that a key is needed to check the signature', () => {
     open(SIGNED[0][1]);
+    expect(screen.getByText('Enter a key above to verify the signature')).toBeTruthy();
     expect(
       screen.getByText(/^Note: Decoding does not check the signature\. Enter a key/)
     ).toBeTruthy();

@@ -19,7 +19,6 @@ import {
 } from './components';
 import React, {
   useCallback,
-  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -34,6 +33,7 @@ import type { ToolDefinition } from '../types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { toast } from 'sonner';
 import { useCorsAllowlist } from '../api-tester/hooks';
+import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useToolState } from '@/hooks/useToolState';
@@ -281,23 +281,18 @@ const ApiDiffTool: React.FC = () => {
   );
 
   // Keyboard shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl/Cmd + Enter: Execute
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        e.preventDefault();
-        if (!isLoading) handleExecute();
-      }
-      // Esc: Cancel
-      if (e.key === 'Escape' && isLoading) {
-        e.preventDefault();
-        cancelRequests();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleExecute, isLoading, cancelRequests]);
+  useGlobalKeyDown((e) => {
+    // Ctrl/Cmd + Enter: Execute
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!isLoading) handleExecute();
+    }
+    // Esc: Cancel
+    if (e.key === 'Escape' && isLoading) {
+      e.preventDefault();
+      cancelRequests();
+    }
+  });
 
   // Handler wrappers
   const handleMethodChange = useCallback(

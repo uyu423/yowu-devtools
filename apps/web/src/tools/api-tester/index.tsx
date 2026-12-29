@@ -68,6 +68,7 @@ import { copyToClipboard } from '@/lib/clipboard';
 import { isCurlCommand } from '@/lib/curl/detectCurl';
 import { parseCurl } from '@/lib/curl/parseCurl';
 import { toast } from 'sonner';
+import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useNavigate } from 'react-router-dom';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -422,21 +423,16 @@ const ApiTesterTool: React.FC = () => {
 
   // Keyboard shortcuts: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to send,
   // Esc to cancel the running request
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault();
-        if (!isLoading && state.url.trim()) {
-          handleSend();
-        }
-      } else if (e.key === 'Escape' && isLoading) {
-        cancelRequest();
+  useGlobalKeyDown((e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!isLoading && state.url.trim()) {
+        handleSend();
       }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSend, cancelRequest, isLoading, state.url]);
+    } else if (e.key === 'Escape' && isLoading) {
+      cancelRequest();
+    }
+  });
 
   // Handle retry with extension (from modal)
   const handleRetryWithExtension = useCallback(

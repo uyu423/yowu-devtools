@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionResponse, RequestSpec, ResponseSpec, WebAppMessage } from '@yowu-devtools/shared';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
+import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { apiBurstTestTool } from '.';
 import { createBurstHeaderItem, createBurstParamItem, type ApiBurstTestState } from './types';
@@ -75,6 +76,18 @@ describe('running a test', () => {
     });
     await waitFor(() => expect(runButton().disabled).toBe(false));
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('accepts the shortcut as soon as the Run button is back', async () => {
+    store({});
+    renderApp(<Tool />);
+    startRun();
+    await pressOnceShown(() => screen.queryByRole('button', { name: 'Run' }), {
+      key: 'Enter',
+      ctrlKey: true,
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(runButton().disabled).toBe(false));
   });
 
   it('runs with fractional concurrency and non-Latin credentials from saved settings', async () => {

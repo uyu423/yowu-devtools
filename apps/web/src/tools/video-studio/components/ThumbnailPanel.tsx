@@ -3,6 +3,7 @@ import { Image, Clock, Download, ChevronDown, ChevronRight } from 'lucide-react'
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
 import { formatTime, parseTime, THUMBNAIL_FORMAT_OPTIONS } from '../constants';
+import { useTimeText } from '../hooks/useTimeText';
 import type { ThumbnailFormat } from '../types';
 
 interface ThumbnailPanelProps {
@@ -39,11 +40,7 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
   t,
 }) => {
   const [isExpanded, setIsExpanded] = React.useState(false); // Collapsed by default
-  const [inputValue, setInputValue] = React.useState(formatTime(thumbnailTime));
-
-  React.useEffect(() => {
-    setInputValue(formatTime(thumbnailTime));
-  }, [thumbnailTime]);
+  const [inputValue, setInputValue] = useTimeText(thumbnailTime);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputValue(e.target.value);

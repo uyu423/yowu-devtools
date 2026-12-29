@@ -32,7 +32,8 @@ interface UseWebWorkerOptions<TRequest, TResponse> {
   request: TRequest | null;
   onMessage?: (response: TResponse) => void;
   onError?: (error: WorkerError) => void;
-  // Request ID for ensuring response order (v1.2.0)
+  // Requests are numbered automatically to ignore late answers. A changed ID
+  // sends the same request again.
   requestId?: number | string;
   // Timeout in milliseconds (default: 10000ms = 10 seconds)
   timeout?: number;
@@ -87,11 +88,24 @@ export function useWebWorker<TRequest, TResponse>({
   const workerRef = useRef<Worker | null>(null);
   const currentRequestIdRef = useRef<number | string | undefined>(undefined);
   const timeoutRef = useRef<number | null>(null);
+  const requestCountRef = useRef(0);
+
+  // 요청이 바뀐 렌더에서 바로 처리 중으로 표시한다. 이전 결과는 새 응답이 올 때까지 남긴다.
+  const activeRequest = shouldUseWorker && isWorkerSupported ? request : null;
+  const [shown, setShown] = useState<{
+    request: TRequest | null;
+    requestId?: number | string;
+  }>({ request: null });
+  if (shown.request !== activeRequest || shown.requestId !== requestId) {
+    setShown({ request: activeRequest, requestId });
+    setIsProcessing(activeRequest !== null);
+    setError(null);
+    if (activeRequest === null) setResult(null);
+  }
 
   // Worker 생성
   useEffect(() => {
-    // Worker를 사용하지 않는 경우 처리하지 않음 (상태는 이미 false)
-    if (!shouldUseWorker || !isWorkerSupported || !request) {
+    if (activeRequest === null) {
       if (timeoutRef.current !== null) {
         window.clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
@@ -100,19 +114,11 @@ export function useWebWorker<TRequest, TResponse>({
         workerRef.current.terminate();
         workerRef.current = null;
       }
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsProcessing(false);
-      setError(null);
-      setResult(null);
       return;
     }
 
-    // Worker 시작 전 상태 설정 (필수)
-    setIsProcessing(true);
-    setError(null);
-
     // Store current request ID
-    const thisRequestId = requestId ?? Date.now();
+    const thisRequestId = requestId ?? ++requestCountRef.current;
     currentRequestIdRef.current = thisRequestId;
 
     // Worker 생성 (이미 있으면 재사용)
@@ -126,10 +132,17 @@ export function useWebWorker<TRequest, TResponse>({
       } catch (err) {
         const error: WorkerError =
           err instanceof Error ? { code: 'crash', message: err.message } : { code: 'crash' };
-        setError(error);
-        setIsProcessing(false);
-        onError?.(error);
-        return;
+        // 다른 worker 오류처럼 effect가 끝난 뒤에 알린다. microtask라서 화면이 표시되기 전에 반영된다.
+        let isCurrent = true;
+        queueMicrotask(() => {
+          if (!isCurrent) return;
+          setError(error);
+          setIsProcessing(false);
+          onError?.(error);
+        });
+        return () => {
+          isCurrent = false;
+        };
       }
     }
 
@@ -205,7 +218,7 @@ export function useWebWorker<TRequest, TResponse>({
     }, timeout);
 
     // Worker에 요청 전송 (requestId 포함)
-    worker.postMessage({ ...request, requestId: thisRequestId });
+    worker.postMessage({ ...activeRequest, requestId: thisRequestId });
 
     return () => {
       worker.removeEventListener('message', handleMessage);
@@ -216,7 +229,7 @@ export function useWebWorker<TRequest, TResponse>({
         timeoutRef.current = null;
       }
     };
-  }, [shouldUseWorker, isWorkerSupported, request, requestId, timeout, workerUrl, onMessage, onError]);
+  }, [activeRequest, requestId, timeout, workerUrl, onMessage, onError]);
 
   // Worker 정리
   useEffect(() => {

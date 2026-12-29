@@ -76,9 +76,8 @@ function validateUrl(url: string): { isValid: boolean; error?: string } {
   }
 }
 
-// URL 로드 모달 컴포넌트
+// URL 로드 모달 컴포넌트. 열려 있는 동안만 마운트하므로 항상 빈 입력으로 시작한다.
 interface UrlLoadModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onLoad: (url: string) => Promise<void>;
   isLoading: boolean;
@@ -86,7 +85,6 @@ interface UrlLoadModalProps {
 }
 
 const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
-  isOpen,
   onClose,
   onLoad,
   isLoading,
@@ -98,12 +96,9 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
 
   // 모달이 열릴 때 입력 필드에 포커스
   React.useEffect(() => {
-    if (isOpen) {
-      setUrl('');
-      setValidation({ isValid: true });
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  }, [isOpen]);
+    const timeoutId = setTimeout(() => inputRef.current?.focus(), 100);
+    return () => clearTimeout(timeoutId);
+  }, []);
 
   const handleUrlChange = (value: string) => {
     setUrl(value);
@@ -131,8 +126,6 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
       onClose();
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <div
@@ -343,13 +336,14 @@ const StringLengthTool: React.FC = () => {
       <ShareModal {...shareModalProps} />
       
       {/* URL Load Modal */}
-      <UrlLoadModal
-        isOpen={isUrlModalOpen}
-        onClose={() => setIsUrlModalOpen(false)}
-        onLoad={handleLoadFromUrl}
-        isLoading={isLoadingUrl}
-        t={t}
-      />
+      {isUrlModalOpen && (
+        <UrlLoadModal
+          onClose={() => setIsUrlModalOpen(false)}
+          onLoad={handleLoadFromUrl}
+          isLoading={isLoadingUrl}
+          t={t}
+        />
+      )}
 
       <div className="flex-1 flex flex-col gap-6">
         {/* Action Bar */}

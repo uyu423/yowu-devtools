@@ -52,6 +52,7 @@ import { cn } from '@/lib/utils';
 import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 // Import extension hook from shared hooks
 import { useExtension } from '@/hooks/useExtension';
+import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useToolState } from '@/hooks/useToolState';
@@ -421,24 +422,19 @@ const ApiBurstTestTool: React.FC = () => {
   }, [executeTest]);
 
   // Keyboard shortcut: Cmd/Ctrl + Enter to run
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault();
-        if (canRun) {
-          handleRun();
-        }
+  useGlobalKeyDown((e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (canRun) {
+        handleRun();
       }
-      // Escape to stop
-      if (e.key === 'Escape' && isRunning) {
-        e.preventDefault();
-        handleStop();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canRun, isRunning, handleRun, handleStop]);
+    }
+    // Escape to stop
+    if (e.key === 'Escape' && isRunning) {
+      e.preventDefault();
+      handleStop();
+    }
+  });
 
   // Warn before closing tab while test is running
   useEffect(() => {

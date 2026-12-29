@@ -189,26 +189,9 @@ export const useExtension = (
   const [error, setError] = useState<string | null>(null);
   const checkInProgress = useRef(false);
 
-  /**
-   * Check if extension is connected
-   */
-  const checkConnection = useCallback(async (): Promise<boolean> => {
-    if (!extensionId) {
-      setStatus('not-installed');
-      setError(
-        'Extension ID not configured. Set VITE_EXTENSION_ID in your environment.'
-      );
-      return false;
-    }
-
-    if (checkInProgress.current) {
-      return false;
-    }
-
+  /** Ask the extension for a sign of life. Changes the state only after the answer. */
+  const ping = useCallback(async (): Promise<boolean> => {
     checkInProgress.current = true;
-    setStatus('checking');
-    setError(null);
-
     try {
       const response = await sendMessage<ExtensionResponse>(extensionId, {
         type: 'PING',
@@ -235,6 +218,27 @@ export const useExtension = (
       return false;
     }
   }, [extensionId]);
+
+  /**
+   * Check if extension is connected
+   */
+  const checkConnection = useCallback(async (): Promise<boolean> => {
+    if (!extensionId) {
+      setStatus('not-installed');
+      setError(
+        'Extension ID not configured. Set VITE_EXTENSION_ID in your environment.'
+      );
+      return false;
+    }
+
+    if (checkInProgress.current) {
+      return false;
+    }
+
+    setStatus('checking');
+    setError(null);
+    return ping();
+  }, [extensionId, ping]);
 
   /**
    * Execute a request through the extension
@@ -412,16 +416,14 @@ export const useExtension = (
     }
   }, [extensionId]);
 
-  // Auto-check connection on mount
+  // Auto-check connection on mount; the initial status is already 'checking'
   useEffect(() => {
-    if (!extensionId || !autoCheck) {
+    // The ref prevents a second check in Strict Mode
+    if (!extensionId || !autoCheck || checkInProgress.current) {
       return;
     }
-
-    // Call checkConnection directly - checkInProgress ref prevents duplicate calls in Strict Mode
-    checkConnection();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only on mount
+    ping();
+  }, [extensionId, autoCheck, ping]);
 
   return {
     status,

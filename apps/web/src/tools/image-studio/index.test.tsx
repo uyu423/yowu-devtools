@@ -1,7 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
+import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import type { ImageStudioState } from './types';
 import { imageStudioTool } from '.';
@@ -214,6 +215,12 @@ describe('export', () => {
     expect(screen.queryByText('Failed to create blob from canvas')).toBeNull();
   });
 
+  it('keeps WebP when the browser can write it', async () => {
+    await setup({ exportFormat: 'webp' });
+    expect(button('WebP').disabled).toBe(false);
+    expect(stored().exportFormat).toBe('webp');
+  });
+
   it('falls back to PNG when the browser cannot write WebP', async () => {
     webpSupported = false;
     await setup({ exportFormat: 'webp' });
@@ -254,12 +261,38 @@ describe('copying to the clipboard', () => {
     expect(await screen.findByText('Write permission denied.')).toBeTruthy();
     expect(toast.error).toHaveBeenCalledWith('Failed to copy image to clipboard');
 
-    // The message is visible before the shortcut is available again
-    await act(async () => {});
     toBlob.mockImplementation((callback) => callback(null));
     pressCopy();
     expect(await screen.findByText('Failed to create blob from canvas')).toBeTruthy();
     expect(write).toHaveBeenCalledOnce();
+  });
+
+  it('accepts the shortcut as soon as the image is shown', async () => {
+    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+    await setup(undefined, null);
+    const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue();
+    // On an untouched page React happens to replace the listener early enough
+    fireEvent.click(button('JPEG'));
+    pickFile(image());
+    await pressOnceShown(() => screen.queryByAltText('Preview'), { key: 'c', ctrlKey: true });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Image copied to clipboard'));
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it('accepts the shortcut again as soon as an error is shown', async () => {
+    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+    await setup();
+    const write = vi
+      .spyOn(navigator.clipboard, 'write')
+      .mockRejectedValueOnce(new Error('Write permission denied.'))
+      .mockResolvedValueOnce();
+    pressCopy();
+    await pressOnceShown(() => screen.queryByText('Write permission denied.'), {
+      key: 'c',
+      ctrlKey: true,
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Image copied to clipboard'));
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it('leaves the shortcut alone in text fields and without an image', async () => {
@@ -284,6 +317,15 @@ describe('keyboard shortcuts', () => {
     await screen.findByAltText('Preview');
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
+  });
+
+  it('accepts Ctrl+Enter as soon as the image is shown', async () => {
+    await setup(undefined, null);
+    // On an untouched page React happens to replace the listener early enough
+    fireEvent.click(button('JPEG'));
+    pickFile(image());
+    await pressOnceShown(() => screen.queryByAltText('Preview'), { key: 'Enter', ctrlKey: true });
+    await waitFor(() => expect(downloads).toEqual(['photo_edited.jpg']));
   });
 
   it('opens the file picker with Ctrl+O', async () => {

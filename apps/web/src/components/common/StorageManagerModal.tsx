@@ -6,10 +6,13 @@ import { Select } from '@/components/ui/Select';
 import { useDialog } from '@/components/ui/useDialog';
 import { getToolById } from '@/tools';
 
-interface StorageEntry {
+interface StoredItem {
   key: string;
   value: string;
   size: number;
+}
+
+interface StorageEntry extends StoredItem {
   groupId: string;
   groupLabel: string;
 }
@@ -29,15 +32,30 @@ const formatSize = (size: number) => {
   return `${size} B`;
 };
 
+const readStorage = (): StoredItem[] => {
+  const items: StoredItem[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    const value = localStorage.getItem(key) ?? '';
+    items.push({ key, value, size: new Blob([value]).size });
+  }
+  return items.sort((a, b) => a.key.localeCompare(b.key));
+};
+
 export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
   isOpen,
   onClose,
-}) => {
+}) => (isOpen ? <OpenStorageManager onClose={onClose} /> : null);
+
+/** Mounted only while open, so every opening reads the storage and shows all menus */
+const OpenStorageManager: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const VALUE_PREVIEW_LIMIT = 400;
   const { t } = useI18n();
-  const dialogRef = useDialog(isOpen, onClose);
+  const dialogRef = useDialog(true, onClose);
   const titleId = React.useId();
-  const [entries, setEntries] = React.useState<StorageEntry[]>([]);
+  const [items, setItems] = React.useState(readStorage);
+  const refresh = () => setItems(readStorage());
   const [groupFilter, setGroupFilter] = React.useState<string>('all');
 
   const getGroupInfo = React.useCallback(
@@ -89,33 +107,11 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
     return 5;
   }, []);
 
-  const parseEntries = React.useCallback(() => {
-    if (typeof window === 'undefined') return;
-
-    const nextEntries: StorageEntry[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key) continue;
-      const value = localStorage.getItem(key) ?? '';
-      const { groupId, groupLabel } = getGroupInfo(key);
-
-      nextEntries.push({
-        key,
-        value,
-        size: new Blob([value]).size,
-        groupId,
-        groupLabel,
-      });
-    }
-    setEntries(nextEntries.sort((a, b) => a.key.localeCompare(b.key)));
-  }, [getGroupInfo]);
-
-  React.useEffect(() => {
-    if (isOpen) {
-      parseEntries();
-      setGroupFilter('all');
-    }
-  }, [isOpen, parseEntries]);
+  const entries = React.useMemo(
+    () =>
+      items.map((item): StorageEntry => ({ ...item, ...getGroupInfo(item.key) })),
+    [items, getGroupInfo]
+  );
 
   const groups = Array.from(
     new Map(entries.map((entry) => [entry.groupId, entry.groupLabel])).entries()
@@ -143,7 +139,7 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
     );
     if (target && window.confirm(confirmMessage)) {
       localStorage.removeItem(key);
-      parseEntries();
+      refresh();
     }
   };
 
@@ -155,7 +151,7 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
       .replace('{menu}', () => groupLabel);
     if (window.confirm(confirmMessage)) {
       targets.forEach((entry) => localStorage.removeItem(entry.key));
-      parseEntries();
+      refresh();
     }
   };
 
@@ -185,8 +181,6 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
       if (rankDiff !== 0) return rankDiff;
       return a.label.localeCompare(b.label);
     });
-
-  if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
@@ -220,7 +214,7 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={parseEntries}
+              onClick={refresh}
               className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300 transition-colors"
               title={t('sidebar.storageRefresh')}
             >

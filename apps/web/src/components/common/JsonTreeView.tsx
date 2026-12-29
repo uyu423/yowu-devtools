@@ -65,10 +65,12 @@ const JsonNode: React.FC<{
     expandLevel === Infinity || depth < expandLevel
   );
 
-  // Update expanded state when expandLevel changes
-  React.useEffect(() => {
+  // A changed level replaces what the user has opened or closed
+  const [appliedLevel, setAppliedLevel] = React.useState(expandLevel);
+  if (appliedLevel !== expandLevel) {
+    setAppliedLevel(expandLevel);
     setIsExpanded(expandLevel === Infinity || depth < expandLevel);
-  }, [expandLevel, depth]);
+  }
 
   const toggleExpand = useCallback(() => {
     setIsExpanded((prev) => !prev);
