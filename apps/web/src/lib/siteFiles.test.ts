@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import { STATIC_PAGES } from '@/i18n/staticPages';
+import { TOOL_HELP, TOOL_HELP_TITLES } from '@/i18n/toolHelp';
 import type { LocaleCode } from '@/lib/constants';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import {
@@ -28,6 +29,7 @@ import {
 } from '../../site-files';
 
 const JSON_LD = 'script[type="application/ld+json"]';
+const toolsWithHelp = ['/json', '/time', '/jwt-encoder'];
 
 describe('page list', () => {
   it('has the tools of the app in the same order', () => {
@@ -101,6 +103,7 @@ describe('titles and descriptions', () => {
       expect(`${title} ${descriptions[0]}`, address).not.toMatch(claims);
     }
     expect(JSON.stringify(STATIC_PAGES)).not.toMatch(claims);
+    expect(JSON.stringify(TOOL_HELP)).not.toMatch(claims);
   });
 });
 
@@ -141,7 +144,13 @@ describe('language', () => {
       ).toEqual(
         path === '/'
           ? [whyItExists, availableTools]
-          : [texts.features, texts.relatedTools]
+          : [
+              ...(toolsWithHelp.includes(path)
+                ? Object.values(TOOL_HELP_TITLES[locale])
+                : []),
+              texts.features,
+              texts.relatedTools,
+            ]
       );
     }
   });
@@ -462,7 +471,11 @@ it('has one small file per tool and language for the running app', () => {
       .sort()
   );
   for (const name of names) {
-    expect(new Blob([files[name]]).size, name).toBeLessThan(2500);
+    const hasHelp = toolsWithHelp.some((path) => name.endsWith(`${path}.json`));
+    expect('help' in JSON.parse(files[name]), name).toBe(hasHelp);
+    expect(new Blob([files[name]]).size, name).toBeLessThan(
+      hasHelp ? 6000 : 2500
+    );
   }
 });
 

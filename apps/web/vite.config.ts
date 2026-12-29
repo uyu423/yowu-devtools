@@ -214,7 +214,8 @@ export default defineConfig({
         globPatterns: [
           APP_SHELL,
           'assets/**/*.{js,css,jpeg}',
-          // Texts below the tools, about 1 kB per tool and language
+          // Texts below the tools: per tool and language about 1 kB, with help
+          // 3 to 5 kB
           'tool-info/**/*.json',
           'favicon.{ico,svg}',
           'icon-192.png',

@@ -3,6 +3,7 @@
 // No Node APIs and no `@/` alias here: vite.config.ts and the tests both load it.
 import { I18N } from './src/i18n';
 import { STATIC_PAGES, type ToolKey } from './src/i18n/staticPages';
+import { TOOL_HELP, TOOL_HELP_TITLES } from './src/i18n/toolHelp';
 import {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
@@ -277,7 +278,10 @@ const STATIC_CONTENT_HEAD = `<script>
       #static-content { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font: 16px/1.6 system-ui, sans-serif; color: #1f2937; background: #fff; }
       #static-content h1 { font-size: 1.75rem; font-weight: 700; margin: 1rem 0; }
       #static-content h2 { font-size: 1.25rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+      #static-content h3 { font-weight: 600; margin: 1rem 0 0.25rem; }
       #static-content ul { list-style: disc; padding-left: 1.5rem; }
+      #static-content ol { list-style: decimal; padding-left: 1.5rem; }
+      #static-content code { white-space: pre-wrap; overflow-wrap: anywhere; }
       #static-content a { color: #1d4ed8; text-decoration: underline; }
     </style>`;
 
@@ -387,7 +391,9 @@ const toolList = (
 /** What the page says below the tool, in the HTML and in the running app. */
 function getToolInfo(locale: LocaleCode, tool: ToolPage): ToolInfo {
   const texts = STATIC_PAGES[locale];
+  const help = TOOL_HELP[tool.i18nKey]?.[locale];
   return {
+    ...(help && { help: { titles: TOOL_HELP_TITLES[locale], ...help } }),
     features: {
       title: texts.features,
       items: texts.toolFeatures[tool.i18nKey],
@@ -413,13 +419,41 @@ export const generateToolInfoFiles = (): Record<string, string> =>
     )
   );
 
+/** Same elements and order as ToolInfoSection */
+function helpContent(help: NonNullable<ToolInfo['help']>): string[] {
+  const { titles, about, steps, examples, questions } = help;
+  return [
+    `<h2>${escapeHtml(titles.about)}</h2>`,
+    `<p>${escapeHtml(about)}</p>`,
+    `<h2>${escapeHtml(titles.steps)}</h2>`,
+    `<ol>\n${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('\n')}\n</ol>`,
+    `<h2>${escapeHtml(titles.examples)}</h2>`,
+    ...examples.flatMap(({ title, text, values }) => [
+      `<h3>${escapeHtml(title)}</h3>`,
+      `<p>${escapeHtml(text)}</p>`,
+      '<dl>',
+      ...values.map(
+        ([label, value]) =>
+          `<dt>${escapeHtml(label)}</dt><dd><code>${escapeHtml(value)}</code></dd>`
+      ),
+      '</dl>',
+    ]),
+    `<h2>${escapeHtml(titles.questions)}</h2>`,
+    ...questions.flatMap(({ question, answer }) => [
+      `<h3>${escapeHtml(question)}</h3>`,
+      `<p>${escapeHtml(answer)}</p>`,
+    ]),
+  ];
+}
+
 function toolContent(locale: LocaleCode, tool: ToolPage): string[] {
   const { title, description } = I18N[locale].tool[tool.i18nKey];
-  const { features, relatedTools } = getToolInfo(locale, tool);
+  const { help, features, relatedTools } = getToolInfo(locale, tool);
   return [
     `<p><a href="${getPagePath(locale)}">${escapeHtml(SITE_NAME)}</a></p>`,
     `<h1>${escapeHtml(title)}</h1>`,
     `<p>${escapeHtml(description)}</p>`,
+    ...(help ? helpContent(help) : []),
     `<h2>${escapeHtml(features.title)}</h2>`,
     list(features.items.map(escapeHtml)),
     `<h2>${escapeHtml(relatedTools.title)}</h2>`,

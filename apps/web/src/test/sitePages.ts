@@ -35,7 +35,9 @@ export const fetchSiteFile = async (url: string) => {
 
 /** Texts and links in reading order, without spaces and bullets */
 export const linesOf = (root: ParentNode) =>
-  [...root.querySelectorAll('h1, h1 > span, h2, p, li, a')].map((element) => {
+  [
+    ...root.querySelectorAll('h1, h1 > span, h2, h3, p, li, a, dt, dd'),
+  ].map((element) => {
     const text = element.textContent!.replace(/[\s•]/g, '');
     return element.tagName === 'A'
       ? `${text} -> ${element.getAttribute('href')}`

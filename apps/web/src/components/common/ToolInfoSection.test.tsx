@@ -33,6 +33,32 @@ describe('ToolInfoSection', () => {
     expect(requested()).toEqual(['/tool-info/ko-KR/url-parser.json']);
   });
 
+  it('shows the help of a tool before its features', async () => {
+    renderApp(<ToolInfoSection toolId="json" />, '/ko-KR/json/');
+    await screen.findByRole('heading', { name: '도구 소개' });
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent)
+    ).toEqual([
+      '도구 소개',
+      '사용 방법',
+      '예시',
+      '자주 묻는 질문',
+      '주요 기능',
+      '관련 도구',
+    ]);
+    expect(
+      screen.getByRole('heading', { level: 3, name: '긴 숫자가 왜 바뀌나요?' })
+    ).toBeTruthy();
+    // Line breaks of the example stay visible
+    const code = [...document.querySelectorAll('code')].find((element) =>
+      element.textContent!.includes('\n')
+    )!;
+    expect(code.textContent).toMatch(/^\{\n {2}"name": "Widget",\n/);
+    expect(code.className).toContain('whitespace-pre-wrap');
+  });
+
   it('keeps its place while the texts load', async () => {
     let answer!: (response: Response) => void;
     fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
