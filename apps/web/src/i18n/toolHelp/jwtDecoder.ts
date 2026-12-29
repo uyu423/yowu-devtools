@@ -54,7 +54,7 @@ export const jwtDecoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} Token and key are saved unencrypted in this browser until you press “Reset Tool”, and a link made with “Share State” contains both. Whoever has a valid token can often act as you, so do not share such links. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} The token is saved unencrypted in this browser until you press “Reset Tool”. The key is only saved if you turn on “Remember the key in this browser”. A link made with “Share State” contains the token, but the key only if you choose “Copy with secrets”. Whoever has a valid token can often act as you, so do not share such links. ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -101,7 +101,7 @@ export const jwtDecoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 토큰과 키는 ‘도구 초기화’를 누를 때까지 이 브라우저에 암호화되지 않은 채 저장됩니다. ‘상태 공유’로 만든 링크에도 둘 다 들어갑니다. 유효한 토큰을 가진 사람은 그 계정으로 요청할 수 있는 경우가 많으니 이런 링크는 공유하지 마세요. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 토큰은 ‘도구 초기화’를 누를 때까지 이 브라우저에 암호화되지 않은 채 저장됩니다. 키는 ‘이 브라우저에 키 저장’을 켰을 때만 저장됩니다. ‘상태 공유’로 만든 링크에는 토큰이 들어가고, 키는 ‘비밀 정보 포함하여 복사’를 선택했을 때만 들어갑니다. 유효한 토큰을 가진 사람은 그 계정으로 요청할 수 있는 경우가 많으니 이런 링크는 공유하지 마세요. ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -148,7 +148,7 @@ export const jwtDecoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}トークンと鍵は「ツールをリセット」を押すまで、暗号化されずにこのブラウザに保存されます。「状態を共有」で作ったリンクにも両方が含まれます。有効なトークンを持つ人は本人として操作できることが多いため、そのようなリンクは共有しないでください。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}トークンは「ツールをリセット」を押すまで、暗号化されずにこのブラウザに保存されます。鍵は「このブラウザに鍵を保存」をオンにしたときだけ保存されます。「状態を共有」で作ったリンクにはトークンが含まれ、鍵は「機密情報を含めてコピー」を選んだときだけ含まれます。有効なトークンを持つ人は本人として操作できることが多いため、そのようなリンクは共有しないでください。${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -195,7 +195,7 @@ export const jwtDecoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}令牌和密钥会以未加密的形式保存在此浏览器中，直到您点击“重置工具”；用“分享状态”生成的链接也包含两者。持有有效令牌的人往往可以冒用您的身份，请不要分享这样的链接。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}令牌会以未加密的形式保存在此浏览器中，直到您点击“重置工具”；密钥只有在打开“在此浏览器中保存密钥”时才会保存。用“分享状态”生成的链接包含令牌，只有选择“复制（含机密信息）”时才包含密钥。持有有效令牌的人往往可以冒用您的身份，请不要分享这样的链接。${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -242,7 +242,7 @@ export const jwtDecoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} El token y la clave quedan guardados sin cifrar en este navegador hasta que pulses «Restablecer herramienta», y un enlace creado con «Compartir estado» contiene ambos. Quien tiene un token válido puede actuar a menudo en tu nombre, así que no compartas esos enlaces. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} El token queda guardado sin cifrar en este navegador hasta que pulses «Restablecer herramienta». La clave solo se guarda si activas «Recordar la clave en este navegador». Un enlace creado con «Compartir estado» contiene el token, pero la clave solo si eliges «Copiar con secretos». Quien tiene un token válido puede actuar a menudo en tu nombre, así que no compartas esos enlaces. ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

@@ -23,7 +23,7 @@ const RESULT: Record<string, string> = {
   'jwt-decoder': 'tool.jwtDecoder.enterTokenToDecode',
   'jwt-encoder': 'tool.jwtEncoder.encodedJwtToken',
   hash: 'tool.hash.hashResult',
-  uuid: 'tool.uuid.copyAll',
+  uuid: 'common.copyAll',
   password: 'tool.password.generatedPasswords',
   'url-parser': 'tool.urlParser.emptyState',
   regex: 'tool.regex.noMatches',

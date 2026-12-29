@@ -15,8 +15,8 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'Calculates the MD5, SHA-1, SHA-256 or SHA-512 hash of a text or a file, and HMAC values with a secret key.',
     steps: [
-      'Choose “Hash”, or “HMAC” if you have a key, and then “Text” or “File”. Files can have up to 100 MB.',
-      'Select the “Algorithm” and, under “Output Encoding”, hex, Base64 or Base64URL.',
+      'Enter the text under “Text”, or open a file with “Choose File” or by dropping it there. Files can have up to 100 MB.',
+      'Choose “Hash”, or “HMAC” if you have a key. Select the “Algorithm” and, under “Output Encoding”, hex, Base64 or Base64URL.',
       'Copy the value under “Hash Result”. In HMAC mode you can paste an expected value under “Verification” to compare it.',
     ],
     examples: [
@@ -63,7 +63,7 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} Text and key are saved unencrypted in this browser until you press “Reset Tool”; the content of files is not. A link made with “Share State” contains the text, but the key only if you turn on “Save key in share links”. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} The text is saved unencrypted in this browser until you press “Reset Tool”; the content of files is not. The key is only saved if you turn on “Remember the key in this browser”. A link made with “Share State” contains the text, but the key only if you choose “Copy with secrets”. ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -71,8 +71,8 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
     about:
       '텍스트나 파일의 MD5, SHA-1, SHA-256, SHA-512 해시를 계산합니다. 비밀 키를 쓰는 HMAC 값도 계산할 수 있습니다.',
     steps: [
-      '‘Hash’를 선택합니다. 키가 있으면 ‘HMAC’을 선택합니다. 그런 다음 ‘텍스트’나 ‘파일’을 고릅니다. 파일은 100MB까지 열 수 있습니다.',
-      '‘알고리즘’을 선택하고 ‘출력 인코딩’에서 Hex, Base64, Base64URL 중 하나를 고릅니다.',
+      '‘텍스트’에 내용을 입력합니다. 파일은 ‘파일 선택’으로 열거나 그 자리에 끌어다 놓습니다. 100MB까지 열 수 있습니다.',
+      '‘Hash’를 선택합니다. 키가 있으면 ‘HMAC’을 선택합니다. ‘알고리즘’을 선택하고 ‘출력 인코딩’에서 Hex, Base64, Base64URL 중 하나를 고릅니다.',
       '‘Hash 결과’의 값을 복사합니다. HMAC 모드에서는 ‘검증’에 예상 값을 붙여넣어 비교할 수 있습니다.',
     ],
     examples: [
@@ -119,7 +119,7 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 텍스트와 키는 ‘도구 초기화’를 누를 때까지 이 브라우저에 암호화되지 않은 채 저장되고, 파일 내용은 저장되지 않습니다. ‘상태 공유’로 만든 링크에는 텍스트가 들어갑니다. 키는 ‘공유 링크에 Key 저장’을 켰을 때만 들어갑니다. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 텍스트는 ‘도구 초기화’를 누를 때까지 이 브라우저에 암호화되지 않은 채 저장되고 파일 내용은 저장되지 않습니다. 키는 ‘이 브라우저에 키 저장’을 켰을 때만 저장됩니다. ‘상태 공유’로 만든 링크에는 텍스트가 들어가고, 키는 ‘비밀 정보 포함하여 복사’를 선택했을 때만 들어갑니다. ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -127,8 +127,8 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'テキストやファイルのMD5、SHA-1、SHA-256、SHA-512ハッシュを計算します。秘密鍵を使うHMACの値も計算できます。',
     steps: [
-      '「Hash」を選びます。鍵があるときは「HMAC」を選びます。次に「テキスト」か「ファイル」を選びます。ファイルは100MBまでです。',
-      '「アルゴリズム」を選び、「出力エンコーディング」でHex、Base64、Base64URLのいずれかを選びます。',
+      '「テキスト」に入力するか、「ファイルを選択」またはドラッグ＆ドロップでファイルを開きます。ファイルは100MBまでです。',
+      '「Hash」を選びます。鍵があるときは「HMAC」を選びます。「アルゴリズム」を選び、「出力エンコーディング」でHex、Base64、Base64URLのいずれかを選びます。',
       '「Hash結果」の値をコピーします。HMACモードでは「検証」に期待する値を貼り付けて比較できます。',
     ],
     examples: [
@@ -175,7 +175,7 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}テキストと鍵は「ツールをリセット」を押すまで、暗号化されずにこのブラウザに保存されます。ファイルの中身は保存されません。「状態を共有」で作ったリンクにはテキストが含まれ、鍵は「共有リンクにKeyを保存」をオンにしたときだけ含まれます。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}テキストは「ツールをリセット」を押すまで、暗号化されずにこのブラウザに保存されます。ファイルの中身は保存されません。鍵は「このブラウザに鍵を保存」をオンにしたときだけ保存されます。「状態を共有」で作ったリンクにはテキストが含まれ、鍵は「機密情報を含めてコピー」を選んだときだけ含まれます。${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -183,8 +183,8 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
     about:
       '计算文本或文件的MD5、SHA-1、SHA-256或SHA-512哈希值，也可以用密钥计算HMAC。',
     steps: [
-      '选择“Hash”，如果有密钥则选择“HMAC”，再选择“文本”或“文件”。文件不超过100 MB。',
-      '选择“算法”，并在“输出编码”中选择Hex、Base64或Base64URL。',
+      '在“文本”中输入内容，或者用“选择文件”打开文件，也可以把文件拖放到此处。文件不超过100 MB。',
+      '选择“Hash”，如果有密钥则选择“HMAC”。选择“算法”，并在“输出编码”中选择Hex、Base64或Base64URL。',
       '复制“Hash结果”中的值。在HMAC模式下，可以把预期值粘贴到“验证”中进行比较。',
     ],
     examples: [
@@ -231,7 +231,7 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}文本和密钥会以未加密的形式保存在此浏览器中，直到您点击“重置工具”；文件内容不会保存。用“分享状态”生成的链接包含文本，只有勾选“在分享链接中保存Key”时才包含密钥。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}文本会以未加密的形式保存在此浏览器中，直到您点击“重置工具”；文件内容不会保存。密钥只有在打开“在此浏览器中保存密钥”时才会保存。用“分享状态”生成的链接包含文本，只有选择“复制（含机密信息）”时才包含密钥。${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -239,8 +239,8 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'Calcula el hash MD5, SHA-1, SHA-256 o SHA-512 de un texto o un archivo, y valores HMAC con una clave secreta.',
     steps: [
-      'Elige «Hash», o «HMAC» si tienes una clave, y después «Texto» o «Archivo». Los archivos pueden tener hasta 100 MB.',
-      'Selecciona el «Algoritmo» y, en «Codificación de salida», hex, Base64 o Base64URL.',
+      'Escribe el texto en «Texto», o abre un archivo con «Elegir archivo» o arrastrándolo hasta ahí. Los archivos pueden tener hasta 100 MB.',
+      'Elige «Hash», o «HMAC» si tienes una clave. Selecciona el «Algoritmo» y, en «Codificación de salida», hex, Base64 o Base64URL.',
       'Copia el valor de «Resultado Hash». En el modo HMAC puedes pegar un valor esperado en «Verificación» para compararlo.',
     ],
     examples: [
@@ -287,7 +287,7 @@ export const hashHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} El texto y la clave quedan guardados sin cifrar en este navegador hasta que pulses «Restablecer herramienta»; el contenido de los archivos, no. Un enlace creado con «Compartir estado» contiene el texto, pero la clave solo si activas «Guardar key en enlaces compartidos». ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} El texto queda guardado sin cifrar en este navegador hasta que pulses «Restablecer herramienta»; el contenido de los archivos, no. La clave solo se guarda si activas «Recordar la clave en este navegador». Un enlace creado con «Compartir estado» contiene el texto, pero la clave solo si eliges «Copiar con secretos». ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

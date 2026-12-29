@@ -118,8 +118,8 @@ describe.each(KEYS)('help for %s', (key) => {
       'es-ES': /«([^»]+)»/g,
     };
     for (const locale of LOCALES) {
-      const { common, tool } = I18N[locale];
-      const shown = [...textsIn(common), ...textsIn(tool[key])];
+      const { common, shareModal, tool } = I18N[locale];
+      const shown = [common, shareModal, tool[key]].flatMap(textsIn);
       const help = TOOL_HELP[key]![locale];
       const quoted = textsOf(help).flatMap((text) =>
         [...text.matchAll(quotes[locale])].map(([, name]) => name)
@@ -630,8 +630,7 @@ describe('password', () => {
       (array as Uint8Array).forEach((_, i, bytes) => (bytes[i] = i));
       return array;
     });
-    const read = () =>
-      screen.getByRole<HTMLTextAreaElement>('textbox').value;
+    const read = () => document.querySelector('li code')!.textContent!;
     open(passwordTool, { length: 128, ...options });
     const characters = new Set(read()).size;
     open(passwordTool, { length, ...options });
@@ -914,17 +913,22 @@ describe('jwt-encoder', () => {
 
   it('offers the algorithms and keeps the key as the help says', () => {
     renderApp(<jwtEncoderTool.Component />);
-    const select = screen.getByRole<HTMLSelectElement>('combobox');
-    expect([...select.options].map(({ value }) => value)).toEqual([
-      'none',
+    fireEvent.click(screen.getByRole('button', { name: /^Algorithm / }));
+    const options = screen.getAllByRole('option');
+    expect(options.map(({ textContent }) => textContent)).toEqual([
+      'None (unsigned)',
       'HS256',
       'HS384',
       'HS512',
     ]);
-    fireEvent.change(select, { target: { value: 'HS256' } });
+    fireEvent.click(options[1]);
     fireEvent.change(
       screen.getByPlaceholderText('Enter secret key for signing'),
       { target: { value: 'my test key' } }
+    );
+    expect(stored()).not.toContain('my test key');
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Remember the key in this browser' })
     );
     expect(stored()).toContain('my test key');
     // exp and iat are not added
