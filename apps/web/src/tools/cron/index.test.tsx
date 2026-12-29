@@ -23,7 +23,9 @@ const nextRuns = () =>
     .queryAllByText(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
     .map((node) => node.textContent);
 const description = () =>
-  screen.queryByText('Human readable')?.nextElementSibling?.textContent ?? null;
+  screen
+    .queryByRole('heading', { name: 'Human readable' })
+    ?.parentElement!.nextElementSibling!.querySelector('p')!.textContent ?? null;
 
 function open(state: object, path = '/cron/') {
   seed(state);
