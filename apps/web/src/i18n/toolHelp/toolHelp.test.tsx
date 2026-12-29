@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { ResizeSettings } from '@/components/studio/ResizeSettings';
 import { I18N } from '@/i18n';
 import type { LocaleCode } from '@/lib/constants';
 import { parseCurl } from '@/lib/curl/parseCurl';
@@ -23,9 +24,12 @@ import { toCurlCommand } from '@/tools/api-tester/utils';
 import { base64Tool } from '@/tools/base64';
 import { cronTool } from '@/tools/cron';
 import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';
-import * as image from '@/tools/image-studio/constants';
-import { calculateAspectRatioDimensions } from '@/tools/image-studio/processing/operations/resize';
-import { buildOutputFileName } from '@/tools/image-studio/processing/utils';
+import {
+  MAX_FILE_SIZE as MAX_IMAGE_SIZE,
+  MAX_SIZE,
+} from '@/tools/image-studio/constants';
+import { buildOutputFileName } from '@/tools/image-studio/formats';
+import { DEFAULT_STATE as IMAGE_STATE } from '@/tools/image-studio/state';
 import { jsonTool } from '@/tools/json';
 import { jwtDecoderTool } from '@/tools/jwt-decoder';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
@@ -46,10 +50,8 @@ import { urlTool } from '@/tools/url';
 import { urlParserTool } from '@/tools/url-parser';
 import { uuidTool } from '@/tools/uuid';
 import { videoStudioTool } from '@/tools/video-studio';
-import {
-  MAX_FILE_SIZE as MAX_VIDEO_SIZE,
-  parseTime,
-} from '@/tools/video-studio/constants';
+import { MAX_FILE_SIZE as MAX_VIDEO_SIZE } from '@/tools/video-studio/constants';
+import { parseTime } from '@/tools/video-studio/time';
 import { convert } from '@/tools/yaml/convert';
 import type { ToolKey } from '../staticPages';
 import { TOOL_HELP } from '.';
@@ -866,20 +868,27 @@ describe('image-studio', () => {
   it('calculates the size and the file name of the example', () => {
     const [file, size, newSize, result] = valuesOf('imageStudio');
     const [width, height] = size.match(/\d+/g)!.map(Number);
-    const resized = calculateAspectRatioDimensions(
-      width,
-      height,
-      1200,
-      height,
-      'width'
+    const onChange = vi.fn();
+    renderApp(
+      <ResizeSettings
+        settings={IMAGE_STATE}
+        onChange={onChange}
+        source={{ width, height }}
+        max={MAX_SIZE}
+        presets={[]}
+      />
     );
-    expect(`${resized.width} × ${resized.height} px`).toBe(newSize);
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Width (px)' }), {
+      target: { value: '1200' },
+    });
+    const [{ resizeWidth, resizeHeight }] = onChange.mock.calls[0];
+    expect(`${resizeWidth} × ${resizeHeight} px`).toBe(newSize);
     expect(buildOutputFileName(file, '', 'jpeg')).toBe(result);
   });
 
   it('has the limit and the quality that the help names', () => {
-    expect(image.MAX_FILE_SIZE).toBe(50 * 1024 * 1024);
-    expect(image.DEFAULT_STATE.exportQuality).toBe(85);
+    expect(MAX_IMAGE_SIZE).toBe(50 * 1024 * 1024);
+    expect(IMAGE_STATE.exportQuality).toBe(85);
   });
 });
 
@@ -900,11 +909,10 @@ describe('video-studio', () => {
     });
     renderApp(<videoStudioTool.Component />);
     // Without a video, the tool assumes the length of the example
-    expect(screen.getByText(`Original Duration: ${length}`)).toBeTruthy();
-    expect(
-      screen.getByText('Output Duration').parentElement!.nextSibling!
-        .textContent
-    ).toBe(result);
+    const after = (name: string) =>
+      screen.getByText(name).nextElementSibling!.textContent;
+    expect(after('Original Duration')).toBe(length);
+    expect(after('Output Duration')).toBe(result);
   });
 
   it('names the codecs of both formats', () => {

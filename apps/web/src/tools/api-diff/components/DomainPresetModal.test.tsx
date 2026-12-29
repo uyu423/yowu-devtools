@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { PresetImportResult } from '@/components/common/PresetDialog';
+import type { PresetImportResult } from '@/hooks/createPresetStore';
 import { renderApp } from '@/test/renderApp';
 import { DomainPresetModal } from './DomainPresetModal';
 

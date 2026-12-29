@@ -142,6 +142,7 @@ describe('length and count', () => {
     fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
     expect(result()).toHaveLength(40);
     expect((field('Length') as HTMLInputElement).value).toBe('40');
+    fireEvent.pointerUp(screen.getByRole('slider'));
     fireEvent.change(field('Length'), { target: { value: '12' } });
     expect(result()).toHaveLength(12);
     expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('12');

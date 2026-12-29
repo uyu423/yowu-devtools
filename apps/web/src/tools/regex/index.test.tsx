@@ -95,10 +95,17 @@ const mode = (name: 'First' | 'All') =>
   screen.getByRole<HTMLButtonElement>('button', { name });
 const isMode = (name: 'First' | 'All') =>
   mode(name).getAttribute('aria-pressed') === 'true';
+/** What the colours of the match and of the first 3 groups look like */
+const COLORS: Record<string, string> = {
+  'bg-match': 'yellow',
+  'bg-mark-1': 'blue',
+  'bg-mark-2': 'green',
+  'bg-mark-3': 'yellow',
+};
 const marks = () =>
   Array.from(document.querySelectorAll('mark'), (mark) => [
     mark.textContent,
-    /bg-(\w+)-200/.exec(mark.className)![1],
+    COLORS[/bg-\S+/.exec(mark.className)![0]],
   ]);
 
 beforeEach(() => {

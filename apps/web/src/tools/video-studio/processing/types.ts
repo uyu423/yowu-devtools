@@ -1,101 +1,62 @@
-// Video Processing Types
-
 import type {
   CropArea,
-  ResizeMode,
-  QualityPreset,
-  ExportFormat,
   CutSegment,
+  ExportFormat,
+  QualityPreset,
+  ResizeMode,
   ThumbnailFormat,
 } from '../types';
 
-/**
- * Pipeline step configuration
- */
 export interface VideoPipelineConfig {
   /** Size of the input, when known */
   source?: { width: number; height: number };
-  trim: {
-    enabled: boolean;
-    start: number; // seconds
-    end: number; // seconds
-  };
-  cut: {
-    enabled: boolean;
-    segments: CutSegment[];
-  };
-  crop: {
-    enabled: boolean;
-    area: CropArea | null;
-  };
-  resize: {
-    enabled: boolean;
-    width: number;
-    height: number;
-    mode: ResizeMode;
-  };
-  export: {
-    format: ExportFormat;
-    qualityPreset: QualityPreset;
-    fileName: string;
-  };
+  /** Times in seconds */
+  trim: { enabled: boolean; start: number; end: number };
+  cut: { enabled: boolean; segments: CutSegment[] };
+  crop: { enabled: boolean; area: CropArea | null };
+  resize: { enabled: boolean; width: number; height: number; mode: ResizeMode };
+  export: { format: ExportFormat; qualityPreset: QualityPreset };
 }
 
-/**
- * Thumbnail extraction configuration
- */
 export interface ThumbnailConfig {
-  time: number; // seconds
+  /** In seconds */
+  time: number;
   format: ThumbnailFormat;
-  fileName: string;
 }
 
-/**
- * Processing progress callback
- */
-export interface VideoProcessingProgress {
-  stage: 'loading-engine' | 'preparing' | 'processing' | 'finalizing' | 'complete' | 'error' | 'cancelled';
-  progress: number; // 0-100
-  message: string;
-  currentStep?: string;
+export interface VideoProgress {
+  stage:
+    | 'loading-engine'
+    | 'preparing'
+    | 'processing'
+    | 'finalizing'
+    | 'complete';
+  /** Percent of the stage */
+  progress: number;
+  /** Seconds of the output, as soon as FFmpeg reports them */
+  time?: { done: number; total: number };
 }
 
-/**
- * Processing result
- */
-export interface VideoProcessingResult {
-  success: boolean;
-  blobs?: Blob[]; // Multiple blobs for split operation
-  error?: string;
-  metadata?: {
-    duration?: number;
-    width?: number;
-    height?: number;
-    format?: string;
-    size?: number;
-  };
+export type OnVideoProgress = (progress: VideoProgress) => void;
+
+export type VideoErrorCode =
+  | 'cancelled'
+  | 'engineNotLoaded'
+  | 'outOfMemory'
+  | 'commandFailed'
+  | 'noOutput';
+
+/** Error with a code for the page. The message is a technical detail. */
+export class VideoError extends Error {
+  readonly code: VideoErrorCode;
+
+  constructor(code: VideoErrorCode, message: string = code, cause?: unknown) {
+    super(message, { cause });
+    this.name = 'VideoError';
+    this.code = code;
+  }
 }
 
-/**
- * FFmpeg log levels
- */
-export type FFmpegLogLevel = 'quiet' | 'error' | 'warning' | 'info' | 'verbose' | 'debug';
-
-/**
- * Quality preset mappings to FFmpeg CRF values
- * Lower CRF = higher quality, larger file
- */
-export const QUALITY_CRF_MAP: Record<QualityPreset, number> = {
-  fast: 28,      // Fast encoding, acceptable quality
-  balanced: 23,  // Default, good balance
-  high: 18,      // High quality, slower encoding
-};
-
-/**
- * Quality preset mappings to FFmpeg preset values
- */
-export const QUALITY_PRESET_MAP: Record<QualityPreset, string> = {
-  fast: 'veryfast',
-  balanced: 'medium',
-  high: 'slow',
-};
+export type VideoResult =
+  | { success: true; blob: Blob }
+  | { success: false; code: VideoErrorCode; detail: string };

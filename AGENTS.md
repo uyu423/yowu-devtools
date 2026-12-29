@@ -58,7 +58,7 @@ Monorepo with **pnpm + Turborepo**. **Run all commands from the repo root.**
 ### Design System
 - `docs/design/DESIGN_SYSTEM.md` is the source of truth for the UI of `apps/web`: tokens, components, page patterns, mobile, writing and the checklist before merging. Read it before UI work and change it together with the code. It wins over design skills and existing code.
 - `.claude/rules/design-system.md` has the short rules for UI work. Claude Code loads it for UI files; every other agent must read it too.
-- `docs/design/AUDIT.md` lists what differs from the guide today and which issue changes it.
+- `docs/design/AUDIT.md` lists the automatic checks that are still missing (#64).
 - Tailwind utility classes; `clsx` / `tailwind-merge` for conditional classes.
 
 ### First Load
@@ -174,7 +174,7 @@ Tests or the build fail if a step marked with * is missing.
 | `README.md` | Visitors and new contributors: purpose, privacy, start |
 | `AGENTS.md` (`CLAUDE.md` and `.cursorrules` point to it) | Everyone who changes the code |
 | `docs/design/DESIGN_SYSTEM.md`, `.claude/rules/` | UI work |
-| `docs/design/AUDIT.md` | #63 and #64; deleted when both are done |
+| `docs/design/AUDIT.md` | #64; deleted when it is done |
 | `RELEASE_NOTES.md`, `apps/extension/CHANGELOG.md` | Users: what changed in each version |
 | `apps/extension/README.md` | Building, testing and releasing the extension |
 | `apps/extension/PRIVACY_POLICY.md` | Users of the extension. Its address is registered in the Chrome Web Store: do not move it |

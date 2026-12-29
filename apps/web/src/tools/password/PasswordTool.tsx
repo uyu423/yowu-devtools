@@ -8,11 +8,10 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import type { Tone } from '@/components/ui/Badge';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
-import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { NumberField } from '@/components/ui/NumberField';
 import { OptionLabel } from '@/components/ui/OptionLabel';
+import { Slider } from '@/components/ui/Slider';
 import { useToolSetup } from '@/hooks/useToolSetup';
-import { cn } from '@/lib/utils';
 import { createPasswords, type Strength } from './generate';
 import {
   DEFAULT_STATE,
@@ -104,20 +103,16 @@ export function PasswordTool() {
                 onChange={(length) => updateState({ length })}
                 className="w-32 shrink-0"
               />
-              <input
-                type="range"
-                aria-label={t('tool.password.length')}
+              <Slider
+                label={t('tool.password.length')}
                 min={MIN_LENGTH}
                 max={MAX_LENGTH}
                 value={state.length}
-                onChange={(event) =>
-                  updateState({ length: Number(event.target.value) })
-                }
+                // Also while dragging: the field beside it shows the value
+                onDrag={(length) => updateState({ length })}
+                onChange={(length) => updateState({ length })}
                 // In line with the field below its label
-                className={cn(
-                  'mt-7 h-9 min-w-0 flex-1 cursor-pointer rounded-md accent-accent pointer-coarse:h-11',
-                  FOCUS_RING
-                )}
+                className="mt-7 h-9 flex-1"
               />
             </div>
             <NumberField

@@ -6,17 +6,16 @@ export interface Highlight {
   className: string;
 }
 
-// EditorPanel reads the name of the colour from the class
-const MATCH_COLOR = 'bg-yellow-200 dark:bg-yellow-900';
+const MATCH_COLOR = 'bg-match';
 const GROUP_COLORS = [
-  'bg-blue-200 dark:bg-blue-900',
-  'bg-green-200 dark:bg-green-900',
-  'bg-yellow-200 dark:bg-yellow-900',
-  'bg-purple-200 dark:bg-purple-900',
-  'bg-pink-200 dark:bg-pink-900',
-  'bg-indigo-200 dark:bg-indigo-900',
-  'bg-red-200 dark:bg-red-900',
-  'bg-orange-200 dark:bg-orange-900',
+  'bg-mark-1',
+  'bg-mark-2',
+  'bg-mark-3',
+  'bg-mark-4',
+  'bg-mark-5',
+  'bg-mark-6',
+  'bg-mark-7',
+  'bg-mark-8',
 ];
 
 /** Marks all matches, and the groups of the selected one in their own colours */

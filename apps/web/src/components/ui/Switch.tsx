@@ -10,6 +10,8 @@ interface SwitchProps {
   onChange: (checked: boolean) => void;
   /** Explanation behind a help button next to the label */
   help?: string;
+  /** Only if the same text stands next to the switch, such as the title of a section */
+  isLabelHidden?: boolean;
   disabled?: boolean;
   /** For layout only */
   className?: string;
@@ -21,6 +23,7 @@ export function Switch({
   checked,
   onChange,
   help,
+  isLabelHidden = false,
   disabled = false,
   className,
 }: SwitchProps) {
@@ -58,7 +61,11 @@ export function Switch({
             )}
           />
         </button>
-        <span className={disabled ? 'opacity-50' : undefined}>{label}</span>
+        <span
+          className={cn(disabled && 'opacity-50', isLabelHidden && 'sr-only')}
+        >
+          {label}
+        </span>
       </label>
       {help && <HelpTip content={help} labelId={`${id}-label`} />}
     </div>

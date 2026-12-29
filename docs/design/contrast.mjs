@@ -10,7 +10,7 @@ const guide = readFileSync(join(import.meta.dirname, 'DESIGN_SYSTEM.md'), 'utf8'
 // Rows of the token table: | `name` | `#light` | `#dark` | use |
 export const tokens = {};
 for (const [, name, light, dark] of guide.matchAll(
-  /^\| `([a-z-]+)` \| `(#[0-9a-f]{6})` \| `(#[0-9a-f]{6})` \|/gm
+  /^\| `([a-z0-9-]+)` \| `(#[0-9a-f]{6})` \| `(#[0-9a-f]{6})` \|/gm
 )) {
   tokens[name] = [light, dark];
 }
@@ -50,6 +50,7 @@ export const pairs = [
   ...code.flatMap((t) => ['surface', 'surface-muted'].map((s) => [t, s, TEXT])),
   ['foreground', 'match', TEXT],
   ['foreground', 'match-current', TEXT],
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['foreground', `mark-${n}`, TEXT]),
 ];
 
 /** One line for each pair, "ok" at the start of those that pass. */

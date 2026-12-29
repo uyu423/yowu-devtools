@@ -1,13 +1,12 @@
 import type { ReactNode, Ref } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { NumberField } from '@/components/ui/NumberField';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Slider } from '@/components/ui/Slider';
 import { Switch } from '@/components/ui/Switch';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { formatNumber } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import {
   getMaxConcurrency,
   HARD_LIMITS,
@@ -154,21 +153,17 @@ export function LoadModeForm({
             inputRef={concurrencyRef}
             className="w-36 shrink-0"
           />
-          <input
-            type="range"
-            aria-label={t('tool.apiBurstTest.concurrency')}
+          <Slider
+            label={t('tool.apiBurstTest.concurrency')}
             min={1}
             max={maxConcurrency}
             value={Math.min(concurrency, maxConcurrency)}
-            onChange={(event) =>
-              onChange({ concurrency: Number(event.target.value) })
-            }
+            // Also while dragging: the field beside it shows the value
+            onDrag={(next) => onChange({ concurrency: next })}
+            onChange={(next) => onChange({ concurrency: next })}
             disabled={disabled}
             // In line with the field below its label
-            className={cn(
-              'mt-7 h-9 min-w-0 flex-1 cursor-pointer rounded-md accent-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11',
-              FOCUS_RING
-            )}
+            className="mt-7 h-9 flex-1"
           />
         </div>
         {isHighConcurrency(concurrency, useHttp2) && (

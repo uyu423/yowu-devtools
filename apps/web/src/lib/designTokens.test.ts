@@ -20,7 +20,7 @@ function colorsOf(start: string): Map<string, string> {
   const lines = rest.slice(0, rest.indexOf('\n}')).split('\n');
   return new Map(
     lines.map((line) => {
-      const match = /^ {2}--color-([a-z-]+): (#[0-9a-f]{6});$/.exec(line);
+      const match = /^ {2}--color-([a-z0-9-]+): (#[0-9a-f]{6});$/.exec(line);
       expect(match, line).not.toBeNull();
       return [match![1], match![2]];
     })
@@ -39,13 +39,13 @@ it('keeps ads light: in dark mode their frames would get a white background', ()
 
 describe('colour tokens in index.css', () => {
   it('have the values of the table in the design guide', () => {
-    expect(Object.keys(guide)).toHaveLength(37);
+    expect(Object.keys(guide)).toHaveLength(45);
     expect(code).toEqual(guide);
     expect([...dark.keys()]).toEqual([...light.keys()]);
   });
 
   it('have enough contrast in every pair the guide allows', () => {
-    expect(pairs.length).toBeGreaterThanOrEqual(68);
+    expect(pairs.length).toBeGreaterThanOrEqual(76);
     expect(checkPairs(code).filter((line) => !line.startsWith('ok'))).toEqual([]);
   });
 
@@ -63,8 +63,11 @@ describe('colour tokens in index.css', () => {
   it('are the colours where variables cannot be used', () => {
     expect([BACKGROUND_COLOR, THEME_COLOR]).toEqual(code.canvas);
     expect(metaContent(parse(template), 'name="theme-color"')).toBe(THEME_COLOR);
-    // Check mark of a raw checkbox
-    const fills = [...css.matchAll(/fill='%23([0-9a-f]{6})'/g)];
-    expect(fills.map(([, hex]) => `#${hex}`)).toEqual(code['on-accent']);
+  });
+
+  it('are the only colours in it', () => {
+    const [, afterTokens] = css.split('\n@theme {\n');
+    expect(afterTokens).toContain('.adsbygoogle');
+    expect(afterTokens.match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)).toBeNull();
   });
 });

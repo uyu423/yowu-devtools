@@ -53,8 +53,8 @@ describe('stored presets', () => {
     expect(hook.current.presets).toEqual([first]);
     // Opening the tool changes nothing, only the user does
     expect(stored().presets).toEqual([broken, first]);
-    act(() => hook.current.updatePreset('a', { name: 'Renamed' }));
-    expect(stored().presets).toEqual([{ ...first, name: 'Renamed' }]);
+    act(() => hook.current.addPreset('New', '', settings));
+    expect(stored().presets).toMatchObject([first, { name: 'New', settings }]);
   });
 
   it('can delete a stored preset without an id', () => {
@@ -107,19 +107,6 @@ describe('editing presets', () => {
     const [one, two] = hook.current.presets;
     expect(one.description).toBeUndefined();
     expect(one.id).not.toBe(two.id);
-  });
-
-  it('updates only the given fields of the matching preset', () => {
-    const hook = setup([first, second]);
-    act(() => hook.current.updatePreset('b', { name: ' Renamed ' }));
-    expect(hook.current.presets).toEqual([first, { ...second, name: 'Renamed' }]);
-
-    const changed = { ...settings, exportFormat: 'mp4' as const };
-    act(() => hook.current.updatePreset('b', { description: ' ', settings: changed }));
-    expect(stored().presets).toEqual([
-      first,
-      { id: 'b', name: 'Renamed', createdAt: 2, settings: changed },
-    ]);
   });
 
   it('removes one preset, or all of them', () => {
@@ -254,12 +241,9 @@ describe('import', () => {
   });
 
   it('reports a file that cannot be read', async () => {
-    vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (
-      this: FileReader
-    ) {
-      this.dispatchEvent(new ProgressEvent('error'));
-    });
-    await expect(setup().current.importPresets(jsonFile('{}'))).resolves.toEqual({
+    const file = jsonFile('{}');
+    file.text = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    await expect(setup().current.importPresets(file)).resolves.toEqual({
       success: false,
       count: 0,
       error: 'common.fileReadFailed',

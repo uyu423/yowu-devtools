@@ -4,6 +4,43 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.20.0 (December 2026) - One Layout for the Studios
+
+### Image Studio and Video Studio
+
+- ✨ These tools have the same layout as the others (#63). All tools have it with this version
+- ✨ Crop by touch and keyboard: the selection and its corners can be dragged with a finger or moved with the arrow keys, with Shift in larger steps
+- ✨ "Run & Export" is the name of the main button in both tools. It stays enabled and says what is missing
+- ✨ Errors stand at the action that failed and say what to do. A file that cannot be opened is explained
+- 🔧 A step opens when you turn it on. Steps that are off start closed
+- 🔧 Fields for size, position and time show their limits. Before, other values were changed silently
+- 🔧 "Select All" replaces "Reset" of the crop selection
+- 🔧 Presets, share links and saved settings work as before
+
+### Video Studio
+
+- 🐛 The browser's Back button asks before it ends a running export, also if you opened the tool from the home page
+- 🐛 Extracting a thumbnail as JPEG, the default format, works again (#77). It never finished before
+- 🐛 The corners of the crop selection keep the chosen ratio
+- ✨ Extracting a thumbnail can be stopped
+- ✨ Settings can be changed while a video is exported. The running export keeps the ones it started with
+- ✨ Screen readers announce each stage of an export, from loading the video engine to the finished file
+- 🔧 The preview buttons of "Trim" are gone: the video jumps to a time when you select its field
+- 🐛 "Reset Tool" ends a running export
+- 🐛 After any failed export or thumbnail the video engine is loaded again. Before, this happened only after some errors
+
+### Image Studio
+
+- 🔧 When resizing, the fields accept up to 16,384 pixels for width and height, and say so
+- 🐛 Ctrl+C copies the text you have selected instead of the image
+
+### All Tools
+
+- 🔧 The marks of regex groups, sliders and the loading bar at the top have the colours of the design in light and dark mode
+- 🔧 Touch screens no longer keep the hover colour of a button after a tap
+
+---
+
 ## v1.19.0 (December 2026) - One Layout for the API Tools
 
 ### API Tester, API Diff, API Burst Test and cURL Parser
