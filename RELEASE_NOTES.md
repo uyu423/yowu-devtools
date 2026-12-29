@@ -4,6 +4,18 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.21.0 (December 2026) - Safer Saving of Your Work
+
+- 🔧 Typing in a tool with a large input is faster (#70). Your work is saved when you pause for half a second, at the latest after 2 seconds, and at once when you leave the tool or the page. Before, everything was saved again with every key
+- 🔧 With the same tool in two tabs, the browser keeps the work of the tab you used last. Each tab goes on showing its own
+- 🔧 Every tool keeps a single text of more than a million characters only until you reload or close the page, and tells you so. Before, only JSON Formatter did this, and other tools could fill the storage of the browser
+- 🐛 Favorites, recent tools and the theme follow every change in another tab. Before, a change made right after one in this tab could be missed and then overwritten
+- 🐛 The theme and the lists also follow when you delete stored data
+- 🐛 The messages about the connection and offline use no longer appear again when you change the language
+- 🔧 The size of a panel is saved when you let go of its handle
+- 🔧 The loading bar at the top is gone. It was never visible: a page opens at once, and a tool that is still loading says so itself
+- 🔧 Saved work, settings and share links stay as they are
+
 ## v1.20.1 (December 2026) - Readable Examples in Editors
 
 - 🐛 The example text in empty editors is dark enough to read in light mode and light enough in dark mode (#64)
