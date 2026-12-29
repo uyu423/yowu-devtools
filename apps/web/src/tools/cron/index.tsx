@@ -11,7 +11,7 @@ import { useToolSetup } from '@/hooks/useToolSetup';
 import { format, formatDistanceToNow } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 import { enUS as enUSLocale, ko, ja, zhCN, es } from 'date-fns/locale';
-import CronExpressionParser from 'cron-parser';
+import { CronExpressionParser } from 'cron-parser';
 import cronstrue from 'cronstrue';
 // cronstrue locales
 import 'cronstrue/locales/ko';

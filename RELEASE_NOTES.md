@@ -4,6 +4,12 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.13.1 (December 2026) - Cron Parser Works Again
+
+- 🐛 **Cron Parser**: expressions are read again. Since v1.12.2, every expression failed with "no.default.parse is not a function" (#65)
+
+---
+
 ## v1.13.0 (December 2026) - SQL Formatter with MyBatis Logs, Properties and YAML Converter
 
 ### SQL Formatter (new)
