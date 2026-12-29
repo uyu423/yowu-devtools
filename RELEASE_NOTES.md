@@ -820,7 +820,7 @@ The first feature release of **Yowu DevTools Companion** Chrome Extension, enhan
   - Auto-generate `version.json` at build time
   - Defined sitemap priority constants (`TOOL_PRIORITY`, `TOOL_LOCALE_PRIORITY`, `HOME_PRIORITY`)
 - `usePWA.ts`: Version-based update check + Service Worker update check in parallel
-- `docs/PWA_TROUBLESHOOTING.md`: Complete documentation overhaul
+- PWA troubleshooting guide: Complete documentation overhaul (removed since then)
 
 **References:**
 
