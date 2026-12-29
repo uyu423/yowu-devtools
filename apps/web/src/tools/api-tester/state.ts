@@ -131,8 +131,25 @@ const removeBodySecrets = (
   }
 };
 
+/**
+ * The body as the browser keeps it. Files soon fill its storage, and nothing else could
+ * be saved then. Their rows stay and ask for a file again.
+ */
+export const withoutFiles = (body: RequestBody): RequestBody =>
+  body.kind === 'multipart'
+    ? {
+        ...body,
+        items: body.items.map((item) =>
+          item.type === 'file'
+            ? { id: item.id, key: item.key, type: item.type }
+            : item
+        ),
+      }
+    : body;
+
 export const TOOL_OPTIONS: ToolStateOptions<ApiTesterState> = {
   shareStateFilter: toShared,
+  storedStateFilter: (state) => ({ ...state, body: withoutFiles(state.body) }),
   removeSecrets: (shared) =>
     removeSecrets((filter) => ({
       ...shared,

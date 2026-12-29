@@ -403,6 +403,46 @@ describe('cURL', () => {
     });
   });
 
+  it('brings the replaced request back, each time with one write', async () => {
+    const before = {
+      method: 'PUT' as const,
+      url: 'https://api.test/old?a=1',
+      queryParams: [kv('a', '1')],
+      headers: [kv('X-Old', 'yes')],
+      body: { kind: 'text' as const, text: 'old body' },
+      followRedirects: true,
+    };
+    const { user } = setup(before);
+    const key = buildToolStateKey('api-tester');
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    const writes = () => write.mock.calls.filter(([name]) => name === key).length;
+    const stored = () => JSON.parse(localStorage.getItem(key)!).state;
+
+    await user.click(urlInput());
+    await user.paste("curl https://api.test/new -H 'X-New: 1'");
+    expect(stored()).toMatchObject({ method: 'GET', url: 'https://api.test/new' });
+    expect(writes()).toBe(1);
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(writes()).toBe(2);
+    expect(stored()).toMatchObject(before);
+    expect(urlInput().value).toBe(before.url);
+    expect(method()).toBe('PUT');
+  });
+
+  it('names what it could not take over from a command', async () => {
+    const { user } = setup();
+    await user.click(urlInput());
+    await user.paste(
+      "curl -k https://api.test/x -F 'title=Hi' -F 'photo=@me.png' -F 'scan=@a.pdf'"
+    );
+    expect(await screen.findByText('cURL parsed and applied')).toBeTruthy();
+    expect(screen.getByText(/always checks the TLS certificate/)).toBeTruthy();
+    expect(
+      screen.getByText(/files of these fields were left out.*: photo, scan\./)
+    ).toBeTruthy();
+  });
+
   it('explains a command it cannot read and offers to paste it as a URL', async () => {
     const { user } = setup();
     await user.click(urlInput());
@@ -661,6 +701,51 @@ describe('history', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls[1][0]).toBe('https://api.test/ping?tag=a&tag=b');
     expect(storedHistory()).toHaveLength(1);
+  });
+
+  it('sends a file but stores only the row that asks for it', async () => {
+    const { user, unmount } = setup({
+      method: 'POST',
+      url: 'https://api.test/ping',
+      body: {
+        kind: 'multipart',
+        items: [
+          { id: '1', key: 'title', type: 'text', textValue: 'Hi' },
+          // As an earlier version has stored it
+          {
+            id: '2',
+            key: 'doc',
+            type: 'file',
+            fileName: 'a.txt',
+            fileData: 'c2VjcmV0',
+            mimeType: 'text/plain',
+          },
+        ],
+      },
+    });
+    expect(screen.getByText('a.txt')).toBeTruthy();
+    fireEvent.change(urlInput(), { target: { value: 'https://api.test/ping2' } });
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    const sent = fetchMock.mock.calls[0][1]!.body as FormData;
+    expect(await (sent.get('doc') as File).text()).toBe('secret');
+
+    const body = {
+      kind: 'multipart',
+      items: [
+        { id: '1', key: 'title', type: 'text', textValue: 'Hi' },
+        { id: '2', key: 'doc', type: 'file' },
+      ],
+    };
+    expect(storedHistory()[0].request.body).toEqual(body);
+    const stored = localStorage.getItem(buildToolStateKey('api-tester'))!;
+    expect(JSON.parse(stored).state.body).toEqual(body);
+    unmount();
+
+    setup();
+    expect(screen.getByDisplayValue('doc')).toBeTruthy();
+    expect(screen.queryByText('a.txt')).toBeNull();
+    expect(screen.getByText('No file chosen')).toBeTruthy();
   });
 
   it('opens when the stored history is null', () => {

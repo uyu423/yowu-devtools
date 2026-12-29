@@ -1407,6 +1407,8 @@ export const enUS = {
       hoursAgo: '{n}h ago',
       daysAgo: '{n}d ago',
       curlApplied: 'cURL parsed and applied',
+      curlFilesLeftOut:
+        'The files of these fields were left out, because a web page cannot open them: {names}. Add them again in the body.',
       curlFailed: 'cURL parse failed: {message}',
       pasteAsUrl: 'Paste as URL',
       timeoutError: 'Request timeout after {ms}ms',

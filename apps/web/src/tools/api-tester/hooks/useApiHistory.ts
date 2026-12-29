@@ -7,6 +7,7 @@ import {
   storedTextSet,
   type StoredFormat,
 } from '@/lib/storedValue';
+import { withoutFiles } from '../state';
 import type { ApiTesterState, HistoryItem } from '../types';
 import { buildUrlWithParams, getBaseUrl } from '../utils';
 
@@ -61,7 +62,7 @@ export const useApiHistory = () => {
           method: state.method,
           url,
           headers: state.headers.filter((h) => h.enabled && h.key),
-          body: state.body,
+          body: withoutFiles(state.body),
         },
         response,
       };

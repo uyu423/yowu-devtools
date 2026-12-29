@@ -50,7 +50,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'Where are tokens and earlier requests stored?',
         answer:
-          'In this browser, unencrypted, including headers and body. “History” keeps the last 30 requests and all “Favorites”. “Reset Tool” does not delete them; use “Clear All” in the history. On a shared computer, do that before you leave.',
+          'In this browser, unencrypted, including headers and body, but without the files of a form. “History” keeps the last 30 requests and all “Favorites”. “Reset Tool” does not delete them; use “Clear All” in the history. On a shared computer, do that before you leave.',
       },
       {
         question: 'What happens to my input?',
@@ -97,7 +97,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '토큰과 이전 요청은 어디에 저장되나요?',
         answer:
-          '헤더와 바디까지 이 브라우저에 암호화되지 않은 채 저장됩니다. ‘히스토리’에는 최근 요청 30개와 모든 ‘즐겨찾기’가 남습니다. ‘도구 초기화’로는 지워지지 않으니 히스토리의 ‘전체 삭제’를 누르세요. 여럿이 쓰는 컴퓨터라면 사용을 마친 뒤 꼭 지우세요.',
+          '헤더와 바디까지 이 브라우저에 암호화되지 않은 채 저장됩니다. form-data에 넣은 파일은 저장되지 않습니다. ‘히스토리’에는 최근 요청 30개와 모든 ‘즐겨찾기’가 남습니다. ‘도구 초기화’로는 지워지지 않으니 히스토리의 ‘전체 삭제’를 누르세요. 여럿이 쓰는 컴퓨터라면 사용을 마친 뒤 꼭 지우세요.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -144,7 +144,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'トークンや以前のリクエストはどこに保存されますか？',
         answer:
-          'ヘッダーとボディも含めて、暗号化されずにこのブラウザに保存されます。「履歴」には最近の30件とすべての「お気に入り」が残ります。「ツールをリセット」では消えないので、履歴の「すべて削除」を使ってください。共用のコンピューターでは、使い終わったら必ず消してください。',
+          'ヘッダーとボディも含めて、暗号化されずにこのブラウザに保存されます。form-dataのファイルは保存されません。「履歴」には最近の30件とすべての「お気に入り」が残ります。「ツールをリセット」では消えないので、履歴の「すべて削除」を使ってください。共用のコンピューターでは、使い終わったら必ず消してください。',
       },
       {
         question: '入力した内容はどう扱われますか？',
@@ -191,7 +191,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '令牌和以前的请求保存在哪里？',
         answer:
-          '连同请求头和请求体，以未加密的形式保存在此浏览器中。“历史”保留最近30个请求和全部“收藏”。“重置工具”不会删除它们，请使用历史中的“清除全部”。在公用电脑上，用完后请务必清除。',
+          '连同请求头和请求体，以未加密的形式保存在此浏览器中，但不保存form-data中的文件。“历史”保留最近30个请求和全部“收藏”。“重置工具”不会删除它们，请使用历史中的“清除全部”。在公用电脑上，用完后请务必清除。',
       },
       {
         question: '我输入的内容会怎样处理？',
@@ -238,7 +238,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Dónde se guardan los tokens y las solicitudes?',
         answer:
-          'En este navegador, sin cifrar, con encabezados y cuerpo. «Historial» conserva las últimas 30 solicitudes y todos los «Favoritos». «Restablecer herramienta» no los borra; usa «Borrar todo» en el historial. En un ordenador compartido, hazlo antes de irte.',
+          'En este navegador, sin cifrar, con encabezados y cuerpo, pero sin los archivos de un formulario. «Historial» conserva las últimas 30 solicitudes y todos los «Favoritos». «Restablecer herramienta» no los borra; usa «Borrar todo» en el historial. En un ordenador compartido, hazlo antes de irte.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

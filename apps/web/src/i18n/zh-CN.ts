@@ -1289,6 +1289,8 @@ export const zhCN = {
       hoursAgo: '{n}小时前',
       daysAgo: '{n}天前',
       curlApplied: '已将cURL命令应用到请求',
+      curlFilesLeftOut:
+        '网页无法打开以下字段的文件，已将其省略：{names}。请在请求体中重新添加。',
       curlFailed: '无法解析cURL命令：{message}',
       pasteAsUrl: '作为URL粘贴',
       timeoutError: '请求在{ms}ms后超时',

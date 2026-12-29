@@ -1431,6 +1431,8 @@ export const esES = {
       hoursAgo: 'hace {n} h',
       daysAgo: 'hace {n} d',
       curlApplied: 'Comando cURL aplicado a la solicitud',
+      curlFilesLeftOut:
+        'Se omitieron los archivos de estos campos, porque una página web no puede abrirlos: {names}. Añádelos de nuevo en el cuerpo.',
       curlFailed: 'No se pudo analizar el comando cURL: {message}',
       pasteAsUrl: 'Pegar como URL',
       timeoutError: 'Tiempo de espera agotado después de {ms}ms',

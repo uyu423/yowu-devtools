@@ -1384,6 +1384,8 @@ export const jaJP = {
       hoursAgo: '{n}時間前',
       daysAgo: '{n}日前',
       curlApplied: 'cURLコマンドをリクエストに反映しました',
+      curlFilesLeftOut:
+        'Webページからは開けないため、次のフィールドのファイルを除きました: {names}。ボディで追加し直してください。',
       curlFailed: 'cURLコマンドを解析できませんでした: {message}',
       pasteAsUrl: 'URLとして貼り付け',
       timeoutError: '{ms}ms後にリクエストタイムアウト',

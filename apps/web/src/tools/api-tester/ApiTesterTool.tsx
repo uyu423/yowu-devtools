@@ -24,8 +24,10 @@ import {
   convertToApiTesterState,
   getStoredApiTesterState,
 } from '@/lib/curl/convertToApiTester';
+import { describeCurlWarning } from '@/lib/curl/describeCurlWarning';
 import { isCurlCommand } from '@/lib/curl/detectCurl';
 import { parseCurl } from '@/lib/curl/parseCurl';
+import type { CurlParseResult } from '@/lib/curl/types';
 import { FAILURE_CODES } from '@/lib/http';
 import {
   canHaveBody,
@@ -61,6 +63,12 @@ const readHistoryItem = ({ request }: HistoryItem): Partial<ApiTesterState> => {
     queryParams: params.length > 0 ? params : [createKeyValueItem()],
   };
 };
+
+/** Form fields of a command that have a file. A page cannot read it from the path. */
+const getFileFields = ({ request }: CurlParseResult): string[] =>
+  (request.body?.multipartItems ?? [])
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.key);
 
 export function ApiTesterTool() {
   const { locale } = useI18n();
@@ -164,8 +172,46 @@ export function ApiTesterTool() {
 
   const pasteCurl = (command: string) => {
     try {
-      updateState(convertToApiTesterState(parseCurl(command)));
-      toast.success(t('tool.apiTester.curlApplied'));
+      const result = parseCurl(command);
+      const { method, url, queryParams, headers, body, followRedirects } = state;
+      updateState(convertToApiTesterState(result));
+
+      const notes = result.warnings.map((warning) =>
+        describeCurlWarning(warning, t)
+      );
+      const files = getFileFields(result);
+      if (files.length > 0) {
+        notes.push(
+          t('tool.apiTester.curlFilesLeftOut').replace('{names}', () =>
+            files.join(', ')
+          )
+        );
+      }
+      const show = notes.length > 0 ? toast.warning : toast.success;
+      show(t('tool.apiTester.curlApplied'), {
+        description:
+          notes.length > 0 ? (
+            <ul className="space-y-1 [overflow-wrap:anywhere]">
+              {notes.map((note, index) => (
+                <li key={index}>{note}</li>
+              ))}
+            </ul>
+          ) : undefined,
+        // There is more to read, and the form can be brought back only here
+        duration: notes.length > 0 ? 15_000 : 8000,
+        action: {
+          label: t('common.undo'),
+          onClick: () =>
+            updateState({
+              method,
+              url,
+              queryParams,
+              headers,
+              body,
+              followRedirects,
+            }),
+        },
+      });
     } catch (error) {
       toast.error(
         t('tool.apiTester.curlFailed').replace(

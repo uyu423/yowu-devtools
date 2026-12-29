@@ -1376,6 +1376,8 @@ export const koKR = {
       hoursAgo: '{n}시간 전',
       daysAgo: '{n}일 전',
       curlApplied: 'cURL 명령어를 요청에 적용했습니다',
+      curlFilesLeftOut:
+        '웹 페이지에서 열 수 없는 파일 필드를 제외했습니다: {names}. 바디에서 파일을 다시 추가해 주세요.',
       curlFailed: 'cURL 명령어를 읽지 못했습니다: {message}',
       pasteAsUrl: 'URL로 붙여넣기',
       timeoutError: '{ms}ms 후 요청 시간 초과',
