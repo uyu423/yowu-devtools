@@ -346,7 +346,7 @@ Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-
 
 ### Disclosure
 
-A button with chevron and `aria-expanded` that shows a section. Heading level fits the page. Use it for advanced options, not for the main input. Controls that belong to the section, such as clear, go into `actions` next to the button, never into it. The steps of the studios use `PipelineStep`, a `Disclosure` with a button that switches the step on or off.
+A button with chevron and `aria-expanded` that shows a section. Heading level fits the page. Use it for advanced options, not for the main input. Controls that belong to the section, such as clear, go into `actions` next to the button, never into it. The steps of the studios use `PipelineStep`, a `Disclosure` with a `Switch`: a step opens when it is switched on, and its settings cannot be changed while it is off.
 
 ### Parts of a studio
 

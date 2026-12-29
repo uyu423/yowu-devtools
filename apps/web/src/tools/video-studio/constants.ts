@@ -9,6 +9,10 @@ export const MOBILE_WARNING_THRESHOLD = 300 * 1024 * 1024;
 export const QUALITY_PRESETS: QualityPreset[] = ['fast', 'balanced', 'high'];
 export const RESIZE_MODES: ResizeMode[] = ['contain', 'cover', 'stretch'];
 export const EXPORT_FORMATS: ExportFormat[] = ['mp4', 'webm'];
+export const CROP_RATIOS = ['free', '1:1', '4:3', '16:9', '9:16'] as const;
+
+/** Largest side that the fields accept: 8K */
+export const MAX_SIZE = { width: 7680, height: 4320 };
 
 export const RESIZE_PRESETS = [
   { label: '480p', width: 854, height: 480 },

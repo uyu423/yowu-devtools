@@ -3,6 +3,7 @@ import {
   Copy,
   Crop,
   Download,
+  Maximize2,
   Pencil,
   Play,
   Search,
@@ -33,9 +34,13 @@ import { RunButton } from '@/components/common/RunButton';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { CropOverlay } from '@/components/studio/CropOverlay';
+import { CropSettings } from '@/components/studio/CropSettings';
+import { FileNameFields } from '@/components/studio/FileNameFields';
 import { MediaPanel } from '@/components/studio/MediaPanel';
 import { PictureFrame } from '@/components/studio/PictureFrame';
 import { PipelineStep } from '@/components/studio/PipelineStep';
+import { ResizeSettings } from '@/components/studio/ResizeSettings';
+import { StudioPanel } from '@/components/studio/StudioPanel';
 import { Badge } from '@/components/ui/Badge';
 import { BetaBadge } from '@/components/ui/BetaBadge';
 import { Button } from '@/components/ui/Button';
@@ -136,7 +141,13 @@ export function ComponentsPage() {
     createKeyValueItem('X-Off', '1', false),
   ]);
   const [area, setArea] = useState({ x: 200, y: 100, width: 300, height: 200 });
-  const [isStepOpen, setIsStepOpen] = useState(true);
+  const [ratio, setRatio] = useState<'free' | '1:1' | '16:9'>('free');
+  const [resize, setResize] = useState({
+    resizeWidth: 800,
+    resizeHeight: 400,
+    resizeLockAspect: true,
+    resizeMode: 'contain' as 'contain' | 'cover' | 'stretch',
+  });
   const [isStepOn, setIsStepOn] = useState(true);
   const close = () => setOverlay(null);
   const say = (message: string) => () => void toast.success(message);
@@ -395,7 +406,7 @@ export function ComponentsPage() {
         />
       </Section>
 
-      <Section title="Disclosure, PipelineStep">
+      <Section title="Disclosure">
         <Disclosure title="Closed" summary={<Badge>3</Badge>}>
           Content
         </Disclosure>
@@ -408,18 +419,54 @@ export function ComponentsPage() {
         >
           Content
         </Disclosure>
-        <PipelineStep
-          number={1}
-          icon={Crop}
-          title="Crop"
-          isEnabled={isStepOn}
-          onToggleEnabled={() => setIsStepOn(!isStepOn)}
-          isOpen={isStepOpen}
-          onToggleOpen={() => setIsStepOpen(!isStepOpen)}
-          t={t}
-        >
-          <span className="text-sm text-foreground">Settings</span>
-        </PipelineStep>
+      </Section>
+
+      <Section title="StudioPanel, PipelineStep, CropSettings, ResizeSettings, FileNameFields">
+        <div className="max-w-96">
+          <StudioPanel
+            stepCount={isStepOn ? 2 : 1}
+            onReset={say('Reset')}
+            onOpenPresets={say('Presets')}
+            footer={
+              <Button variant="primary" icon={Play} className="w-full">
+                Export
+              </Button>
+            }
+          >
+            <PipelineStep
+              number={1}
+              icon={Crop}
+              title="Crop"
+              isEnabled={isStepOn}
+              onToggle={setIsStepOn}
+            >
+              <CropSettings
+                ratios={['free', '1:1', '16:9']}
+                ratio={ratio}
+                area={area}
+                source={PICTURE_SIZE}
+                onChange={(change) => {
+                  if (change.ratio) setRatio(change.ratio);
+                  if (change.area) setArea(change.area);
+                }}
+              />
+            </PipelineStep>
+            <PipelineStep number={2} icon={Maximize2} title="Resize">
+              <ResizeSettings
+                settings={resize}
+                onChange={(change) => setResize({ ...resize, ...change })}
+                source={PICTURE_SIZE}
+                max={{ width: 7680, height: 4320 }}
+                presets={[{ label: '720p', width: 1280, height: 720 }]}
+              />
+              <FileNameFields
+                suffix={text}
+                onSuffixChange={setText}
+                fileName={`photo${text}.png`}
+              />
+            </PipelineStep>
+          </StudioPanel>
+        </div>
       </Section>
 
       <Section title="MediaPanel, PictureFrame, CropOverlay">

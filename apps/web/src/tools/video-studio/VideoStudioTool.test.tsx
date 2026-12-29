@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -26,6 +26,8 @@ vi.mock('@ffmpeg/util', () => import('@/test/fakeFFmpeg'));
 vi.setConfig({ testTimeout: 20_000 });
 
 const MB = 1024 * 1024;
+/** Size and length of the open video */
+const DETAILS = '1920 × 1080, 1:00.00';
 const downloads: { href: string; name: string; blocked: boolean }[] = [];
 let loadEvent: 'loadedmetadata' | 'error';
 
@@ -86,7 +88,7 @@ const open = (path = '/video-studio/') => {
 async function openWithVideo() {
   const view = open();
   choose(videoFile());
-  await screen.findByText('1920 × 1080 • 1:00.00');
+  await screen.findByText(DETAILS);
   return view;
 }
 /** Leaves the export running until the returned function is called. */
@@ -103,19 +105,34 @@ async function openWhileExporting() {
 }
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
-const toggle = (step: 0 | 1 | 2 | 3) => screen.getAllByTitle(/^(Enable|Disable)$/)[step];
+const queryButton = (name: string) => screen.queryByRole('button', { name });
+type Step = 'Trim' | 'Remove Segments' | 'Crop' | 'Resize';
+const toggle = (step: Step) => screen.getByRole('switch', { name: step });
+const slider = (name: string) => screen.getByRole<HTMLInputElement>('slider', { name });
+const type = (role: 'textbox' | 'spinbutton', name: string, value: string) => {
+  const input = screen.getByRole(role, { name });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
 const saved = (): VideoStudioState =>
   JSON.parse(localStorage.getItem(buildToolStateKey('video-studio'))!).state;
 const command = () => (fake.exec.mock.lastCall![0] as string[]).join(' ');
+const log = (message: string) =>
+  act(() => fake.logHandlers.forEach((handler) => handler({ message })));
 
 describe('loading a video', () => {
-  it('starts without a video and cannot export', () => {
-    open();
+  it('starts without a video and says that one is missing', async () => {
+    const { user } = open();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Video Trimmer, Cropper & Converter'
     );
-    expect(button('Run & Export').disabled).toBe(true);
+    await user.click(button('Run & Export'));
+    expect(screen.getByRole('alert').textContent).toBe('Choose a video first.');
+    expect(fake.load).not.toHaveBeenCalled();
     expect(asksBeforeUnload()).toBe(false);
+    choose(videoFile());
+    await screen.findByText(DETAILS);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('prepares trim, crop and resize for the size and length of the video', async () => {
@@ -128,8 +145,8 @@ describe('loading a video', () => {
       resizeHeight: 1080,
       thumbnailTime: 0,
     });
+    expect(screen.getByText('holiday.mov')).toBeTruthy();
     expect(toast.success).toHaveBeenCalledWith('File "holiday.mov" loaded successfully');
-    expect(button('Run & Export').disabled).toBe(false);
   });
 
   it.each([
@@ -142,10 +159,35 @@ describe('loading a video', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
+  it('accepts a dropped video and explains why another file cannot be opened', async () => {
+    open();
+    const drop = (file: File) =>
+      fireEvent.drop(screen.getByText(/Drop a video file here/), {
+        dataTransfer: { files: [file] },
+      });
+    drop(new File(['x'], 'notes.txt', { type: 'text/plain' }));
+    expect(screen.getByRole('alert').textContent).toBe('Unsupported video format');
+    drop(videoFile());
+    expect(await screen.findByText(DETAILS)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('accepts a file of exactly 500MB', async () => {
     open();
     choose(videoFile('a.mp4', 'video/mp4', 500 * MB));
-    expect(await screen.findByText('1920 × 1080 • 1:00.00')).toBeTruthy();
+    expect(await screen.findByText(DETAILS)).toBeTruthy();
+  });
+
+  it.each([
+    ['a large file on a phone', 'iPhone', 301 * MB, true],
+    ['a small file on a phone', 'iPhone', 299 * MB, false],
+    ['a large file on a computer', 'X11; Linux', 301 * MB, false],
+  ])('warns about %s: %s', async (_, userAgent, size, warns) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+    open();
+    choose(videoFile('big.mp4', 'video/mp4', size));
+    await screen.findByText(DETAILS);
+    expect(screen.queryByText(/performance issues on mobile/) !== null).toBe(warns);
   });
 
   it('reports a video the browser cannot read, until another one loads', async () => {
@@ -157,7 +199,7 @@ describe('loading a video', () => {
 
     loadEvent = 'loadedmetadata';
     choose(videoFile());
-    await screen.findByText('1920 × 1080 • 1:00.00');
+    await screen.findByText(DETAILS);
     expect(screen.queryByText('Failed to load video')).toBeNull();
   });
 
@@ -184,8 +226,9 @@ describe('loading a video', () => {
 
   it('does not cut the segments of the previous video from a new one', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(1));
+    await user.click(toggle('Remove Segments'));
     await user.click(button('Add Segment'));
+    expect(saved().cutSegments).toHaveLength(1);
     choose(videoFile('second.mp4', 'video/mp4'), /Change/);
     await waitFor(() => expect(saved().cutSegments).toEqual([]));
   });
@@ -195,7 +238,7 @@ describe('loading a video', () => {
     vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(480);
     const { user } = open();
     choose(videoFile());
-    await screen.findByText('853 × 480 • 1:00.00');
+    await screen.findByText('853 × 480, 1:00.00');
     expect(saved()).toMatchObject({ resizeWidth: 854, resizeHeight: 480 });
     await user.click(button('Run & Export'));
     await waitFor(() => expect(fake.exec).toHaveBeenCalled());
@@ -204,21 +247,30 @@ describe('loading a video', () => {
 
   it('shows the start and the end of the trimmed range', async () => {
     const { user, container } = await openWithVideo();
-    await user.click(toggle(0));
+    await user.click(toggle('Trim'));
     await user.click(button('Last 30s'));
-    await user.click(screen.getAllByRole('button', { name: 'Preview' })[0]);
+    await user.click(screen.getByRole('textbox', { name: 'Start Time' }));
     expect(container.querySelector('video')!.currentTime).toBe(30);
-    await user.click(screen.getAllByRole('button', { name: 'Preview' })[1]);
+    await user.click(screen.getByRole('textbox', { name: 'End Time' }));
     expect(container.querySelector('video')!.currentTime).toBe(60);
+    expect(screen.getByTestId('trim-range').style.marginLeft).toBe('50%');
   });
 
   it('forgets the video and the settings on reset', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(0));
-    await user.click(screen.getByTitle('Reset Tool'));
+    await user.click(toggle('Trim'));
+    await user.click(button('Reset Tool'));
     expect(screen.getByText(/Drop a video file here/)).toBeTruthy();
     expect(saved()).toEqual(videoStudioTool.defaultState);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+  });
+
+  it('also stops a running export on reset', async () => {
+    const { user } = await openWhileExporting();
+    await user.click(button('Reset Tool'));
+    expect(fake.terminate).toHaveBeenCalledTimes(1);
+    expect(asksBeforeUnload()).toBe(false);
+    expect(downloads).toEqual([]);
   });
 });
 
@@ -233,34 +285,40 @@ describe('exporting', () => {
     expect(downloads).toEqual([
       { href: 'blob:2', name: 'holiday_edited.mp4', blocked: false },
     ]);
-    expect(toast.success).toHaveBeenLastCalledWith('File downloaded successfully');
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith('File downloaded successfully')
+    );
     expect(button('Run & Export').disabled).toBe(false);
     expect(asksBeforeUnload()).toBe(false);
   });
 
-  it('applies the settings made in every panel', async () => {
+  it('applies the settings made in every step', async () => {
     const { user } = await openWithVideo();
-    for (const step of [0, 2, 3] as const) await user.click(toggle(step));
-    expect(screen.getByText('3 steps enabled')).toBeTruthy();
-
+    await user.click(toggle('Trim'));
+    expect(screen.getByText('Steps on: 1')).toBeTruthy();
     await user.click(button('First 30s'));
-    // Slider 0 is the timeline, 1 the trim start, 2 the trim end
-    fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '5' } });
-    // Number inputs: crop x, y, width, height, then resize width, height
-    const type = (index: number, value: string) =>
-      fireEvent.change(screen.getAllByRole('spinbutton')[index], { target: { value } });
-    type(2, '1280');
-    type(3, '720');
-    type(0, '100');
-    type(1, '40');
-    await user.click(screen.getByTitle('Unlock aspect ratio'));
-    type(4, '640');
-    type(5, '480');
-    await user.click(button(/ Contain$/));
+    fireEvent.input(slider('Start Time'), { target: { value: '5' } });
+    fireEvent.pointerUp(slider('Start Time'));
+
+    // Both steps have fields for width and height
+    await user.click(toggle('Crop'));
+    type('spinbutton', 'Width (px)', '1280');
+    type('spinbutton', 'Height (px)', '720');
+    type('spinbutton', 'X (px)', '100');
+    type('spinbutton', 'Y (px)', '40');
+    // Close it again
+    await user.click(button(/^3\s*Crop$/));
+
+    await user.click(toggle('Resize'));
+    expect(screen.getByText('Steps on: 3')).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'Lock aspect ratio' }));
+    type('spinbutton', 'Width (px)', '640');
+    type('spinbutton', 'Height (px)', '480');
+    await user.click(button(/Contain$/));
     await user.click(screen.getByRole('option', { name: 'Stretch' }));
     await user.click(button(/^WebM/));
-    await user.click(button(/^High Quality/));
-    fireEvent.change(screen.getByPlaceholderText('_edited'), { target: { value: '_web' } });
+    await user.click(button('High Quality'));
+    type('textbox', 'File Name Suffix', '_web');
 
     await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -273,7 +331,7 @@ describe('exporting', () => {
 
   it('keeps cut segments with the saved settings', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(1));
+    await user.click(toggle('Remove Segments'));
     await user.click(button('Add Segment'));
     expect(saved()).toMatchObject({
       cutEnabled: true,
@@ -304,7 +362,7 @@ describe('exporting', () => {
         })
       );
       const { unmount } = open();
-      const text = screen.getByText('Output Duration').parentElement!.nextSibling!.textContent;
+      const text = screen.getByText('Output Duration').nextElementSibling!.textContent;
       unmount();
       return text;
     };
@@ -323,7 +381,7 @@ describe('exporting', () => {
 
   it('leaves removed segments out of the export', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(1));
+    await user.click(toggle('Remove Segments'));
     await user.click(button('Add Segment'));
     await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toHaveLength(1));
@@ -333,9 +391,9 @@ describe('exporting', () => {
 
   it('explains that nothing is left when the segments cover the whole video', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(1));
+    await user.click(toggle('Remove Segments'));
     await user.click(button('Add Segment'));
-    fireEvent.change(screen.getByPlaceholderText('End'), { target: { value: '1:00' } });
+    type('textbox', 'End Time', '1:00');
     await user.click(button('Run & Export'));
     expect(screen.getByText(/nothing left to export/)).toBeTruthy();
     expect(fake.exec).not.toHaveBeenCalled();
@@ -377,12 +435,15 @@ describe('exporting', () => {
 
   it('shows progress while FFmpeg works', async () => {
     const { finish } = await openWhileExporting();
-    act(() => fake.logHandlers.forEach((handler) => handler({ message: 'time=00:00:15.00' })));
-    expect(screen.getByText('25%')).toBeTruthy();
-    expect(screen.getByText('Processing: 0:15 / 1:00')).toBeTruthy();
+    log('time=00:00:15.00');
+    const progress = screen.getByRole('progressbar', { name: 'Processing: 0:15 / 1:00' });
+    expect(progress.getAttribute('aria-valuenow')).toBe('25');
+    // Screen readers hear the stages, not every second
+    expect(screen.getByText('Processing...').getAttribute('role')).toBe('status');
     await finish();
     expect(downloads).toHaveLength(1);
-    expect(screen.queryByText('25%')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByText('Processing...')).toBeNull();
   });
 });
 
@@ -397,15 +458,15 @@ describe('progress in another language', () => {
     fireEvent.change(container.querySelector('input[type=file]')!, {
       target: { files: [videoFile()] },
     });
-    await screen.findByText('1920 × 1080 • 1:00.00');
-    await user.click(button(t.runExport));
+    await screen.findByText(DETAILS);
+    await user.click(button(koKR.common.studio.runExport));
     await waitFor(() => expect(fake.load).toHaveBeenCalled());
-    expect(screen.getByText(t.loadingEngine)).toBeTruthy();
+    // The progress line and the message for screen readers
+    expect(screen.getAllByText(t.loadingEngine)).toHaveLength(2);
     await act(async () => load());
     await waitFor(() => expect(fake.exec).toHaveBeenCalled());
-    // The export button and the progress line
     expect(screen.getAllByText(t.processing)).toHaveLength(2);
-    act(() => fake.logHandlers.forEach((handler) => handler({ message: 'time=00:00:15.00' })));
+    log('time=00:00:15.00');
     expect(screen.getByText('처리 중: 0:15 / 1:00')).toBeTruthy();
     await finish();
   });
@@ -414,18 +475,19 @@ describe('progress in another language', () => {
 describe('cancelling an export', () => {
   it('asks first, then stops without a download or an error', async () => {
     const { user } = await openWhileExporting();
-    await user.click(button('Cancel'));
+    await user.click(button('Stop'));
     await user.click(button('Continue'));
     expect(screen.queryByText('Cancel Processing?')).toBeNull();
     expect(fake.terminate).not.toHaveBeenCalled();
 
-    await user.click(button('Cancel'));
+    await user.click(button('Stop'));
     await user.click(button('Cancel Processing'));
     expect(fake.terminate).toHaveBeenCalledTimes(1);
     expect(toast.info).toHaveBeenCalledWith('Video processing was cancelled');
     await waitFor(() => expect(button('Run & Export').disabled).toBe(false));
     expect(downloads).toEqual([]);
     expect(toast.error).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(asksBeforeUnload()).toBe(false);
   });
 
@@ -435,6 +497,14 @@ describe('cancelling an export', () => {
     expect(screen.getByText('Cancel Processing?')).toBeTruthy();
     expect(fake.terminate).not.toHaveBeenCalled();
   });
+
+  it('withdraws the question when the export ends meanwhile', async () => {
+    const { user, finish } = await openWhileExporting();
+    await user.click(button('Stop'));
+    await finish();
+    expect(screen.queryByText('Cancel Processing?')).toBeNull();
+    expect(downloads).toHaveLength(1);
+  });
 });
 
 describe('closing a dialog with Escape', () => {
@@ -443,7 +513,7 @@ describe('closing a dialog with Escape', () => {
   afterEach(() => document.removeEventListener('keydown', flush));
 
   it.each([
-    ['Cancel Processing?', () => fireEvent.click(button('Cancel'))],
+    ['Cancel Processing?', () => fireEvent.click(button('Stop'))],
     ['Leave Page?', () => fireEvent.click(screen.getByText('JSON tool'))],
   ])('closes "%s" and opens nothing else', async (title, openDialog) => {
     await openWhileExporting();
@@ -475,7 +545,7 @@ describe('the Back button during an export', () => {
     );
     fireEvent.click(screen.getByText('Open tool'));
     choose(videoFile());
-    await screen.findByText('1920 × 1080 • 1:00.00');
+    await screen.findByText(DETAILS);
     fireEvent.click(button('Run & Export'));
     await waitFor(() => expect(fake.exec).toHaveBeenCalled());
     window.history.back();
@@ -567,29 +637,34 @@ describe('leaving during an export', () => {
 });
 
 describe('extracting a thumbnail', () => {
+  /** The header of the panel has the same name as the button in it */
+  const extract = () => screen.getAllByRole('button', { name: 'Extract Thumbnail' })[1];
   const openPanel = async () => {
     const view = await openWithVideo();
-    await view.user.click(button(/^Extract Thumbnail/));
+    await view.user.click(button('Extract Thumbnail'));
     return view;
   };
 
   it('downloads the frame at the chosen time in the chosen format', async () => {
-    const { user } = await openPanel();
+    const { user, container } = await openPanel();
     await user.click(button('25%'));
+    expect(container.querySelector('video')!.currentTime).toBe(15);
     await user.click(button('PNG'));
-    await user.click(button('Extract Thumbnail'));
+    await user.click(extract());
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(command()).toBe('-ss 15 -i input.mov -vframes 1 -q:v 2 -y thumbnail.png');
     expect(downloads).toEqual([
       { href: 'blob:2', name: 'holiday_thumbnail_15s.png', blocked: false },
     ]);
-    expect(toast.success).toHaveBeenLastCalledWith('File downloaded successfully');
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith('File downloaded successfully')
+    );
   });
 
   it('takes the end of the video slightly before the last moment', async () => {
     const { user } = await openPanel();
     await user.click(button('End'));
-    await user.click(button('Extract Thumbnail'));
+    await user.click(extract());
     await waitFor(() => expect(fake.exec).toHaveBeenCalled());
     const time = Number((fake.exec.mock.lastCall![0] as string[])[1]);
     expect(time).toBeGreaterThan(59);
@@ -599,17 +674,49 @@ describe('extracting a thumbnail', () => {
   it('shows why the extraction failed', async () => {
     fake.readFile.mockResolvedValue(new Uint8Array());
     const { user } = await openPanel();
-    await user.click(button('Extract Thumbnail'));
+    await user.click(extract());
     expect(await screen.findByText('Failed to extract thumbnail')).toBeTruthy();
     expect(screen.getByText(/no picture at this time/)).toBeTruthy();
-    expect(button('Extract Thumbnail').disabled).toBe(false);
+    expect(extract().matches(':disabled')).toBe(false);
+    expect(downloads).toEqual([]);
+  });
+
+  it('shows another error with its technical details', async () => {
+    fake.exec.mockResolvedValueOnce(1);
+    const { user } = await openPanel();
+    await user.click(extract());
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Failed to extract thumbnail'
+    );
+    await user.click(button('Details'));
+    expect(screen.getByText('FFmpeg exit code 1')).toBeTruthy();
+  });
+
+  it('says that a video is missing', async () => {
+    const { user } = open();
+    await user.click(button('Extract Thumbnail'));
+    await user.click(extract());
+    expect(screen.getByRole('alert').textContent).toBe('Choose a video first.');
+    expect(fake.load).not.toHaveBeenCalled();
+  });
+
+  it('can be stopped', async () => {
+    holdExport();
+    const { user } = await openPanel();
+    await user.click(extract());
+    await waitFor(() => expect(fake.exec).toHaveBeenCalled());
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    await user.click(button('Stop'));
+    expect(fake.terminate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(asksBeforeUnload()).toBe(false);
     expect(downloads).toEqual([]);
   });
 
   it('does not run together with an export', async () => {
     const { user, finish } = await openWhileExporting();
-    await user.click(button(/^Extract Thumbnail/));
     await user.click(button('Extract Thumbnail'));
+    await user.click(extract());
     expect(toast.error).toHaveBeenCalledWith('Video export is in progress. Please wait.');
     expect(fake.exec).toHaveBeenCalledTimes(1);
     await finish();
@@ -618,7 +725,7 @@ describe('extracting a thumbnail', () => {
   it('does not allow an export meanwhile', async () => {
     const finish = holdExport();
     const { user } = await openPanel();
-    await user.click(button('Extract Thumbnail'));
+    await user.click(extract());
     await waitFor(() => expect(fake.exec).toHaveBeenCalled());
     expect(asksBeforeUnload()).toBe(true);
 
@@ -636,8 +743,9 @@ describe('extracting a thumbnail', () => {
 describe('pipeline settings', () => {
   it('resets the pipeline to the full video, keeping the video', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(0));
+    await user.click(toggle('Trim'));
     await user.click(button('First 30s'));
+    await user.click(toggle('Resize'));
     await user.click(button('720p (HD)'));
     await user.click(button(/^WebM/));
     await user.keyboard('{Meta>}{Shift>}r{/Shift}{/Meta}');
@@ -648,38 +756,54 @@ describe('pipeline settings', () => {
       resizeWidth: 1920,
       resizeHeight: 1080,
     });
-    expect(screen.getByText('1920 × 1080 • 1:00.00')).toBeTruthy();
+    expect(screen.getByText(DETAILS)).toBeTruthy();
     expect(toast.success).toHaveBeenLastCalledWith('Reset');
   });
 
   it('resets to the defaults when no video is loaded', async () => {
     const { user } = open();
-    await user.click(toggle(3));
+    await user.click(toggle('Resize'));
     await user.click(button('480p'));
-    await user.keyboard('{Meta>}{Shift>}r{/Shift}{/Meta}');
+    expect(saved().resizeWidth).toBe(854);
+    await user.click(button(/^Reset pipeline settings/));
     expect(saved()).toEqual(videoStudioTool.defaultState);
   });
 
-  it('resets only the crop area from the crop panel', async () => {
+  it('selects the whole picture again in the crop step', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(2));
-    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '300' } });
+    await user.click(toggle('Crop'));
+    type('spinbutton', 'X (px)', '300');
     expect(saved().cropArea).toEqual({ x: 300, y: 0, width: 1620, height: 1080 });
-    await user.click(button('Reset'));
+    await user.click(button('Select All'));
     expect(saved()).toMatchObject({
       cropEnabled: true,
       cropArea: { x: 0, y: 0, width: 1920, height: 1080 },
     });
   });
 
+  it('keeps the chosen ratio when a corner of the selection moves', async () => {
+    const { user } = await openWithVideo();
+    expect(queryButton('Move selection')).toBeNull();
+    await user.click(toggle('Crop'));
+    await user.click(button(/Free$/));
+    await user.click(screen.getByRole('option', { name: '1:1 (Square)' }));
+    expect(saved().cropArea).toEqual({ x: 0, y: 0, width: 1080, height: 1080 });
+    act(() => button('Bottom right corner of the selection').focus());
+    await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
+    const { width, height } = saved().cropArea!;
+    expect(width).toBeLessThan(1080);
+    expect(width).toBeCloseTo(height, 10);
+  });
+
   it('saves the settings as a preset and brings them back', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(3));
+    await user.click(toggle('Resize'));
     await user.click(button('720p (HD)'));
     await user.click(button(/^WebM/));
     await user.click(button('Manage Presets'));
     await user.type(screen.getByPlaceholderText(/Preset name/), 'Small web');
     await user.click(button('Save Preset'));
+    expect(within(screen.getByRole('dialog')).getByText(/Resize/)).toBeTruthy();
     await user.keyboard('{Escape}');
     expect(screen.queryByText('Small web')).toBeNull();
 
@@ -699,11 +823,11 @@ describe('pipeline settings', () => {
   it('shares the pipeline but nothing specific to the loaded video', async () => {
     const { user } = await openWithVideo();
     const copy = vi.spyOn(navigator.clipboard, 'writeText');
-    await user.click(toggle(3));
-    await user.click(toggle(1));
+    await user.click(toggle('Resize'));
+    await user.click(toggle('Remove Segments'));
     await user.click(button('Add Segment'));
     await user.click(button('480p'));
-    await user.click(screen.getByTitle(/Share/));
+    await user.click(button(/Share/));
     await user.click(button(/Copy Link/i));
     const url = new URL(copy.mock.calls[0][0]);
     const state = decodeSharePayload<VideoStudioState>(
@@ -738,7 +862,8 @@ describe('keyboard shortcuts', () => {
 
   it('resets the pipeline with Ctrl+Shift+R, which browsers report as "R"', async () => {
     const { user } = await openWithVideo();
-    await user.click(toggle(0));
+    await user.click(toggle('Trim'));
+    expect(saved().trimEnabled).toBe(true);
     fireEvent.keyDown(document.body, { key: 'R', ctrlKey: true, shiftKey: true });
     expect(saved().trimEnabled).toBe(false);
   });
@@ -746,12 +871,21 @@ describe('keyboard shortcuts', () => {
   it('exports with Ctrl+Enter once a video is loaded', async () => {
     const { user } = open();
     await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(screen.queryByText('Processing...')).toBeNull();
+    expect(screen.getByText('Choose a video first.')).toBeTruthy();
+    expect(queryButton('Stop')).toBeNull();
     choose(videoFile());
-    await screen.findByText('1920 × 1080 • 1:00.00');
+    await screen.findByText(DETAILS);
     await user.keyboard('{Control>}{Enter}{/Control}');
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(fake.exec).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start a second export with Ctrl+Enter', async () => {
+    const { user, finish } = await openWhileExporting();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await finish();
+    expect(fake.exec).toHaveBeenCalledTimes(1);
+    expect(downloads).toHaveLength(1);
   });
 
   it('accepts Ctrl+Enter as soon as the previous export is done', async () => {
@@ -760,10 +894,10 @@ describe('keyboard shortcuts', () => {
     const { user } = await openWithVideo();
     await user.click(button('Run & Export'));
     await waitFor(() => expect(fake.exec).toHaveBeenCalledOnce());
-    const pressed = pressOnceShown(
-      () => screen.queryByRole('button', { name: 'Run & Export' }),
-      { key: 'Enter', ctrlKey: true }
-    );
+    const pressed = pressOnceShown(() => queryButton('Run & Export') as HTMLElement | null, {
+      key: 'Enter',
+      ctrlKey: true,
+    });
     finish(0);
     await pressed;
     await waitFor(() => expect(downloads).toHaveLength(2));

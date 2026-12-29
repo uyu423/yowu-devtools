@@ -898,11 +898,10 @@ describe('video-studio', () => {
     });
     renderApp(<videoStudioTool.Component />);
     // Without a video, the tool assumes the length of the example
-    expect(screen.getByText(`Original Duration: ${length}`)).toBeTruthy();
-    expect(
-      screen.getByText('Output Duration').parentElement!.nextSibling!
-        .textContent
-    ).toBe(result);
+    const after = (name: string) =>
+      screen.getByText(name).nextElementSibling!.textContent;
+    expect(after('Original Duration')).toBe(length);
+    expect(after('Output Duration')).toBe(result);
   });
 
   it('names the codecs of both formats', () => {
