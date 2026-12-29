@@ -1,14 +1,17 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
-import { FileInput } from '@/components/common/FileInput';
 import { FileDownload } from '@/components/common/FileDownload';
+import { Panel } from '@/components/common/Panel';
 import { getMimeType } from '@/lib/fileUtils';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { OptionLabel } from '@/components/ui/OptionLabel';
@@ -39,6 +42,13 @@ const createDiffWorker = () =>
   new Worker(new URL('../../workers/diff-calculator.worker.ts', import.meta.url), {
     type: 'module',
   });
+
+const FILE_LIMITS = { accept: '.txt,text/plain', maxSize: 50 * 1024 * 1024 };
+
+/** The underline shows the change without colour, also below spaces */
+const REMOVED = 'bg-danger-surface text-danger-text decoration-danger-border';
+const ADDED =
+  'bg-success-surface text-success-text underline decoration-success-border';
 
 interface DiffToolState {
   left: string;
@@ -188,6 +198,11 @@ const DiffTool: React.FC = () => {
     );
   }, [hasDiff, debouncedLeft, debouncedRight, ignoreOptions, state.contextLines]);
 
+  const [counts, addedText, removedText] =
+    state.view === 'hunk'
+      ? [lineStats, 'tool.diff.addedLines', 'tool.diff.removedLines']
+      : [stats, 'tool.diff.addedChars', 'tool.diff.removedChars'];
+
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-[90rem] mx-auto">
       <ToolHeader
@@ -199,64 +214,30 @@ const DiffTool: React.FC = () => {
       <ShareModal {...shareModalProps} />
 
       <div className="flex flex-col gap-4">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="flex flex-col">
-            <EditorPanel
-              title={t('tool.diff.original')}
-              value={state.left}
-              onChange={(val) => updateState({ left: val })}
-              resizable
-              minHeight={150}
-              maxHeight={600}
-              heightStorageKey="diff:ui:left-height"
-            />
-            <div className="mt-3">
-              <FileInput
-                onFileLoad={(content) => {
-                  updateState({ left: content });
-                }}
-                accept=".txt,text/plain"
-                maxSize={50 * 1024 * 1024} // 50MB
-                className="w-full"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <EditorPanel
-              title={t('tool.diff.modified')}
-              value={state.right}
-              onChange={(val) => updateState({ right: val })}
-              resizable
-              minHeight={150}
-              maxHeight={600}
-              heightStorageKey="diff:ui:right-height"
-            />
-            <div className="mt-3">
-              <FileInput
-                onFileLoad={(content) => {
-                  updateState({ right: content });
-                }}
-                accept=".txt,text/plain"
-                maxSize={50 * 1024 * 1024} // 50MB
-                className="w-full"
-              />
-            </div>
-          </div>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <EditorPanel
+            title={t('tool.diff.original')}
+            value={state.left}
+            onChange={(left) => updateState({ left })}
+            file={{ ...FILE_LIMITS, onLoad: (left) => updateState({ left }) }}
+            resizable
+            minHeight={150}
+            maxHeight={600}
+            heightStorageKey="diff:ui:left-height"
+          />
+          <EditorPanel
+            title={t('tool.diff.modified')}
+            value={state.right}
+            onChange={(right) => updateState({ right })}
+            file={{ ...FILE_LIMITS, onLoad: (right) => updateState({ right }) }}
+            resizable
+            minHeight={150}
+            maxHeight={600}
+            heightStorageKey="diff:ui:right-height"
+          />
         </div>
 
-        <ActionBar
-          actions={
-            <FileDownload
-              content={unifiedExport}
-              fileName="diff.txt"
-              mimeType={getMimeType('txt')}
-              disabled={!hasDiff}
-              size="sm"
-            >
-              {t('tool.diff.downloadUnified')}
-            </FileDownload>
-          }
-        >
+        <ActionBar>
           <SegmentedControl
             label={t('common.view')}
             size="sm"
@@ -303,88 +284,75 @@ const DiffTool: React.FC = () => {
         </ActionBar>
 
         {/* Scrolls inside, so that a long diff does not move the ad below */}
-        <div className="h-80 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner lg:h-[max(20rem,40dvh)]">
-          <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">
-            <span className="font-semibold text-gray-800 dark:text-white">
-              {t('tool.diff.diffResult')}
-            </span>
-            <div className="space-x-4 text-xs uppercase tracking-wide">
-              {state.view === 'hunk' ? (
-                <>
-                  <span className="text-green-600 dark:text-green-400">
-                    {t('tool.diff.addedLines').replace(
-                      '{n}',
-                      String(lineStats.added)
-                    )}
-                  </span>
-                  <span className="text-red-600 dark:text-red-400">
-                    {t('tool.diff.removedLines').replace(
-                      '{n}',
-                      String(lineStats.removed)
-                    )}
-                  </span>
-                </>
-              ) : characterError ? null : (
-                <>
-                  <span className="text-green-600 dark:text-green-400">
-                    {t('tool.diff.addedChars').replace(
-                      '{n}',
-                      String(stats.added)
-                    )}
-                  </span>
-                  <span className="text-red-600 dark:text-red-400">
-                    {t('tool.diff.removedChars').replace(
-                      '{n}',
-                      String(stats.removed)
-                    )}
-                  </span>
-                </>
-              )}
-            </div>
-            <CopyButton
-              value={unifiedExport}
-              message={t('tool.diff.copiedUnifiedDiff')}
-              size="sm"
-            />
-          </div>
-
-          {isCalculating && (
-            <Spinner label={t('tool.diff.calculatingDiff')} className="p-4" />
-          )}
+        <div className="flex h-80 flex-col gap-3 xl:h-[max(20rem,40dvh)]">
           {characterError && (
-            <div className="p-4">
-              <ErrorBanner
-                message={t('tool.diff.comparisonFailed')}
-                details={characterError}
-              />
-            </div>
+            <ErrorBanner
+              className="shrink-0"
+              message={t('tool.diff.comparisonFailed')}
+              details={characterError}
+            />
           )}
-          {!hasDiff && (
-            <EmptyState>{t('tool.diff.bothIdentical')}</EmptyState>
-          )}
-
-          {segments.length > 0 && hasDiff && state.view === 'split' && (
-            <div className="grid gap-0 border-t border-gray-200 lg:grid-cols-2">
-              <DiffPane label={t('tool.diff.original')} type="left" segments={segments} />
-              <DiffPane label={t('tool.diff.modified')} type="right" segments={segments} />
-            </div>
-          )}
-
-          {segments.length > 0 && hasDiff && state.view === 'unified' && (
-            <div className="border-t border-gray-200">
+          <Panel
+            title={t('tool.diff.diffResult')}
+            className="min-h-0 flex-1"
+            contentClassName="overflow-y-auto rounded-b-lg"
+            summary={
+              !characterError && (
+                <>
+                  <Badge tone="success">
+                    {t(addedText).replace('{n}', String(counts.added))}
+                  </Badge>
+                  <Badge tone="danger">
+                    {t(removedText).replace('{n}', String(counts.removed))}
+                  </Badge>
+                </>
+              )
+            }
+            actions={
+              <>
+                <FileDownload
+                  content={unifiedExport}
+                  fileName="diff.txt"
+                  mimeType={getMimeType('txt')}
+                  disabled={!hasDiff}
+                  size="sm"
+                  className="my-0.5 pointer-coarse:min-h-11"
+                >
+                  {t('tool.diff.downloadUnified')}
+                </FileDownload>
+                <CopyButton
+                  value={unifiedExport}
+                  message={t('tool.diff.copiedUnifiedDiff')}
+                  size="sm"
+                  className="pointer-coarse:size-11"
+                />
+              </>
+            }
+          >
+            {isCalculating && (
+              <Spinner label={t('tool.diff.calculatingDiff')} className="p-4" />
+            )}
+            {!hasDiff && (
+              <EmptyState>{t('tool.diff.bothIdentical')}</EmptyState>
+            )}
+            {segments.length > 0 && hasDiff && state.view === 'split' && (
+              <div className="grid xl:grid-cols-2 xl:divide-x xl:divide-line">
+                <DiffPane label={t('tool.diff.original')} type="left" segments={segments} />
+                <DiffPane label={t('tool.diff.modified')} type="right" segments={segments} />
+              </div>
+            )}
+            {segments.length > 0 && hasDiff && state.view === 'unified' && (
               <UnifiedPane segments={segments} />
-            </div>
-          )}
-
-          {hasDiff && state.view === 'hunk' && (
-            <div className="border-t border-gray-200">
+            )}
+            {hasDiff && state.view === 'hunk' && (
               <HunkPane
                 lineDiff={lineDiff}
                 contextLines={state.contextLines}
                 expandText={t('tool.diff.expandCollapsed')}
+                collapseText={t('tool.diff.collapseLines')}
               />
-            </div>
-          )}
+            )}
+          </Panel>
         </div>
       </div>
 
@@ -399,21 +367,17 @@ const DiffPane: React.FC<{
   segments: TextSegment[];
 }> = ({ label, type, segments }) => {
   return (
-    <div className="min-h-[240px] border-gray-100 dark:border-gray-700">
-      <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+    <div className="min-w-0">
+      <h3 className="border-b border-line px-3 py-1.5 text-xs font-semibold text-muted">
         {label}
-      </div>
-      <pre className="h-full whitespace-pre-wrap break-words p-4 font-mono text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800">
+      </h3>
+      <pre className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground">
         {segments.map((segment, idx) => {
           const { op } = segment;
           const text = segment[type];
           if (!text) return null;
           const highlight =
-            op === 0
-              ? ''
-              : op === -1
-              ? 'bg-red-100 dark:bg-red-900/60 text-red-800 dark:text-white'
-              : 'bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-white';
+            op === 0 ? '' : op === -1 ? cn(REMOVED, 'underline') : ADDED;
           return (
             <span key={`${type}-${idx}`} className={highlight}>
               {text}
@@ -426,14 +390,10 @@ const DiffPane: React.FC<{
 };
 
 const UnifiedPane: React.FC<{ segments: TextSegment[] }> = ({ segments }) => (
-  <pre className="whitespace-pre-wrap break-words p-4 font-mono text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800">
+  <pre className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground">
     {segments.map(({ op, left, right }, idx) => {
       const style =
-        op === 0
-          ? ''
-          : op === 1
-          ? 'bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-white'
-          : 'bg-red-100 dark:bg-red-900/60 text-red-800 dark:text-white line-through';
+        op === 0 ? '' : op === 1 ? ADDED : cn(REMOVED, 'line-through');
       const prefix = op === 0 ? '' : op === 1 ? '+ ' : '- ';
       return (
         <span key={idx} className={style}>
@@ -451,7 +411,8 @@ const HunkPane: React.FC<{
   lineDiff: LineDiffEntry[];
   contextLines: number;
   expandText: string;
-}> = ({ lineDiff, contextLines, expandText }) => {
+  collapseText: string;
+}> = ({ lineDiff, contextLines, expandText, collapseText }) => {
   const hunks = useMemo(
     () => groupIntoHunks(lineDiff, contextLines),
     [lineDiff, contextLines]
@@ -513,55 +474,47 @@ const HunkPane: React.FC<{
   }
 
   return (
-    <div className="font-mono text-sm bg-white dark:bg-gray-800 overflow-x-auto">
-      {hunks.length === 0 ? (
-        <div className="p-4 text-center text-gray-500 dark:text-gray-400">
-          No differences found
-        </div>
-      ) : (
-        hunks.map((hunk, hunkIdx) => (
-          <React.Fragment key={hunkIdx}>
-            {/* 이전 hunk와의 간격 (숨겨진 라인) */}
-            {hiddenLinesBetweenHunks[hunkIdx] > 0 && (
-              <CollapsedSection
-                hiddenCount={hiddenLinesBetweenHunks[hunkIdx]}
-                expandText={expandText}
-                gapKey={`before-${hunkIdx}`}
-                isExpanded={expandedGaps.has(`before-${hunkIdx}`)}
-                onToggle={toggleGap}
-                lineDiff={lineDiff}
-                startIdx={
-                  hunkIdx === 0
-                    ? 0
-                    : findHunkEndIndex(lineDiff, hunks[hunkIdx - 1])
-                }
-                lineNumWidth={lineNumWidth}
-              />
-            )}
+    <div className="overflow-x-auto font-mono text-sm">
+      {hunks.map((hunk, hunkIdx) => (
+        <React.Fragment key={hunkIdx}>
+          {/* 이전 hunk와의 간격 (숨겨진 라인) */}
+          {hiddenLinesBetweenHunks[hunkIdx] > 0 && (
+            <CollapsedSection
+              hiddenCount={hiddenLinesBetweenHunks[hunkIdx]}
+              expandText={expandText}
+              collapseText={collapseText}
+              gapKey={`before-${hunkIdx}`}
+              isExpanded={expandedGaps.has(`before-${hunkIdx}`)}
+              onToggle={toggleGap}
+              lineDiff={lineDiff}
+              startIdx={
+                hunkIdx === 0
+                  ? 0
+                  : findHunkEndIndex(lineDiff, hunks[hunkIdx - 1])
+              }
+              lineNumWidth={lineNumWidth}
+            />
+          )}
 
-            {/* Hunk 헤더 */}
-            <div className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-4 py-1 border-y border-blue-200 dark:border-blue-800 text-xs">
-              @@ -{hunk.startLeft},{hunk.countLeft} +{hunk.startRight},
-              {hunk.countRight} @@
-            </div>
+          {/* Hunk 헤더 */}
+          <div className="border-b border-line bg-info-surface px-3 py-1 text-xs text-info-text">
+            @@ -{hunk.startLeft},{hunk.countLeft} +{hunk.startRight},
+            {hunk.countRight} @@
+          </div>
 
-            {/* Hunk 라인들 */}
-            {hunk.lines.map((line, lineIdx) => (
-              <HunkLine
-                key={lineIdx}
-                line={line}
-                lineNumWidth={lineNumWidth}
-              />
-            ))}
-          </React.Fragment>
-        ))
-      )}
+          {/* Hunk 라인들 */}
+          {hunk.lines.map((line, lineIdx) => (
+            <HunkLine key={lineIdx} line={line} lineNumWidth={lineNumWidth} />
+          ))}
+        </React.Fragment>
+      ))}
 
       {/* 마지막 hunk 이후 숨겨진 라인 */}
       {hunks.length > 0 && hiddenLinesBetweenHunks[hunks.length] > 0 && (
         <CollapsedSection
           hiddenCount={hiddenLinesBetweenHunks[hunks.length]}
           expandText={expandText}
+          collapseText={collapseText}
           gapKey={`after-${hunks.length - 1}`}
           isExpanded={expandedGaps.has(`after-${hunks.length - 1}`)}
           onToggle={toggleGap}
@@ -588,42 +541,32 @@ const HunkLine: React.FC<{
   line: LineDiffEntry;
   lineNumWidth: number;
 }> = ({ line, lineNumWidth }) => {
-  const bgClass =
-    line.type === 'add'
-      ? 'bg-green-50 hover:bg-green-50/70 dark:bg-green-900/30'
-      : line.type === 'remove'
-      ? 'bg-red-50 hover:bg-red-50/70 dark:bg-red-900/30'
-      : '';
-
-  const textClass =
-    line.type === 'add'
-      ? 'text-green-800 dark:text-green-200'
-      : line.type === 'remove'
-      ? 'text-red-800 dark:text-red-200'
-      : 'text-gray-800 dark:text-gray-200';
+  const colors = {
+    add: 'bg-success-surface text-success-text',
+    remove: 'bg-danger-surface text-danger-text',
+    same: 'text-foreground',
+  }[line.type];
 
   const prefix = line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ';
+  const numberClass =
+    'min-w-10 shrink-0 border-r border-line bg-surface-muted px-2 py-0.5 text-right text-muted tabular-nums select-none';
 
   return (
-    <div className={`flex ${bgClass}`}>
+    <div className={cn('flex', colors)}>
       {/* 왼쪽 라인 번호 */}
-      <div className="shrink-0 select-none text-gray-400 dark:text-gray-500 text-right border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-2 py-0.5 min-w-[3rem]">
+      <div className={numberClass}>
         {line.leftLineNum?.toString().padStart(lineNumWidth, ' ') || ''}
       </div>
       {/* 오른쪽 라인 번호 */}
-      <div className="shrink-0 select-none text-gray-400 dark:text-gray-500 text-right border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-2 py-0.5 min-w-[3rem]">
+      <div className={numberClass}>
         {line.rightLineNum?.toString().padStart(lineNumWidth, ' ') || ''}
       </div>
       {/* 접두사 (+, -, 공백) */}
-      <div
-        className={`shrink-0 w-5 text-center py-0.5 font-bold ${textClass}`}
-      >
+      <div className="w-5 shrink-0 py-0.5 text-center font-semibold">
         {prefix}
       </div>
       {/* 라인 내용 */}
-      <div
-        className={`flex-1 whitespace-pre-wrap break-all py-0.5 pr-4 ${textClass}`}
-      >
+      <div className="min-w-0 flex-1 py-0.5 pr-3 break-all whitespace-pre-wrap">
         {line.content || ' '}
       </div>
     </div>
@@ -633,6 +576,7 @@ const HunkLine: React.FC<{
 const CollapsedSection: React.FC<{
   hiddenCount: number;
   expandText: string;
+  collapseText: string;
   gapKey: string;
   isExpanded: boolean;
   onToggle: (key: string) => void;
@@ -642,6 +586,7 @@ const CollapsedSection: React.FC<{
 }> = ({
   hiddenCount,
   expandText,
+  collapseText,
   gapKey,
   isExpanded,
   onToggle,
@@ -649,36 +594,25 @@ const CollapsedSection: React.FC<{
   startIdx,
   lineNumWidth,
 }) => {
-  if (hiddenCount <= 0) return null;
-
-  if (isExpanded) {
-    // 확장된 상태: 숨겨진 라인들 표시
-    const hiddenLines = lineDiff.slice(startIdx, startIdx + hiddenCount);
-    return (
-      <div>
-        <button
-          onClick={() => onToggle(gapKey)}
-          className="w-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-400 text-xs py-1 flex items-center justify-center gap-1 transition-colors"
-        >
-          <ChevronDown className="w-3 h-3 rotate-180" />
-          <span>Collapse</span>
-        </button>
-        {hiddenLines.map((line, idx) => (
-          <HunkLine key={idx} line={line} lineNumWidth={lineNumWidth} />
-        ))}
-      </div>
-    );
-  }
-
-  // 축소된 상태: 확장 버튼 표시
+  const hiddenLines = isExpanded
+    ? lineDiff.slice(startIdx, startIdx + hiddenCount)
+    : [];
   return (
-    <button
-      onClick={() => onToggle(gapKey)}
-      className="w-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-400 text-xs py-1 flex items-center justify-center gap-1 transition-colors"
-    >
-      <ChevronDown className="w-3 h-3" />
-      <span>{expandText.replace('{n}', String(hiddenCount))}</span>
-    </button>
+    <div>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={isExpanded ? ChevronUp : ChevronDown}
+        aria-expanded={isExpanded}
+        onClick={() => onToggle(gapKey)}
+        className="w-full rounded-none bg-surface-muted font-sans text-xs focus-visible:-outline-offset-2"
+      >
+        {isExpanded ? collapseText : expandText.replace('{n}', String(hiddenCount))}
+      </Button>
+      {hiddenLines.map((line, idx) => (
+        <HunkLine key={idx} line={line} lineNumWidth={lineNumWidth} />
+      ))}
+    </div>
   );
 };
 
