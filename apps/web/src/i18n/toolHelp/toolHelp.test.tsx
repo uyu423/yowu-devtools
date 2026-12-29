@@ -20,6 +20,9 @@ import { createKeyValueItem, toCurlCommand } from '@/tools/api-tester/utils';
 import { base64Tool } from '@/tools/base64';
 import { cronTool } from '@/tools/cron';
 import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';
+import * as image from '@/tools/image-studio/constants';
+import { calculateAspectRatioDimensions } from '@/tools/image-studio/processing/operations/resize';
+import { buildOutputFileName } from '@/tools/image-studio/processing/utils';
 import { jsonTool } from '@/tools/json';
 import { jwtDecoderTool } from '@/tools/jwt-decoder';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
@@ -30,6 +33,13 @@ import { timeTool } from '@/tools/time';
 import { urlTool } from '@/tools/url';
 import { urlParserTool } from '@/tools/url-parser';
 import { uuidTool } from '@/tools/uuid';
+import {
+  formatTime,
+  MAX_FILE_SIZE as MAX_VIDEO_SIZE,
+  parseTime,
+} from '@/tools/video-studio/constants';
+import { getOutputDuration } from '@/tools/video-studio/processing/pipeline';
+import type { VideoPipelineConfig } from '@/tools/video-studio/processing/types';
 import { convert } from '@/tools/yaml/convert';
 import type { ToolKey } from '../staticPages';
 import { TOOL_HELP } from '.';
@@ -51,6 +61,8 @@ const OWN_LABELS: Partial<Record<ToolKey, number>> = {
   uuid: 0, // Reads the time from an ID
   password: 0, // Compares three kinds of passwords
   apiTester: 0, // Names the fields that have no label
+  imageStudio: 0, // Compares the file before and after
+  videoStudio: 0, // The same for the length
   apiBurstTest: 0, // Calculates with five response times
 };
 const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
@@ -740,6 +752,48 @@ describe('api-burst-test', () => {
       MAX_DURATION_MS: 60_000,
       MAX_QPS: 1000,
     });
+  });
+});
+
+describe('image-studio', () => {
+  it('calculates the size and the file name of the example', () => {
+    const [file, size, newSize, result] = valuesOf('imageStudio');
+    const [width, height] = size.match(/\d+/g)!.map(Number);
+    const resized = calculateAspectRatioDimensions(
+      width,
+      height,
+      1200,
+      height,
+      'width'
+    );
+    expect(`${resized.width} × ${resized.height} px`).toBe(newSize);
+    expect(buildOutputFileName(file, '', 'jpeg')).toBe(result);
+  });
+
+  it('has the limit and the quality that the help names', () => {
+    expect(image.MAX_FILE_SIZE).toBe(50 * 1024 * 1024);
+    expect(image.DEFAULT_STATE.exportQuality).toBe(85);
+  });
+});
+
+describe('video-studio', () => {
+  it('calculates the length of the example', () => {
+    const [length, kept, removed, result] = valuesOf('videoStudio');
+    const range = (text: string) => {
+      const [start, end] = text.split(' – ').map(parseTime);
+      return { start, end };
+    };
+    const config = {
+      trim: { enabled: true, ...range(kept) },
+      cut: { enabled: true, segments: [{ id: '1', ...range(removed) }] },
+    } as VideoPipelineConfig;
+    expect(formatTime(getOutputDuration(config, parseTime(length)))).toBe(
+      result
+    );
+  });
+
+  it('has the limit that the help names', () => {
+    expect(MAX_VIDEO_SIZE).toBe(500 * 1024 * 1024);
   });
 });
 

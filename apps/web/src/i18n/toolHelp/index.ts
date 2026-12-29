@@ -16,6 +16,7 @@ import { cronHelp } from './cron';
 import { curlHelp } from './curl';
 import { diffHelp } from './diff';
 import { hashHelp } from './hash';
+import { imageStudioHelp } from './imageStudio';
 import { jsonHelp } from './json';
 import { jwtDecoderHelp } from './jwtDecoder';
 import { jwtEncoderHelp } from './jwtEncoder';
@@ -26,6 +27,7 @@ import { timeHelp } from './time';
 import { urlHelp } from './url';
 import { urlParserHelp } from './urlParser';
 import { uuidHelp } from './uuid';
+import { videoStudioHelp } from './videoStudio';
 import { yamlHelp } from './yaml';
 
 export const TOOL_HELP: Partial<
@@ -49,6 +51,8 @@ export const TOOL_HELP: Partial<
   curl: curlHelp,
   apiTester: apiTesterHelp,
   apiDiff: apiDiffHelp,
+  imageStudio: imageStudioHelp,
+  videoStudio: videoStudioHelp,
   apiBurstTest: apiBurstTestHelp,
 };
 

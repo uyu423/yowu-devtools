@@ -48,6 +48,8 @@ const toolsWithHelp = [
   '/curl',
   '/api-tester',
   '/api-diff',
+  '/image-studio',
+  '/video-studio',
   '/api-burst-test',
 ];
 
