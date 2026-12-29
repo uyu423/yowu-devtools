@@ -75,7 +75,7 @@ const Base64Tool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <EditorPanel
           title={state.mode === 'encode' ? t('tool.base64.textInput') : t('tool.base64.base64Input')}
           value={state.input}
@@ -121,24 +121,28 @@ const Base64Tool: React.FC = () => {
           />
         </ActionBar>
 
-        {conversion.error && (
-          <ErrorBanner
-            message={t('tool.base64.conversionFailed')}
-            details={conversion.error}
+        {/* One height with and without a message, so that the ad below stays */}
+        <div className="flex h-44 flex-col gap-3 overflow-y-auto lg:h-58">
+          {conversion.error && (
+            <ErrorBanner
+              className="shrink-0"
+              message={t('tool.base64.conversionFailed')}
+              details={conversion.error}
+            />
+          )}
+          {conversion.lossy && (
+            <Notice role="status" className="shrink-0">
+              {t('tool.base64.notUtf8')}
+            </Notice>
+          )}
+          <ResultPanel
+            title={t('common.result')}
+            value={conversion.result}
+            copyMessage={t('common.copiedResult')}
+            placeholder={t('tool.base64.resultPlaceholder')}
+            className="min-h-24 flex-1"
           />
-        )}
-
-        {conversion.lossy && (
-          <Notice role="status">{t('tool.base64.notUtf8')}</Notice>
-        )}
-
-        <ResultPanel
-          title={t('common.result')}
-          value={conversion.result}
-          copyMessage={t('common.copiedResult')}
-          placeholder={t('tool.base64.resultPlaceholder')}
-          className="h-40 lg:h-58"
-        />
+        </div>
       </div>
 
       <GoogleAdsenseBlock />

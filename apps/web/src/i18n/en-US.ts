@@ -2,6 +2,7 @@
 export const enUS = {
   common: {
     copy: 'Copy',
+    copyItem: 'Copy {name}',
     copied: 'Copied!',
     copyFailed: 'Failed to copy',
     paste: 'Paste',
@@ -393,11 +394,13 @@ export const enUS = {
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
-      pasteJsonHint: 'Paste JSON on the left to preview the result.',
+      pasteJsonHint: 'Paste JSON into the input to see the result.',
       processingLargeJson: 'Processing large JSON data...',
       jsonParsingFailed: 'JSON parsing failed',
       copiedJson: 'JSON copied.',
       copyJson: 'Copy JSON',
+      copyPrettyJson: 'Copy Pretty JSON',
+      copyMinifiedJson: 'Copy Minified JSON',
       copiedPrettyJson: 'Pretty JSON copied.',
       copiedMinifiedJson: 'Minified JSON copied.',
       downloadPretty: 'Download Pretty',
@@ -524,6 +527,7 @@ export const enUS = {
       contextLinesTooltip:
         'Number of unchanged lines to show around each change.',
       expandCollapsed: 'Expand {n} hidden lines',
+      collapseLines: 'Collapse',
     },
     cron: {
       description:
@@ -790,6 +794,7 @@ export const enUS = {
       showDecodedTooltip: 'Show decoded (readable) values.',
       showRawTooltip: 'Show raw (encoded) values alongside decoded values.',
       encoded: 'Encoded',
+      raw: 'Raw',
       empty: '(empty)',
       parsingFailed: 'Parsing failed',
       noQueryStringFound:
@@ -812,6 +817,8 @@ export const enUS = {
       flags: 'Flags',
       testText: 'Test Text',
       testTextPlaceholder: 'Enter text to test against the pattern...',
+      replacement: 'Replacement',
+      replaceMode: 'Matches to replace',
       replacementPreview: 'Replacement Preview',
       replacementPlaceholder:
         'Enter replacement string (use $1, $2, $<name> for groups)...',
@@ -838,7 +845,6 @@ export const enUS = {
       appliedPreset: 'Applied preset: {name}',
       presetApplied: 'Applied preset: {name}',
       patternFeatures: 'Pattern Features',
-      clickToExpand: 'Click to expand',
       note: 'Note',
       securityNote:
         'This tool uses JavaScript RegExp engine. Be cautious with complex patterns.',
@@ -1171,7 +1177,6 @@ export const enUS = {
       words: 'Words',
       lines: 'Lines',
       bytes: 'Bytes (UTF-8)',
-      uploadFile: 'Upload File',
       loadFromUrl: 'Load from URL',
       loadSample: 'Sample',
       urlInputLabel: 'Enter URL',

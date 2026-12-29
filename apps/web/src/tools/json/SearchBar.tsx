@@ -1,5 +1,7 @@
 import React from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { MAX_MATCHES } from '@/hooks/useTextSearch';
 
@@ -37,9 +39,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }
 
   return (
-    <div className="flex w-full max-w-sm flex-wrap items-center gap-1" role="search">
-      <input
-        type="text"
+    <div className="flex flex-wrap items-center gap-1" role="search">
+      <Input
+        size="sm"
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={(event) => {
@@ -50,29 +52,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         }}
         placeholder={label}
         aria-label={label}
-        className="h-9 min-w-0 flex-1 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 text-sm placeholder-gray-400 dark:placeholder-gray-500"
+        className="w-auto flex-1"
       />
-      {([-1, 1] as const).map((step) => {
-        const name = t(step === 1 ? 'tool.json.searchNext' : 'tool.json.searchPrevious');
-        const Icon = step === 1 ? ChevronDown : ChevronUp;
-        return (
-          <button
-            key={step}
-            type="button"
-            onClick={() => onMove(step)}
-            disabled={count === 0}
-            aria-label={name}
-            title={name}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-gray-600 dark:text-gray-300 transition-colors enabled:hover:bg-gray-100 dark:enabled:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
-          >
-            <Icon className="h-4 w-4" />
-          </button>
-        );
-      })}
+      {([-1, 1] as const).map((step) => (
+        <IconButton
+          key={step}
+          icon={step === 1 ? ChevronDown : ChevronUp}
+          label={t(step === 1 ? 'tool.json.searchNext' : 'tool.json.searchPrevious')}
+          size="sm"
+          onClick={() => onMove(step)}
+          disabled={count === 0}
+        />
+      ))}
       <p
         role="status"
         aria-atomic="true"
-        className="w-full text-xs tabular-nums text-gray-500 dark:text-gray-400 empty:hidden"
+        className="text-xs text-muted tabular-nums empty:hidden"
       >
         {status}
       </p>

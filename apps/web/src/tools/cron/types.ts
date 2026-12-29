@@ -284,8 +284,7 @@ export interface CronWarning {
     | 'dom-dow-exclusive'
     | 'jenkins-hash'
     | 'aws-tz'
-    | 'k8s-tz'
-    | 'unknown-token';
+    | 'k8s-tz';
   message: string;
   field?: CronFieldType;
 }

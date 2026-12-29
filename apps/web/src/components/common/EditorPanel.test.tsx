@@ -92,6 +92,8 @@ describe('highlights', () => {
     });
     expect(screen.getByText('hello').style.fontWeight).toBe('600');
     expect(screen.getByText('world').style.fontWeight).toBe('');
+    // The text colour of the editor theme has less than 4.5:1 on some colours
+    expect(screen.getByText('hello').style.color).toBe('var(--color-foreground)');
     expect(editor().textContent).toBe('hello world');
   });
 
@@ -232,6 +234,83 @@ describe('resizing', () => {
       heightStorageKey: 'demo:height',
     });
     expect(height()).toBe(expected);
+  });
+});
+
+describe('files', () => {
+  const MB = 1024 * 1024;
+  const textFile = (name = 'data.json') => {
+    const file = new File([], name);
+    file.text = async () => '{"from":"file"}';
+    return file;
+  };
+  /** What the browser reports for a dragged file */
+  const dragged = (...files: File[]) => ({
+    dataTransfer: { types: ['Files'], files },
+  });
+  /** jsdom has no DragEvent, so `fireEvent.dragLeave` drops the related target */
+  const leave = (from: Element, relatedTarget: Element) => {
+    const event = new MouseEvent('dragleave', {
+      bubbles: true,
+      cancelable: true,
+      relatedTarget,
+    });
+    fireEvent(from, Object.assign(event, dragged()));
+  };
+  function renderWithFile() {
+    const onLoad = vi.fn();
+    const onChange = vi.fn();
+    const view = renderEditor({
+      title: 'Input',
+      onChange,
+      file: { onLoad, accept: '.json', maxSize: 2 * MB },
+    });
+    return { onLoad, onChange, ...view };
+  }
+
+  it('opens the dialog with a button that states the limits', async () => {
+    const { user, panel, onLoad } = renderWithFile();
+    const input = panel.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const open = vi.spyOn(input, 'click');
+    const button = screen.getByRole('button', { name: 'Choose File' });
+    expect(button.title).toBe('Accepted: .json • Max 2MB');
+    await user.click(button);
+    expect(open).toHaveBeenCalledOnce();
+    await user.upload(input, textFile());
+    await waitFor(() =>
+      expect(onLoad).toHaveBeenCalledWith('{"from":"file"}', 'data.json')
+    );
+  });
+
+  it('takes a file dropped on the text instead of inserting it there', async () => {
+    const { panel, onLoad, onChange } = renderWithFile();
+    // False: the default is prevented, so the browser does not open the file
+    expect(fireEvent.dragOver(editor(), dragged())).toBe(false);
+    expect(panel.classList).toContain('outline-accent');
+    leave(editor(), panel);
+    expect(panel.classList).toContain('outline-accent');
+    leave(panel, document.body);
+    expect(panel.classList).not.toContain('outline-accent');
+
+    expect(fireEvent.drop(editor(), dragged(textFile()))).toBe(false);
+    await waitFor(() => expect(onLoad).toHaveBeenCalledOnce());
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('refuses other types and leaves dragged text to the editor', () => {
+    const { panel, onLoad } = renderWithFile();
+    fireEvent.drop(editor(), dragged(textFile('photo.png')));
+    fireEvent.dragOver(panel, {
+      dataTransfer: { types: ['text/plain'], files: [] },
+    });
+    expect(panel.classList).not.toContain('outline-accent');
+    expect(onLoad).not.toHaveBeenCalled();
+  });
+
+  it('has no button for files unless asked to', () => {
+    const { panel } = renderEditor({ title: 'Input' });
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(panel.querySelector('input')).toBeNull();
   });
 });
 

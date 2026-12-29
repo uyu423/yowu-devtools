@@ -4,6 +4,7 @@ import type { I18nResource } from './en-US';
 export const koKR = {
   common: {
     copy: '복사',
+    copyItem: '{name} 복사',
     copied: '복사됨!',
     copyFailed: '복사 실패',
     paste: '붙여넣기',
@@ -393,11 +394,13 @@ export const koKR = {
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
-      pasteJsonHint: '왼쪽에 JSON을 붙여넣어 결과를 미리 보세요.',
+      pasteJsonHint: '입력란에 JSON을 붙여넣으면 결과가 표시됩니다.',
       processingLargeJson: '대용량 JSON 처리 중...',
       jsonParsingFailed: 'JSON 파싱 실패',
       copiedJson: 'JSON이 복사되었습니다.',
       copyJson: 'JSON 복사',
+      copyPrettyJson: 'Pretty JSON 복사',
+      copyMinifiedJson: 'Minified JSON 복사',
       copiedPrettyJson: 'Pretty JSON이 복사되었습니다.',
       copiedMinifiedJson: 'Minified JSON이 복사되었습니다.',
       downloadPretty: 'Pretty 다운로드',
@@ -516,6 +519,7 @@ export const koKR = {
       contextLines: '컨텍스트',
       contextLinesTooltip: '각 변경 주변에 표시할 변경되지 않은 줄 수입니다.',
       expandCollapsed: '숨겨진 {n}줄 펼치기',
+      collapseLines: '접기',
     },
     cron: {
       description:
@@ -776,6 +780,7 @@ export const koKR = {
       showDecodedTooltip: 'Decode된 (읽기 쉬운) 값을 표시합니다.',
       showRawTooltip: 'Decode된 값과 함께 Raw (인코딩된) 값을 표시합니다.',
       encoded: '인코딩됨',
+      raw: 'Raw',
       empty: '(비어 있음)',
       parsingFailed: '파싱 실패',
       noQueryStringFound:
@@ -798,6 +803,8 @@ export const koKR = {
       flags: 'Flags',
       testText: '테스트 텍스트',
       testTextPlaceholder: '패턴과 매치할 텍스트를 입력하세요...',
+      replacement: '치환 문자열',
+      replaceMode: '치환할 일치 항목',
       replacementPreview: '치환 미리보기',
       replacementPlaceholder:
         '치환 문자열을 입력하세요 (그룹은 $1, $2, $<name> 사용)...',
@@ -824,7 +831,6 @@ export const koKR = {
       appliedPreset: '프리셋 적용됨: {name}',
       presetApplied: '프리셋 적용됨: {name}',
       patternFeatures: '패턴 기능',
-      clickToExpand: '클릭하여 펼치기',
       note: '참고',
       securityNote:
         '이 도구는 JavaScript RegExp 엔진을 사용합니다. 복잡한 패턴에 주의하세요.',
@@ -1141,7 +1147,6 @@ export const koKR = {
       words: '단어 수',
       lines: '줄 수',
       bytes: '바이트 (UTF-8)',
-      uploadFile: '파일 업로드',
       loadFromUrl: 'URL에서 로드',
       loadSample: '샘플',
       urlInputLabel: 'URL 입력',

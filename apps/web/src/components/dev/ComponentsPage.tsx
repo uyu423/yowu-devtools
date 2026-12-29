@@ -19,6 +19,7 @@ import { FileInput } from '@/components/common/FileInput';
 import { HistoryDrawer, HistoryRow } from '@/components/common/HistoryDrawer';
 import { IssueList } from '@/components/common/IssueList';
 import { Notice } from '@/components/common/Notice';
+import { Panel } from '@/components/common/Panel';
 import { PipelineStep } from '@/components/common/PipelineStep';
 import { PresetDialog } from '@/components/common/PresetDialog';
 import { ResultPanel } from '@/components/common/ResultPanel';
@@ -45,6 +46,7 @@ import { RadioGroup } from '@/components/ui/RadioGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
+import { Switch } from '@/components/ui/Switch';
 import { Tabs } from '@/components/ui/Tabs';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -264,7 +266,18 @@ export function ComponentsPage() {
         </Tabs>
       </Section>
 
-      <Section title="Checkbox, RadioGroup">
+      <Section title="Checkbox, RadioGroup, Switch">
+        <Row>
+          <Switch label="Step" checked={isStepOn} onChange={setIsStepOn} />
+          <Switch
+            label="With help"
+            help="Explanation"
+            checked={!isStepOn}
+            onChange={(checked) => setIsStepOn(!checked)}
+          />
+          <Switch label="Disabled" checked disabled onChange={setIsStepOn} />
+          <Switch label={LONG} checked={false} disabled onChange={setIsStepOn} />
+        </Row>
         <Row>
           <CheckboxWithLabel label="Option" checked={isChecked} onChange={setIsChecked} />
           <CheckboxWithLabel
@@ -371,6 +384,25 @@ export function ComponentsPage() {
         </PipelineStep>
       </Section>
 
+      <Section title="Panel">
+        <Panel>Without a header</Panel>
+        <Panel
+          title="Parameters"
+          help="Explanation"
+          summary={<Badge>2</Badge>}
+          actions={
+            <>
+              <Button size="sm" icon={Download} className="my-0.5">
+                Download
+              </Button>
+              <CopyButton value="copied" size="sm" label="Copy parameters" />
+            </>
+          }
+        >
+          Content
+        </Panel>
+      </Section>
+
       <Section title="EditorPanel, ActionBar, ResultPanel, FileInput">
         <EditorPanel
           title="Input"
@@ -378,6 +410,7 @@ export function ComponentsPage() {
           value={text}
           onChange={setText}
           className="h-32"
+          file={{ onLoad: setText, accept: '.json,.txt' }}
           actions={<Button size="sm">Example</Button>}
         />
         <EditorPanel title="Invalid input" status="error" value="{" className="h-24" />

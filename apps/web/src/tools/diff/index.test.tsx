@@ -332,7 +332,7 @@ describe('character views', () => {
       (pre) => pre.textContent
     );
     expect([left, right]).toEqual(['cat', 'cart']);
-    expect(screen.getByText('r').className).toContain('bg-green-100');
+    expect(screen.getByText('r').className).toContain('bg-success-surface');
     expect(screen.getByText('+1 chars')).toBeTruthy();
     expect(screen.getByText('-0 chars')).toBeTruthy();
     expect(screen.queryByText('Context')).toBeNull();
@@ -350,7 +350,7 @@ describe('character views', () => {
 
   it('strikes removed text in the split view', () => {
     open('abc', 'ab', { view: 'split' });
-    expect(screen.getByText('c').className).toContain('bg-red-100');
+    expect(screen.getByText('c').className).toContain('bg-danger-surface');
     expect(document.querySelectorAll('pre')[1].textContent).toBe('ab');
   });
 });
@@ -518,6 +518,6 @@ describe('large texts', () => {
     const panes = Array.from(document.querySelectorAll('pre'));
     expect(panes[0].textContent).toBe(left);
     expect(panes[1].textContent).toBe(right);
-    expect(screen.getByText('one').className).toContain('bg-red-100');
+    expect(screen.getByText('one').className).toContain('bg-danger-surface');
   });
 });
