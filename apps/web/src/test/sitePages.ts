@@ -23,6 +23,21 @@ export const pages = locales.flatMap((locale) =>
   })
 );
 
+/** Replacement for fetch() that answers with the generated files */
+export const fetchSiteFile = async (url: string) => {
+  const file: string | undefined = files[url.slice(1)];
+  return new Response(file ?? 'Not found', { status: file ? 200 : 404 });
+};
+
+/** Texts and links in reading order, without spaces and bullets */
+export const linesOf = (root: ParentNode) =>
+  [...root.querySelectorAll('h1, h1 > span, h2, p, li, a')].map((element) => {
+    const text = element.textContent!.replace(/[\s•]/g, '');
+    return element.tagName === 'A'
+      ? `${text} -> ${element.getAttribute('href')}`
+      : text;
+  });
+
 /** Content of a meta tag that must be there exactly once */
 export function metaContent(doc: Document, selector: string): string {
   const tags = doc.querySelectorAll(`meta[${selector}]`);

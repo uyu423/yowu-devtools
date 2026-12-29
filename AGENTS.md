@@ -203,6 +203,7 @@ Include:
 - With the site name, titles have at most 60 characters (35 in Korean, Japanese and Chinese) and descriptions 155 (80). Name what people search for first, and claim only what the tool does.
 - Each page has exactly one `h1`: the tool name in `ToolHeader`. Headings below it start at `h2` and skip no level.
 - `apps/web/site-files.ts` generates every page with its content in `#root`; React replaces it. A new tool needs an entry in `TOOL_PAGES` there, `meta.<key>` in every locale file and its features in `src/i18n/staticPages.ts`. `siteFiles.test.ts` checks all of this.
+- The HTML must not say anything the running app does not show. `ToolInfoSection` shows features and related tools below each tool. It loads them from `tool-info/<locale>/<toolId>.json`, generated from the same data as the HTML, so do not import `staticPages.ts` in the app. `usePageSeo.test.tsx` compares both for every page.
 - The service worker serves `app-shell.html`, never `index.html`, which has the content of the home page.
 
 ---

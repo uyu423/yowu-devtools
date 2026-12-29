@@ -9,6 +9,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { CommandPalette } from '@/components/common/CommandPalette';
 import { PWAPrompt } from '@/components/common/PWAPrompt';
 import { Toaster } from 'sonner';
+import { ToolInfoSection } from '@/components/common/ToolInfoSection';
 import { trackPageView } from '@/lib/analytics';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { usePageSeo } from '@/hooks/usePageSeo';
@@ -196,37 +197,42 @@ function AppContent() {
   }, [currentTool, locale]);
 
   return (
-    <Routes>
-      {/* Home page routes */}
-      <Route path="/" element={<HomePage />} />
+    <>
+      <Routes>
+        {/* Home page routes */}
+        <Route path="/" element={<HomePage />} />
 
-      {/* Locale-prefixed home page routes */}
-      {SUPPORTED_LOCALES.map((locale) => (
-        <Route
-          key={locale.code}
-          path={`/${locale.code}`}
-          element={<HomePage />}
-        />
-      ))}
-
-      {/* Tool routes (without locale prefix - en-US, backward compatibility) */}
-      {tools.map((tool) => (
-        <Route key={tool.id} path={tool.path} element={<tool.Component />} />
-      ))}
-
-      {/* Locale-prefixed tool routes */}
-      {SUPPORTED_LOCALES.flatMap((locale) =>
-        tools.map((tool) => (
+        {/* Locale-prefixed home page routes */}
+        {SUPPORTED_LOCALES.map((locale) => (
           <Route
-            key={`${locale.code}-${tool.id}`}
-            path={`/${locale.code}${tool.path}`}
-            element={<tool.Component />}
+            key={locale.code}
+            path={`/${locale.code}`}
+            element={<HomePage />}
           />
-        ))
-      )}
+        ))}
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* Tool routes (without locale prefix - en-US, backward compatibility) */}
+        {tools.map((tool) => (
+          <Route key={tool.id} path={tool.path} element={<tool.Component />} />
+        ))}
+
+        {/* Locale-prefixed tool routes */}
+        {SUPPORTED_LOCALES.flatMap((locale) =>
+          tools.map((tool) => (
+            <Route
+              key={`${locale.code}-${tool.id}`}
+              path={`/${locale.code}${tool.path}`}
+              element={<tool.Component />}
+            />
+          ))
+        )}
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      {/* After the tool, not inside it: tool layouts stay as they are */}
+      {currentTool && <ToolInfoSection toolId={currentTool.id} />}
+    </>
   );
 }
 

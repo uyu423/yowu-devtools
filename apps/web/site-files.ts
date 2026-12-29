@@ -1,4 +1,4 @@
-// Contents of the HTML pages, sitemap.xml, robots.txt and 404.html.
+// Contents of the HTML pages, tool-info/, sitemap.xml, robots.txt and 404.html.
 // vite-plugin-generate-routes.ts writes them to dist/ after the build.
 // No Node APIs and no `@/` alias here: vite.config.ts and the tests both load it.
 import { I18N } from './src/i18n';
@@ -9,6 +9,7 @@ import {
   type LocaleCode,
 } from './src/lib/constants';
 import { getPageSeo, SITE_NAME } from './src/lib/seo';
+import { getToolInfoFile, type ToolInfo } from './src/lib/toolInfo';
 
 export const SITE_URL = 'https://tools.yowu.dev';
 
@@ -358,38 +359,64 @@ const list = (items: string[]) =>
   `<ul>\n${items.map((item) => `<li>${item}</li>`).join('\n')}\n</ul>`;
 
 /** Name and description of each tool, as on the home page of the app. */
-const toolList = (locale: LocaleCode, tools: readonly ToolPage[]) =>
+const toolItems = (locale: LocaleCode, tools: readonly ToolPage[]) =>
+  tools.map(({ path, title, i18nKey }) => ({
+    path,
+    title,
+    description: I18N[locale].tool[i18nKey].description,
+  }));
+
+const toolList = (
+  locale: LocaleCode,
+  items: ToolInfo['relatedTools']['items']
+) =>
   list(
-    tools.map(
-      ({ path, title, i18nKey }) =>
-        `<a href="${getPagePath(locale, path)}">${escapeHtml(title)}</a>: ${escapeHtml(I18N[locale].tool[i18nKey].description)}`
+    items.map(
+      ({ path, title, description }) =>
+        `<a href="${getPagePath(locale, path)}">${escapeHtml(title)}</a><p>${escapeHtml(description)}</p>`
     )
   );
 
-const languageList = (locale: LocaleCode, toolPath?: string) =>
-  list(
-    SUPPORTED_LOCALES.filter(({ code }) => code !== locale).map(
-      ({ code, nativeName }) =>
-        `<a href="${getPagePath(code, toolPath)}" hreflang="${code}" lang="${code}">${escapeHtml(nativeName)}</a>`
+/** What the page says below the tool, in the HTML and in the running app. */
+function getToolInfo(locale: LocaleCode, tool: ToolPage): ToolInfo {
+  const texts = STATIC_PAGES[locale];
+  return {
+    features: {
+      title: texts.features,
+      items: texts.toolFeatures[tool.i18nKey],
+    },
+    relatedTools: {
+      title: texts.relatedTools,
+      items: toolItems(
+        locale,
+        tool.related.map((key) => TOOL_PAGES.find((t) => t.i18nKey === key)!)
+      ),
+    },
+  };
+}
+
+/** One file per tool and language, so that the app loads only what it shows. */
+export const generateToolInfoFiles = (): Record<string, string> =>
+  Object.fromEntries(
+    SUPPORTED_LOCALES.flatMap(({ code }) =>
+      TOOL_PAGES.map((tool) => [
+        getToolInfoFile(code, tool.id),
+        JSON.stringify(getToolInfo(code, tool)),
+      ])
     )
   );
 
 function toolContent(locale: LocaleCode, tool: ToolPage): string[] {
   const { title, description } = I18N[locale].tool[tool.i18nKey];
-  const texts = STATIC_PAGES[locale];
+  const { features, relatedTools } = getToolInfo(locale, tool);
   return [
     `<p><a href="${getPagePath(locale)}">${escapeHtml(SITE_NAME)}</a></p>`,
     `<h1>${escapeHtml(title)}</h1>`,
     `<p>${escapeHtml(description)}</p>`,
-    `<h2>${escapeHtml(texts.features)}</h2>`,
-    list(texts.toolFeatures[tool.i18nKey].map(escapeHtml)),
-    `<h2>${escapeHtml(texts.relatedTools)}</h2>`,
-    toolList(
-      locale,
-      tool.related.map((key) => TOOL_PAGES.find((t) => t.i18nKey === key)!)
-    ),
-    `<h2>${escapeHtml(texts.otherLanguages)}</h2>`,
-    languageList(locale, tool.path),
+    `<h2>${escapeHtml(features.title)}</h2>`,
+    list(features.items.map(escapeHtml)),
+    `<h2>${escapeHtml(relatedTools.title)}</h2>`,
+    toolList(locale, relatedTools.items),
   ];
 }
 
@@ -413,9 +440,7 @@ function homeContent(locale: LocaleCode): string[] {
     ),
     `<h2>${escapeHtml(homepage.availableTools)}</h2>`,
     // Same order as on the home page of the app
-    toolList(locale, [...TOOL_PAGES].reverse()),
-    `<h2>${escapeHtml(STATIC_PAGES[locale].otherLanguages)}</h2>`,
-    languageList(locale),
+    toolList(locale, toolItems(locale, [...TOOL_PAGES].reverse())),
   ];
 }
 
@@ -536,6 +561,7 @@ export function generateSiteFiles(
   }
   return {
     ...files,
+    ...generateToolInfoFiles(),
     [APP_SHELL]: appShellHtml(template),
     '404.html': notFoundHtml(),
     'sitemap.xml': sitemapXml(lastmod),

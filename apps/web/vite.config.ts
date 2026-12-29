@@ -1,7 +1,7 @@
 import { APP_SHELL } from './site-files';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { generateRoutes } from './vite-plugin-generate-routes';
+import { generateRoutes, serveToolInfo } from './vite-plugin-generate-routes';
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'fs';
@@ -32,6 +32,7 @@ export default defineConfig({
   plugins: [
     react(),
     generateRoutes(),
+    serveToolInfo(),
     VitePWA({
       registerType: 'prompt',
       // src/lib/pwa registers the worker
@@ -213,6 +214,8 @@ export default defineConfig({
         globPatterns: [
           APP_SHELL,
           'assets/**/*.{js,css,jpeg}',
+          // Texts below the tools, about 1 kB per tool and language
+          'tool-info/**/*.json',
           'favicon.{ico,svg}',
           'icon-192.png',
         ],
