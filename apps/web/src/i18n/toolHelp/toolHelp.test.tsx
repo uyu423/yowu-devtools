@@ -481,8 +481,14 @@ describe('cron', () => {
     ).toEqual(['00:40', '01:00', '01:40']);
     for (const spec of ['unix', 'k8s', 'jenkins']) {
       expect(first('0 0 * * 0', spec), spec).toBe('2026-01-04');
-      expect(first('0 0 * * 7', spec), spec).toBe('2026-01-04');
+      expect(first('0 0 * * 7', spec), spec).toBe(
+        spec === 'k8s' ? undefined : '2026-01-04'
+      );
       expect(first('0 0 * * 1', spec), spec).toBe('2026-01-05');
+      // The Jenkins grammar has no names
+      expect(first('0 0 * * MON', spec), spec).toBe(
+        spec === 'jenkins' ? undefined : '2026-01-05'
+      );
     }
     expect(first('0 0 13 * 5', 'k8s')).toBe('2026-01-02');
     // Friday the 13th

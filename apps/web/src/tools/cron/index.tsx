@@ -34,6 +34,7 @@ import {
   expandMacro,
   toAwsFormat,
   getFieldOrder,
+  usesSevenForSunday,
   withoutNames,
 } from './parsers';
 import {
@@ -209,6 +210,10 @@ const CronTool: React.FC = () => {
         if (hashIndex >= 0) {
           const order = getFieldOrder('auto', parts.length);
           throw new CronFieldError(order[hashIndex], parts[hashIndex]);
+        }
+        // cron-parser accepts 7 as Sunday, Kubernetes does not
+        if (detectedSpec === 'k8s' && usesSevenForSunday(parts[4])) {
+          throw new CronFieldError('dayOfWeek', parts[4]);
         }
         const expression = CronExpressionParser.parse(effectiveExpression, {
           currentDate: from,

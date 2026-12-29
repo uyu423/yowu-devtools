@@ -438,6 +438,20 @@ export function isTokenSupported(token: string, spec: CronSpec): boolean {
 }
 
 /**
+ * Whether a day-of-week field uses 7 for Sunday, alone, in a list or as the
+ * end of a range. A step of 7 is not a day.
+ *
+ * UNIX cron and Jenkins accept it. Kubernetes uses robfig/cron, where the field
+ * only goes from 0 to 6.
+ */
+export function usesSevenForSunday(dayOfWeek: string): boolean {
+  return dayOfWeek
+    .split(',')
+    .flatMap((item) => item.split('/')[0].split('-'))
+    .some((day) => /^0*7$/.test(day));
+}
+
+/**
  * Get the specs that can run an expression
  */
 export function getSupportedSpecs(expression: string): CronSpec[] {
@@ -458,7 +472,8 @@ export function getSupportedSpecs(expression: string): CronSpec[] {
   switch (fields.length) {
     case 5:
       return [
-        ...(isPlain ? (['unix', 'k8s'] as const) : []),
+        ...(isPlain ? (['unix'] as const) : []),
+        ...(isPlain && !usesSevenForSunday(fields[4]) ? (['k8s'] as const) : []),
         ...(canRun('jenkins') ? (['jenkins'] as const) : []),
       ];
     case 6:

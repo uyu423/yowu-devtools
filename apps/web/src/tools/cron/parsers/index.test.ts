@@ -342,6 +342,14 @@ describe('Jenkins day interval note', () => {
 describe('dialects that can run an expression', () => {
   it.each<[string, CronSpec[]]>([
     ['0 0 * * 4', ['unix', 'k8s', 'jenkins']],
+    // robfig/cron v3.0.1, which Kubernetes uses: dow = bounds{0, 6}
+    ['0 0 * * 7', ['unix', 'jenkins']],
+    ['0 0 * * 5-7', ['unix', 'jenkins']],
+    ['0 0 * * 1,7', ['unix', 'jenkins']],
+    ['0 0 * * 1-7/2', ['unix', 'jenkins']],
+    // Not a day of the week
+    ['0 0 * * */7', ['unix', 'k8s', 'jenkins']],
+    ['7 7 7 7 *', ['unix', 'k8s', 'jenkins']],
     // The Jenkins grammar has no names
     ['0 0 * * THU', ['unix', 'k8s']],
     ['0 0 * * WED', ['unix', 'k8s']],

@@ -57,7 +57,7 @@ export const cronHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'Is Sunday 0, 1 or 7?',
         answer:
-          'In UNIX cron, Kubernetes and Jenkins, Sunday is 0 or 7 and Monday is 1. In Quartz and AWS, Sunday is 1 and Monday is 2. Names such as MON avoid the mistake.',
+          'In UNIX cron, Kubernetes and Jenkins, Sunday is 0 and Monday is 1. UNIX cron and Jenkins also accept 7 for Sunday, Kubernetes does not. In Quartz and AWS, Sunday is 1 and Monday is 2. Names such as MON avoid the mistake, but Jenkins does not accept them.',
       },
       {
         question: 'What if both day fields are set?',
@@ -112,7 +112,7 @@ export const cronHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '일요일은 0, 1, 7 중 무엇인가요?',
         answer:
-          'UNIX cron, Kubernetes, Jenkins에서는 일요일이 0이나 7이고 월요일이 1입니다. Quartz와 AWS에서는 일요일이 1, 월요일이 2입니다. MON처럼 이름으로 쓰면 헷갈리지 않습니다.',
+          'UNIX cron, Kubernetes, Jenkins에서는 일요일이 0이고 월요일이 1입니다. UNIX cron과 Jenkins에서는 일요일을 7로 써도 되지만 Kubernetes에서는 오류가 납니다. Quartz와 AWS에서는 일요일이 1, 월요일이 2입니다. MON처럼 이름으로 쓰면 헷갈리지 않는데, Jenkins에서는 이름을 쓸 수 없습니다.',
       },
       {
         question: '일과 요일을 모두 지정하면 어떻게 되나요?',
@@ -167,7 +167,7 @@ export const cronHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '日曜日は0、1、7のどれですか？',
         answer:
-          'UNIXのcron、Kubernetes、Jenkinsでは日曜日が0または7、月曜日が1です。QuartzとAWSでは日曜日が1、月曜日が2です。MONのように名前で書けば間違えません。',
+          'UNIXのcron、Kubernetes、Jenkinsでは日曜日が0、月曜日が1です。UNIXのcronとJenkinsでは日曜日を7とも書けますが、Kubernetesではエラーになります。QuartzとAWSでは日曜日が1、月曜日が2です。MONのように名前で書けば間違えませんが、Jenkinsでは名前を使えません。',
       },
       {
         question: '日と曜日を両方指定するとどうなりますか？',
@@ -222,7 +222,7 @@ export const cronHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '星期日是0、1还是7？',
         answer:
-          '在UNIX cron、Kubernetes和Jenkins中，星期日是0或7，星期一是1。在Quartz和AWS中，星期日是1，星期一是2。使用MON这样的名称可以避免弄错。',
+          '在UNIX cron、Kubernetes和Jenkins中，星期日是0，星期一是1。UNIX cron和Jenkins也可以用7表示星期日，Kubernetes则会报错。在Quartz和AWS中，星期日是1，星期一是2。使用MON这样的名称可以避免弄错，但Jenkins不支持名称。',
       },
       {
         question: '同时设置日期和星期会怎样？',
@@ -277,7 +277,7 @@ export const cronHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿El domingo es 0, 1 o 7?',
         answer:
-          'En cron de UNIX, Kubernetes y Jenkins, el domingo es 0 o 7 y el lunes es 1. En Quartz y AWS, el domingo es 1 y el lunes es 2. Con nombres como MON evitas el error.',
+          'En cron de UNIX, Kubernetes y Jenkins, el domingo es 0 y el lunes es 1. Cron de UNIX y Jenkins también aceptan 7 para el domingo; Kubernetes, no. En Quartz y AWS, el domingo es 1 y el lunes es 2. Con nombres como MON evitas el error, pero Jenkins no los acepta.',
       },
       {
         question: '¿Y si se indican los dos campos de día?',

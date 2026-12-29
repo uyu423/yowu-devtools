@@ -229,6 +229,31 @@ describe('input and errors', () => {
     ).toBeTruthy();
   });
 
+  it.each(['7', '07', '5-7', '1,7', '1-7/2'])(
+    'rejects %s as a day of the week in Kubernetes only',
+    (days) => {
+      const expression = `0 0 * * ${days}`;
+      const { unmount } = open({ expression, spec: 'k8s' });
+      expect(
+        screen.getByText(`Invalid value "${days}" in the "Day of Week" field.`)
+      ).toBeTruthy();
+      expect(nextRuns()).toEqual([]);
+      unmount();
+      open({ expression, spec: 'unix' });
+      expect(screen.queryByText('Cron parsing error')).toBeNull();
+      expect(nextRuns()).toHaveLength(10);
+    }
+  );
+
+  it.each(['0', '5-6', '*/7', 'SUN'])(
+    'accepts %s as a day of the week in Kubernetes',
+    (days) => {
+      open({ expression: `7 7 * * ${days}`, spec: 'k8s' });
+      expect(screen.queryByText('Cron parsing error')).toBeNull();
+      expect(nextRuns()).toHaveLength(10);
+    }
+  );
+
   it('accepts six fields when seconds are switched on', () => {
     clock(Date.UTC(2026, 0, 15, 10, 7, 30));
     open({
