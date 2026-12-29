@@ -1,18 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { storeItem } from '@/lib/safeStorage';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 const STORAGE_KEY = STORAGE_KEYS.common.sidebarCollapsed;
 
 // External store for sidebar collapse state
-let sidebarCollapsed = false;
+let sidebarCollapsed = safeLocalStorage.read(STORAGE_KEY) === 'true';
 const listeners = new Set<() => void>();
-
-// Initialize from localStorage
-if (typeof window !== 'undefined') {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  sidebarCollapsed = stored === 'true';
-}
 
 function getSnapshot(): boolean {
   return sidebarCollapsed;
@@ -29,7 +23,7 @@ function subscribe(listener: () => void): () => void {
 
 function setSidebarCollapsed(value: boolean): void {
   sidebarCollapsed = value;
-  storeItem(STORAGE_KEY, String(value));
+  safeLocalStorage.write(STORAGE_KEY, String(value));
   listeners.forEach((listener) => listener());
 }
 

@@ -103,6 +103,10 @@ export const esES = {
       'No se pudo cargar el idioma. Comprueba la conexión e inténtalo de nuevo. Si no funciona, guarda tu trabajo y recarga la página.',
     tryAgain: 'Intentar de nuevo',
     reloadPage: 'Recargar la página',
+    changeNotSaved:
+      'El navegador no pudo guardar este cambio. Se conserva hasta que recargues o cierres esta página.',
+    storedDataKept:
+      'Los datos guardados anteriormente no se pueden leer, así que no se han reemplazado. Los cambios nuevos se conservan hasta que recargues o cierres esta página. Para volver a guardar, elimina los datos antiguos en «Gestor de almacenamiento local».',
     // Pipeline/Processing
     enable: 'Habilitar',
     disable: 'Deshabilitar',

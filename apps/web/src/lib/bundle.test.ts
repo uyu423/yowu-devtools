@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { blockStorage } from '@/test/brokenStorage';
 import { parse } from '@/test/sitePages';
 import { tools } from '@/tools';
 import template from '../../index.html?raw';
@@ -285,10 +286,12 @@ describe('preloads in the HTML', () => {
     [null, 'zh-TW'],
     [null, 'fr-FR'],
     [null, ''],
+    ['(blocked)', 'ja-JP'],
   ])(
     'without a language in the address: stored %s, browser %s',
     (stored, browser) => {
-      if (stored) localStorage.setItem(LOCALE_STORAGE_KEY, stored);
+      if (stored === '(blocked)') blockStorage();
+      else if (stored) localStorage.setItem(LOCALE_STORAGE_KEY, stored);
       vi.spyOn(navigator, 'language', 'get').mockReturnValue(browser);
       const script = [
         ...parse(files['json/index.html']).querySelectorAll('script'),

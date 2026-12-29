@@ -1,3 +1,4 @@
+import { safeSessionStorage } from '@/lib/safeStorage';
 import { SESSION_KEYS } from '@/lib/storageKeys';
 import { createInstallController } from './installController';
 import { createUpdateController } from './updateController';
@@ -44,30 +45,58 @@ function holdTabLock() {
 
 async function isOnlyTab(): Promise<boolean> {
   if (!navigator.locks) return false;
-  const { held = [] } = await navigator.locks.query();
-  return held.filter((lock) => lock.name === TAB_LOCK).length <= 1;
+  try {
+    const { held = [] } = await navigator.locks.query();
+    return held.filter((lock) => lock.name === TAB_LOCK).length <= 1;
+  } catch {
+    return false; // Refused together with blocked storage
+  }
 }
 
 /** Allows one automatic switch per minute, so a failing one cannot loop. */
 async function canAutoApply(): Promise<boolean> {
-  const last = Number(sessionStorage.getItem(SESSION_KEYS.pwa.autoAppliedAt));
+  const last = Number(
+    safeSessionStorage.read(SESSION_KEYS.pwa.autoAppliedAt)
+  );
   if (Date.now() - last < AUTO_APPLY_GAP_MS || !(await isOnlyTab())) {
     return false;
   }
-  sessionStorage.setItem(SESSION_KEYS.pwa.autoAppliedAt, String(Date.now()));
-  return true;
+  // Without this note after the reload it could loop
+  return safeSessionStorage.write(
+    SESSION_KEYS.pwa.autoAppliedAt,
+    String(Date.now()),
+    { isSilent: true }
+  );
 }
 
 export const installController = createInstallController();
 
-export const updateController =
-  'serviceWorker' in navigator
-    ? createUpdateController({
-        serviceWorker: navigator.serviceWorker,
-        reload: () => window.location.reload(),
-        canAutoApply,
-      })
-    : null;
+/** Browsers that block the storage may throw as soon as this is read */
+function getServiceWorker(): ServiceWorkerContainer | undefined {
+  try {
+    return navigator.serviceWorker;
+  } catch {
+    return undefined;
+  }
+}
+
+const serviceWorker = getServiceWorker();
+
+export const updateController = serviceWorker
+  ? createUpdateController({
+      serviceWorker,
+      reload: () => window.location.reload(),
+      canAutoApply,
+    })
+  : null;
+
+async function deleteLegacyCaches() {
+  try {
+    await Promise.all(LEGACY_CACHES.map((name) => caches.delete(name)));
+  } catch {
+    // Blocked together with the storage: then there are none
+  }
+}
 
 export function startPwa() {
   if (!import.meta.env.PROD || !updateController) return;
@@ -75,5 +104,5 @@ export function startPwa() {
   updateController.start('/sw.js').catch((error) => {
     console.warn('[PWA] Service worker registration failed:', error);
   });
-  LEGACY_CACHES.forEach((name) => void caches.delete(name));
+  void deleteLegacyCaches();
 }

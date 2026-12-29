@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
 import { buildUiKey } from '@/lib/storageKeys';
+import { safeLocalStorage } from '@/lib/safeStorage';
+import { useSaveSize } from '@/hooks/useStoredValue';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /** Change per arrow key press, in percent */
@@ -47,7 +49,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [leftWidth, setLeftWidth] = useState<number>(() => {
     if (storageKey && typeof window !== 'undefined') {
-      const stored = localStorage.getItem(buildUiKey(storageKey));
+      const stored = safeLocalStorage.read(buildUiKey(storageKey));
       if (stored) {
         const parsed = parseFloat(stored);
         if (!isNaN(parsed) && parsed >= minLeftWidth && parsed <= maxLeftWidth) {
@@ -59,12 +61,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   });
   const [isDragging, setIsDragging] = useState(false);
 
-  // Save to localStorage when width changes
-  useEffect(() => {
-    if (storageKey && typeof window !== 'undefined') {
-      localStorage.setItem(buildUiKey(storageKey), leftWidth.toString());
-    }
-  }, [leftWidth, storageKey]);
+  useSaveSize(storageKey && buildUiKey(storageKey), leftWidth);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();

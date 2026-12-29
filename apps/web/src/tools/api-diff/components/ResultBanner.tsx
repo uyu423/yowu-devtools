@@ -24,6 +24,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { cn } from '@/lib/utils';
+import { safeLocalStorage } from '@/lib/safeStorage';
+import { useSaveSize } from '@/hooks/useStoredValue';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { formatDiffValue, parseJson, stringifyJson } from '../utils';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -45,8 +47,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const [tableHeight, setTableHeight] = useState<number>(() => {
-    if (typeof window === 'undefined') return DIFF_TABLE_DEFAULT_HEIGHT;
-    const saved = localStorage.getItem(STORAGE_KEY_DIFF_TABLE_HEIGHT);
+    const saved = safeLocalStorage.read(STORAGE_KEY_DIFF_TABLE_HEIGHT);
     if (saved) {
       const parsed = parseInt(saved, 10);
       if (!isNaN(parsed)) {
@@ -65,9 +66,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
   const startYRef = useRef(0);
   const startHeightRef = useRef(0);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_DIFF_TABLE_HEIGHT, String(tableHeight));
-  }, [tableHeight]);
+  useSaveSize(STORAGE_KEY_DIFF_TABLE_HEIGHT, tableHeight);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();

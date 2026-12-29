@@ -2,11 +2,12 @@
  * WarningBanner - Collapsible warning banners for responsible use and browser limitations
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { HARD_LIMITS } from '../types';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 const STORAGE_KEY_RESPONSIBLE = STORAGE_KEYS.apiBurstTest.warningResponsibleDismissed;
@@ -31,14 +32,13 @@ const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
 }) => {
   const { t } = useI18n();
   const [isCollapsed, setIsCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return defaultCollapsed;
-    const stored = localStorage.getItem(storageKey);
+    const stored = safeLocalStorage.read(storageKey);
     return stored !== null ? stored === 'true' : defaultCollapsed;
   });
-
-  useEffect(() => {
-    localStorage.setItem(storageKey, isCollapsed.toString());
-  }, [isCollapsed, storageKey]);
+  const collapse = (next: boolean) => {
+    setIsCollapsed(next);
+    safeLocalStorage.write(storageKey, String(next));
+  };
 
   const colorClasses = {
     warning: {
@@ -68,7 +68,7 @@ const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
   if (isCollapsed) {
     return (
       <button
-        onClick={() => setIsCollapsed(false)}
+        onClick={() => collapse(false)}
         className={cn(
           'flex items-center gap-2 px-3 py-2 rounded-lg w-full',
           colors.bg,
@@ -101,7 +101,7 @@ const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
         <div className={cn('mt-1 text-sm leading-relaxed', colors.text)}>{children}</div>
       </div>
       <button
-        onClick={() => setIsCollapsed(true)}
+        onClick={() => collapse(true)}
         className={cn(
           'absolute top-3 right-3',
           'p-1 rounded-md',

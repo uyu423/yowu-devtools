@@ -5,7 +5,7 @@ import { I18nContext, type I18nContextValue } from './i18nContext';
 import type { LocaleCode } from '@/lib/constants';
 import { DEFAULT_LOCALE } from '@/lib/constants';
 import { textLoader } from '@/lib/textLoader';
-import { detectLocale, saveLocale, getToolPathFromUrl, buildLocalePath, getLocaleFromUrl, getStoredLocale } from '@/lib/i18nUtils';
+import { detectLocale, saveLocale, saveOpenedLocale, getToolPathFromUrl, buildLocalePath, getLocaleFromUrl, getStoredLocale } from '@/lib/i18nUtils';
 
 /**
  * Get nested value from object using dot notation
@@ -27,10 +27,12 @@ function useProvideI18n(): I18nContextValue {
   const location = useLocation();
   const navigate = useNavigate();
   
-  // Detect locale from URL or localStorage or browser (recalculate on pathname change)
+  // Detect locale from URL or localStorage or browser. Again after every
+  // navigation: English on `/json/` in a Korean browser has the same address.
   const wanted = useMemo<LocaleCode>(() =>
     detectLocale(location.pathname),
-    [location.pathname]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [location.pathname, location.key]
   );
 
   // Another address can need a language that is not loaded yet, for example
@@ -75,10 +77,12 @@ function useProvideI18n(): I18nContextValue {
     }
   }, [location.pathname, location.hash, location.state, navigate]);
 
-  // Save locale to localStorage when it changes, even if it cannot be shown now
+  // Remember a language that the address names, even if it cannot be shown now.
+  // One that was only detected from the browser is not a choice of the user.
+  const namedLocale = getLocaleFromUrl(location.pathname);
   useEffect(() => {
-    saveLocale(wanted);
-  }, [wanted]);
+    if (namedLocale) saveOpenedLocale(namedLocale);
+  }, [namedLocale]);
 
   // Update document lang attribute when locale changes (for accessibility and SEO)
   useEffect(() => {
@@ -148,11 +152,11 @@ function useProvideI18n(): I18nContextValue {
       // Preserve shared content, which is in the hash or in router state
       const { hash, state } = location;
 
+      // Saved first: an address without a language reads it
+      saveLocale(newLocale);
+
       // Navigate to new locale URL
       navigate(`${newPath}${hash}`, { replace: true, state });
-
-      // Save to localStorage (will be saved by useEffect above, but save immediately for consistency)
-      saveLocale(newLocale);
     };
 
     if (textLoader.get(newLocale)) {

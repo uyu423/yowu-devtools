@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { blockStorage, fillStorage } from '@/test/brokenStorage';
 import {
   clearStoredApiTesterState,
   convertToApiTesterState,
@@ -13,6 +14,21 @@ function withBody(body?: CurlBody): CurlParseResult {
   const result = parseCurl('curl https://api.test/');
   return { ...result, request: { ...result.request, body } };
 }
+
+it.each([
+  ['blocked', blockStorage],
+  ['full', fillStorage],
+])('hands a request over once while the storage is %s', (_, breakStorage) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  breakStorage();
+  storeForApiTester(parseCurl('curl -X PUT https://api.test/'));
+  expect(getStoredApiTesterState()).toMatchObject({
+    method: 'PUT',
+    url: 'https://api.test/',
+  });
+  clearStoredApiTesterState();
+  expect(getStoredApiTesterState()).toBeNull();
+});
 
 describe('convertToApiTesterState', () => {
   it('carries over method, URL, query and headers', () => {

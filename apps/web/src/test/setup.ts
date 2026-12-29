@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import { startNewVisit } from '@/lib/safeStorage';
 
 // Browser APIs that jsdom does not implement
 class ObserverStub {
@@ -29,6 +30,7 @@ window.matchMedia = (query: string) =>
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  startNewVisit();
 });
 
 afterEach(() => {

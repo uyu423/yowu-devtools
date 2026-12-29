@@ -10,6 +10,8 @@ import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { IconButton } from '@/components/ui/IconButton';
 import { buildUiKey } from '@/lib/storageKeys';
+import { safeLocalStorage } from '@/lib/safeStorage';
+import { useSaveSize } from '@/hooks/useStoredValue';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /** Change per arrow key press, in pixels */
@@ -164,7 +166,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   // Resizable state
   const [panelHeight, setPanelHeight] = React.useState<number>(() => {
     if (resizable && heightStorageKey && typeof window !== 'undefined') {
-      const stored = localStorage.getItem(buildUiKey(heightStorageKey));
+      const stored = safeLocalStorage.read(buildUiKey(heightStorageKey));
       if (stored) {
         const parsed = parseInt(stored, 10);
         if (!isNaN(parsed) && parsed >= minHeight && parsed <= maxHeight) {
@@ -177,12 +179,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   });
   const [isResizing, setIsResizing] = React.useState(false);
 
-  // Save height to localStorage
-  React.useEffect(() => {
-    if (resizable && heightStorageKey && typeof window !== 'undefined') {
-      localStorage.setItem(buildUiKey(heightStorageKey), panelHeight.toString());
-    }
-  }, [resizable, heightStorageKey, panelHeight]);
+  useSaveSize(
+    resizable && heightStorageKey ? buildUiKey(heightStorageKey) : undefined,
+    panelHeight
+  );
 
   // Handle resize
   const handleMouseDown = React.useCallback((e: React.MouseEvent) => {

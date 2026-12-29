@@ -15,6 +15,7 @@ import {
   type ResponseSpec,
 } from '@yowu-devtools/shared';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { changeStored, loadStored, storedTextSet } from '@/lib/storedValue';
 
 // Get extension ID from environment or use default from constants
 const EXTENSION_ID = import.meta.env.VITE_EXTENSION_ID || DEFAULT_EXTENSION_ID;
@@ -71,46 +72,19 @@ const REQUEST_TIMEOUT = 60000; // 60 seconds for actual API calls
 /** The extension answers only after the user has decided in Chrome's prompt */
 const PERMISSION_TIMEOUT = 60000;
 
-/** localStorage key for granted origins cache */
-const GRANTED_ORIGINS_CACHE_KEY = STORAGE_KEYS.share.extensionGrantedOrigins;
+/** Origins the extension may use, so that it need not be asked each time */
+const GRANTED_ORIGINS = storedTextSet(
+  STORAGE_KEYS.share.extensionGrantedOrigins
+);
 
-/**
- * Get cached granted origins from localStorage
- */
-const getCachedGrantedOrigins = (): Set<string> => {
-  try {
-    const cached = localStorage.getItem(GRANTED_ORIGINS_CACHE_KEY);
-    if (cached) {
-      return new Set(JSON.parse(cached));
-    }
-  } catch {
-    // Ignore parse errors
-  }
-  return new Set();
-};
-
-/**
- * Add origin to cached granted origins
- */
 const addCachedGrantedOrigin = (origin: string): void => {
-  try {
-    const cached = getCachedGrantedOrigins();
-    cached.add(origin);
-    localStorage.setItem(
-      GRANTED_ORIGINS_CACHE_KEY,
-      JSON.stringify([...cached])
-    );
-  } catch {
-    // Ignore storage errors
-  }
+  changeStored(GRANTED_ORIGINS, (origins) => new Set(origins).add(origin), {
+    isSilent: true,
+  });
 };
 
-/**
- * Check if origin is in cached granted origins
- */
-const isCachedGrantedOrigin = (origin: string): boolean => {
-  return getCachedGrantedOrigins().has(origin);
-};
+const isCachedGrantedOrigin = (origin: string): boolean =>
+  loadStored(GRANTED_ORIGINS).has(origin);
 
 /**
  * Send a message to the extension with timeout

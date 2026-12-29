@@ -1,4 +1,4 @@
-import { storeItem } from '@/lib/safeStorage';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 /** Not in lib.dom yet */
@@ -11,7 +11,7 @@ const DISMISS_MS = 90 * 24 * 60 * 60 * 1000;
 
 function isDismissed(): boolean {
   const until = Number(
-    localStorage.getItem(STORAGE_KEYS.common.pwaInstallDismissed)
+    safeLocalStorage.read(STORAGE_KEYS.common.pwaInstallDismissed)
   );
   return until > Date.now();
 }
@@ -31,7 +31,7 @@ export function createInstallController(target: Window = window) {
   };
 
   const dismiss = () => {
-    storeItem(
+    safeLocalStorage.write(
       STORAGE_KEYS.common.pwaInstallDismissed,
       String(Date.now() + DISMISS_MS)
     );

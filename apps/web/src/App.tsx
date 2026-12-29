@@ -16,6 +16,7 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
+import { useStorageNotice } from '@/hooks/useStorageNotice';
 
 // Review page of the shared components. The build leaves out the import.
 const ComponentsPage = import.meta.env.DEV
@@ -106,6 +107,7 @@ function AppContent() {
 
 function App() {
   const resolvedTheme = useResolvedTheme();
+  useStorageNotice();
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   // Command Palette keyboard shortcut (⌘K / Ctrl+K)
