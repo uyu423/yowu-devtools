@@ -1,11 +1,14 @@
 // Checks the WCAG 2 contrast of the colour tokens in DESIGN_SYSTEM.md.
 // Run from the repository root: node docs/design/contrast.mjs
+// apps/web/src/lib/designTokens.test.ts runs the same pairs with the values of
+// index.css. contrast.d.mts has the types for it.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-const guide = readFileSync(new URL('./DESIGN_SYSTEM.md', import.meta.url), 'utf8');
+const guide = readFileSync(join(import.meta.dirname, 'DESIGN_SYSTEM.md'), 'utf8');
 
 // Rows of the token table: | `name` | `#light` | `#dark` | use |
-const tokens = {};
+export const tokens = {};
 for (const [, name, light, dark] of guide.matchAll(
   /^\| `([a-z-]+)` \| `(#[0-9a-f]{6})` \| `(#[0-9a-f]{6})` \|/gm
 )) {
@@ -30,7 +33,7 @@ const surfaces = ['canvas', 'surface', 'surface-muted', 'surface-hover', 'surfac
 const neutral = surfaces.slice(0, 4);
 const code = ['code-string', 'code-number', 'code-keyword'];
 
-const pairs = [
+export const pairs = [
   ...['foreground', 'muted', 'link'].flatMap((t) => surfaces.map((s) => [t, s, TEXT])),
   ...neutral.map((s) => ['danger-text', s, TEXT]),
   ...['control', 'focus', 'accent'].flatMap((t) => surfaces.map((s) => [t, s, SHAPE])),
@@ -49,20 +52,20 @@ const pairs = [
   ['foreground', 'match-current', TEXT],
 ];
 
-let failures = 0;
-for (const [front, back, minimum] of pairs) {
-  if (!tokens[front] || !tokens[back]) {
-    failures += 1;
-    console.log(`MISSING ${front} / ${back}`);
-    continue;
-  }
-  const [light, dark] = [0, 1].map((theme) => ratio(tokens[front][theme], tokens[back][theme]));
-  const passed = light >= minimum && dark >= minimum;
-  if (!passed) failures += 1;
-  console.log(
-    `${passed ? 'ok  ' : 'FAIL'} ${front} on ${back}: ${light.toFixed(2)} / ${dark.toFixed(2)} (min ${minimum})`
-  );
-}
+/** One line for each pair, "ok" at the start of those that pass. */
+export const checkPairs = (values) =>
+  pairs.map(([front, back, minimum]) => {
+    if (!values[front] || !values[back]) return `MISSING ${front} / ${back}`;
+    const [light, dark] = [0, 1].map((theme) => ratio(values[front][theme], values[back][theme]));
+    const passed = light >= minimum && dark >= minimum;
+    return `${passed ? 'ok  ' : 'FAIL'} ${front} on ${back}: ${light.toFixed(2)} / ${dark.toFixed(2)} (min ${minimum})`;
+  });
 
-console.log(`${pairs.length} pairs, ${failures} failures`);
-process.exitCode = failures ? 1 : 0;
+// Not when a test imports this file
+if (process.argv[1] === import.meta.filename) {
+  const lines = checkPairs(tokens);
+  const failures = lines.filter((line) => !line.startsWith('ok')).length;
+  console.log(lines.join('\n'));
+  console.log(`${lines.length} pairs, ${failures} failures`);
+  process.exitCode = failures ? 1 : 0;
+}
