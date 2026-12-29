@@ -8,13 +8,12 @@ import { JsonTreeView } from './JsonTreeView';
 interface TreeProps {
   text: string;
   expandLevel: number;
-  isDark: boolean;
   search?: TextSearch;
 }
 
 /** For text as JSON.stringify writes it with an indent of 2 */
-function renderText(text: string, expandLevel = Infinity, isDark = false) {
-  let props: TreeProps = { text, expandLevel, isDark };
+function renderText(text: string, expandLevel = Infinity) {
+  let props: TreeProps = { text, expandLevel };
   const { container, rerender } = render(<JsonTreeView {...props} />);
   const update = (changes: Partial<TreeProps>) => {
     props = { ...props, ...changes };
@@ -28,8 +27,8 @@ function renderText(text: string, expandLevel = Infinity, isDark = false) {
   };
 }
 const toText = (data: unknown) => JSON.stringify(data, null, 2);
-const renderTree = (data: unknown, expandLevel?: number, isDark?: boolean) =>
-  renderText(toText(data), expandLevel, isDark);
+const renderTree = (data: unknown, expandLevel?: number) =>
+  renderText(toText(data), expandLevel);
 
 const scalars: [string, string][] = [
   ['null', 'null'],
@@ -64,11 +63,17 @@ describe('values', () => {
     expect(renderTree({ '': 1 }).text()).toBe('▾{"":1}');
   });
 
-  it('shows the same content in the dark theme', () => {
-    const data = { s: 'x', n: 1, b: true };
-    expect(renderTree(data, Infinity, true).text()).toBe(
-      '▾{"s":"x","n":1,"b":true}'
-    );
+  it('gives each type its colour token, which has a value for both themes', () => {
+    renderTree({ s: 'x', n: 1, b: true, z: null });
+    for (const [value, token] of [
+      ['"s"', 'text-foreground'],
+      ['"x"', 'text-code-string'],
+      ['1', 'text-code-number'],
+      ['true', 'text-code-keyword'],
+      ['null', 'text-muted'],
+    ]) {
+      expect(screen.getByText(value).className, value).toBe(token);
+    }
   });
 
   it('shows exact numbers as numbers at every level', () => {
@@ -76,7 +81,7 @@ describe('values', () => {
       '{\n  "a": [\n    1e400,\n    "x"\n  ],\n  "b": 12345678901234567890\n}'
     );
     expect(text()).toBe('▾{▾"a":[1e400,"x"],"b":12345678901234567890}');
-    expect(screen.getByText('1e400').className).toContain('text-purple-600');
+    expect(screen.getByText('1e400').className).toContain('text-code-number');
   });
 
   it('links web addresses safely and leaves other text alone', async () => {
@@ -173,7 +178,7 @@ describe('keyboard and languages', () => {
 
   it('counts in the current language', () => {
     const { container } = renderApp(
-      <JsonTreeView text={toText([[1, 2], { a: 1 }])} expandLevel={1} isDark={false} />,
+      <JsonTreeView text={toText([[1, 2], { a: 1 }])} expandLevel={1} />,
       '/ko-KR/'
     );
     expect(container.textContent).toBe(

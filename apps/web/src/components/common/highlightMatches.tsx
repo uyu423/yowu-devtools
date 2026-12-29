@@ -26,8 +26,8 @@ export function highlightMatches(
         data-current={isCurrent || undefined}
         className={
           isCurrent
-            ? 'bg-orange-400 text-gray-900'
-            : 'bg-yellow-200 dark:bg-yellow-800 text-gray-900 dark:text-yellow-100'
+            ? 'bg-match-current text-foreground'
+            : 'bg-match text-foreground'
         }
       >
         {text.slice(start, end)}

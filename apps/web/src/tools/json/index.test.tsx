@@ -100,7 +100,7 @@ describe('formatting', () => {
   it('asks for JSON when the input is empty', () => {
     open({ input: '  ' });
     expect(
-      screen.getByText('Paste JSON on the left to preview the result.')
+      screen.getByText('Paste JSON into the input to see the result.')
     ).toBeTruthy();
     expect(button('Download Pretty').disabled).toBe(true);
   });
@@ -395,7 +395,7 @@ describe('tree view', () => {
   it('works in the dark theme', () => {
     localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
     open({ input: '{"a":"b"}' });
-    expect(screen.getByText('"b"').className).toContain('text-emerald-400');
+    expect(screen.getByText('"b"').className).toContain('text-code-string');
   });
 
   it.each([
