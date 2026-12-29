@@ -10,7 +10,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { NavigationProgress } from '@/components/ui/NavigationProgress';
 
 const MAIN_ID = 'main-content';
 
@@ -68,7 +67,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       >
         {t('sidebar.skipToContent')}
       </a>
-      <NavigationProgress />
 
       {/* Backdrop of the menu */}
       {isSidebarOpen && (

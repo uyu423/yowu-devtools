@@ -1,12 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import { BetaBadge } from './BetaBadge';
 import { Checkbox, CheckboxWithLabel } from './Checkbox';
 import { Field } from './Field';
-import { NavigationProgress } from './NavigationProgress';
 import { OptionLabel } from './OptionLabel';
 import { RadioGroup } from './RadioGroup';
 import { Select } from './Select';
@@ -198,6 +196,21 @@ describe('Select', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith('yaml');
     expect(list()).toBeNull();
     expect(document.activeElement).toBe(trigger());
+  });
+
+  it('listens to clicks on the page only while it is open', async () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    const count = (spy: typeof add | typeof remove) =>
+      spy.mock.calls.filter(([type]) => type === 'mousedown').length;
+    const listeners = () => count(add) - count(remove);
+    const { user } = renderSelect();
+    expect(listeners()).toBe(0);
+    await user.click(trigger());
+    expect(listeners()).toBe(1);
+    await user.click(screen.getByText('Outside'));
+    expect(list()).toBeNull();
+    expect(listeners()).toBe(0);
   });
 
   it('does not choose a disabled option', async () => {
@@ -536,7 +549,7 @@ describe('Tooltip', () => {
   it('makes an icon without a control reachable and describes it', async () => {
     anchor = new DOMRect(400, 400, 100, 20);
     const { user } = renderApp(
-      <Tooltip content="Help">
+      <Tooltip content="Help" isFocusable>
         <svg />
       </Tooltip>
     );
@@ -649,62 +662,5 @@ describe('BetaBadge', () => {
     const { container } = renderApp(<BetaBadge dotOnly />);
     expect(container.textContent).toBe('');
     expect(container.childElementCount).toBe(1);
-  });
-});
-
-describe('NavigationProgress', () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
-
-  /** A link whose page appears after `delay` ms */
-  function SlowLink({ delay }: { delay: number }) {
-    const navigate = useNavigate();
-    return (
-      <a
-        href="/json/"
-        onClick={(event) => {
-          event.preventDefault();
-          setTimeout(() => navigate('/json/'), delay);
-        }}
-      >
-        JSON
-      </a>
-    );
-  }
-  const follow = (delay: number) => {
-    const view = renderApp(
-      <>
-        <NavigationProgress />
-        <SlowLink delay={delay} />
-      </>
-    );
-    const bar = () => view.container.querySelector('.nprogress-bar');
-    expect(bar()).toBeNull();
-    fireEvent.click(screen.getByText('JSON'));
-    return { bar, ...view };
-  };
-  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-
-  it('runs until a slow page appears, then fades out', async () => {
-    const { bar, location } = follow(400);
-    expect(bar()).not.toBeNull();
-    await wait(350);
-    expect(location().pathname).toBe('/');
-    expect(bar()).not.toBeNull();
-
-    await wait(100);
-    await wait(50); // next animation frame
-    expect(location().pathname).toBe('/json/');
-    expect((bar() as HTMLElement).style.animationPlayState).toBe('paused');
-    await wait(600);
-    expect(bar()).toBeNull();
-  });
-
-  it('is removed at once after a fast navigation', async () => {
-    const { bar, location } = follow(50);
-    await wait(100);
-    await wait(50); // next animation frame
-    expect(location().pathname).toBe('/json/');
-    expect(bar()).toBeNull();
   });
 });

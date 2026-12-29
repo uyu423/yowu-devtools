@@ -190,12 +190,6 @@ body {
   .animate-slide-in-left {
     animation: none !important;
   }
-
-  /* A full bar instead of a growing one */
-  .nprogress-bar {
-    animation: none !important;
-    transform: none !important;
-  }
 }
 
 /* Number input - hide browser default spinner buttons */

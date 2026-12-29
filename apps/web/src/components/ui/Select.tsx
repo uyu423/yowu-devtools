@@ -80,23 +80,14 @@ export function Select<T extends string = string>({
     items?.[activeIndex]?.focus();
   }, [isOpen, activeIndex]);
 
-  // 외부 클릭 감지
+  // A click elsewhere and Escape close the list
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
+    if (!isOpen) return;
+    const handleMouseDown = (event: MouseEvent) => {
+      if (!dropdownRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // ESC 키로 닫기
-  useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isImeEvent(event)) {
         // Only close the list, not a dialog around it
@@ -107,11 +98,12 @@ export function Select<T extends string = string>({
       }
     };
 
-    if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown, true);
-      return () =>
-        document.removeEventListener('keydown', handleKeyDown, true);
-    }
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
+    };
   }, [isOpen]);
 
   const close = () => {
