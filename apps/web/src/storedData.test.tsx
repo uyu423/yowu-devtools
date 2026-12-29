@@ -139,10 +139,10 @@ it('notes of API Burst Test', () => {
   store('api-burst-test:warning-responsible-dismissed', 'true');
   store('api-burst-test:warning-limitations-dismissed', 'false');
   renderApp(<WarningBanner />);
-  // Only an open note has a heading
-  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
-    'Browser-Based Limitations',
-  ]);
+  const isOpen = (name: string) =>
+    screen.getByRole('button', { name }).getAttribute('aria-expanded');
+  expect(isOpen('Responsible Use Notice')).toBe('false');
+  expect(isOpen('Browser-Based Limitations')).toBe('true');
 });
 
 it('presets of Image Studio', () => {

@@ -1,8 +1,4 @@
-/**
- * AcknowledgmentModal - Required confirmation before first test run
- */
-
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Notice } from '@/components/common/Notice';
 import { Button } from '@/components/ui/Button';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
@@ -10,23 +6,22 @@ import { Dialog } from '@/components/ui/Dialog';
 import { useI18n } from '@/hooks/useI18nHooks';
 
 interface AcknowledgmentModalProps {
-  isOpen: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
-  isOpen,
+/** Asked before the first run of every visit. The answer is never saved. */
+export function AcknowledgmentModal({
   onConfirm,
   onCancel,
-}) => {
+}: AcknowledgmentModalProps) {
   const { t } = useI18n();
-  const [permissionChecked, setPermissionChecked] = useState(false);
-  const [ipChecked, setIpChecked] = useState(false);
+  const [hasPermission, setHasPermission] = useState(false);
+  const [knowsIpIsVisible, setKnowsIpIsVisible] = useState(false);
 
   return (
     <Dialog
-      isOpen={isOpen}
+      isOpen
       onClose={onCancel}
       title={t('tool.apiBurstTest.acknowledgment.title')}
       description={t('tool.apiBurstTest.acknowledgment.subtitle')}
@@ -36,7 +31,7 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
           <Button
             variant="primary"
             onClick={onConfirm}
-            disabled={!permissionChecked || !ipChecked}
+            disabled={!hasPermission || !knowsIpIsVisible}
           >
             {t('tool.apiBurstTest.acknowledgment.confirm')}
           </Button>
@@ -47,17 +42,15 @@ export const AcknowledgmentModal: React.FC<AcknowledgmentModalProps> = ({
         <Notice>{t('tool.apiBurstTest.acknowledgment.warning')}</Notice>
         <CheckboxWithLabel
           label={t('tool.apiBurstTest.acknowledgment.permission')}
-          checked={permissionChecked}
-          onChange={setPermissionChecked}
+          checked={hasPermission}
+          onChange={setHasPermission}
         />
         <CheckboxWithLabel
           label={t('tool.apiBurstTest.acknowledgment.ipVisible')}
-          checked={ipChecked}
-          onChange={setIpChecked}
+          checked={knowsIpIsVisible}
+          onChange={setKnowsIpIsVisible}
         />
       </div>
     </Dialog>
   );
-};
-
-export default AcknowledgmentModal;
+}

@@ -1,12 +1,41 @@
 import type { ToolStateOptions } from '@/hooks/useToolState';
+import type { KeyValueItem } from '@/lib/http/editableRequest';
 import { removeSecrets } from '@/lib/secrets';
+import { getRowsInUse } from './request';
 import type { ApiBurstTestState } from './types';
 
-/** Without the ids: a link does not need them */
-const toSharedRows = (rows: ApiBurstTestState['params']) =>
-  rows
-    .filter((row) => row.enabled && row.key)
-    .map(({ key, value, enabled }) => ({ key, value, enabled }));
+export const DEFAULT_STATE: ApiBurstTestState = {
+  url: '',
+  method: 'GET',
+  params: [],
+  headers: [],
+  body: { mode: 'raw', text: '' },
+  includeCookies: false,
+  concurrency: 5,
+  useHttp2: false,
+  loadMode: { type: 'requests', n: 100, durationMs: 10000 },
+  rateLimit: { type: 'none', qps: 100 },
+  timeoutMs: 10000,
+  bodyHandling: 'cancel',
+};
+
+// The position gives the same ID on every render until an edit stores it
+const withId = (row: KeyValueItem, index: number): KeyValueItem =>
+  row.id ? row : { ...row, id: `shared-${index}` };
+
+/** Give all rows an ID: share links leave them out */
+export const withRowIds = (state: ApiBurstTestState): ApiBurstTestState => ({
+  ...state,
+  params: state.params.map(withId),
+  headers: state.headers.map(withId),
+});
+
+const toSharedRows = (rows: KeyValueItem[]) =>
+  getRowsInUse(rows).map(({ key, value, enabled }) => ({
+    key,
+    value,
+    enabled,
+  }));
 
 export const TOOL_OPTIONS: ToolStateOptions<ApiBurstTestState> = {
   // Headers are left out: here they mostly hold credentials

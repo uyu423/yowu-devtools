@@ -79,6 +79,7 @@ export const esES = {
     allFiles: 'Todos los archivos',
     // Fields
     numberRange: 'Introduce un número entero de {min} a {max}.',
+    decimalRange: 'Introduce un número de {min} a {max}.',
     secretKey: {
       show: 'Mostrar clave',
       hide: 'Ocultar clave',

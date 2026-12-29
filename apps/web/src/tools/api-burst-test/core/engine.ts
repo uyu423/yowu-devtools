@@ -14,10 +14,10 @@ import type {
   HistogramBucket,
   LatencyMetrics,
   NetworkTimingInfo,
-  RequestSample,
   TimeSeriesPoint,
 } from '../types';
-import { HARD_LIMITS, NO_BODY_METHODS, getMaxConcurrency } from '../types';
+import { HARD_LIMITS, getMaxConcurrency } from '../limits';
+import { buildHeaders, buildUrl, getBodyText } from '../request';
 import { createTimeLimit } from '@/lib/http';
 import {
   calculateLatencyMetrics,
@@ -141,67 +141,6 @@ const defaultRequestExecutor: RequestExecutor = (url, options) =>
     // requests whose body was cancelled and queues requests to the same URL.
     cache: 'no-store',
   });
-
-/**
- * Build request headers from state
- */
-function buildHeaders(state: ApiBurstTestState): Record<string, string> {
-  const headers: Record<string, string> = {};
-
-  // Add enabled headers from state
-  state.headers
-    .filter(h => h.enabled && h.key)
-    .forEach(h => {
-      headers[h.key] = h.value;
-    });
-
-  // Add Content-Type for body if not already set
-  const methodSupportsBody = !NO_BODY_METHODS.includes(state.method);
-  if (methodSupportsBody && state.body.text.trim()) {
-    // Header names are case-insensitive; a second spelling would send both values
-    const contentTypeKey =
-      Object.keys(headers).find(key => key.toLowerCase() === 'content-type') ?? 'Content-Type';
-    if (!headers[contentTypeKey]) {
-      if (state.body.mode === 'json') {
-        headers[contentTypeKey] = 'application/json';
-      } else if (state.body.mode === 'form') {
-        headers[contentTypeKey] = 'application/x-www-form-urlencoded';
-      }
-    }
-  }
-
-  return headers;
-}
-
-/**
- * Append percent-encoded parameters to the query, before any fragment
- */
-export function appendQueryParams(url: string, params: Array<{ key: string; value: string }>): string {
-  const [, base, fragment] = /^([^#]*)(.*)$/s.exec(url)!;
-  const queryString = params
-    .map(p => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
-    .join('&');
-  return base + (base.includes('?') ? '&' : '?') + queryString + fragment;
-}
-
-/**
- * Build URL with query parameters
- */
-function buildUrl(state: ApiBurstTestState): string {
-  const enabledParams = state.params.filter(p => p.enabled && p.key);
-  if (enabledParams.length === 0) return state.url;
-
-  try {
-    const url = new URL(state.url);
-    enabledParams.forEach(p => {
-      url.searchParams.append(p.key, p.value);
-    });
-    return url.toString();
-  } catch {
-    // Fallback for invalid URLs
-    return appendQueryParams(state.url, enabledParams);
-  }
-}
 
 /**
  * Network timing data collected from Resource Timing API
@@ -403,26 +342,18 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
   const { state, onProgress, abortController } = config;
   const executor = config.requestExecutor || defaultRequestExecutor;
 
-  // Build request configuration
   const url = buildUrl(state);
-  const headers = buildHeaders(state);
-  const methodSupportsBody = !NO_BODY_METHODS.includes(state.method);
-
   const requestOptions: RequestInit = {
     method: state.method,
-    headers,
+    headers: buildHeaders(state),
   };
-
-  // Add body if method supports it
-  if (methodSupportsBody && state.body.text.trim()) {
-    requestOptions.body = state.body.text;
-  }
+  const body = getBodyText(state);
+  if (body !== undefined) requestOptions.body = body;
 
   // Initialize metrics collectors
   const latencies: number[] = [];
   const statusCodes: Record<number, number> = {};
   const errors = createEmptyErrorBreakdown();
-  const samples: RequestSample[] = [];
 
   let completedRequests = 0;
   let successRequests = 0;
@@ -569,16 +500,6 @@ export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTest
       second.requests++;
       second.latencySumMs += result.latencyMs;
       if (result.errorType) second.errors++;
-
-      // Store sample (limited)
-      if (samples.length < HARD_LIMITS.MAX_SAMPLES) {
-        samples.push({
-          latencyMs: result.latencyMs,
-          status: result.status,
-          errorType: result.errorType,
-          timestamp: performance.now() - startTime,
-        });
-      }
 
       // Update progress (throttled)
       updateProgress();

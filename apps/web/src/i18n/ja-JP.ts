@@ -76,6 +76,7 @@ export const jaJP = {
     allFiles: 'すべてのファイル',
     // Fields
     numberRange: '{min}から{max}までの整数を入力してください。',
+    decimalRange: '{min}から{max}までの数値を入力してください。',
     secretKey: {
       show: '鍵を表示',
       hide: '鍵を隠す',

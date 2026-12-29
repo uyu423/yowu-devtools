@@ -313,7 +313,6 @@ const JsonTool: React.FC = () => {
         initialLeftWidth={50}
         minLeftWidth={25}
         maxLeftWidth={75}
-        splitFrom="xl"
         expandRightPanel={isRightPanelExpanded}
         // A height of its own, so that a long result scrolls and the ad below stays
         className={cn(

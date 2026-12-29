@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 import { Field } from './Field';
 import { Input } from './Input';
@@ -6,18 +6,24 @@ import { Input } from './Input';
 interface NumberFieldProps {
   label: string;
   value: number;
-  /** Only gets whole numbers from `min` to `max` */
+  /** Only gets numbers from `min` to `max` */
   onChange: (value: number) => void;
   min: number;
   max: number;
+  /** Also accept numbers such as 2.5 */
+  hasDecimals?: boolean;
   hint?: string;
   help?: string;
+  /** What is wrong with a valid number, for example next to another setting */
+  error?: string;
+  disabled?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
   className?: string;
 }
 
 /**
- * Whole number with limits. A valid number applies at once. Anything else stays in the
- * field as typed, and the limits are shown when the user leaves it.
+ * Number with limits. A valid number applies at once. Anything else stays in the field
+ * as typed, and the limits are shown when the user leaves it.
  */
 export function NumberField({
   label,
@@ -25,8 +31,12 @@ export function NumberField({
   onChange,
   min,
   max,
+  hasDecimals = false,
   hint,
   help,
+  error,
+  disabled,
+  inputRef,
   className,
 }: NumberFieldProps) {
   const { t } = useOptionalI18n();
@@ -38,12 +48,14 @@ export function NumberField({
   // Changed elsewhere, for example by a reset
   if (draft && draft.value !== value) setDraft(null);
 
+  const format = hasDecimals ? /^\d*\.?\d+$/ : /^\d+$/;
   const parse = (text: string) => {
-    const number = /^\d+$/.test(text) ? Number(text) : NaN;
+    const number = format.test(text) ? Number(text) : NaN;
     return number >= min && number <= max ? number : null;
   };
   const text = draft?.text ?? String(value);
   const isInvalid = draft !== null && parse(draft.text) === null;
+  const rangeKey = hasDecimals ? 'common.decimalRange' : 'common.numberRange';
 
   return (
     <Field
@@ -52,18 +64,21 @@ export function NumberField({
       hint={hint}
       error={
         isInvalid && hasLeft
-          ? t('common.numberRange')
+          ? t(rangeKey)
               .replace('{min}', String(min))
               .replace('{max}', String(max))
-          : undefined
+          : error
       }
       className={className}
     >
       <Input
+        ref={inputRef}
         type="number"
         min={min}
         max={max}
+        step={hasDecimals ? 'any' : undefined}
         value={text}
+        disabled={disabled}
         onChange={(event) => {
           const typed = event.target.value;
           const next = parse(typed) ?? value;

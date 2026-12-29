@@ -75,6 +75,7 @@ export const enUS = {
     allFiles: 'All files',
     // Fields
     numberRange: 'Enter a whole number from {min} to {max}.',
+    decimalRange: 'Enter a number from {min} to {max}.',
     secretKey: {
       show: 'Show key',
       hide: 'Hide key',

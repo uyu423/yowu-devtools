@@ -305,7 +305,6 @@ export function ApiTesterTool() {
 
         {/* Side by side both have one height, so that the ad below stays */}
         <ResizablePanels
-          splitFrom="xl"
           minLeftWidth={25}
           maxLeftWidth={75}
           storageKey="api-tester:ui:request-response-split"

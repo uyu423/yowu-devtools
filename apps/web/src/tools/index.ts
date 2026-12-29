@@ -311,7 +311,7 @@ export const tools: ToolDefinition[] = [
       '부하', '성능', '負荷', '性能', '负载', '压力测试', 'carga', 'rendimiento',
     ],
     beta: true,
-    width: 'max-w-7xl mx-auto',
+    width: WIDE,
     load: () =>
       import('./api-burst-test').then((module) => module.apiBurstTestTool),
   },

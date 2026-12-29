@@ -13,7 +13,7 @@ import { definitionOf } from '@/test/loadTools';
 import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
 import { calculateLatencyMetrics } from '@/tools/api-burst-test/core/metrics';
-import { HARD_LIMITS } from '@/tools/api-burst-test/types';
+import { HARD_LIMITS } from '@/tools/api-burst-test/limits';
 import {
   findDifferentFields,
   formatDiffValue,

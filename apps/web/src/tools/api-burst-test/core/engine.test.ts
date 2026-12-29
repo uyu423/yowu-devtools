@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_BURST_STATE, type ApiBurstTestState, type BurstProgress } from '../types';
+import { DEFAULT_STATE } from '../state';
+import type { ApiBurstTestState, BurstProgress } from '../types';
 import { runBurstTest, type RequestExecutor } from './engine';
 
 const URL_UNDER_TEST = 'https://api.test/items';
@@ -9,7 +10,7 @@ const duration = (durationMs: number) => ({ type: 'duration' as const, n: 1, dur
 
 function makeState(overrides: Partial<ApiBurstTestState>): ApiBurstTestState {
   return {
-    ...DEFAULT_BURST_STATE,
+    ...DEFAULT_STATE,
     url: URL_UNDER_TEST,
     concurrency: 1,
     loadMode: requests(1),

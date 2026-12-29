@@ -1,411 +1,286 @@
-/**
- * LoadModeForm - Configure load mode (requests count or duration)
- */
-
-import React from 'react';
-import { Hash, Clock, AlertTriangle, Zap, FileText, Gauge, Download } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Field } from '@/components/ui/Field';
-import { Input } from '@/components/ui/Input';
+import type { ReactNode, Ref } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import { FOCUS_RING } from '@/components/ui/controlStyles';
+import { NumberField } from '@/components/ui/NumberField';
 import { OptionLabel } from '@/components/ui/OptionLabel';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Switch } from '@/components/ui/Switch';
 import { useI18n } from '@/hooks/useI18nHooks';
-import type { BodyHandlingMode, LoadMode, RateLimit } from '../types';
-import { HARD_LIMITS, SOFT_LIMITS, getMaxConcurrency, getConcurrencyWarningThreshold } from '../types';
+import { formatNumber } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import {
+  getMaxConcurrency,
+  HARD_LIMITS,
+  isHighConcurrency,
+  isHighRate,
+  isHighRequestCount,
+  isLongDuration,
+} from '../limits';
+import type { ApiBurstTestState } from '../types';
+
+/** Texts that explain the selected option */
+const LOAD_MODES = [
+  { value: 'requests', hint: 'tooltip.loadModeRequests' },
+  { value: 'duration', hint: 'tooltip.loadModeDuration' },
+] as const;
+const RATE_LIMITS = [
+  { value: 'none', hint: 'tooltip.rateLimitNone' },
+  { value: 'global', hint: 'tooltip.rateLimitGlobal' },
+  { value: 'perWorker', hint: 'tooltip.rateLimitPerWorker' },
+] as const;
+const BODY_HANDLINGS = [
+  { value: 'cancel', hint: 'bodyHandling.cancelDesc' },
+  { value: 'stream', hint: 'bodyHandling.streamDesc' },
+  { value: 'full', hint: 'bodyHandling.fullDesc' },
+] as const;
+
+function LoadWarning({ children }: { children: string }) {
+  return (
+    <p className="mt-1 flex items-start gap-1 text-xs text-warning-text">
+      <AlertTriangle aria-hidden className="size-4 shrink-0" />
+      {children}
+    </p>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  help?: string;
+  /** Key of the names of the options, without the value */
+  labelKey: string;
+  options: readonly { value: T; hint: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  /** Settings of the selected option */
+  children?: ReactNode;
+}
+
+function Choice<T extends string>({
+  label,
+  help,
+  labelKey,
+  options,
+  value,
+  onChange,
+  disabled,
+  children,
+}: ChoiceProps<T>) {
+  const { t } = useI18n();
+  const selected = options.find((option) => option.value === value);
+  return (
+    <div className="space-y-1">
+      {help ? (
+        <OptionLabel tooltip={help} className="font-medium">
+          {label}
+        </OptionLabel>
+      ) : (
+        <p className="font-medium">{label}</p>
+      )}
+      <SegmentedControl
+        size="sm"
+        label={label}
+        options={options.map((option) => ({
+          value: option.value,
+          label: t(`tool.apiBurstTest.${labelKey}.${option.value}`),
+        }))}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
+      {selected && (
+        <p className="text-xs text-muted">
+          {t(`tool.apiBurstTest.${selected.hint}`)}
+        </p>
+      )}
+      {children && <div className="pt-1">{children}</div>}
+    </div>
+  );
+}
 
 interface LoadModeFormProps {
-  concurrency: number;
-  useHttp2: boolean;
-  loadMode: LoadMode;
-  rateLimit: RateLimit;
-  timeoutMs: number;
-  bodyHandling: BodyHandlingMode;
-  onConcurrencyChange: (value: number) => void;
-  onHttp2Change: (enabled: boolean) => void;
-  onLoadModeChange: (mode: LoadMode) => void;
-  onRateLimitChange: (limit: RateLimit) => void;
-  onTimeoutChange: (ms: number) => void;
-  onBodyHandlingChange: (mode: BodyHandlingMode) => void;
+  state: ApiBurstTestState;
+  onChange: (part: Partial<ApiBurstTestState>) => void;
+  /** What is wrong with the number of workers */
+  concurrencyError?: string;
+  concurrencyRef?: Ref<HTMLInputElement>;
   disabled?: boolean;
 }
 
-const LoadWarning: React.FC<{ children: string }> = ({ children }) => (
-  <p className="mt-1 flex items-start gap-1 text-xs text-warning-text">
-    <AlertTriangle aria-hidden className="size-4 shrink-0" />
-    {children}
-  </p>
-);
-
-export const LoadModeForm: React.FC<LoadModeFormProps> = ({
-  concurrency,
-  useHttp2,
-  loadMode,
-  rateLimit,
-  timeoutMs,
-  bodyHandling,
-  onConcurrencyChange,
-  onHttp2Change,
-  onLoadModeChange,
-  onRateLimitChange,
-  onTimeoutChange,
-  onBodyHandlingChange,
+/** How many requests are sent, and how fast */
+export function LoadModeForm({
+  state,
+  onChange,
+  concurrencyError,
+  concurrencyRef,
   disabled,
-}) => {
-  const { t } = useI18n();
-
+}: LoadModeFormProps) {
+  const { t, locale } = useI18n();
+  const { concurrency, useHttp2, loadMode, rateLimit, timeoutMs } = state;
   const maxConcurrency = getMaxConcurrency(useHttp2);
-  const warnConcurrency = getConcurrencyWarningThreshold(useHttp2);
-  const showConcurrencyWarning = concurrency > warnConcurrency;
-  const showRequestsWarning = loadMode.type === 'requests' && loadMode.n > SOFT_LIMITS.WARN_TOTAL_REQUESTS;
-  const showDurationWarning = loadMode.type === 'duration' && loadMode.durationMs > SOFT_LIMITS.WARN_DURATION_MS;
-  const showQpsWarning = rateLimit.type !== 'none' && rateLimit.qps > SOFT_LIMITS.WARN_QPS;
-
-  // Handle HTTP/2 toggle - adjust concurrency if needed
-  const handleHttp2Change = (enabled: boolean) => {
-    onHttp2Change(enabled);
-    // If switching to HTTP/1.1 and concurrency exceeds limit, clamp it
-    if (!enabled && concurrency > HARD_LIMITS.MAX_CONCURRENCY_HTTP1) {
-      onConcurrencyChange(HARD_LIMITS.MAX_CONCURRENCY_HTTP1);
-    }
-  };
+  const seconds = t('tool.apiBurstTest.seconds');
 
   return (
-    <div className="space-y-4">
-      {/* HTTP/2 Mode Toggle */}
-      <div className={cn(
-        'flex items-center justify-between p-3 rounded-lg',
-        'bg-gray-50 dark:bg-gray-800/50',
-        'border border-gray-200 dark:border-gray-700'
-      )}>
-        <div className="flex items-center gap-2">
-          <Zap className={cn(
-            'w-4 h-4',
-            useHttp2 ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'
-          )} />
-          <OptionLabel tooltip={t('tool.apiBurstTest.tooltip.http2Mode')}>
-            <span className="text-sm font-medium">{t('tool.apiBurstTest.http2Mode')}</span>
-          </OptionLabel>
-        </div>
-        <button
-          onClick={() => handleHttp2Change(!useHttp2)}
-          disabled={disabled}
-          className={cn(
-            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full',
-            'border-2 border-transparent transition-colors duration-200',
-            'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
-            useHttp2 ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
-          )}
-          role="switch"
-          aria-label={t('tool.apiBurstTest.http2Mode')}
-          aria-checked={useHttp2}
-        >
-          <span
-            className={cn(
-              'pointer-events-none inline-block h-5 w-5 rounded-full',
-              'bg-white shadow-sm ring-0 transition duration-200',
-              useHttp2 ? 'translate-x-5' : 'translate-x-0'
-            )}
-          />
-        </button>
-      </div>
+    <div className="space-y-4 text-sm">
+      <Switch
+        label={t('tool.apiBurstTest.http2Mode')}
+        help={t('tool.apiBurstTest.tooltip.http2Mode')}
+        checked={useHttp2}
+        onChange={(isOn) =>
+          onChange({
+            useHttp2: isOn,
+            // Without HTTP/2 fewer connections are possible
+            concurrency: Math.min(concurrency, getMaxConcurrency(isOn)),
+          })
+        }
+        disabled={disabled}
+      />
 
-      {/* Concurrency */}
       <div>
-        <div className="flex flex-wrap items-center gap-x-2 mb-2">
-          <OptionLabel tooltip={t('tool.apiBurstTest.tooltip.concurrency')}>
-            <span className="text-sm font-medium">{t('tool.apiBurstTest.concurrency')}</span>
-          </OptionLabel>
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {t('tool.apiBurstTest.concurrencyLimit').replace('{n}', String(maxConcurrency))}
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3">
+          <NumberField
+            label={t('tool.apiBurstTest.concurrency')}
+            help={t('tool.apiBurstTest.tooltip.concurrency')}
+            hint={t('tool.apiBurstTest.concurrencyLimit').replace(
+              '{n}',
+              String(maxConcurrency)
+            )}
+            error={concurrencyError}
+            min={1}
+            max={maxConcurrency}
+            value={concurrency}
+            onChange={(next) => onChange({ concurrency: next })}
+            disabled={disabled}
+            inputRef={concurrencyRef}
+            className="w-36 shrink-0"
+          />
           <input
             type="range"
             aria-label={t('tool.apiBurstTest.concurrency')}
             min={1}
             max={maxConcurrency}
             value={Math.min(concurrency, maxConcurrency)}
-            onChange={(e) => onConcurrencyChange(Number(e.target.value))}
+            onChange={(event) =>
+              onChange({ concurrency: Number(event.target.value) })
+            }
             disabled={disabled}
+            // In line with the field below its label
             className={cn(
-              'flex-1 min-w-0 h-2 rounded-lg appearance-none cursor-pointer',
-              'bg-gray-200 dark:bg-gray-700',
-              showConcurrencyWarning ? 'accent-amber-500' : 'accent-blue-600'
+              'mt-7 h-9 min-w-0 flex-1 cursor-pointer rounded-md accent-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11',
+              FOCUS_RING
             )}
           />
-          <Input
-            type="number"
-            aria-label={t('tool.apiBurstTest.concurrency')}
-            min={1}
-            max={maxConcurrency}
-            value={concurrency}
-            onChange={(e) => onConcurrencyChange(Math.min(maxConcurrency, Math.max(1, Math.floor(Number(e.target.value)))))}
-            disabled={disabled}
-            className="w-20 text-center"
-          />
         </div>
-        {showConcurrencyWarning && (
-          <LoadWarning>{t('tool.apiBurstTest.warning.highConcurrency')}</LoadWarning>
+        {isHighConcurrency(concurrency, useHttp2) && (
+          <LoadWarning>
+            {t('tool.apiBurstTest.warning.highConcurrency')}
+          </LoadWarning>
         )}
       </div>
 
-      {/* Load Mode Toggle */}
-      <div>
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
-          {t('tool.apiBurstTest.loadMode')}
-        </label>
-        <div className="flex rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
-          <Tooltip content={t('tool.apiBurstTest.tooltip.loadModeRequests')}>
-            <button
-              onClick={() => onLoadModeChange({ ...loadMode, type: 'requests' })}
-              disabled={disabled}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium',
-                'transition-colors',
-                loadMode.type === 'requests'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              <Hash className="w-4 h-4" />
-              {t('tool.apiBurstTest.mode.requests')}
-            </button>
-          </Tooltip>
-          <Tooltip content={t('tool.apiBurstTest.tooltip.loadModeDuration')}>
-            <button
-              onClick={() => onLoadModeChange({ ...loadMode, type: 'duration' })}
-              disabled={disabled}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium',
-                'transition-colors border-l border-gray-200 dark:border-gray-700',
-                loadMode.type === 'duration'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              <Clock className="w-4 h-4" />
-              {t('tool.apiBurstTest.mode.duration')}
-            </button>
-          </Tooltip>
-        </div>
-      </div>
-
-      {/* Load Mode Value */}
-      {loadMode.type === 'requests' ? (
-        <div>
-          <Field
-            label={t('tool.apiBurstTest.requestsCount')}
-            hint={`${t('tool.apiBurstTest.maxRequests')} (${HARD_LIMITS.MAX_TOTAL_REQUESTS.toLocaleString()})`}
-          >
-            <Input
-              type="number"
+      <Choice
+        label={t('tool.apiBurstTest.loadMode')}
+        labelKey="mode"
+        options={LOAD_MODES}
+        value={loadMode.type}
+        onChange={(type) => onChange({ loadMode: { ...loadMode, type } })}
+        disabled={disabled}
+      >
+        {loadMode.type === 'requests' ? (
+          <>
+            <NumberField
+              label={t('tool.apiBurstTest.requestsCount')}
+              hint={`${t('tool.apiBurstTest.maxRequests')} ${formatNumber(HARD_LIMITS.MAX_TOTAL_REQUESTS, locale)}`}
               min={1}
               max={HARD_LIMITS.MAX_TOTAL_REQUESTS}
               value={loadMode.n}
-              onChange={(e) => onLoadModeChange({
-                ...loadMode,
-                n: Math.min(HARD_LIMITS.MAX_TOTAL_REQUESTS, Math.max(1, Math.floor(Number(e.target.value))))
-              })}
+              onChange={(n) => onChange({ loadMode: { ...loadMode, n } })}
               disabled={disabled}
+              className="w-36"
             />
-          </Field>
-          {showRequestsWarning && (
-            <LoadWarning>{t('tool.apiBurstTest.warning.largeRequests')}</LoadWarning>
-          )}
-        </div>
-      ) : (
-        <div>
-          <Field
-            label={t('tool.apiBurstTest.duration')}
-            hint={`${t('tool.apiBurstTest.maxDuration')} (${HARD_LIMITS.MAX_DURATION_MS / 1000}s)`}
-          >
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                min={1}
-                max={HARD_LIMITS.MAX_DURATION_MS / 1000}
-                value={loadMode.durationMs / 1000}
-                onChange={(e) => onLoadModeChange({
-                  ...loadMode,
-                  durationMs: Math.min(HARD_LIMITS.MAX_DURATION_MS, Math.max(1000, Number(e.target.value) * 1000))
-                })}
-                disabled={disabled}
-              />
-              <span className="shrink-0 text-sm text-muted">
-                {t('tool.apiBurstTest.seconds')}
-              </span>
-            </div>
-          </Field>
-          {showDurationWarning && (
-            <LoadWarning>{t('tool.apiBurstTest.warning.longDuration')}</LoadWarning>
-          )}
-        </div>
-      )}
+            {isHighRequestCount(loadMode.n) && (
+              <LoadWarning>
+                {t('tool.apiBurstTest.warning.largeRequests')}
+              </LoadWarning>
+            )}
+          </>
+        ) : (
+          <>
+            <NumberField
+              label={`${t('tool.apiBurstTest.duration')} (${seconds})`}
+              hint={`${t('tool.apiBurstTest.maxDuration')} ${HARD_LIMITS.MAX_DURATION_MS / 1000}`}
+              min={1}
+              max={HARD_LIMITS.MAX_DURATION_MS / 1000}
+              hasDecimals
+              value={loadMode.durationMs / 1000}
+              onChange={(value) =>
+                onChange({
+                  loadMode: { ...loadMode, durationMs: value * 1000 },
+                })
+              }
+              disabled={disabled}
+              className="w-36"
+            />
+            {isLongDuration(loadMode.durationMs) && (
+              <LoadWarning>
+                {t('tool.apiBurstTest.warning.longDuration')}
+              </LoadWarning>
+            )}
+          </>
+        )}
+      </Choice>
 
-      {/* Rate Limit */}
-      <div>
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
-          {t('tool.apiBurstTest.rateLimit.label')}
-        </label>
-        <div className="flex flex-wrap gap-2 mb-2">
-          <Tooltip content={t('tool.apiBurstTest.tooltip.rateLimitNone')}>
-            <button
-              onClick={() => onRateLimitChange({ ...rateLimit, type: 'none' })}
-              disabled={disabled}
-              className={cn(
-                'flex-1 px-3 py-2 text-xs font-medium rounded-lg',
-                'transition-colors',
-                rateLimit.type === 'none'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              {t('tool.apiBurstTest.rateLimit.none')}
-            </button>
-          </Tooltip>
-          <Tooltip content={t('tool.apiBurstTest.tooltip.rateLimitGlobal')}>
-            <button
-              onClick={() => onRateLimitChange({ ...rateLimit, type: 'global' })}
-              disabled={disabled}
-              className={cn(
-                'flex-1 px-3 py-2 text-xs font-medium rounded-lg',
-                'transition-colors',
-                rateLimit.type === 'global'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              {t('tool.apiBurstTest.rateLimit.global')}
-            </button>
-          </Tooltip>
-          <Tooltip content={t('tool.apiBurstTest.tooltip.rateLimitPerWorker')}>
-            <button
-              onClick={() => onRateLimitChange({ ...rateLimit, type: 'perWorker' })}
-              disabled={disabled}
-              className={cn(
-                'flex-1 px-3 py-2 text-xs font-medium rounded-lg',
-                'transition-colors',
-                rateLimit.type === 'perWorker'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              {t('tool.apiBurstTest.rateLimit.perWorker')}
-            </button>
-          </Tooltip>
-        </div>
+      <Choice
+        label={t('tool.apiBurstTest.rateLimit.label')}
+        labelKey="rateLimit"
+        options={RATE_LIMITS}
+        value={rateLimit.type}
+        onChange={(type) => onChange({ rateLimit: { ...rateLimit, type } })}
+        disabled={disabled}
+      >
         {rateLimit.type !== 'none' && (
-          <div className="flex items-center gap-2">
-            <Input
-              type="number"
-              aria-label={t('tool.apiBurstTest.rateLimit.label')}
+          <>
+            <NumberField
+              label={`${t('tool.apiBurstTest.rateLimit.label')} (${t('tool.apiBurstTest.qps')})`}
+              hint={`${t('tool.apiBurstTest.maxRequests')} ${formatNumber(HARD_LIMITS.MAX_QPS, locale)}`}
               min={1}
               max={HARD_LIMITS.MAX_QPS}
+              hasDecimals
               value={rateLimit.qps}
-              onChange={(e) => onRateLimitChange({
-                ...rateLimit,
-                qps: Math.min(HARD_LIMITS.MAX_QPS, Math.max(1, Number(e.target.value)))
-              })}
+              onChange={(qps) => onChange({ rateLimit: { ...rateLimit, qps } })}
               disabled={disabled}
+              className="w-44"
             />
-            <span className="shrink-0 text-sm text-muted">
-              {t('tool.apiBurstTest.qps')}
-            </span>
-          </div>
-        )}
-        {showQpsWarning && (
-          <LoadWarning>{t('tool.apiBurstTest.warning.highQps')}</LoadWarning>
-        )}
-      </div>
-
-      {/* Timeout */}
-      <Field
-        label={t('tool.apiBurstTest.timeoutSeconds')}
-        help={t('tool.apiBurstTest.tooltip.timeout')}
-      >
-        <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            min={HARD_LIMITS.MIN_TIMEOUT_MS / 1000}
-            max={HARD_LIMITS.MAX_TIMEOUT_MS / 1000}
-            value={timeoutMs / 1000}
-            onChange={(e) => onTimeoutChange(
-              Math.min(HARD_LIMITS.MAX_TIMEOUT_MS, Math.max(HARD_LIMITS.MIN_TIMEOUT_MS, Number(e.target.value) * 1000))
+            {isHighRate(rateLimit.qps) && (
+              <LoadWarning>
+                {t('tool.apiBurstTest.warning.highQps')}
+              </LoadWarning>
             )}
-            disabled={disabled}
-          />
-          <span className="shrink-0 text-sm text-muted">
-            {t('tool.apiBurstTest.seconds')}
-          </span>
-        </div>
-      </Field>
+          </>
+        )}
+      </Choice>
 
-      {/* Body Handling Mode */}
-      <div>
-        <OptionLabel tooltip={t('tool.apiBurstTest.tooltip.bodyHandling')} className="mb-2">
-          <span className="text-sm font-medium">{t('tool.apiBurstTest.bodyHandling.label')}</span>
-        </OptionLabel>
-        <div className="flex flex-wrap gap-2">
-          <Tooltip content={t('tool.apiBurstTest.tooltip.bodyCancel')}>
-            <button
-              onClick={() => onBodyHandlingChange('cancel')}
-              disabled={disabled}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg',
-                'transition-colors',
-                bodyHandling === 'cancel'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              <Gauge className="w-3.5 h-3.5" />
-              {t('tool.apiBurstTest.bodyHandling.cancel')}
-            </button>
-          </Tooltip>
-          <Tooltip content={t('tool.apiBurstTest.tooltip.bodyStream')}>
-            <button
-              onClick={() => onBodyHandlingChange('stream')}
-              disabled={disabled}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg',
-                'transition-colors',
-                bodyHandling === 'stream'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              <Download className="w-3.5 h-3.5" />
-              {t('tool.apiBurstTest.bodyHandling.stream')}
-            </button>
-          </Tooltip>
-          <Tooltip content={t('tool.apiBurstTest.tooltip.bodyFull')}>
-            <button
-              onClick={() => onBodyHandlingChange('full')}
-              disabled={disabled}
-              className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg',
-                'transition-colors',
-                bodyHandling === 'full'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              {t('tool.apiBurstTest.bodyHandling.full')}
-            </button>
-          </Tooltip>
-        </div>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {bodyHandling === 'cancel' && t('tool.apiBurstTest.bodyHandling.cancelDesc')}
-          {bodyHandling === 'stream' && t('tool.apiBurstTest.bodyHandling.streamDesc')}
-          {bodyHandling === 'full' && t('tool.apiBurstTest.bodyHandling.fullDesc')}
-        </p>
-      </div>
+      <NumberField
+        label={`${t('tool.apiBurstTest.timeoutSeconds')} (${seconds})`}
+        help={t('tool.apiBurstTest.tooltip.timeout')}
+        min={HARD_LIMITS.MIN_TIMEOUT_MS / 1000}
+        max={HARD_LIMITS.MAX_TIMEOUT_MS / 1000}
+        hasDecimals
+        value={timeoutMs / 1000}
+        onChange={(value) => onChange({ timeoutMs: value * 1000 })}
+        disabled={disabled}
+        className="w-36"
+      />
+
+      <Choice
+        label={t('tool.apiBurstTest.bodyHandling.label')}
+        help={t('tool.apiBurstTest.tooltip.bodyHandling')}
+        labelKey="bodyHandling"
+        options={BODY_HANDLINGS}
+        value={state.bodyHandling}
+        onChange={(bodyHandling) => onChange({ bodyHandling })}
+        disabled={disabled}
+      />
     </div>
   );
-};
-
-export default LoadModeForm;
-
+}

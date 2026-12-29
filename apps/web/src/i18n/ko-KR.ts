@@ -76,6 +76,7 @@ export const koKR = {
     allFiles: '모든 파일',
     // Fields
     numberRange: '{min}부터 {max}까지의 정수를 입력해 주세요.',
+    decimalRange: '{min}부터 {max}까지의 숫자를 입력해 주세요.',
     secretKey: {
       show: '키 표시',
       hide: '키 숨기기',
