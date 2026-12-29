@@ -499,7 +499,7 @@ const ApiBurstTestTool: React.FC = () => {
       />
 
       {/* Main content - 2 column layout */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 mt-4 min-h-0">
+      <div className="mt-4 flex flex-col gap-4 lg:h-[max(24rem,45dvh)] lg:flex-row lg:gap-6">
         {/* Left: Request Configuration */}
         <div className="w-full lg:w-1/2 flex flex-col gap-3 lg:gap-4 lg:overflow-y-auto">
           {/* URL and Method */}
@@ -586,7 +586,7 @@ const ApiBurstTestTool: React.FC = () => {
         </div>
 
         {/* Right: Results */}
-        <div className="w-full lg:w-1/2 flex flex-col gap-3 lg:gap-4 lg:overflow-y-auto">
+        <div className="flex h-96 w-full flex-col gap-3 overflow-y-auto lg:h-auto lg:w-1/2 lg:gap-4">
           {/* Results Section */}
           <div className="rounded-lg border border-line bg-surface lg:flex lg:flex-1 lg:flex-col lg:overflow-hidden">
             <Tabs
@@ -671,6 +671,8 @@ const ApiBurstTestTool: React.FC = () => {
         </div>
       </div>
 
+      <GoogleAdsenseBlock />
+
       {/* Acknowledgment Modal */}
       <AcknowledgmentModal
         isOpen={showAcknowledgment}
@@ -679,8 +681,6 @@ const ApiBurstTestTool: React.FC = () => {
       />
 
       <ShareModal {...shareModalProps} />
-
-      <GoogleAdsenseBlock />
     </div>
   );
 };

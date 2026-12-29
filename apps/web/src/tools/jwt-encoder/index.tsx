@@ -176,28 +176,30 @@ const JwtEncoderTool: React.FC = () => {
         onShare={handleShare}
       />
 
-      <div className="flex-1 flex flex-col gap-6">
-        {/* Header Input */}
-        <EditorPanel
-          title={t('tool.jwtEncoder.headerJson')}
-          titleTooltip={t('tool.jwtEncoder.headerJsonTooltip')}
-          value={state.headerJson}
-          onChange={(val) => updateState({ headerJson: val })}
-          placeholder='{"alg":"HS256","typ":"JWT"}'
-          className="h-41"
-          status={inputError?.field === 'header' ? 'error' : 'default'}
-        />
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-6 xl:grid-cols-2">
+          {/* Header Input */}
+          <EditorPanel
+            title={t('tool.jwtEncoder.headerJson')}
+            titleTooltip={t('tool.jwtEncoder.headerJsonTooltip')}
+            value={state.headerJson}
+            onChange={(val) => updateState({ headerJson: val })}
+            placeholder='{"alg":"HS256","typ":"JWT"}'
+            className="h-32 xl:h-41"
+            status={inputError?.field === 'header' ? 'error' : 'default'}
+          />
 
-        {/* Payload Input */}
-        <EditorPanel
-          title={t('tool.jwtEncoder.payloadJson')}
-          titleTooltip={t('tool.jwtEncoder.payloadJsonTooltip')}
-          value={state.payloadJson}
-          onChange={(val) => updateState({ payloadJson: val })}
-          placeholder='{"sub":"1234567890","name":"John Doe"}'
-          className="h-41"
-          status={inputError?.field === 'payload' ? 'error' : 'default'}
-        />
+          {/* Payload Input */}
+          <EditorPanel
+            title={t('tool.jwtEncoder.payloadJson')}
+            titleTooltip={t('tool.jwtEncoder.payloadJsonTooltip')}
+            value={state.payloadJson}
+            onChange={(val) => updateState({ payloadJson: val })}
+            placeholder='{"sub":"1234567890","name":"John Doe"}'
+            className="h-36 xl:h-41"
+            status={inputError?.field === 'payload' ? 'error' : 'default'}
+          />
+        </div>
 
         {/* Algorithm Selection */}
         <div className="flex flex-col gap-1">
@@ -253,22 +255,22 @@ const JwtEncoderTool: React.FC = () => {
           </Field>
         )}
 
-        {encodeError && <ErrorBanner message={encodeError} />}
-
-        {/* AdSense - Before Encoded JWT Token */}
-        <GoogleAdsenseBlock />
-
-        {/* Encoded Token Output */}
-        {finalToken && (
-          <EditorPanel
-            title={t('tool.jwtEncoder.encodedJwtToken')}
-            actions={<CopyButton value={finalToken} size="sm" />}
-            value={finalToken}
-            className="h-41"
-            readOnly
-          />
-        )}
+        {/* Error or token. An error has the space of the token, so that the ad below stays. */}
+        <div className="min-h-32 xl:min-h-41">
+          {encodeError && <ErrorBanner message={encodeError} />}
+          {finalToken && (
+            <EditorPanel
+              title={t('tool.jwtEncoder.encodedJwtToken')}
+              actions={<CopyButton value={finalToken} size="sm" />}
+              value={finalToken}
+              className="h-32 xl:h-41"
+              readOnly
+            />
+          )}
+        </div>
       </div>
+
+      <GoogleAdsenseBlock />
       <ShareModal {...shareModalProps} />
     </div>
   );

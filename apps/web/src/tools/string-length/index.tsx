@@ -283,7 +283,7 @@ const StringLengthTool: React.FC = () => {
         />
       )}
 
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         {/* Action Bar */}
         <ActionBar className="gap-2">
           <input
@@ -323,9 +323,6 @@ const StringLengthTool: React.FC = () => {
           heightStorageKey="string-length:ui:input-height"
         />
 
-        {/* AdSense - Before Statistics */}
-        <GoogleAdsenseBlock />
-
         {/* Statistics Panel */}
         <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs">
           <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
@@ -356,6 +353,8 @@ const StringLengthTool: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };

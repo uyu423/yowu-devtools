@@ -275,11 +275,8 @@ const UuidTool: React.FC = () => {
         </div>
       </div>
 
-      {/* AdSense - Before Generated IDs */}
-      <GoogleAdsenseBlock />
-
       {/* Output */}
-      <div className="flex-1 min-h-0">
+      <div>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
           <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
             {t('tool.uuid.generatedIds')} ({generatedIds.length})
@@ -338,6 +335,8 @@ const UuidTool: React.FC = () => {
           )}
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
       <ShareModal {...shareModalProps} />
     </div>
   );

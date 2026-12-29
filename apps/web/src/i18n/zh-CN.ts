@@ -732,6 +732,7 @@ export const zhCN = {
       parsingFailed: '解析失败',
       noQueryStringFound: '未找到Query String。请输入带Query参数的URL。',
       noParametersFound: '未找到Query参数。',
+      emptyState: '输入URL或Query String后，这里会显示其各个部分。',
       copiedProtocol: 'Protocol已复制。',
       copiedHost: 'Host已复制。',
       copiedPath: 'Path已复制。',
@@ -1969,7 +1970,6 @@ export const zhCN = {
     },
   },
   ads: {
-    disclaimer:
-      "AdSense广告收入用于支付Yowu's DevTools的AI维护代理费用和开发者的咖啡基金。☕",
+    label: '广告',
   },
 } as const satisfies I18nResource;

@@ -7,6 +7,7 @@ import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -223,7 +224,7 @@ const QueryStringTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <EditorPanel
           title={t('tool.urlParser.urlOrQueryString')}
           value={state.input}
@@ -250,16 +251,20 @@ const QueryStringTool: React.FC = () => {
             onChange={(showRaw) => updateState({ showRaw })}
           />
         </ActionBar>
+      </div>
 
-        {/* AdSense - After Show Decoded Values Block */}
-        <GoogleAdsenseBlock />
+      {/* Scrolls inside, so that a long query string does not move the ad below */}
+      <div className="mt-6 flex h-80 flex-col gap-6 overflow-y-auto *:shrink-0 lg:h-[max(16rem,32dvh)] lg:flex-row lg:items-start lg:*:shrink lg:*:flex-1">
+        {!parseResult.error && !parseResult.urlInfo && parseResult.params.length === 0 && (
+          <EmptyState className="h-full">{t('tool.urlParser.emptyState')}</EmptyState>
+        )}
 
         {parseResult.error && (
           <ErrorBanner message={t('tool.urlParser.parsingFailed')} details={parseResult.error} />
         )}
 
         {!parseResult.error && parseResult.urlInfo && (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
               <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                 {t('tool.urlParser.urlInformation')}
@@ -341,7 +346,7 @@ const QueryStringTool: React.FC = () => {
         )}
 
         {!parseResult.error && parseResult.params.length > 0 && (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
@@ -417,6 +422,8 @@ const QueryStringTool: React.FC = () => {
           </div>
         )}
       </div>
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };

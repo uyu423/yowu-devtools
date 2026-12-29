@@ -788,6 +788,7 @@ export const esES = {
       noQueryStringFound:
         'No se encontró Query String. Ingresa una URL con parámetros de consulta.',
       noParametersFound: 'No se encontraron parámetros Query.',
+      emptyState: 'Introduce una URL o un Query String para ver sus partes.',
       copiedProtocol: 'Protocol copiado.',
       copiedHost: 'Host copiado.',
       copiedPath: 'Path copiado.',
@@ -2146,7 +2147,6 @@ export const esES = {
     },
   },
   ads: {
-    disclaimer:
-      "Los ingresos de AdSense ayudan a cubrir los costos del agente de IA para mantener Yowu's DevTools y el fondo de café del desarrollador. ☕",
+    label: 'Anuncio',
   },
 } as const satisfies I18nResource;

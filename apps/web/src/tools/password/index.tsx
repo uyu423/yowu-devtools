@@ -366,7 +366,7 @@ const PasswordTool: React.FC = () => {
       )}
 
       {/* Output */}
-      <div className="mb-4 flex-1 min-h-0">
+      <div>
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -403,10 +403,7 @@ const PasswordTool: React.FC = () => {
           )}
         </div>
 
-        {/* AdSense - Before Generated Password */}
-        <GoogleAdsenseBlock />
-
-        <div className="h-full overflow-auto">
+        <div>
           {state.count === 1 ? (
             <EditorPanel
               label={t('tool.password.generatedPasswords')}
@@ -454,6 +451,8 @@ const PasswordTool: React.FC = () => {
           )}
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
       <ShareModal {...shareModalProps} />
     </div>
   );

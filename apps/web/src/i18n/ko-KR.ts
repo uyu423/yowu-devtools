@@ -764,6 +764,7 @@ export const koKR = {
       noQueryStringFound:
         'Query String을 찾을 수 없습니다. Query 파라미터가 포함된 URL을 입력해 주세요.',
       noParametersFound: 'Query 파라미터를 찾을 수 없습니다.',
+      emptyState: 'URL 또는 Query String을 입력하면 구성 요소를 보여 줍니다.',
       copiedProtocol: 'Protocol이 복사되었습니다.',
       copiedHost: 'Host가 복사되었습니다.',
       copiedPath: 'Path가 복사되었습니다.',
@@ -2084,7 +2085,6 @@ export const koKR = {
     },
   },
   ads: {
-    disclaimer:
-      "애드센스 광고 수익은 Yowu's DevTools의 유지보수 AI Agent 비용과 개발자의 소소한 커피 값으로 사용됩니다. ☕",
+    label: '광고',
   },
 } as const satisfies I18nResource;

@@ -244,9 +244,6 @@ const DiffTool: React.FC = () => {
           </div>
         </div>
 
-        {/* AdSense - Before View Selection */}
-        <GoogleAdsenseBlock />
-
         <ActionBar
           actions={
             <FileDownload
@@ -305,8 +302,9 @@ const DiffTool: React.FC = () => {
           )}
         </ActionBar>
 
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner">
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">
+        {/* Scrolls inside, so that a long diff does not move the ad below */}
+        <div className="h-80 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner lg:h-[max(20rem,40dvh)]">
+          <div className="sticky top-0 z-10 bg-white dark:bg-gray-800 flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">
             <span className="font-semibold text-gray-800 dark:text-white">
               {t('tool.diff.diffResult')}
             </span>
@@ -389,6 +387,8 @@ const DiffTool: React.FC = () => {
           )}
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };

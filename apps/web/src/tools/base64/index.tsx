@@ -75,7 +75,7 @@ const Base64Tool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <EditorPanel
           title={state.mode === 'encode' ? t('tool.base64.textInput') : t('tool.base64.base64Input')}
           value={state.input}
@@ -132,17 +132,16 @@ const Base64Tool: React.FC = () => {
           <Notice role="status">{t('tool.base64.notUtf8')}</Notice>
         )}
 
-        {/* AdSense - Before Result Block */}
-        <GoogleAdsenseBlock />
-
         <ResultPanel
           title={t('common.result')}
           value={conversion.result}
           copyMessage={t('common.copiedResult')}
           placeholder={t('tool.base64.resultPlaceholder')}
-          className="h-50 lg:h-66"
+          className="h-40 lg:h-58"
         />
       </div>
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };

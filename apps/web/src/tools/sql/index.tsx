@@ -172,8 +172,8 @@ const SqlTool: React.FC = () => {
         </p>
       )}
 
-      <div className="flex flex-col xl:flex-row gap-4">
-        <div className="flex-1 min-w-0 flex flex-col gap-3">
+      <div className="flex flex-col gap-4 xl:h-[max(28rem,56dvh)] xl:flex-row">
+        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1">
           <EditorPanel
             title={isRestoring ? t('tool.sql.logInput') : t('tool.sql.sqlInput')}
             value={state.source}
@@ -183,7 +183,7 @@ const SqlTool: React.FC = () => {
                 ? t('tool.sql.logPlaceholder')
                 : t('tool.sql.sqlPlaceholder')
             }
-            className={isRestoring ? 'h-64 xl:h-72' : 'h-64 xl:h-[28rem]'}
+            className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
             status={message ? 'error' : 'default'}
           />
           {isRestoring && (
@@ -193,7 +193,7 @@ const SqlTool: React.FC = () => {
               value={state.parameters}
               onChange={(parameters) => updateState({ parameters })}
               placeholder={t('tool.sql.parametersPlaceholder')}
-              className="h-36"
+              className="h-36 shrink-0"
             />
           )}
           <FileInput
@@ -204,7 +204,7 @@ const SqlTool: React.FC = () => {
           />
         </div>
 
-        <div className="flex-1 min-w-0 flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1">
           {message && (
             <ErrorBanner message={t('tool.sql.failed')} details={message} />
           )}
@@ -224,9 +224,11 @@ const SqlTool: React.FC = () => {
             disabled={!canUseOutput}
             download={{ fileName: 'output.sql' }}
             isProcessing={isProcessing}
-            className="h-74 xl:h-[28rem]"
+            className="h-64 xl:h-auto xl:min-h-0 xl:flex-1"
           />
-          <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
+          <div className="max-h-40 shrink-0 overflow-y-auto">
+            <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
+          </div>
         </div>
       </div>
 

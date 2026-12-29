@@ -18,6 +18,7 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { Button } from '@/components/ui/Button';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useToolState } from '@/hooks/useToolState';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -102,7 +103,7 @@ const CurlParserTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         {/* Input area */}
         <EditorPanel
           title={t('tool.curl.pasteHint')}
@@ -118,6 +119,8 @@ const CurlParserTool: React.FC = () => {
 
         {/* Display Options */}
         <ActionBar
+          // As high as with the button
+          className="min-h-16"
           actions={
             parseResult.result && (
               <Button icon={Globe} onClick={handleOpenInApiTester}>
@@ -138,23 +141,29 @@ const CurlParserTool: React.FC = () => {
           />
         </ActionBar>
 
-        {/* AdSense - After URL Decode Block */}
-        <GoogleAdsenseBlock />
-
-        {/* Error display */}
-        {parseResult.error && (
-          <ErrorBanner message={t('tool.curl.parseFailed')} details={parseResult.error} />
-        )}
-
-        {/* Parse result - Static sections (no collapsible) */}
-        {parseResult.result && (
-          <div className="space-y-6">
-            {/* Request Summary */}
+        {/* Error or summary. One height for all states, so that the ad below stays. */}
+        <div className="h-44 overflow-y-auto">
+          {parseResult.error && (
+            <ErrorBanner message={t('tool.curl.parseFailed')} details={parseResult.error} />
+          )}
+          {parseResult.result && (
             <RequestSummary
               result={parseResult.result}
               urlDecoded={state.displayOptions.urlDecodeInDisplay}
             />
+          )}
+          {!parseResult.error && !parseResult.result && debouncedInput.trim() === '' && (
+            <EmptyState className="h-full">{t('tool.curl.emptyState')}</EmptyState>
+          )}
+        </div>
+      </div>
 
+      <GoogleAdsenseBlock />
+
+      <div className="flex-1">
+        {/* Parse result - Static sections (no collapsible) */}
+        {parseResult.result && (
+          <div className="space-y-6">
             {/* Query Parameters */}
             {parseResult.result.request.query.length > 0 && (
               <QueryParamsView params={parseResult.result.request.query} />
@@ -183,13 +192,6 @@ const CurlParserTool: React.FC = () => {
             {parseResult.result.warnings.length > 0 && (
               <WarningsView warnings={parseResult.result.warnings} />
             )}
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!parseResult.error && !parseResult.result && debouncedInput.trim() === '' && (
-          <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-            <p>{t('tool.curl.emptyState')}</p>
           </div>
         )}
       </div>

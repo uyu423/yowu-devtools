@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { StrictMode, useState } from 'react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
@@ -421,21 +422,103 @@ describe('LanguageSelector', () => {
 
 describe('GoogleAdsenseBlock', () => {
   const requests = (queue: unknown) => vi.stubGlobal('adsbygoogle', queue);
+  const visit = (hostname: string) =>
+    vi.stubGlobal('location', { hostname, href: `https://${hostname}/json/` });
+  const reserved = (container: HTMLElement) =>
+    container.querySelector('.min-h-80')!;
 
-  it('requests one ad per block and shows the disclaimer', () => {
+  it('requests one ad per mount on the live site', () => {
+    visit('tools.yowu.dev');
     const queue: object[] = [];
     requests(queue);
-    const { container } = renderApp(<GoogleAdsenseBlock />, '/json/');
+    function Tool() {
+      const [text, setText] = useState('');
+      return (
+        <>
+          <input value={text} onChange={(e) => setText(e.target.value)} />
+          <GoogleAdsenseBlock />
+        </>
+      );
+    }
+    const { container, unmount } = renderApp(<Tool />, '/json/');
     expect(queue).toEqual([{}]);
-    expect(container.querySelector('p')?.textContent).toMatch(/ad/i);
+    const ad = reserved(container).querySelector('ins.adsbygoogle')!;
+    expect({ ...(ad as HTMLElement).dataset }).toEqual({
+      adClient: 'ca-pub-2516647367332809',
+      adSlot: '1679105600',
+      adFormat: 'fluid',
+      adLayoutKey: '-gp-e+1c-4d+81',
+    });
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'a' } });
+    expect(queue).toHaveLength(1);
+    expect(container.querySelector('ins')).toBe(ad);
+
+    unmount();
+    renderApp(<Tool />, '/uuid/');
+    expect(queue).toHaveLength(2);
   });
 
-  it('keeps the page working when ads are blocked or fail', () => {
-    const { unmount } = renderApp(<GoogleAdsenseBlock />);
-    unmount();
+  it('requests an ad once in StrictMode and before the script has loaded', () => {
+    visit('tools.yowu.dev');
+    requests(undefined);
+    renderApp(
+      <StrictMode>
+        <GoogleAdsenseBlock />
+      </StrictMode>
+    );
+    expect(window.adsbygoogle).toEqual([{}]);
+  });
 
+  it.each(['localhost', 'preview.tools.yowu.dev'])(
+    'shows a placeholder of the same size and requests nothing on %s',
+    (hostname) => {
+      const queue: object[] = [];
+      requests(queue);
+      visit('tools.yowu.dev');
+      const live = renderApp(<GoogleAdsenseBlock />);
+      const { className } = reserved(live.container);
+      live.unmount();
+      queue.length = 0;
+
+      visit(hostname);
+      const { container } = renderApp(<GoogleAdsenseBlock />);
+      expect(queue).toEqual([]);
+      expect(container.querySelector('ins, iframe, script')).toBeNull();
+      expect(reserved(container).className).toBe(className);
+      expect(screen.getByText('Advertisement').className).not.toContain('invisible');
+    }
+  );
+
+  it.each([
+    ['/json/', 'Advertisement'],
+    ['/ko-KR/json/', '광고'],
+    ['/ja-JP/json/', '広告'],
+    ['/zh-CN/json/', '广告'],
+    ['/es-ES/json/', 'Anuncio'],
+  ])('labels the ad above it on %s', (address, label) => {
+    renderApp(<GoogleAdsenseBlock />, address);
+    const text = screen.getByText(label);
+    expect(text.nextElementSibling!.contains(document.querySelector('.min-h-80'))).toBe(true);
+  });
+
+  it('shows label and frame only with an ad and keeps the space', () => {
+    visit('tools.yowu.dev');
+    requests([]);
+    const { container } = renderApp(<GoogleAdsenseBlock />);
+    const label = screen.getByText('Advertisement');
+    expect(label.classList).toContain('invisible');
+    expect(label.classList).toContain(
+      'group-has-[[data-ad-status=filled]]/ad:visible'
+    );
+    expect(reserved(container).parentElement!.classList).toContain(
+      'border-transparent'
+    );
+  });
+
+  it('keeps the page working when the request fails', () => {
+    visit('tools.yowu.dev');
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
     requests({
       push: () => {
         throw new Error('blocked');
@@ -443,6 +526,6 @@ describe('GoogleAdsenseBlock', () => {
     });
     const { container } = renderApp(<GoogleAdsenseBlock />);
     expect(error).toHaveBeenCalledWith('AdSense error:', expect.any(Error));
-    expect(container.querySelector('p')?.textContent).toMatch(/ad/i);
+    expect(reserved(container)).not.toBeNull();
   });
 });

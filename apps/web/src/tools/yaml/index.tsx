@@ -128,8 +128,8 @@ const YamlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
-        <div className="flex-1 flex flex-col min-h-[200px] lg:min-h-0">
+      <div className="flex flex-col gap-4 lg:h-[max(28rem,56dvh)] lg:flex-row">
+        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
           <EditorPanel
             title={
               state.direction === 'yaml2json' ? t('tool.yaml.yamlInput') : t('tool.yaml.jsonInput')
@@ -137,7 +137,7 @@ const YamlTool: React.FC = () => {
             value={state.source}
             onChange={(val) => updateState({ source: val })}
             mode={state.direction === 'yaml2json' ? 'yaml' : 'json'}
-            className="h-full"
+            className="h-36 lg:h-auto lg:min-h-0 lg:flex-1"
             status={conversion.error ? 'error' : 'default'}
           />
           <div className="mt-3">
@@ -159,11 +159,18 @@ const YamlTool: React.FC = () => {
             disabled={!!conversion.error || !conversion.output || isProcessing}
           />
         </div>
-        <div className="flex-1 flex flex-col min-h-[200px] lg:min-h-0">
+        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+          {!isProcessing && conversion.error && (
+            <ErrorBanner
+              className="mb-3 shrink-0"
+              message={t('tool.yaml.conversionFailed')}
+              details={conversion.error}
+            />
+          )}
           {isProcessing ? (
             <Spinner
               label={t('tool.yaml.convertingLargeFile')}
-              className="flex-1 rounded-lg border border-line bg-surface p-4"
+              className="h-36 rounded-lg border border-line bg-surface p-4 lg:h-auto lg:flex-1"
             />
           ) : (
             <ResultPanel
@@ -172,24 +179,13 @@ const YamlTool: React.FC = () => {
               mode={state.direction === 'yaml2json' ? 'json' : 'yaml'}
               copyMessage={t('tool.yaml.copiedOutput')}
               disabled={!!conversion.error}
-              className="min-h-0 flex-1"
+              className="h-36 lg:h-auto lg:min-h-0 lg:flex-1"
             />
           )}
           {/* Placeholder to match left side FileInput height */}
-          <div className="mt-3 h-[42px]" />
+          <div className="mt-3 hidden h-[42px] shrink-0 lg:block" />
         </div>
       </div>
-
-      {/* AdSense - After File Inputs */}
-      <GoogleAdsenseBlock />
-
-      {!isProcessing && conversion.error && (
-        <ErrorBanner
-          className="mt-4"
-          message={t('tool.yaml.conversionFailed')}
-          details={conversion.error}
-        />
-      )}
 
       <ActionBar
         className="mt-4"
@@ -218,6 +214,8 @@ const YamlTool: React.FC = () => {
           />
         </div>
       </ActionBar>
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };

@@ -820,7 +820,7 @@ const RegexTool: React.FC = () => {
       {error && <ErrorBanner message={error} className="mb-4" />}
 
       {/* Two-column layout */}
-      <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
+      <div className="flex flex-col lg:flex-row gap-4">
         {/* Left column: Input and settings */}
         <div className="flex flex-col flex-1 min-w-0">
           {/* Pattern Input with Preset */}
@@ -1034,9 +1034,6 @@ const RegexTool: React.FC = () => {
             </p>
           </div>
 
-          {/* AdSense - Before Pattern Features */}
-          <GoogleAdsenseBlock />
-
           {/* Feature Detection & Explanation - Compact collapsible version */}
           {detectedFeatures.length > 0 && (
             <div className="mb-4">
@@ -1113,8 +1110,9 @@ const RegexTool: React.FC = () => {
           )}
         </div>
 
-        {/* Right column: Match Results */}
-        <div className="flex flex-col lg:w-80 xl:w-96 shrink-0">
+        {/* Right column: Match Results. As high as the left column (contain-size), so
+            that many matches scroll inside and do not move the ad below. */}
+        <div className="flex h-64 flex-col lg:h-auto lg:w-80 lg:contain-size xl:w-96 shrink-0">
           {matches.length > 0 ? (
             <>
               <div className="flex items-center justify-between mb-2">
@@ -1176,6 +1174,8 @@ const RegexTool: React.FC = () => {
           )}
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
 
       <ShareModal {...shareModalProps} />
     </div>

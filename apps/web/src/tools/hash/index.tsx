@@ -370,6 +370,7 @@ const HashTool: React.FC = () => {
             onChange={(value) => updateState({ text: value })}
             placeholder={t('tool.hash.enterTextPlaceholder')}
             mode="text"
+            className="h-28"
             readOnly={false}
           />
         </div>
@@ -431,7 +432,7 @@ const HashTool: React.FC = () => {
       )}
 
       {/* Options */}
-      <div className="mb-4 space-y-4">
+      <div className="mb-4 flex flex-wrap gap-x-6 gap-y-4">
         {/* Algorithm */}
         <div>
           <OptionLabel tooltip={t('tool.hash.algorithmTooltip')}>
@@ -481,7 +482,7 @@ const HashTool: React.FC = () => {
 
         {/* HMAC Options */}
         {state.mode === 'hmac' && (
-          <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-md">
+          <div className="w-full space-y-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-md">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
                 <OptionLabel tooltip={t('tool.hash.keyEncodingTooltip')}>
@@ -555,27 +556,24 @@ const HashTool: React.FC = () => {
         )}
       </div>
 
-      {/* AdSense - Before Hash Result */}
-      <GoogleAdsenseBlock />
-
       {/* Output */}
-      <div className="mb-4 flex-1 min-h-0">
+      <div>
         <div className="flex items-center justify-between mb-2">
           <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {t('tool.hash.hashResult')} {isCalculating && <span className="text-gray-500 font-normal">({t('tool.hash.calculating')})</span>}
           </label>
           <CopyButton value={hashResult} disabled={isCalculating} />
         </div>
-        <div className="flex-1 min-h-0">
-          <EditorPanel
-            label={t('tool.hash.hashResult')}
-            value={hashResult || (isCalculating ? t('tool.hash.calculating') : '')}
-            onChange={() => {}} // Read-only
-            placeholder={t('tool.hash.resultPlaceholder')}
-            mode="text"
-            readOnly={true}
-          />
-        </div>
+        <EditorPanel
+          label={t('tool.hash.hashResult')}
+          value={hashResult || (isCalculating ? t('tool.hash.calculating') : '')}
+          onChange={() => {}} // Read-only
+          placeholder={t('tool.hash.resultPlaceholder')}
+          mode="text"
+          // Holds the whole hash on a phone too, so that the ad below stays
+          className={state.algorithm === 'SHA-512' ? 'h-28 sm:h-16' : 'h-16'}
+          readOnly={true}
+        />
         
         {/* Security Note */}
         <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
@@ -589,6 +587,8 @@ const HashTool: React.FC = () => {
           )}
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
 
       {/* HMAC Verification Section */}
       {state.mode === 'hmac' && (

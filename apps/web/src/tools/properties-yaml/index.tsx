@@ -122,8 +122,8 @@ const PropertiesYamlTool: React.FC = () => {
         )}
       </ActionBar>
 
-      <div className="flex flex-col xl:flex-row gap-4">
-        <div className="flex-1 min-w-0 flex flex-col gap-3">
+      <div className="flex flex-col gap-4 xl:h-[max(28rem,56dvh)] xl:flex-row">
+        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1">
           <EditorPanel
             title={
               isToYaml
@@ -138,7 +138,7 @@ const PropertiesYamlTool: React.FC = () => {
                 : t('tool.propertiesYaml.yamlPlaceholder')
             }
             mode={isToYaml ? 'text' : 'yaml'}
-            className="h-64 xl:h-[28rem]"
+            className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
             status={message ? 'error' : 'default'}
           />
           <FileInput
@@ -149,7 +149,7 @@ const PropertiesYamlTool: React.FC = () => {
           />
         </div>
 
-        <div className="flex-none flex items-center justify-center xl:h-[28rem]">
+        <div className="flex-none flex items-center justify-center">
           <IconButton
             icon={ArrowRightLeft}
             label={t('tool.propertiesYaml.swap')}
@@ -158,7 +158,7 @@ const PropertiesYamlTool: React.FC = () => {
           />
         </div>
 
-        <div className="flex-1 min-w-0 flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3 xl:min-h-0 xl:flex-1">
           {message && (
             <ErrorBanner
               message={t('tool.propertiesYaml.failed')}
@@ -180,12 +180,14 @@ const PropertiesYamlTool: React.FC = () => {
               mimeType: getMimeType(isToYaml ? 'yaml' : 'txt'),
             }}
             isProcessing={isProcessing}
-            className="h-74 xl:h-[28rem]"
+            className="h-64 xl:h-auto xl:min-h-0 xl:flex-1"
           />
-          <IssueList
-            title={t('tool.propertiesYaml.checkResult')}
-            issues={issues}
-          />
+          <div className="max-h-40 shrink-0 overflow-y-auto">
+            <IssueList
+              title={t('tool.propertiesYaml.checkResult')}
+              issues={issues}
+            />
+          </div>
         </div>
       </div>
 

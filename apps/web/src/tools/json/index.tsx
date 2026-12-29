@@ -220,6 +220,11 @@ const JsonTool: React.FC = () => {
         minLeftWidth={25}
         maxLeftWidth={75}
         expandRightPanel={isRightPanelExpanded}
+        // A height of its own, so that a long result scrolls and the ad below stays
+        className={cn(
+          'lg:flex-none',
+          isRightPanelExpanded ? 'lg:h-[85dvh]' : 'lg:h-[max(28rem,56dvh)]'
+        )}
         leftPanel={
           <div className="flex flex-col flex-1 min-h-0">
             <div className="mb-3 flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400 shrink-0">
@@ -314,16 +319,16 @@ const JsonTool: React.FC = () => {
                   className="w-full"
                 />
               </div>
-
-              {/* AdSense - After File Upload Box */}
-              <div className="mt-4">
-                <GoogleAdsenseBlock />
-              </div>
             </div>
           </div>
         }
         rightPanel={
-          <div className="flex flex-col flex-1 min-h-0">
+          <div
+            className={cn(
+              'flex flex-col lg:h-auto lg:min-h-0 lg:flex-1',
+              isRightPanelExpanded ? 'h-[85dvh]' : 'h-[28rem]'
+            )}
+          >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
               <SegmentedControl
                 label={t('common.view')}
@@ -462,6 +467,8 @@ const JsonTool: React.FC = () => {
           </>
         }
       />
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };
