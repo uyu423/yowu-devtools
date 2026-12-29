@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { cn } from '@/lib/utils';
 import type { KeyValueItem } from '../types';
 import { createKeyValueItem } from '../utils';
@@ -12,7 +13,6 @@ interface KeyValueEditorProps {
   items: KeyValueItem[];
   onChange: (items: KeyValueItem[]) => void;
   keyPlaceholder?: string;
-  valuePlaceholder?: string;
   keyAutocomplete?: string[];
   valueAutocomplete?: string[];
   disabled?: boolean;
@@ -21,12 +21,15 @@ interface KeyValueEditorProps {
 export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
   items,
   onChange,
-  keyPlaceholder = 'Key',
-  valuePlaceholder = 'Value',
+  keyPlaceholder: customKeyPlaceholder,
   keyAutocomplete,
   valueAutocomplete,
   disabled,
 }) => {
+  const { t } = useI18n();
+  const keyPlaceholder = customKeyPlaceholder ?? t('tool.apiTester.key');
+  const valuePlaceholder = t('tool.apiTester.value');
+
   const handleAddItem = () => {
     onChange([...items, createKeyValueItem()]);
   };
@@ -153,7 +156,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
         )}
       >
         <Plus className="w-4 h-4" />
-        <span>Add</span>
+        <span>{t('tool.apiTester.add')}</span>
       </button>
     </div>
   );

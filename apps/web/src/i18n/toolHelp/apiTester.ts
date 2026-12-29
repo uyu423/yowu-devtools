@@ -2,8 +2,7 @@ import type { LocaleCode } from '../../lib/constants';
 import type { ToolHelp } from '../../lib/toolInfo';
 import { PRIVACY } from './privacy';
 
-// The same in every language, checked in toolHelp.test.tsx. The buttons "Send"
-// and "Copy as cURL" are English everywhere, so the texts only describe them.
+// The same in every language, checked in toolHelp.test.tsx
 const METHOD = 'POST';
 const URL_TEXT = 'https://api.example.com/users?notify=true';
 const BODY = '{"name":"Mina"}';
@@ -18,12 +17,12 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       'Choose the method and enter the address. You can also paste a whole cURL command into the address field.',
       'Add parameters, headers and, except for GET, HEAD and OPTIONS, a body: “raw”, “JSON”, “x-www-form-urlencoded” or “form-data”.',
-      'Send the request with the button or Ctrl/Cmd+Enter. After 30 seconds without an answer it is cancelled. Earlier requests are listed under “History”.',
+      'Press “Send” or Ctrl/Cmd+Enter. After 30 seconds without an answer, the request is cancelled. Earlier requests are listed under “History”.',
     ],
     examples: [
       {
         title: 'Send JSON',
-        text: 'This request creates a user in an imaginary API. The button for copying as cURL gives you the same request for a terminal.',
+        text: 'This request creates a user in an imaginary API. “Copy as cURL” gives you the same request for a terminal.',
         values: [
           ['Method', METHOD],
           ['Address', URL_TEXT],
@@ -65,12 +64,12 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       '메서드를 선택하고 주소를 입력합니다. 주소 입력란에 cURL 명령어를 붙여넣어도 됩니다.',
       '파라미터와 헤더를 추가합니다. GET, HEAD, OPTIONS가 아니면 바디도 ‘raw’, ‘JSON’, ‘x-www-form-urlencoded’, ‘form-data’ 중에서 골라 넣을 수 있습니다.',
-      '전송 버튼이나 Ctrl/Cmd+Enter로 요청을 보냅니다. 30초 동안 응답이 없으면 취소됩니다. 보낸 요청은 ‘히스토리’에 남습니다.',
+      '‘전송’ 버튼이나 Ctrl/Cmd+Enter로 요청을 보냅니다. 30초 동안 응답이 없으면 취소됩니다. 보낸 요청은 ‘히스토리’에 남습니다.',
     ],
     examples: [
       {
         title: 'JSON 보내기',
-        text: '가상의 API에 사용자를 만드는 요청입니다. cURL 복사 버튼을 누르면 터미널에서 쓸 수 있는 같은 요청이 복사됩니다.',
+        text: '가상의 API에 사용자를 만드는 요청입니다. ‘cURL로 복사’를 누르면 터미널에서 쓸 수 있는 같은 요청이 복사됩니다.',
         values: [
           ['메서드', METHOD],
           ['주소', URL_TEXT],
@@ -112,12 +111,12 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       'メソッドを選び、アドレスを入力します。アドレス欄にcURLコマンドを貼り付けることもできます。',
       'パラメータとヘッダーを追加します。GET、HEAD、OPTIONS以外では、ボディも「raw」「JSON」「x-www-form-urlencoded」「form-data」から選んで入力できます。',
-      '送信ボタンかCtrl/Cmd+Enterで送ります。30秒間応答がないとキャンセルされます。送ったリクエストは「履歴」に残ります。',
+      '「送信」ボタンかCtrl/Cmd+Enterで送ります。30秒間応答がないとキャンセルされます。送ったリクエストは「履歴」に残ります。',
     ],
     examples: [
       {
         title: 'JSONを送る',
-        text: '架空のAPIにユーザーを作るリクエストです。cURLのコピーボタンを押すと、ターミナルで使える同じリクエストがコピーされます。',
+        text: '架空のAPIにユーザーを作るリクエストです。「cURLとしてコピー」を押すと、ターミナルで使える同じリクエストがコピーされます。',
         values: [
           ['メソッド', METHOD],
           ['アドレス', URL_TEXT],
@@ -159,12 +158,12 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       '选择方法并输入地址。也可以把整条cURL命令粘贴到地址栏。',
       '添加参数和请求头。除GET、HEAD和OPTIONS外，还可以添加请求体：“raw”“JSON”“x-www-form-urlencoded”或“form-data”。',
-      '点击发送按钮或按Ctrl/Cmd+Enter发送。30秒内没有响应就会取消。发送过的请求列在“历史”中。',
+      '点击“发送”或按Ctrl/Cmd+Enter。30秒内没有响应就会取消。发送过的请求列在“历史”中。',
     ],
     examples: [
       {
         title: '发送JSON',
-        text: '这个请求在一个虚构的API中创建用户。点击复制cURL的按钮，可以得到能在终端中使用的相同请求。',
+        text: '这个请求在一个虚构的API中创建用户。点击“复制为cURL”，可以得到能在终端中使用的相同请求。',
         values: [
           ['方法', METHOD],
           ['地址', URL_TEXT],
@@ -206,12 +205,12 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       'Elige el método y escribe la dirección. También puedes pegar un comando cURL completo en el campo de la dirección.',
       'Añade parámetros, encabezados y, salvo en GET, HEAD y OPTIONS, un cuerpo: «raw», «JSON», «x-www-form-urlencoded» o «form-data».',
-      'Envía la solicitud con el botón o con Ctrl/Cmd+Enter. Si no hay respuesta en 30 segundos, se cancela. Las solicitudes anteriores aparecen en «Historial».',
+      'Pulsa «Enviar» o Ctrl/Cmd+Enter. Si no hay respuesta en 30 segundos, se cancela. Las solicitudes anteriores aparecen en «Historial».',
     ],
     examples: [
       {
         title: 'Enviar JSON',
-        text: 'Esta solicitud crea un usuario en una API imaginaria. El botón para copiar como cURL te da la misma solicitud para un terminal.',
+        text: 'Esta solicitud crea un usuario en una API imaginaria. «Copiar como cURL» te da la misma solicitud para un terminal.',
         values: [
           ['Método', METHOD],
           ['Dirección', URL_TEXT],

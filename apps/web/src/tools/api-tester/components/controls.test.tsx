@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { renderApp } from '@/test/renderApp';
 import type { HttpMethod } from '../types';
 import { CollapsibleSection } from './CollapsibleSection';
 import { MethodSelector } from './MethodSelector';
@@ -60,20 +61,20 @@ describe('UrlInput', () => {
 describe('SendButton', () => {
   it.each(['direct', 'extension'] as const)('sends in %s mode', async (mode) => {
     const onClick = vi.fn();
-    render(<SendButton onClick={onClick} mode={mode} />);
+    renderApp(<SendButton onClick={onClick} mode={mode} />);
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onClick).toHaveBeenCalledOnce();
   });
 
   it('shows the keyboard shortcut on hover', async () => {
-    render(<SendButton onClick={() => {}} />);
+    renderApp(<SendButton onClick={() => {}} />);
     await userEvent.hover(screen.getByRole('button', { name: 'Send' }));
     expect(screen.getByText('Ctrl+Enter')).toBeTruthy();
   });
 
   it('does not send while disabled', async () => {
     const onClick = vi.fn();
-    render(<SendButton onClick={onClick} disabled />);
+    renderApp(<SendButton onClick={onClick} disabled />);
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -81,7 +82,7 @@ describe('SendButton', () => {
   it('becomes a cancel button while loading', async () => {
     const onClick = vi.fn();
     const onCancel = vi.fn();
-    render(<SendButton onClick={onClick} onCancel={onCancel} isLoading />);
+    renderApp(<SendButton onClick={onClick} onCancel={onCancel} isLoading />);
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledOnce();

@@ -307,15 +307,15 @@ const ApiTesterTool: React.FC = () => {
           // Update state with parsed cURL data
           updateState(apiTesterState);
 
-          toast.success('cURL parsed and applied');
+          toast.success(t('tool.apiTester.curlApplied'));
         } catch (error) {
-          const errorMessage =
-            error instanceof Error
-              ? error.message
-              : 'Failed to parse cURL command';
-          toast.error(`cURL parse failed: ${errorMessage}`, {
+          const message = t('tool.apiTester.curlFailed').replace(
+            '{message}',
+            () => (error as Error).message
+          );
+          toast.error(message, {
             action: {
-              label: 'Paste as URL',
+              label: t('tool.apiTester.pasteAsUrl'),
               onClick: () => {
                 updateState({ url: pastedText });
                 // Parse query params from URL
@@ -339,7 +339,7 @@ const ApiTesterTool: React.FC = () => {
         }
       }
     },
-    [updateState]
+    [updateState, t]
   );
 
   // Handle URL change with query param parsing
@@ -766,17 +766,19 @@ const ApiTesterTool: React.FC = () => {
                   'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700',
                   'transition-colors'
                 )}
-                title="Copy as cURL"
+                title={t('tool.apiTester.copyAsCurl')}
               >
                 {curlCopied ? (
                   <>
                     <Check className="w-4 h-4 text-emerald-500" />
-                    <span className="hidden sm:inline">Copied!</span>
+                    <span className="hidden sm:inline">{t('common.copied')}</span>
                   </>
                 ) : (
                   <>
                     <Terminal className="w-4 h-4" />
-                    <span className="hidden sm:inline">Copy as cURL</span>
+                    <span className="hidden sm:inline">
+                      {t('tool.apiTester.copyAsCurl')}
+                    </span>
                   </>
                 )}
               </button>
@@ -880,7 +882,7 @@ const ApiTesterTool: React.FC = () => {
               <div className="flex-1 overflow-auto">
                 {/* Query Parameters Section */}
                 <CollapsibleSection
-                  title="Query Parameters"
+                  title={t('tool.apiTester.queryParams')}
                   count={activeQueryCount}
                   isOpen={queryExpanded}
                   onToggle={() => setQueryExpanded(!queryExpanded)}
@@ -888,15 +890,14 @@ const ApiTesterTool: React.FC = () => {
                   <KeyValueEditor
                     items={state.queryParams}
                     onChange={handleQueryParamsChange}
-                    keyPlaceholder="Parameter"
-                    valuePlaceholder="Value"
+                    keyPlaceholder={t('tool.apiTester.parameter')}
                     disabled={isLoading}
                   />
                 </CollapsibleSection>
 
                 {/* Headers Section */}
                 <CollapsibleSection
-                  title="Headers"
+                  title={t('tool.apiTester.headers')}
                   count={activeHeaderCount}
                   isOpen={headersExpanded}
                   onToggle={() => setHeadersExpanded(!headersExpanded)}
@@ -904,8 +905,7 @@ const ApiTesterTool: React.FC = () => {
                   <KeyValueEditor
                     items={state.headers}
                     onChange={(headers) => updateState({ headers })}
-                    keyPlaceholder="Header"
-                    valuePlaceholder="Value"
+                    keyPlaceholder={t('tool.apiTester.header')}
                     keyAutocomplete={COMMON_HEADERS}
                     valueAutocomplete={COMMON_CONTENT_TYPES}
                     disabled={isLoading}
@@ -916,7 +916,7 @@ const ApiTesterTool: React.FC = () => {
                 {supportsBody && (
                   <div className="border-b border-gray-200 dark:border-gray-700 p-4">
                     <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      Request Body
+                      {t('tool.apiTester.requestBody')}
                     </h2>
                     <BodyEditor
                       body={state.body}

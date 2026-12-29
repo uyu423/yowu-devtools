@@ -47,16 +47,22 @@ const getUrlPath = (url: string): string => {
 /**
  * Format timestamp to relative time
  */
-const formatRelativeTime = (timestamp: number): string => {
+const formatRelativeTime = (
+  timestamp: number,
+  t: (key: string) => string,
+  locale: string
+): string => {
   const now = Date.now();
   const diff = now - timestamp;
+  const ago = (key: string, unit: number) =>
+    t(`tool.apiTester.${key}`).replace('{n}', String(Math.floor(diff / unit)));
 
-  if (diff < 60000) return 'just now';
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+  if (diff < 60000) return t('tool.apiTester.justNow');
+  if (diff < 3600000) return ago('minutesAgo', 60000);
+  if (diff < 86400000) return ago('hoursAgo', 3600000);
+  if (diff < 604800000) return ago('daysAgo', 86400000);
 
-  return new Date(timestamp).toLocaleDateString();
+  return new Date(timestamp).toLocaleDateString(locale);
 };
 
 export const HistorySidebar: React.FC<HistorySidebarProps> = ({
@@ -70,7 +76,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
   isOpen,
   onToggle,
 }) => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -208,7 +214,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                placeholder="Request name"
+                placeholder={t('tool.apiTester.requestName')}
                 autoFocus
                 className="flex-1 text-sm px-2 py-1 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
                 onKeyDown={(e) => {
@@ -238,7 +244,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           {item.response?.timingMs !== undefined && <span>{item.response.timingMs}ms</span>}
           <span className="flex items-center gap-1">
             <Clock className="w-3 h-3" />
-            {formatRelativeTime(item.timestamp)}
+            {formatRelativeTime(item.timestamp, t, locale)}
           </span>
         </div>
 

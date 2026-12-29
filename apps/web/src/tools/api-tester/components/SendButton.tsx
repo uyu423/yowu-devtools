@@ -6,6 +6,7 @@ import { Send, Square, Zap } from 'lucide-react';
 
 import React from 'react';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { cn } from '@/lib/utils';
 
 interface SendButtonProps {
@@ -29,6 +30,8 @@ export const SendButton: React.FC<SendButtonProps> = ({
   mode = 'direct',
   disabled,
 }) => {
+  const { t } = useI18n();
+
   if (isLoading) {
     return (
       <Tooltip content="Esc">
@@ -43,7 +46,7 @@ export const SendButton: React.FC<SendButtonProps> = ({
           )}
         >
           <Square className="w-4 h-4" />
-          <span className="hidden sm:inline">Cancel</span>
+          <span className="hidden sm:inline">{t('tool.apiTester.cancel')}</span>
         </button>
       </Tooltip>
     );
@@ -68,7 +71,7 @@ export const SendButton: React.FC<SendButtonProps> = ({
         ) : (
           <Send className="w-4 h-4" />
         )}
-        <span className="hidden sm:inline">Send</span>
+        <span className="hidden sm:inline">{t('tool.apiTester.send')}</span>
       </button>
     </Tooltip>
   );
