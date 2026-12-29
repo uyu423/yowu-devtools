@@ -5,9 +5,19 @@ interface ShareStateInfo {
   includedFields: string[];
   excludedFields: string[];
   urlLength: number;
+  /** The link is even longer than urlLength */
+  isUrlLengthMinimum?: boolean;
   maxUrlLength: number;
   isUrlTooLong: boolean;
 }
+
+const NOT_SHARED: ShareStateInfo = {
+  includedFields: [],
+  excludedFields: [],
+  urlLength: 0,
+  maxUrlLength: 0,
+  isUrlTooLong: false,
+};
 
 interface UseShareModalOptions {
   /**
@@ -85,7 +95,11 @@ export function useShareModal(options: UseShareModalOptions) {
     }
   }, [isMobile, shareViaWebShare, copyShareLink]);
 
-  const shareInfo = useMemo(() => getShareStateInfo(), [getShareStateInfo]);
+  // Compresses the whole state: only while the modal shows it, not on every change
+  const shareInfo = useMemo(
+    () => (isShareModalOpen ? getShareStateInfo() : NOT_SHARED),
+    [isShareModalOpen, getShareStateInfo]
+  );
 
   // ShareModal props object for easy spreading
   const shareModalProps = useMemo(
@@ -100,6 +114,7 @@ export function useShareModal(options: UseShareModalOptions) {
       isMobile,
       // URL length info
       urlLength: shareInfo.urlLength,
+      isUrlLengthMinimum: shareInfo.isUrlLengthMinimum,
       maxUrlLength: shareInfo.maxUrlLength,
       isUrlTooLong: shareInfo.isUrlTooLong,
     }),
@@ -110,6 +125,7 @@ export function useShareModal(options: UseShareModalOptions) {
       shareInfo.includedFields,
       shareInfo.excludedFields,
       shareInfo.urlLength,
+      shareInfo.isUrlLengthMinimum,
       shareInfo.maxUrlLength,
       shareInfo.isUrlTooLong,
       toolName,

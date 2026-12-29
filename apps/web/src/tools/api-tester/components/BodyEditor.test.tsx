@@ -121,6 +121,14 @@ describe('text and JSON', () => {
     expect(body()).toEqual({ kind: 'json', text: '{"a":[1]}' });
   });
 
+  it('keeps the digits of large numbers, because the text is sent', async () => {
+    const { click, body } = setup({ kind: 'json', text: '{"id":12345678901234567890}' });
+    await click('Format');
+    expect(body()).toEqual({ kind: 'json', text: '{\n  "id": 12345678901234567890\n}' });
+    await click('Minify');
+    expect(body()).toEqual({ kind: 'json', text: '{"id":12345678901234567890}' });
+  });
+
   it('shows the syntax error and blocks formatting of invalid JSON', () => {
     setup({ kind: 'json', text: '{"a":}' });
     expect(screen.queryByText('Valid JSON')).toBeNull();

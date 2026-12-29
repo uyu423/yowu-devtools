@@ -20,8 +20,8 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'Formats JSON, checks its syntax and shows it as a tree. You can indent it with 2 or 4 spaces or remove all spaces and line breaks that are not needed.',
     steps: [
-      'Paste your JSON under “Input JSON”, or open a file of up to 50 MB.',
-      'Select “Tree” to explore the structure, “Pretty” for indented text or “Minified” for a single line. “Sort keys” puts the keys of every object in alphabetical order.',
+      'Paste your JSON under “Input JSON”, or open a file of up to 20 MB.',
+      'Select “Tree” to explore the structure, “Pretty” for indented text or “Minified” for a single line. “Sort keys” puts the keys of every object in alphabetical order. The search works in all three and also finds text in closed parts of the tree.',
       'Copy the result, or save it with “Download Pretty” or “Download Minified”.',
     ],
     examples: [
@@ -60,7 +60,7 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} It is saved in this browser for your next visit until you press “Reset Tool”. A link made with “Share State” contains your input, so everyone with the link can read it. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} Up to a length of 1 million characters, it is saved in this browser for your next visit until you press “Reset Tool”. A link made with “Share State” contains your input, so everyone with the link can read it. ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -68,8 +68,8 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'JSON을 보기 좋게 정렬하고 문법을 검사하며 트리로 보여 줍니다. 2칸이나 4칸으로 들여 쓰거나 필요 없는 공백과 줄바꿈을 모두 없앨 수 있습니다.',
     steps: [
-      '‘JSON 입력’에 JSON을 붙여넣거나 50MB 이하의 파일을 엽니다.',
-      '구조를 살펴보려면 ‘Tree’, 들여 쓴 텍스트가 필요하면 ‘Pretty’, 한 줄로 줄이려면 ‘Minified’를 선택합니다. ‘Key 정렬’을 켜면 모든 객체의 키가 알파벳순으로 정렬됩니다.',
+      '‘JSON 입력’에 JSON을 붙여넣거나 20MB 이하의 파일을 엽니다.',
+      '구조를 살펴보려면 ‘Tree’, 들여 쓴 텍스트가 필요하면 ‘Pretty’, 한 줄로 줄이려면 ‘Minified’를 선택합니다. ‘Key 정렬’을 켜면 모든 객체의 키가 알파벳순으로 정렬됩니다. 검색은 세 보기에서 모두 쓸 수 있고 트리에서 닫아 둔 부분의 텍스트도 찾습니다.',
       '결과를 복사하거나 ‘Pretty 다운로드’, ‘Minified 다운로드’로 저장합니다.',
     ],
     examples: [
@@ -108,7 +108,7 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 다음에 다시 쓸 수 있게 이 브라우저에 저장되며, ‘도구 초기화’를 누르면 지워집니다. ‘상태 공유’로 만든 링크에는 입력한 내용이 들어 있어 링크를 받은 사람은 누구나 읽을 수 있습니다. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 100만 자까지는 다음에 다시 쓸 수 있게 이 브라우저에 저장되며, ‘도구 초기화’를 누르면 지워집니다. ‘상태 공유’로 만든 링크에는 입력한 내용이 들어 있어 링크를 받은 사람은 누구나 읽을 수 있습니다. ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -116,8 +116,8 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'JSONを整形し、構文をチェックして、ツリーで表示します。2個または4個のスペースで字下げすることも、不要な空白と改行をすべて取り除くこともできます。',
     steps: [
-      '「JSON入力」にJSONを貼り付けるか、50MBまでのファイルを開きます。',
-      '構造を調べるなら「Tree」、字下げしたテキストなら「Pretty」、1行にまとめるなら「Minified」を選びます。「Keyをソート」をオンにすると、すべてのオブジェクトのキーがアルファベット順に並びます。',
+      '「JSON入力」にJSONを貼り付けるか、20MBまでのファイルを開きます。',
+      '構造を調べるなら「Tree」、字下げしたテキストなら「Pretty」、1行にまとめるなら「Minified」を選びます。「Keyをソート」をオンにすると、すべてのオブジェクトのキーがアルファベット順に並びます。検索は3つの表示すべてで使え、ツリーの閉じた部分にあるテキストも見つけます。',
       '結果をコピーするか、「Prettyをダウンロード」「Minifiedをダウンロード」で保存します。',
     ],
     examples: [
@@ -156,7 +156,7 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}次回も使えるようにこのブラウザに保存され、「ツールをリセット」を押すと消去されます。「状態を共有」で作ったリンクには入力内容が含まれるため、リンクを受け取った人は誰でも読めます。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}100万文字までは、次回も使えるようにこのブラウザに保存され、「ツールをリセット」を押すと消去されます。「状態を共有」で作ったリンクには入力内容が含まれるため、リンクを受け取った人は誰でも読めます。${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -164,8 +164,8 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
     about:
       '格式化JSON、检查语法，并以树形结构显示。可以用2个或4个空格缩进，也可以去掉所有不必要的空格和换行。',
     steps: [
-      '将JSON粘贴到“JSON输入”，或打开不超过50 MB的文件。',
-      '选择“Tree”查看结构，选择“Pretty”得到带缩进的文本，选择“Minified”压缩成一行。勾选“排序Key”后，所有对象的键按字母顺序排列。',
+      '将JSON粘贴到“JSON输入”，或打开不超过20 MB的文件。',
+      '选择“Tree”查看结构，选择“Pretty”得到带缩进的文本，选择“Minified”压缩成一行。勾选“排序Key”后，所有对象的键按字母顺序排列。三种视图都可以搜索，树中已折叠部分的文本也能找到。',
       '复制结果，或用“下载Pretty”“下载Minified”保存。',
     ],
     examples: [
@@ -204,7 +204,7 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}内容会保存在此浏览器中，方便下次使用，点击“重置工具”即可清除。用“分享状态”生成的链接包含您输入的内容，拿到链接的人都能看到。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}不超过100万个字符的内容会保存在此浏览器中，方便下次使用，点击“重置工具”即可清除。用“分享状态”生成的链接包含您输入的内容，拿到链接的人都能看到。${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -212,8 +212,8 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
     about:
       'Da formato a JSON, comprueba su sintaxis y lo muestra en forma de árbol. Puedes aplicar una sangría de 2 o 4 espacios o quitar todos los espacios y saltos de línea innecesarios.',
     steps: [
-      'Pega el JSON en «Entrada JSON» o abre un archivo de hasta 50 MB.',
-      'Elige «Tree» para explorar la estructura, «Pretty» para verlo con sangría o «Minified» para dejarlo en una sola línea. «Ordenar Keys» ordena alfabéticamente las claves de todos los objetos.',
+      'Pega el JSON en «Entrada JSON» o abre un archivo de hasta 20 MB.',
+      'Elige «Tree» para explorar la estructura, «Pretty» para verlo con sangría o «Minified» para dejarlo en una sola línea. «Ordenar Keys» ordena alfabéticamente las claves de todos los objetos. La búsqueda funciona en las tres vistas y también encuentra texto en las partes cerradas del árbol.',
       'Copia el resultado o guárdalo con «Descargar Pretty» o «Descargar Minified».',
     ],
     examples: [
@@ -252,7 +252,7 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} Queda guardado en este navegador para tu próxima visita hasta que pulses «Restablecer herramienta». Un enlace creado con «Compartir estado» contiene lo que has introducido, y cualquiera que tenga el enlace puede leerlo. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} Si no supera un millón de caracteres, queda guardado en este navegador para tu próxima visita hasta que pulses «Restablecer herramienta». Un enlace creado con «Compartir estado» contiene lo que has introducido, y cualquiera que tenga el enlace puede leerlo. ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

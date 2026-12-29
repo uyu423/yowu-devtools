@@ -3,6 +3,7 @@ import html from '../../index.html?raw';
 import {
   buildShareHash,
   decodeSharePayload,
+  measureShareHash,
   readSharePayload,
 } from './shareUrl';
 
@@ -43,6 +44,25 @@ describe('share URL', () => {
 
   it('reads a fragment opened within a running page', () => {
     expect(readSharePayload({ hash, state: { tool: 'json' } })).toBeTruthy();
+  });
+
+  it('measures a link without building all of a large one', () => {
+    const envelope = (input: string) => ({ v: 1 as const, tool: 'json', state: { input } });
+    expect(measureShareHash(envelope('short'), 10)).toEqual({
+      length: buildShareHash(envelope('short')).length,
+      isMinimum: false,
+    });
+    // Compresses well: the beginning alone does not reach the maximum
+    const repeated = envelope('a'.repeat(200_000));
+    expect(measureShareHash(repeated, 8000)).toEqual({
+      length: buildShareHash(repeated).length,
+      isMinimum: false,
+    });
+    const numbers = envelope(Array.from({ length: 40_000 }, (_, n) => n * 7919).join());
+    const { length, isMinimum } = measureShareHash(numbers, 8000);
+    expect(isMinimum).toBe(true);
+    expect(length).toBeGreaterThan(8000);
+    expect(length).toBeLessThan(buildShareHash(numbers).length);
   });
 
   it('rejects broken payloads and payloads of another tool', () => {

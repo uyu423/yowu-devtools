@@ -347,6 +347,15 @@ describe('JSON helpers', () => {
     expect(minifyJson('{ "a" : [ 1, 2 ] }')).toBe('{"a":[1,2]}');
   });
 
+  it('keeps numbers that JavaScript would change, because the result is sent', () => {
+    expect(formatJson('{"id":9007199254740993,"max":1e400}')).toBe(
+      '{\n  "id": 9007199254740993,\n  "max": 1e400\n}'
+    );
+    expect(minifyJson('[ 12345678901234567890, 0.1234567890123456789 ]')).toBe(
+      '[12345678901234567890,0.1234567890123456789]'
+    );
+  });
+
   it('returns broken JSON unchanged', () => {
     expect(formatJson('{oops')).toBe('{oops');
     expect(minifyJson('{oops')).toBe('{oops');
@@ -381,10 +390,10 @@ describe('parseResponseBody', () => {
     }
   );
 
-  it('parses JSON content types, including vendor types', () => {
+  it('formats JSON content types, including vendor types', () => {
     expect(
-      parseResponseBody(text('{"a":1}'), 'application/problem+JSON')
-    ).toEqual({ type: 'json', data: { a: 1 } });
+      parseResponseBody(text('{"a":9007199254740993}'), 'application/problem+JSON')
+    ).toEqual({ type: 'json', data: '{\n  "a": 9007199254740993\n}' });
   });
 
   it('shows malformed JSON as text', () => {
@@ -402,10 +411,10 @@ describe('parseResponseBody', () => {
   });
 
   it.each([
-    [' {"a":1}', { a: 1 }],
-    ['[1,2]', [1, 2]],
-  ])('detects JSON %s without a content type', (data, parsed) => {
-    expect(parseResponseBody(text(data))).toEqual({ type: 'json', data: parsed });
+    [' {"a":1}', '{\n  "a": 1\n}'],
+    ['[1,2]', '[\n  1,\n  2\n]'],
+  ])('detects JSON %s without a content type', (data, formatted) => {
+    expect(parseResponseBody(text(data))).toEqual({ type: 'json', data: formatted });
   });
 
   it.each(['{not json}', 'key: value', 'plain', ''])(

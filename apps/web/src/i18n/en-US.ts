@@ -319,6 +319,12 @@ export const enUS = {
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
       searchPlaceholder: 'Search...',
+      searchPosition: 'Match {position} of {count}',
+      searchNoMatch: 'No matches. Try a shorter text.',
+      searchPrevious: 'Previous match',
+      searchNext: 'Next match',
+      inputNotSaved:
+        'This input is too large to save in your browser. After a reload you have to open it again.',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

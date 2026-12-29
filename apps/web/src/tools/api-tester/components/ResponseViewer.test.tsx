@@ -216,6 +216,22 @@ describe('JSON', () => {
     await waitFor(() => expect(copy.innerHTML).toBe(icon), { timeout: 3000 });
   });
 
+  it('keeps the digits of large numbers in every view, in copies and in the JSON viewer', async () => {
+    const pretty = '{\n  "id": 9007199254740993,\n  "max": 1e400\n}';
+    const { user, location } = setup(
+      typed('application/json', '{"id":9007199254740993,"max":1e400}')
+    );
+    expect(document.querySelector('.json-tree-view')?.textContent).toBe(
+      '▾{"id":9007199254740993,"max":1e400}'
+    );
+    await user.click(screen.getByRole('button', { name: 'Pretty' }));
+    expect(editorText()).toBe(pretty);
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(await navigator.clipboard.readText()).toBe(pretty);
+    await user.click(screen.getByRole('button', { name: /JSON/ }));
+    expect(location().state).toMatchObject({ input: pretty });
+  });
+
   it('opens in the JSON viewer in the current language', async () => {
     localStorage.setItem(STORAGE_KEYS.common.locale, 'ko-KR');
     const { user, location } = setup(

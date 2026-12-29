@@ -40,8 +40,11 @@ describe('useToolSetup', () => {
       isSensitive: true,
       shareStateFilter: ({ input }) => ({ input }),
     });
+    // Nothing is compressed while the dialog is closed
+    expect(result.current.shareModalProps).toMatchObject({ isOpen: false, urlLength: 0 });
+    act(() => result.current.handleShare());
     expect(result.current.shareModalProps).toMatchObject({
-      isOpen: false,
+      isOpen: true,
       toolName: koKR.tool.json.title,
       isSensitive: true,
       includedFields: ['input'],
