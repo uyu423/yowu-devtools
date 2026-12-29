@@ -1,75 +1,46 @@
-/**
- * useHistory - Hook for managing API Diff execution history
- */
-
-import { useCallback } from 'react';
-import type { HistoryItem, ApiDiffState } from '../types';
-import { STORAGE_KEY_HISTORY, MAX_HISTORY_ITEMS, generateId } from '../constants';
+import {
+  compressToEncodedURIComponent,
+  decompressFromEncodedURIComponent,
+} from 'lz-string';
 import { useStoredValue } from '@/hooks/useStoredValue';
 import { isRecord } from '@/lib/safeStorage';
+import { STORAGE_KEYS } from '@/lib/storageKeys';
 import type { StoredFormat } from '@/lib/storedValue';
-import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import { isFilledIn } from '../state';
+import type { ApiDiffState, HistoryItem } from '../types';
 
-interface HistoryStore {
-  version: 2;
-  items: HistoryItem[];
-}
+const MAX_ITEMS = 30;
 
-interface UseHistoryReturn {
-  /** History items */
-  items: HistoryItem[];
-  /** Add a new history item */
-  addItem: (state: ApiDiffState) => void;
-  /** Delete a history item */
-  deleteItem: (id: string) => void;
-  /** Clear all history */
-  clearAll: () => void;
-  /** Load state from history item */
-  loadItem: (item: HistoryItem) => ApiDiffState | null;
-}
+export const encodeShare = (state: Partial<ApiDiffState>): string =>
+  compressToEncodedURIComponent(
+    JSON.stringify({
+      method: state.method,
+      path: state.path,
+      params: state.params?.filter(isFilledIn),
+      headers: state.headers?.filter(isFilledIn),
+      body: state.body,
+      domainA: state.domainA,
+      domainB: state.domainB,
+    })
+  );
 
-/**
- * Encode state to share string (base64 compressed)
- */
-export const encodeShare = (state: Partial<ApiDiffState>): string => {
-  const shareData = {
-    method: state.method,
-    path: state.path,
-    params: state.params?.filter((p) => p.key.trim() || p.value.trim()),
-    headers: state.headers?.filter((h) => h.key.trim() || h.value.trim()),
-    body: state.body,
-    domainA: state.domainA,
-    domainB: state.domainB,
-  };
-  const json = JSON.stringify(shareData);
-  return compressToEncodedURIComponent(json);
-};
-
-/**
- * Decode share string to state
- */
 export const decodeShare = (encoded: string): Partial<ApiDiffState> | null => {
   try {
     const json = decompressFromEncodedURIComponent(encoded);
-    if (!json) return null;
-    return JSON.parse(json);
+    return json ? JSON.parse(json) : null;
   } catch {
     return null;
   }
 };
 
-/**
- * Generate history item name from state
- */
-const generateHistoryName = (state: ApiDiffState): string => {
-  const params = state.params.filter((p) => p.key.trim());
-  const queryString =
-    params.length > 0
-      ? '?' + params.map((p) => `${p.key}=${p.value}`).join('&')
-      : '';
-  const truncatedPath =
-    state.path.length > 30 ? state.path.slice(0, 30) + '...' : state.path;
-  return `${state.method} ${truncatedPath}${queryString}`;
+/** For example "GET /users?id=1" */
+const getName = ({ method, path, params }: ApiDiffState): string => {
+  const query = params
+    .filter((p) => p.key.trim())
+    .map((p) => `${p.key}=${p.value}`)
+    .join('&');
+  const shortPath = path.length > 30 ? `${path.slice(0, 30)}...` : path;
+  return `${method} ${shortPath}${query && `?${query}`}`;
 };
 
 const isHistoryItem = (item: unknown): item is HistoryItem =>
@@ -79,63 +50,40 @@ const isHistoryItem = (item: unknown): item is HistoryItem =>
   typeof item.share === 'string';
 
 const HISTORY: StoredFormat<HistoryItem[]> = {
-  key: STORAGE_KEY_HISTORY,
+  key: STORAGE_KEYS.apiDiff.history,
   empty: [],
   parse: (data) =>
     isRecord(data) && data.version === 2 && Array.isArray(data.items)
       ? data.items.filter(isHistoryItem)
       : null,
-  toJson: (items): HistoryStore => ({ version: 2, items }),
+  toJson: (items) => ({ version: 2, items }),
 };
 
-export const useHistory = (): UseHistoryReturn => {
+export function useHistory() {
   const [items, changeItems] = useStoredValue(HISTORY);
-
-  // Add a new history item. Called after the requests: entries may have been
-  // deleted since they started.
-  const addItem = useCallback(
-    (state: ApiDiffState) => {
-      const newItem: HistoryItem = {
-        id: generateId(),
-        ts: Date.now(),
-        name: generateHistoryName(state),
-        share: encodeShare(state),
-      };
-      changeItems((prev) =>
-        // Remove duplicate (same share value)
-        [newItem, ...prev.filter((item) => item.share !== newItem.share)].slice(
-          0,
-          MAX_HISTORY_ITEMS
-        )
-      );
-    },
-    [changeItems]
-  );
-
-  // Delete a history item
-  const deleteItem = useCallback(
-    (id: string) => changeItems((prev) => prev.filter((item) => item.id !== id)),
-    [changeItems]
-  );
-
-  // Clear all history
-  const clearAll = useCallback(() => changeItems(() => []), [changeItems]);
-
-  // Load state from history item
-  const loadItem = useCallback((item: HistoryItem): ApiDiffState | null => {
-    const decoded = decodeShare(item.share);
-    if (!decoded) return null;
-    return decoded as ApiDiffState;
-  }, []);
 
   return {
     items,
-    addItem,
-    deleteItem,
-    clearAll,
-    loadItem,
+    /** Called after the requests: entries may have been deleted since they started */
+    addItem: (state: ApiDiffState) => {
+      const newItem: HistoryItem = {
+        id: crypto.randomUUID(),
+        ts: Date.now(),
+        name: getName(state),
+        share: encodeShare(state),
+      };
+      changeItems((previous) =>
+        // The same request again moves to the top
+        [
+          newItem,
+          ...previous.filter((item) => item.share !== newItem.share),
+        ].slice(0, MAX_ITEMS)
+      );
+    },
+    deleteItem: (id: string) =>
+      changeItems((previous) => previous.filter((item) => item.id !== id)),
+    clearAll: () => changeItems(() => []),
+    /** Null if the entry is damaged */
+    loadItem: (item: HistoryItem) => decodeShare(item.share),
   };
-};
-
-export default useHistory;
-
+}

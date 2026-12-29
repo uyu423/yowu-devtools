@@ -1418,14 +1418,22 @@ export const enUS = {
     apiDiff: {
       description:
         'Call two API endpoints simultaneously and highlight JSON response differences.',
-      domains: 'Domains',
       domainA: 'Domain A',
       domainB: 'Domain B',
       execute: 'Execute',
-      cancel: 'Cancel',
-      reset: 'Reset',
+      comparison: 'Comparison',
+      nothingToCompare:
+        'Run the request to compare the responses of both domains.',
       responsesIdentical: 'Responses are identical',
       responsesDifferent: 'Responses are different',
+      noFieldDiffers:
+        'No field differs. The order of the keys in an object does not count.',
+      onlyStatusDiffers: 'The bodies are identical. Only the status differs.',
+      bodyMissing:
+        'There is nothing to compare, because at least one response has no body.',
+      resizeTable: 'Resize comparison',
+      tableShorter: 'Make comparison shorter',
+      tableTaller: 'Make comparison taller',
       compareInTextDiff: 'Compare in Text Diff',
       path: 'Path',
       valueA: 'Value A',
@@ -1437,10 +1445,6 @@ export const enUS = {
       viaDirect: 'via Direct',
       viewTree: 'Tree',
       viewPretty: 'Pretty',
-      viewRaw: 'Raw',
-      showDetails: 'Show details',
-      hideDetails: 'Hide details',
-      status: 'Status',
       includeCookies: 'Include Cookies',
       includeCookiesTooltip:
         'Include browser cookies when making requests via extension. Cookies from the current browser session will be sent with the request.',
@@ -1456,13 +1460,11 @@ export const enUS = {
       },
       noHeaders: 'No headers',
       noBody: 'No body',
-      headerName: 'Header',
-      headerValue: 'Value',
       missing: 'missing',
       timeout: 'No response within {seconds} seconds, so the request was stopped.',
       preset: {
         title: 'Domain Presets',
-        select: 'Select from presets',
+        open: 'Presets',
         addNew: 'Add New Preset',
         titlePlaceholder: 'Title (e.g., Production)',
         domainPlaceholder: 'https://api.example.com',
@@ -1474,10 +1476,6 @@ export const enUS = {
         pathRequired: 'Please enter a path',
         domainsRequired: 'Please enter both domains',
       },
-      extensionConnected: 'Extension connected',
-      extensionChecking: 'Checking extension...',
-      extensionNotConnected: 'Extension not connected (using direct fetch)',
-      usingExtension: 'Using Extension',
       history: {
         title: 'History',
         empty: 'No history yet',
@@ -1490,10 +1488,6 @@ export const enUS = {
         hide: 'Hide history',
         noMatch: 'No matching history',
         delete: 'Delete',
-        justNow: 'Just now',
-        minutesAgo: '{count}m ago',
-        hoursAgo: '{count}h ago',
-        daysAgo: '{count}d ago',
       },
     },
     imageStudio: {

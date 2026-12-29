@@ -99,9 +99,12 @@ describe('first load of the source code', () => {
   it.each([
     [
       'components/common/JsonTreeView.tsx',
-      ['json', 'jwt-decoder', 'api-tester'],
+      ['json', 'jwt-decoder', 'api-tester', 'api-diff'],
     ],
-    ['components/common/LargeTextView.tsx', ['json', 'api-tester']],
+    [
+      'components/common/LargeTextView.tsx',
+      ['json', 'api-tester', 'api-diff'],
+    ],
     ['tools/json/SearchBar.tsx', ['json']],
   ])('loads %s only for %j', (path, expected) => {
     const users = tools

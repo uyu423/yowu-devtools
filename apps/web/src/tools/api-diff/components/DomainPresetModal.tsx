@@ -1,7 +1,3 @@
-/**
- * Domain Preset Modal - 도메인 프리셋 관리 모달
- */
-
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,12 +20,13 @@ interface DomainPresetModalProps
   targetSide: 'A' | 'B';
 }
 
-export const DomainPresetModal = ({
+/** Saved domains, to fill in one of the two */
+export function DomainPresetModal({
   onSelect,
   onAddPreset,
   targetSide,
   ...props
-}: DomainPresetModalProps) => {
+}: DomainPresetModalProps) {
   const { t } = useI18n();
   const [newTitle, setNewTitle] = useState('');
   const [newDomain, setNewDomain] = useState('');
@@ -49,7 +46,7 @@ export const DomainPresetModal = ({
     <PresetDialog
       {...props}
       t={t}
-      title={`${t('tool.apiDiff.preset.title')} - Domain ${targetSide}`}
+      title={`${t('tool.apiDiff.preset.title')} - ${t(`tool.apiDiff.domain${targetSide}`)}`}
       onSelect={(preset) => {
         onSelect(preset.domain);
         toast.success(t('tool.apiDiff.preset.selected'));
@@ -94,6 +91,4 @@ export const DomainPresetModal = ({
       </section>
     </PresetDialog>
   );
-};
-
-export default DomainPresetModal;
+}

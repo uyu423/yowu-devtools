@@ -1,39 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { ResponseSide } from '../types';
-import {
-  compareResponses,
-  deepEqualIgnoringKeyOrder,
-  findDifferentFields,
-  formatDiffValue,
-  getDifferentFieldPaths,
-} from '.';
+import { compareBodies, findDifferentFields, formatDiffValue } from './comparison';
 
-const side = (body: string | null, status: number | null = 200): ResponseSide => {
-  let parsedJson: unknown;
-  try {
-    parsedJson = body === null ? undefined : JSON.parse(body);
-  } catch {
-    parsedJson = undefined;
-  }
-  return {
-    ok: status === 200,
-    status,
-    elapsedMs: 1,
-    sizeBytes: body?.length ?? null,
-    headers: {},
-    rawBody: body,
-    parsedJson,
-  };
-};
-
-describe('deepEqualIgnoringKeyOrder', () => {
+describe('findDifferentFields', () => {
   it('treats objects with reordered keys as equal at every depth', () => {
     expect(
-      deepEqualIgnoringKeyOrder(
+      findDifferentFields(
         { a: 1, b: { c: [{ x: 1, y: 2 }], d: null } },
         { b: { d: null, c: [{ y: 2, x: 1 }] }, a: 1 }
       )
-    ).toBe(true);
+    ).toEqual([]);
   });
 
   it.each([
@@ -42,20 +17,15 @@ describe('deepEqualIgnoringKeyOrder', () => {
     ['null and an empty object', null, {}],
     ['an object and null', {}, null],
     ['an empty array and an empty object', [], {}],
+    ['an array and an object with its indexes', [1], { 0: 1 }],
     ['a number and its string form', 1, '1'],
     ['different primitives', 'a', 'b'],
     ['a null value and a missing key', { a: null }, {}],
     ['same key count but different keys', { a: 1 }, { b: 1 }],
     ['a deep value', { a: [{ b: 1 }] }, { a: [{ b: 2 }] }],
   ])('distinguishes %s', (_name, a, b) => {
-    expect(deepEqualIgnoringKeyOrder(a, b)).toBe(false);
-    expect(deepEqualIgnoringKeyOrder(b, a)).toBe(false);
-  });
-});
-
-describe('findDifferentFields', () => {
-  it('returns nothing when only the key order differs', () => {
-    expect(findDifferentFields({ a: 1, b: 2 }, { b: 2, a: 1 })).toEqual([]);
+    expect(findDifferentFields(a, b)).not.toEqual([]);
+    expect(findDifferentFields(b, a)).not.toEqual([]);
   });
 
   it('reports only the changed leaf of a nested document', () => {
@@ -133,61 +103,39 @@ describe('findDifferentFields', () => {
       { path: '(root)', valueA: true, valueB: false },
     ]);
   });
+
+  it('lists more differences than a function can take as arguments', () => {
+    const items = Array.from({ length: 200_000 }, (_item, index) => index);
+    expect(findDifferentFields(items, [])).toHaveLength(200_000);
+  });
 });
 
-describe('compareResponses', () => {
-  it('needs both responses', () => {
-    expect(compareResponses(null, side('{}'))).toBeNull();
-    expect(compareResponses(side('{}'), null)).toBeNull();
-  });
-
+describe('compareBodies', () => {
   it('calls reordered and reformatted JSON identical', () => {
     expect(
-      compareResponses(side('{"a":1,"b":[true]}'), side('{ "b": [ true ], "a": 1 }'))
-    ).toEqual({
-      isSame: true,
-      statusSame: true,
-      bodySame: true,
-      statusA: 200,
-      statusB: 200,
-      differentFields: [],
-    });
+      compareBodies('{"a":1,"b":[true]}', '{ "b": [ true ], "a": 1 }')
+    ).toMatchObject({ isSame: true, differences: [] });
   });
 
-  it('is different when only the status differs', () => {
-    expect(compareResponses(side('{}', 200), side('{}', 404))).toMatchObject({
+  it('lists the differing JSON fields as text', () => {
+    expect(compareBodies('{"v":"x","n":null}', '{"v":[2]}')).toMatchObject({
       isSame: false,
-      statusSame: false,
-      bodySame: true,
-      statusA: 200,
-      statusB: 404,
-      differentFields: [],
-    });
-  });
-
-  it('lists the differing JSON fields', () => {
-    expect(compareResponses(side('{"v":1}'), side('{"v":2}'))).toMatchObject({
-      isSame: false,
-      statusSame: true,
-      bodySame: false,
-      differentFields: [{ path: 'v', valueA: 1, valueB: 2 }],
+      differences: [
+        { path: 'v', textA: '"x"', textB: '[2]' },
+        { path: 'n', textA: 'null', textB: undefined },
+      ],
     });
   });
 
   it('tells large integers apart that round to the same number', () => {
     expect(
-      compareResponses(side('{"id":9007199254740993}'), side('{"id":9007199254740992}'))
-    ).toMatchObject({
-      isSame: false,
-      differentFields: [
-        { path: 'id', valueA: 9007199254740993n, valueB: 9007199254740992n },
-      ],
-    });
+      compareBodies('{"id":9007199254740993}', '{"id":9007199254740992}').differences
+    ).toEqual([{ path: 'id', textA: '9007199254740993', textB: '9007199254740992' }]);
   });
 
   it('calls the same large integer identical however it is written', () => {
-    expect(compareResponses(side('[1e20]'), side('[100000000000000000000]'))?.isSame).toBe(true);
-    expect(compareResponses(side('[1e16]'), side('[10000000000000001]'))?.isSame).toBe(false);
+    expect(compareBodies('[1e20]', '[100000000000000000000]').isSame).toBe(true);
+    expect(compareBodies('[1e16]', '[10000000000000001]').isSame).toBe(false);
   });
 
   it.each([
@@ -203,11 +151,9 @@ describe('compareResponses', () => {
       [a, b],
       [b, a],
     ]) {
-      const result = compareResponses(side(`{"v":${left}}`), side(`{"v":${right}}`))!;
+      const result = compareBodies(`{"v":${left}}`, `{"v":${right}}`);
       expect(result.isSame).toBe(false);
-      expect(result.differentFields.map(({ path }) => path)).toEqual(['v']);
-      expect(formatDiffValue(result.differentFields[0].valueA)).toBe(left);
-      expect(formatDiffValue(result.differentFields[0].valueB)).toBe(right);
+      expect(result.differences).toEqual([{ path: 'v', textA: left, textB: right }]);
     }
   });
 
@@ -217,45 +163,87 @@ describe('compareResponses', () => {
     ['-0', '0'],
     ['0e400', '-0.0'],
   ])('calls %s and %s the same value', (a, b) => {
-    expect(compareResponses(side(`[${a}]`), side(`[${b}]`))?.isSame).toBe(true);
+    expect(compareBodies(`[${a}]`, `[${b}]`).isSame).toBe(true);
   });
 
   it('compares a JSON null body as a real value', () => {
-    expect(compareResponses(side('null'), side('null'))?.isSame).toBe(true);
-    expect(compareResponses(side('null'), side('0'))?.differentFields).toEqual([
-      { path: '(root)', valueA: null, valueB: 0 },
+    expect(compareBodies('null', 'null').isSame).toBe(true);
+    expect(compareBodies('null', '0').differences).toEqual([
+      { path: '(root)', textA: 'null', textB: '0' },
     ]);
   });
 
   it('compares the text when a body is not JSON', () => {
-    expect(compareResponses(side('plain'), side('plain'))?.isSame).toBe(true);
-    expect(compareResponses(side('<p>'), side('{"a":1}'))?.differentFields).toEqual([
-      { path: '(raw)', valueA: '<p>', valueB: '{"a":1}' },
+    expect(compareBodies('plain', 'plain')).toEqual({
+      isSame: true,
+      differences: [],
+      bodyA: null,
+      bodyB: null,
+    });
+    expect(compareBodies('<p>', '{"a":1}').differences).toEqual([
+      { path: '(raw)', textA: '"<p>"', textB: '"{"a":1}"' },
     ]);
   });
 
   it('is different when one side has no body because the request failed', () => {
-    expect(compareResponses(side('{}'), side(null, null))).toMatchObject({
-      isSame: false,
-      statusSame: false,
-      bodySame: false,
-      differentFields: [],
-    });
+    const result = compareBodies('{}', null);
+    expect(result).toMatchObject({ isSame: false, differences: [], bodyB: null });
+    expect(result.bodyA?.text).toBe('{}');
+    expect(compareBodies(null, null).isSame).toBe(false);
   });
-});
 
-describe('getDifferentFieldPaths', () => {
-  it('collects each path once', () => {
-    const field = (path: string) => ({ path, valueA: 1, valueB: 2 });
-    expect(getDifferentFieldPaths([field('a.b'), field('c[0]'), field('a.b')])).toEqual(
-      new Set(['a.b', 'c[0]'])
-    );
+  it('cuts very long values in the list', () => {
+    const [{ textA, textB }] = compareBodies('a'.repeat(5000), 'b').differences;
+    expect(textA).toBe(`"${'a'.repeat(999)}…`);
+    expect(textB).toBe('"b"');
+  });
+
+  /** Lines of a body that are marked as different */
+  const marked = (a: string, b: string) => {
+    const { bodyA, bodyB } = compareBodies(a, b);
+    return [bodyA!, bodyB!].map(({ text, marks }) => {
+      const lines = text.split('\n');
+      expect(marks).toHaveLength(lines.length);
+      return lines.filter((_line, index) => marks[index] === 1).map((line) => line.trim());
+    });
+  };
+
+  it('marks the lines of the differences on both sides, in any key order', () => {
+    expect(
+      marked(
+        '{"same":"x","user":{"name":"Kim"},"list":[10,20],"flag":false}',
+        '{"flag":true,"list":[10],"user":{"name":"Lee"},"same":"x"}'
+      )
+    ).toEqual([
+      ['"name": "Kim"', '20', '"flag": false'],
+      ['"flag": true,', '"name": "Lee"'],
+    ]);
+  });
+
+  it('marks everything inside of an object that only one side has', () => {
+    expect(marked('{"a":{"b":[1,{}],"c":[]},"d":1}', '{"d":1}')).toEqual([
+      ['"a": {', '"b": [', '1,', '{}', '],', '"c": []', '},'],
+      [],
+    ]);
+  });
+
+  it('marks a key with a dot without the nested field of the same name', () => {
+    expect(marked('{"a.b":1,"a":{"b":2},"":3}', '{"a.b":9,"a":{"b":2},"":9}')).toEqual([
+      ['"a.b": 1,', '"": 3'],
+      ['"a.b": 9,', '"": 9'],
+    ]);
+  });
+
+  it('marks differences inside a top-level array', () => {
+    expect(marked('[{"id":"a"},null,[7]]', '[{"id":"x"},1,{}]')).toEqual([
+      ['"id": "a"', 'null,', '[', '7', ']'],
+      ['"id": "x"', '1,', '{}'],
+    ]);
   });
 });
 
 describe('formatDiffValue', () => {
   it.each([
-    [undefined, '(missing)'],
     [null, 'null'],
     ['text', '"text"'],
     ['', '""'],

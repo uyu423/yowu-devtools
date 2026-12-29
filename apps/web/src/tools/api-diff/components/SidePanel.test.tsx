@@ -1,54 +1,66 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { EditorView } from '@codemirror/view';
+import { screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { useState, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
 import type { ResponseError, ResponseSide, ResponseTab } from '../types';
-import { SidePanel } from '.';
+import { compareBodies } from '../utils/comparison';
+import { SidePanel } from './SidePanel';
 
-const json = (value: unknown): ResponseSide => ({
+const answer = (rawBody: string | null, overrides: Partial<ResponseSide> = {}): ResponseSide => ({
   ok: true,
   status: 200,
   elapsedMs: 1500,
   sizeBytes: 2048,
   headers: { 'content-type': 'application/json', 'x-id': '7' },
-  rawBody: JSON.stringify(value),
-  parsedJson: value,
+  rawBody,
   method: 'direct',
+  ...overrides,
 });
-const failed = (overrides: Partial<ResponseSide> = {}): ResponseSide => ({
+const json = (value: unknown) => answer(JSON.stringify(value));
+const failed = (error: ResponseError): ResponseSide => ({
   ok: false,
   status: null,
   elapsedMs: 3,
   sizeBytes: null,
   headers: {},
   rawBody: null,
-  error: { code: 'NETWORK_ERROR', message: 'socket closed' },
-  ...overrides,
+  error,
 });
 
-function setup(props: Partial<ComponentProps<typeof SidePanel>> = {}, entry = '/') {
+const CURL = "curl \\\n  -X POST \\\n  'https://a.dev/users'";
+
+interface Options extends Partial<ComponentProps<typeof SidePanel>> {
+  /** Body of the other side */
+  other?: string;
+}
+
+function setup({ other, response = null, ...props }: Options = {}, entry = '/') {
+  const comparison =
+    response && compareBodies(response.rawBody, other ?? response.rawBody);
   function Host() {
     const [tab, setTab] = useState<ResponseTab>('body');
     return (
       <SidePanel
         side="A"
         domain="https://a.dev"
-        response={null}
+        curl={CURL}
+        response={response}
+        formatted={comparison?.bodyA}
+        isLoading={false}
         activeTab={tab}
         onTabChange={setTab}
-        method="POST"
-        path="/users"
-        params={[]}
-        headers={[]}
-        body='{"n":1}'
         {...props}
       />
     );
   }
   return renderApp(<Host />, entry);
 }
-const tab = (name: string) => screen.getAllByRole('button', { name })[0];
+const tab = (name: string) => screen.getByRole('tab', { name });
+const choose = (name: string) => screen.getByRole('button', { name });
+const copyButton = () => screen.getByRole('button', { name: /^Copy/ });
 const originalCreate = URL.createObjectURL;
 const originalRevoke = URL.revokeObjectURL;
 
@@ -59,21 +71,27 @@ beforeEach(() => {
 afterEach(() => {
   URL.createObjectURL = originalCreate;
   URL.revokeObjectURL = originalRevoke;
-  document.documentElement.classList.remove('dark');
 });
 
 describe('response summary', () => {
   it('waits for a response', () => {
     setup();
-    expect(screen.getByText('Response A')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Response A' })).toBeTruthy();
     expect(screen.getByText('https://a.dev')).toBeTruthy();
     expect(screen.getByText('No response yet')).toBeTruthy();
-    expect(screen.queryByTitle('Copy')).toBeNull();
+    expect(copyButton()).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('button', { name: 'Download JSON' })).toBeNull();
+  });
+
+  it('shows that a request is running', () => {
+    setup({ isLoading: true });
+    expect(screen.getByText('Processing...')).toBeTruthy();
+    expect(screen.queryByText('No response yet')).toBeNull();
   });
 
   it('shows status, time, size and how the request was sent', () => {
-    setup({ response: { ...json({}), method: 'extension' } });
-    for (const text of ['200', '1.50s', '2 KB', 'via Extension']) {
+    setup({ response: answer('{}', { method: 'extension' }) });
+    for (const text of ['200 OK', '1.50s', '2 KB', 'via Extension']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
   });
@@ -91,8 +109,8 @@ describe('body tab', () => {
         list: [1, [], {}],
       }),
     });
-    const tree = container.querySelector('.font-mono.text-sm')!;
-    expect(JSON.parse(tree.textContent!)).toEqual({
+    const tree = container.querySelector('.json-tree-view')!;
+    expect(JSON.parse(tree.textContent!.replaceAll('▾', ''))).toEqual({
       s: 'text',
       n: 1.5,
       t: true,
@@ -106,95 +124,55 @@ describe('body tab', () => {
   });
 
   it('highlights only the fields that differ', () => {
-    setup({
-      response: json({ same: 'x', user: { name: 'Kim' }, list: [10, 20], flag: false }),
-      differentFields: [
-        { path: 'user.name', valueA: 'Kim', valueB: 'Lee' },
-        { path: 'list[1]', valueA: 20, valueB: undefined },
-        { path: 'flag', valueA: false, valueB: true },
-      ],
-    });
-    const marked = (text: string) => screen.getByText(text).className.includes('bg-yellow-100');
-    for (const text of ['"name"', '"Kim"', '20', '"flag"', 'false']) {
-      expect([text, marked(text)]).toEqual([text, true]);
-    }
-    for (const text of ['"same"', '"x"', '"user"', '10']) {
-      expect([text, marked(text)]).toEqual([text, false]);
-    }
-  });
-
-  it('highlights differences inside a top-level array', () => {
-    setup({
-      side: 'B',
-      response: json([{ id: 'a' }, { id: 'b' }]),
-      differentFields: [{ path: '[1].id', valueA: 'x', valueB: 'b' }],
-    });
-    expect(screen.getByText('"b"').className).toContain('bg-yellow-100');
-    expect(screen.getByText('"a"').className).not.toContain('bg-yellow-100');
-  });
-
-  it('highlights a null and an empty or replaced container that differ in an array', () => {
     const { container } = setup({
-      response: json([null, [], {}, [7], null]),
-      differentFields: [
-        { path: '[0]', valueA: null, valueB: 1 },
-        { path: '[1]', valueA: [], valueB: 1 },
-        { path: '[2]', valueA: {}, valueB: 1 },
-        { path: '[3]', valueA: [7], valueB: 1 },
-      ],
+      response: json({ same: 'x', user: { name: 'Kim' }, list: [10, 20], flag: false }),
+      other: '{"flag":true,"list":[10],"user":{"name":"Lee"},"same":"x"}',
     });
-    const marked = [...container.querySelectorAll('.bg-yellow-100')].map((e) => e.textContent);
-    expect(marked).toEqual(['null', '[]', '{}', '[7]']);
-  });
-
-  it('highlights a key with a dot without marking the nested field of the same name', () => {
-    setup({
-      response: json({ 'a.b': 1, a: { b: 2 }, '': 3 }),
-      differentFields: [
-        { path: '["a.b"]', valueA: 1, valueB: 9 },
-        { path: '[""]', valueA: 3, valueB: 9 },
-      ],
-    });
-    const marked = (text: string) => screen.getByText(text).className.includes('bg-yellow-100');
-    expect(['1', '2', '3'].map(marked)).toEqual([true, false, true]);
+    const marked = [...container.querySelectorAll('[data-marked]')];
+    expect(marked.map((row) => row.textContent)).toEqual(['"name":"Kim"', '20', '"flag":false']);
   });
 
   it('shows and copies large integers exactly in every view', async () => {
-    const { user, container } = setup({
-      response: { ...json({ id: 9007199254740992 }), rawBody: '{"id":9007199254740993}' },
-    });
+    const { user, container } = setup({ response: answer('{"id":9007199254740993}') });
     expect(screen.getByText('9007199254740993')).toBeTruthy();
-    await user.click(screen.getByTitle('Copy'));
+    await user.click(copyButton());
     expect(await navigator.clipboard.readText()).toBe('{\n  "id": 9007199254740993\n}');
-    await user.click(screen.getByRole('button', { name: 'Pretty' }));
+    await user.click(choose('Pretty'));
     expect(container.querySelector('.cm-content')!.textContent).toContain('9007199254740993');
   });
 
-  it('switches between tree, indented and raw JSON', async () => {
+  it('switches between tree and indented JSON', async () => {
     const { user, container } = setup({ response: json({ a: { b: 1 } }) });
-    await user.click(screen.getByRole('button', { name: 'Pretty' }));
+    await user.click(choose('Pretty'));
     const lines = [...container.querySelectorAll('.cm-line')].map((l) => l.textContent);
     expect(lines).toEqual(['{', '  "a": {', '    "b": 1', '  }', '}']);
-    await user.click(screen.getAllByRole('button', { name: 'Raw' })[1]);
-    expect(screen.getByText('{"a":{"b":1}}').tagName).toBe('PRE');
-    await user.click(screen.getByRole('button', { name: 'Tree' }));
+    expect(container.querySelector('.cm-content')!.getAttribute('aria-label')).toBe('Response A');
+    await user.click(choose('Tree'));
     expect(screen.getByText('"b"')).toBeTruthy();
   });
 
-  it('follows a change to the dark theme in the indented view', async () => {
+  it.each([
+    ['light', false],
+    ['dark', true],
+  ])('shows the indented view in the %s theme of the page', async (theme, isDark) => {
+    localStorage.setItem(STORAGE_KEYS.common.theme, theme);
     const { user, container } = setup({ response: json({ a: 1 }) });
-    await user.click(screen.getByRole('button', { name: 'Pretty' }));
-    const editorClass = () => container.querySelector('.cm-editor')!.className;
-    const light = editorClass();
-    act(() => document.documentElement.classList.add('dark'));
-    await waitFor(() => expect(editorClass()).not.toBe(light));
+    await user.click(choose('Pretty'));
+    const view = EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)!;
+    expect(view.state.facet(EditorView.darkTheme)).toBe(isDark);
   });
 
   it('shows a body that is not JSON as text', () => {
-    setup({ response: { ...json(undefined), rawBody: '<h1>Hi</h1>' } });
+    setup({ response: answer('<h1>Hi</h1>') });
     expect(screen.getByText(/Response is not valid JSON/)).toBeTruthy();
     expect(screen.getByText('<h1>Hi</h1>')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Tree' })).toBeNull();
+  });
+
+  it('shows the text without a judgement if the comparison failed', () => {
+    setup({ response: json({ a: 1 }), formatted: undefined });
+    expect(screen.getByText('{"a":1}')).toBeTruthy();
+    expect(screen.queryByText(/Response is not valid JSON/)).toBeNull();
   });
 });
 
@@ -206,19 +184,17 @@ describe('other tabs', () => {
     expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['x-id', '7']);
   });
 
-  it('shows the unformatted body and the matching cURL command', async () => {
+  it('shows the unformatted body and the cURL command', async () => {
     const { user } = setup({ response: json({ a: 1 }) });
     await user.click(tab('Raw'));
     expect(screen.getByText('{"a":1}')).toBeTruthy();
     await user.click(tab('Curl'));
-    const command = screen.getByText(/^curl/).textContent;
-    expect(command).toContain("'https://a.dev/users'");
-    expect(command).toContain('-X POST');
-    expect(command).toContain(`-d '{"n":1}'`);
+    expect(screen.getByText("'https://a.dev/users'")).toBeTruthy();
   });
 
   it('says when headers or body are empty', async () => {
-    const { user } = setup({ response: { ...json(undefined), headers: {}, rawBody: '' } });
+    const { user } = setup({ response: answer('', { headers: {} }) });
+    expect(screen.getByText('No body')).toBeTruthy();
     await user.click(tab('Headers'));
     expect(screen.getByText('No headers')).toBeTruthy();
     await user.click(tab('Raw'));
@@ -228,13 +204,22 @@ describe('other tabs', () => {
 
 describe('failed requests', () => {
   it('explains the error and toggles its technical message', async () => {
-    const { user } = setup({ response: failed() });
+    const { user } = setup({
+      response: failed({ code: 'NETWORK_ERROR', message: 'socket closed' }),
+    });
     expect(screen.getByText('Network error')).toBeTruthy();
     expect(screen.queryByText('socket closed')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Show details' }));
+    await user.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.getByText('socket closed')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Hide details' }));
+    await user.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.queryByText('socket closed')).toBeNull();
+  });
+
+  it('still shows the cURL command, to try it elsewhere', async () => {
+    const { user } = setup({ response: failed({ code: 'CORS_ERROR' }) });
+    await user.click(tab('Curl'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText("'https://a.dev/users'")).toBeTruthy();
   });
 
   it.each<[ResponseError, string]>([
@@ -255,14 +240,14 @@ describe('failed requests', () => {
     [{ code: 'CANCELLED' }, '요청이 취소되었습니다'],
     [{ code: 'UNKNOWN' }, '알 수 없는 오류가 발생했습니다'],
   ])('explains %j in the language of the page', (error, text) => {
-    setup({ response: failed({ error }) }, '/ko-KR/');
+    setup({ response: failed(error) }, '/ko-KR/');
     expect(screen.getByText(text)).toBeTruthy();
   });
 
   it('offers no details when there are none', () => {
-    setup({ response: failed({ error: { code: 'NETWORK_ERROR' } }) });
+    setup({ response: failed({ code: 'NETWORK_ERROR' }) });
     expect(screen.getByText('Network error')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Show details' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
   });
 });
 
@@ -270,30 +255,31 @@ describe('copy and download', () => {
   it('copies what the current tab shows', async () => {
     const { user } = setup({ response: json({ a: 1 }) });
     const copy = async () => {
-      await user.click(screen.getByTitle('Copy'));
+      await user.click(copyButton());
       return navigator.clipboard.readText();
     };
+    expect(copyButton().getAttribute('aria-label')).toBe('Copy Response A (Body)');
     expect(await copy()).toBe('{\n  "a": 1\n}');
     await user.click(tab('Headers'));
     expect(await copy()).toBe('content-type: application/json\nx-id: 7');
     await user.click(tab('Raw'));
     expect(await copy()).toBe('{"a":1}');
     await user.click(tab('Curl'));
-    expect(await copy()).toMatch(/^curl [^]*https:\/\/a\.dev\/users/);
-    expect(toast.success).toHaveBeenCalledWith('Copied!');
+    expect(await copy()).toBe(CURL);
+    expect(toast.success).toHaveBeenCalledTimes(4);
   });
 
   it('copies a body that is not JSON unchanged', async () => {
-    const { user } = setup({ response: { ...json(undefined), rawBody: 'a  b' } });
-    await user.click(screen.getByTitle('Copy'));
+    const { user } = setup({ response: answer('a  b') });
+    await user.click(copyButton());
     expect(await navigator.clipboard.readText()).toBe('a  b');
   });
 
   it('reports a refused clipboard', async () => {
     const { user } = setup({ response: json({}) });
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
-    await user.click(screen.getByTitle('Copy'));
-    expect(toast.error).toHaveBeenCalledWith('Failed to copy');
+    await user.click(copyButton());
+    expect(toast.error).toHaveBeenCalledOnce();
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -311,7 +297,7 @@ describe('copy and download', () => {
       name = this.download;
     });
     const { user } = setup({ side: 'B', response: json({ a: '값' }) });
-    await user.click(screen.getByTitle('Download JSON'));
+    await user.click(screen.getByRole('button', { name: 'Download JSON' }));
     expect(name).toBe('response-b.json');
     const reader = new FileReader();
     reader.readAsText(blob!);
@@ -319,11 +305,8 @@ describe('copy and download', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:body');
   });
 
-  it('downloads nothing when the request failed', async () => {
-    const create = (URL.createObjectURL = vi.fn(() => 'blob:x'));
-    const { user } = setup({ response: failed() });
-    await user.click(screen.getByTitle('Download JSON'));
-    expect(create).not.toHaveBeenCalled();
-    expect(toast.success).not.toHaveBeenCalled();
+  it('offers no download when the request failed', () => {
+    setup({ response: failed({ code: 'NETWORK_ERROR' }) });
+    expect(screen.queryByRole('button', { name: 'Download JSON' })).toBeNull();
   });
 });

@@ -1,13 +1,11 @@
-/**
- * cURL Generation Utilities for API Response Diff
- */
+import type { ApiDiffState, KeyValuePair } from '../types';
 
-import type { HttpMethod, KeyValuePair } from '../types';
-
-/**
- * Build URL from domain, path, and params
- */
-export const buildUrl = (domain: string, path: string, params: KeyValuePair[]): string => {
+/** URL from domain, path and parameters */
+export const buildUrl = (
+  domain: string,
+  path: string,
+  params: KeyValuePair[]
+): string => {
   const cleanDomain = domain.replace(/\/+$/, '');
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
 
@@ -20,55 +18,36 @@ export const buildUrl = (domain: string, path: string, params: KeyValuePair[]): 
   return queryParams ? `${url}?${queryParams}` : url;
 };
 
-/**
- * Quote a value as one POSIX shell argument
- */
-const shellQuote = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`;
+/** Quote a value as one POSIX shell argument */
+const shellQuote = (value: string): string =>
+  `'${value.replace(/'/g, "'\\''")}'`;
 
-/**
- * Generate cURL command from request configuration
- */
+/** The request to one of the domains as a cURL command */
 export const generateCurl = (
   domain: string,
-  path: string,
-  method: HttpMethod,
-  params: KeyValuePair[],
-  headers: KeyValuePair[],
-  body?: string
+  {
+    method,
+    path,
+    params,
+    headers,
+    body,
+  }: Pick<ApiDiffState, 'method' | 'path' | 'params' | 'headers' | 'body'>
 ): string => {
-  const url = buildUrl(domain, path, params);
-  const parts: string[] = ['curl'];
+  const parts = ['curl'];
+  if (method !== 'GET') parts.push(`-X ${method}`);
+  parts.push(shellQuote(buildUrl(domain, path, params)));
 
-  // Add method
-  if (method !== 'GET') {
-    parts.push(`-X ${method}`);
+  const usedHeaders = headers.filter((h) => h.key.trim());
+  for (const { key, value } of usedHeaders) {
+    parts.push(`-H ${shellQuote(`${key}: ${value}`)}`);
   }
 
-  // Add URL
-  parts.push(shellQuote(url));
-
-  // Add headers
-  headers
-    .filter((h) => h.key.trim())
-    .forEach((h) => {
-      parts.push(`-H ${shellQuote(`${h.key}: ${h.value}`)}`);
-    });
-
-  // Add Content-Type header if body exists and not already specified
   if (body && method !== 'GET') {
-    const hasContentType = headers.some(
-      (h) => h.key.toLowerCase() === 'content-type'
-    );
-    if (!hasContentType) {
+    if (!usedHeaders.some((h) => h.key.toLowerCase() === 'content-type')) {
       parts.push("-H 'Content-Type: application/json'");
     }
-  }
-
-  // Add body
-  if (body && method !== 'GET') {
     parts.push(`-d ${shellQuote(body)}`);
   }
 
   return parts.join(' \\\n  ');
 };
-

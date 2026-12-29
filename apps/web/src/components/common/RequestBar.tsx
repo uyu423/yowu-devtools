@@ -15,6 +15,8 @@ interface RequestBarProps<M extends string> {
   onChange: (value: string) => void;
   /** Gets the pasted text instead of the field */
   onPaste?: (text: string) => void;
+  /** The user has left the field or pressed Enter in it */
+  onCommit?: () => void;
   placeholder?: string;
   /** What is wrong with the text, or missing */
   error?: string;
@@ -35,6 +37,7 @@ export function RequestBar<M extends string>({
   value,
   onChange,
   onPaste,
+  onCommit,
   placeholder,
   error,
   disabled = false,
@@ -79,6 +82,12 @@ export function RequestBar<M extends string>({
             onPaste(event.clipboardData.getData('text'));
           })
         }
+        onBlur={onCommit}
+        onKeyDown={(event) => {
+          // With Ctrl or ⌘ it is the shortcut that runs the request
+          const isShortcut = event.ctrlKey || event.metaKey;
+          if (event.key === 'Enter' && !isShortcut) onCommit?.();
+        }}
         placeholder={placeholder}
         disabled={disabled}
         autoComplete="off"

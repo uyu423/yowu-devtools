@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { KeyValuePair } from '../types';
-import { buildUrl, generateCurl } from '.';
+import type { HttpMethod, KeyValuePair } from '../types';
+import { buildUrl, generateCurl as generate } from './curl';
 
 const kv = (key: string, value: string): KeyValuePair => ({ id: `${key}-${value}`, key, value });
+const generateCurl = (
+  domain: string,
+  path: string,
+  method: HttpMethod,
+  params: KeyValuePair[],
+  headers: KeyValuePair[],
+  body = ''
+) => generate(domain, { path, method, params, headers, body });
 
 describe('buildUrl', () => {
   it('joins domain and path with exactly one slash', () => {

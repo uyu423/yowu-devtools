@@ -2,8 +2,12 @@ import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import { renderApp } from '@/test/renderApp';
-import type { ResponseTab } from '../types';
-import { HistorySidebar, ResultBanner, SidePanel, TopSharedPanel } from '.';
+import { DEFAULT_STATE } from '../state';
+import type { ResponseSide, ResponseTab } from '../types';
+import { DifferenceTable } from './DifferenceTable';
+import { HistorySidebar } from './HistorySidebar';
+import { RequestForm } from './RequestForm';
+import { SidePanel } from './SidePanel';
 
 const KO = '/ko-KR/api-diff/';
 const noop = () => {};
@@ -26,36 +30,20 @@ it('has every text in all five languages', () => {
 
 describe('Korean page', () => {
   it('names the parameter and header fields', () => {
-    const row = [{ id: '1', key: '', value: '' }];
     renderApp(
-      <TopSharedPanel
-        domainA=""
-        domainB=""
-        method="GET"
-        path="/"
-        params={row}
-        headers={row}
-        body=""
-        isExecuting={false}
-        includeCookies={false}
-        presets={[]}
-        extensionStatus="not-installed"
-        onDomainAChange={noop}
-        onDomainBChange={noop}
-        onMethodChange={noop}
-        onPathChange={noop}
-        onParamsChange={noop}
-        onHeadersChange={noop}
-        onBodyChange={noop}
-        onExecute={noop}
-        onIncludeCookiesChange={noop}
-        onAddPreset={vi.fn()}
-        onRemovePreset={noop}
-        onClearAllPresets={noop}
-        onExportPresets={noop}
-        onImportPresets={vi.fn()}
-        onCheckExtension={noop}
-      />,
+      <RequestForm
+        state={DEFAULT_STATE}
+        onChange={noop}
+        showsMissing={false}
+        isRunning={false}
+        onRun={noop}
+        onStop={noop}
+        domainARef={null}
+        domainBRef={null}
+        pathRef={null}
+      >
+        {null}
+      </RequestForm>,
       KO
     );
     expect(screen.getByPlaceholderText('파라미터')).toBeTruthy();
@@ -65,63 +53,66 @@ describe('Korean page', () => {
 
   it('marks a missing value in the result table', () => {
     renderApp(
-      <ResultBanner
-        hasResponses
-        comparison={{
-          isSame: false,
-          statusSame: true,
-          bodySame: false,
-          statusA: 200,
-          statusB: 200,
-          differentFields: [
-            { path: 'a', valueA: undefined, valueB: 1 },
-            { path: 'b', valueA: 1, valueB: undefined },
-          ],
-        }}
+      <DifferenceTable
+        differences={[
+          { path: 'a', textB: '1' },
+          { path: 'b', textA: '1' },
+        ]}
       />,
       KO
     );
     expect(screen.getAllByText('없음')).toHaveLength(2);
   });
 
-  const panel = (activeTab: ResponseTab, headers: Record<string, string> = {}) =>
+  const panel = (activeTab: ResponseTab, response: Partial<ResponseSide> = {}) =>
     renderApp(
       <SidePanel
         side="A"
         domain=""
-        response={{ ok: false, status: null, elapsedMs: 1, sizeBytes: null, headers, rawBody: null }}
+        curl=""
+        response={{
+          ok: true,
+          status: 204,
+          elapsedMs: 1,
+          sizeBytes: null,
+          headers: {},
+          rawBody: null,
+          ...response,
+        }}
+        formatted={null}
+        isLoading={false}
         activeTab={activeTab}
         onTabChange={noop}
-        method="GET"
-        path="/"
-        params={[]}
-        headers={[]}
-        body=""
       />,
       KO
     );
 
-  it('names the tabs, the failed status and empty contents of a response', () => {
+  it('names the tabs and empty contents of a response', () => {
     const { unmount } = panel('headers');
     for (const name of ['바디', '헤더', 'Raw', 'Curl']) {
-      expect(screen.getByRole('button', { name })).toBeTruthy();
+      expect(screen.getByRole('tab', { name })).toBeTruthy();
     }
-    expect(screen.getByText('오류')).toBeTruthy();
     expect(screen.getByText('헤더 없음')).toBeTruthy();
     unmount();
     panel('raw');
     expect(screen.getByText('바디 없음')).toBeTruthy();
   });
 
+  it('names a failed request', () => {
+    panel('headers', { status: null, error: { code: 'NETWORK_ERROR' } });
+    expect(screen.getByText('오류')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('네트워크 오류');
+  });
+
   it('names the columns of the response headers', () => {
-    panel('headers', { 'x-id': '7' });
+    panel('headers', { headers: { 'x-id': '7' } });
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['헤더', '값']);
   });
 
   it('shows the age and the delete button of history items', () => {
     const now = new Date('2026-03-10T12:00:00Z').getTime();
     vi.useFakeTimers({ now, toFake: ['Date'] });
-    const ages = { now: 0, minutes: 5 * 60_000, hours: 3 * 3_600_000, days: 2 * 86_400_000 };
+    const ages = { now: 0, minutes: 5 * 60_000, hours: 3 * 3_600_000, days: 3 * 86_400_000 };
     renderApp(
       <HistorySidebar
         isOpen
@@ -138,7 +129,7 @@ describe('Korean page', () => {
       />,
       KO
     );
-    for (const text of ['방금 전', '5분 전', '3시간 전', '2일 전']) {
+    for (const text of ['지금', '5분 전', '3시간 전', '3일 전']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getAllByTitle('삭제')).toHaveLength(4);

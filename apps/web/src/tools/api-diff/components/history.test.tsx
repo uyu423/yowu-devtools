@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import type { HistoryItem } from '../types';
-import { HistorySidebar } from '.';
+import { HistorySidebar } from './HistorySidebar';
 
 const NOW = new Date('2026-03-10T12:00:00Z').getTime();
 const MINUTE = 60_000;
@@ -81,12 +81,12 @@ describe('HistorySidebar', () => {
     );
     const age = (path: string) =>
       screen.getByText(path).parentElement!.nextElementSibling!.textContent;
-    expect(age('/now')).toBe('Just now');
-    expect(age('/min')).toBe('59m ago');
-    expect(age('/hour')).toBe('23h ago');
-    expect(age('/day')).toBe('6d ago');
-    expect(age('unnamed request')).toBe('1m ago');
-    expect(age('/old')).toBe(new Date(old.ts).toLocaleDateString());
+    expect(age('/now')).toBe('now');
+    expect(age('/min')).toBe('59 min. ago');
+    expect(age('/hour')).toBe('23 hr. ago');
+    expect(age('/day')).toBe('6 days ago');
+    expect(age('unnamed request')).toBe('1 min. ago');
+    expect(age('/old')).toBe(new Date(old.ts).toLocaleDateString('en-US'));
   });
 
   it('clears all only after a confirmation', async () => {

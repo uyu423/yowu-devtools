@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ExactNumber, getResponseJson, parseJson, stringifyJson } from '.';
+import { ExactNumber, parseJson, stringifyJson } from './json';
 
 const nativeParse = JSON.parse;
 afterEach(() => {
@@ -58,18 +58,5 @@ describe('stringifyJson', () => {
     expect(stringifyJson([9007199254740993n, new ExactNumber('1e400')])).toBe(
       '[9007199254740993,1e400]'
     );
-  });
-});
-
-describe('getResponseJson', () => {
-  it('reads the exact value of a stored response from its text', () => {
-    expect(
-      getResponseJson({ rawBody: '[9007199254740993]', parsedJson: [9007199254740992] })
-    ).toEqual([9007199254740993n]);
-  });
-
-  it('has no value without a response or for a body that is not JSON', () => {
-    expect(getResponseJson(null)).toBeUndefined();
-    expect(getResponseJson({ rawBody: '<p>' })).toBeUndefined();
   });
 });

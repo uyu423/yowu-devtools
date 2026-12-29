@@ -13,7 +13,7 @@ import { detectLocale } from '@/lib/i18nUtils';
 import { createInstallController } from '@/lib/pwa/installController';
 import { renderApp } from '@/test/renderApp';
 import { WarningBanner } from '@/tools/api-burst-test/components/WarningBanner';
-import { ResultBanner } from '@/tools/api-diff/components/ResultBanner';
+import { ComparisonPanel } from '@/tools/api-diff/components/ComparisonPanel';
 import { useDomainPresets } from '@/tools/api-diff/hooks/useDomainPresets';
 import { useHistory } from '@/tools/api-diff/hooks/useHistory';
 import { useApiHistory } from '@/tools/api-tester/hooks/useApiHistory';
@@ -239,16 +239,12 @@ describe('sizes of panels', () => {
   it('height of the differences in API Diff', () => {
     store('api-diff:ui:diff-table-height', '345');
     const { container } = renderApp(
-      <ResultBanner
-        hasResponses
-        comparison={{
-          isSame: false,
-          statusSame: true,
-          bodySame: false,
-          statusA: 200,
-          statusB: 200,
-          differentFields: [{ path: 'a', valueA: 1, valueB: 2 }],
-        }}
+      <ComparisonPanel
+        responses={null}
+        comparison={null}
+        isComparing={false}
+        isLoading={false}
+        error={null}
       />
     );
     expect(container.querySelector('[style*="345px"]')).not.toBeNull();

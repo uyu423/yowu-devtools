@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CodeMirror from '@uiw/react-codemirror';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { Download, Send } from 'lucide-react';
+import { CodeView } from '@/components/common/CodeView';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { JsonTreeView } from '@/components/common/JsonTreeView';
 import { KeyValueTable } from '@/components/common/KeyValueTable';
-import { LargeTextView } from '@/components/common/LargeTextView';
 import { OpenInJsonButton } from '@/components/common/OpenInJsonButton';
 import { Panel } from '@/components/common/Panel';
+import { PlainText } from '@/components/common/PlainText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { CopyButton } from '@/components/ui/CopyButton';
@@ -17,14 +16,12 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Spinner } from '@/components/ui/Spinner';
 import { Tabs } from '@/components/ui/Tabs';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { base64ToBytes } from '@/lib/base64';
 import { downloadFile } from '@/lib/download';
 import { formatDuration, formatFileSize } from '@/lib/format';
 import type { HttpFailure } from '@/lib/http';
 import { formatStatus, getStatusTone } from '@/lib/http/status';
 import { buildLocalePath } from '@/lib/i18nUtils';
-import { indexTextLines } from '@/lib/jsonLines';
 import type { ResponseData } from '../types';
 import { parseResponseBody } from '../utils';
 
@@ -225,10 +222,16 @@ function Answer({ response }: { response: ResponseData }) {
           />
         )}
         {activeTab === 'body' && parsedBody?.type === 'yaml' && (
-          <CodeView text={parsedBody.data} />
+          <CodeView
+            text={parsedBody.data}
+            label={t('tool.apiTester.responseBody')}
+          />
         )}
         {activeTab === 'body' && parsedBody?.type === 'text' && (
-          <PlainText text={parsedBody.data} />
+          <PlainText
+            text={parsedBody.data}
+            label={t('tool.apiTester.responseBody')}
+          />
         )}
         {activeTab === 'body' && parsedBody?.type === 'image' && (
           <div className="flex justify-center p-3">
@@ -272,6 +275,8 @@ interface JsonBodyProps {
 }
 
 function JsonBody({ raw, formatted, viewMode }: JsonBodyProps) {
+  const { t } = useI18n();
+  const label = t('tool.apiTester.responseBody');
   switch (viewMode) {
     case 'tree':
       return (
@@ -282,36 +287,8 @@ function JsonBody({ raw, formatted, viewMode }: JsonBodyProps) {
         />
       );
     case 'pretty':
-      return <CodeView text={formatted} />;
+      return <CodeView text={formatted} label={label} />;
     case 'raw':
-      return <PlainText text={raw} />;
+      return <PlainText text={raw} label={label} />;
   }
-}
-
-function PlainText({ text }: { text: string }) {
-  const { t } = useI18n();
-  const lines = useMemo(() => indexTextLines(text), [text]);
-  return (
-    <LargeTextView
-      text={text}
-      lines={lines}
-      label={t('tool.apiTester.responseBody')}
-      className="h-full p-3"
-    />
-  );
-}
-
-/** Text with line numbers and lines that can be folded */
-function CodeView({ text }: { text: string }) {
-  const isDark = useResolvedTheme() === 'dark';
-  return (
-    <CodeMirror
-      value={text}
-      height="100%"
-      theme={isDark ? oneDark : undefined}
-      editable={false}
-      basicSetup={{ lineNumbers: true, foldGutter: true }}
-      className="h-full"
-    />
-  );
 }
