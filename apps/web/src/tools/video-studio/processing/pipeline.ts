@@ -158,8 +158,11 @@ interface Range {
   end: number;
 }
 
+/** The settings that change the length of the video */
+type TimeConfig = Pick<VideoPipelineConfig, 'trim' | 'cut'>;
+
 /** The part of the input that trimming keeps. */
-function getTrimmedRange({ trim }: VideoPipelineConfig, videoDuration: number): Range {
+function getTrimmedRange({ trim }: TimeConfig, videoDuration: number): Range {
   return trim.enabled && trim.end > trim.start
     ? { start: trim.start, end: trim.end }
     : { start: 0, end: videoDuration };
@@ -169,7 +172,7 @@ function getTrimmedRange({ trim }: VideoPipelineConfig, videoDuration: number): 
  * The parts to remove, in order and without overlaps.
  * Times count from the start of the trimmed video, like the timestamps FFmpeg filters see.
  */
-function getRemovedRanges(config: VideoPipelineConfig, trimmed: Range): Range[] {
+function getRemovedRanges(config: TimeConfig, trimmed: Range): Range[] {
   if (!config.cut.enabled) return [];
 
   const ranges = config.cut.segments
@@ -195,7 +198,7 @@ function getRemovedRanges(config: VideoPipelineConfig, trimmed: Range): Range[] 
 /**
  * Length of the exported video in seconds, after trimming and removing segments
  */
-export function getOutputDuration(config: VideoPipelineConfig, videoDuration: number): number {
+export function getOutputDuration(config: TimeConfig, videoDuration: number): number {
   const trimmed = getTrimmedRange(config, videoDuration);
   return getRemovedRanges(config, trimmed).reduce(
     (duration, { start, end }) => duration - (end - start),

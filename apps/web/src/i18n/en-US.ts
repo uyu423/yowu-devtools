@@ -146,7 +146,7 @@ export const enUS = {
     },
     videoFormat: {
       mp4: 'MP4 (H.264)',
-      webm: 'WebM (VP9)',
+      webm: 'WebM (VP8)',
     },
     // Preset Management
     preset: {
@@ -1135,15 +1135,11 @@ export const enUS = {
       urlDecodeTooltip: 'Decode URL-encoded values for better readability',
       cookieDecode: 'Cookie decode',
       cookieDecodeTooltip: 'Decode URL-encoded cookie values',
-      hideSensitiveValues: 'Hide sensitive values',
-      hideSensitiveTooltip:
-        'Mask Authorization headers and other sensitive data',
       emptyState: 'Paste a cURL command to parse and visualize',
       noQueryParams: 'No query parameters',
       noHeaders: 'No headers',
       noBody: 'No body',
       disabled: 'disabled',
-      sensitive: 'sensitive',
       raw: 'Raw',
       parsed: 'Parsed',
       code: 'Code',
@@ -1192,7 +1188,7 @@ export const enUS = {
       hideHistory: 'Hide History',
       searchHistory: 'Search history...',
       noMatchingRequests: 'No matching requests',
-      queryParams: 'Query',
+      queryParams: 'Query Parameters',
       headers: 'Headers',
       body: 'Body',
       response: 'Response',
@@ -1285,6 +1281,23 @@ export const enUS = {
       processing: 'Processing...',
       delete: 'Delete',
       requestName: 'Request name',
+      requestBody: 'Request Body',
+      noBody: 'This request does not have a body',
+      parameter: 'Parameter',
+      header: 'Header',
+      key: 'Key',
+      value: 'Value',
+      add: 'Add',
+      remove: 'Remove',
+      fieldText: 'Text',
+      fieldFile: 'File',
+      justNow: 'just now',
+      minutesAgo: '{n}m ago',
+      hoursAgo: '{n}h ago',
+      daysAgo: '{n}d ago',
+      curlApplied: 'cURL parsed and applied',
+      curlFailed: 'cURL parse failed: {message}',
+      pasteAsUrl: 'Paste as URL',
       timeoutError: 'Request timeout after {ms}ms',
       networkError: 'Network error',
       permissionDenied:
@@ -1555,24 +1568,14 @@ export const enUS = {
       },
       cut: {
         title: 'Remove Segments',
-        mode: 'Mode',
-        removeSegment: 'Remove Segment',
-        splitInto: 'Split Into Clips',
         segmentsToRemove: 'Segments to Remove',
         addSegment: 'Add Segment',
         noSegments:
           'No segments added. Click "Add Segment" to remove parts of the video.',
         nothingLeft:
           'The segments cover the whole video, so there is nothing left to export.',
-        numberOfClips: 'Number of Clips',
-        clips: 'clips',
-        eachClipDuration: 'Each clip duration',
-        splitNote:
-          'Video will be split into equal-length clips and downloaded as a ZIP file.',
         removeHint:
           'Add time segments you want to remove from the video. Multiple segments can be removed at once.',
-        splitHint:
-          'Split the video into multiple equal-length clips. Each clip will be exported separately as a ZIP file.',
       },
       crop: {
         title: 'Crop',
@@ -1944,7 +1947,7 @@ export const enUS = {
     curl: {
       title: 'cURL Command Parser & Viewer',
       description:
-        'Paste a cURL command to see its method, URL, query parameters, headers, cookies and body. Mask secrets or open the request in the API Tester.',
+        'Paste a cURL command to see its method, URL, query parameters, headers, cookies and body. Copy single values or open the request in the API Tester.',
     },
     apiTester: {
       title: 'Online API Tester & REST Client',
@@ -1964,7 +1967,7 @@ export const enUS = {
     videoStudio: {
       title: 'Video Trimmer, Cropper & Converter',
       description:
-        'Trim, split, crop and resize videos and export them as MP4 or WebM. Videos are processed in your browser and never uploaded.',
+        'Trim videos, remove parts, crop, resize and export them as MP4 or WebM. Videos are processed in your browser and never uploaded.',
     },
     apiBurstTest: {
       title: 'HTTP API Load Testing Tool',

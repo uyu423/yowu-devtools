@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { renderApp } from '@/test/renderApp';
 import type { KeyValueItem } from '../types';
 import { KeyValueEditor } from './KeyValueEditor';
 
@@ -11,7 +12,7 @@ const items: KeyValueItem[] = [
 
 function setup(props: Partial<Parameters<typeof KeyValueEditor>[0]> = {}) {
   const onChange = vi.fn<(items: KeyValueItem[]) => void>();
-  render(<KeyValueEditor items={items} onChange={onChange} {...props} />);
+  renderApp(<KeyValueEditor items={items} onChange={onChange} {...props} />);
   return onChange;
 }
 

@@ -48,7 +48,7 @@ export const RESIZE_MODE_OPTIONS: { value: string; label: string; description: s
 
 export const EXPORT_FORMAT_OPTIONS: { value: string; label: string; mimeType: string; extension: string }[] = [
   { value: 'mp4', label: 'MP4 (H.264)', mimeType: 'video/mp4', extension: '.mp4' },
-  { value: 'webm', label: 'WebM (VP9)', mimeType: 'video/webm', extension: '.webm' },
+  { value: 'webm', label: 'WebM (VP8)', mimeType: 'video/webm', extension: '.webm' },
 ];
 
 // Pipeline steps for video processing (thumbnail is separate - it outputs image, not video)

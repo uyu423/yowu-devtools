@@ -152,7 +152,7 @@ export const esES = {
     },
     videoFormat: {
       mp4: 'MP4 (H.264)',
-      webm: 'WebM (VP9)',
+      webm: 'WebM (VP8)',
     },
     // Preset Management
     preset: {
@@ -1159,15 +1159,11 @@ export const esES = {
         'Decodificar valores codificados en URL para mejor legibilidad',
       cookieDecode: 'Decodificar cookie',
       cookieDecodeTooltip: 'Decodificar valores de cookie codificados en URL',
-      hideSensitiveValues: 'Ocultar valores sensibles',
-      hideSensitiveTooltip:
-        'Enmascarar encabezados Authorization y otros datos sensibles',
       emptyState: 'Pega un comando cURL para analizar y visualizar',
       noQueryParams: 'Sin parámetros de consulta',
       noHeaders: 'Sin encabezados',
       noBody: 'Sin cuerpo',
       disabled: 'deshabilitado',
-      sensitive: 'sensible',
       raw: 'Crudo',
       parsed: 'Analizado',
       code: 'Código',
@@ -1216,7 +1212,7 @@ export const esES = {
       hideHistory: 'Ocultar historial',
       searchHistory: 'Buscar historial...',
       noMatchingRequests: 'No hay solicitudes coincidentes',
-      queryParams: 'Consulta',
+      queryParams: 'Parámetros de consulta',
       headers: 'Encabezados',
       body: 'Cuerpo',
       response: 'Respuesta',
@@ -1224,7 +1220,7 @@ export const esES = {
       direct: 'Directo',
       extension: 'Extensión',
       copyAsCurl: 'Copiar como cURL',
-      extensionConnected: 'CORS Bypass Listo',
+      extensionConnected: 'Bypass de CORS listo',
       extensionNotConnected: 'No conectado',
       installExtension: 'Instalar extensión',
       installExtensionTooltip:
@@ -1270,7 +1266,7 @@ export const esES = {
       corsNoAllowedOrigins: 'No hay dominios en la lista permitida',
       corsOriginAdded: 'Dominio añadido a la lista de bypass CORS',
       corsOriginRemoved: 'Dominio eliminado de la lista de bypass CORS',
-      bodyNone: 'none',
+      bodyNone: 'ninguno',
       bodyRaw: 'raw',
       bodyJson: 'JSON',
       bodyUrlencoded: 'x-www-form-urlencoded',
@@ -1308,6 +1304,23 @@ export const esES = {
       processing: 'Procesando...',
       delete: 'Eliminar',
       requestName: 'Nombre de solicitud',
+      requestBody: 'Cuerpo de la solicitud',
+      noBody: 'Esta solicitud no tiene cuerpo',
+      parameter: 'Parámetro',
+      header: 'Encabezado',
+      key: 'Clave',
+      value: 'Valor',
+      add: 'Añadir',
+      remove: 'Eliminar',
+      fieldText: 'Texto',
+      fieldFile: 'Archivo',
+      justNow: 'ahora mismo',
+      minutesAgo: 'hace {n} min',
+      hoursAgo: 'hace {n} h',
+      daysAgo: 'hace {n} d',
+      curlApplied: 'Comando cURL aplicado a la solicitud',
+      curlFailed: 'No se pudo analizar el comando cURL: {message}',
+      pasteAsUrl: 'Pegar como URL',
       timeoutError: 'Tiempo de espera agotado después de {ms}ms',
       networkError: 'Error de red',
       permissionDenied:
@@ -1586,24 +1599,14 @@ export const esES = {
       },
       cut: {
         title: 'Eliminar segmentos',
-        mode: 'Modo',
-        removeSegment: 'Eliminar segmento',
-        splitInto: 'Dividir en clips',
         segmentsToRemove: 'Segmentos a eliminar',
         addSegment: 'Añadir segmento',
         noSegments:
           'No hay segmentos añadidos. Haz clic en "Añadir segmento" para eliminar partes del video.',
         nothingLeft:
           'Los segmentos cubren todo el video, por lo que no queda nada que exportar.',
-        numberOfClips: 'Número de clips',
-        clips: 'clips',
-        eachClipDuration: 'Duración de cada clip',
-        splitNote:
-          'El video se dividirá en clips de igual duración y se descargará como archivo ZIP.',
         removeHint:
           'Añade segmentos de tiempo que quieras eliminar del video. Se pueden eliminar múltiples segmentos a la vez.',
-        splitHint:
-          'Divide el video en múltiples clips de igual duración. Cada clip se exportará por separado como archivo ZIP.',
       },
       crop: {
         title: 'Recortar área',
@@ -1934,7 +1937,7 @@ export const esES = {
     curl: {
       title: 'Analizar comandos cURL online',
       description:
-        'Pega un comando cURL y consulta su método, URL, parámetros, cabeceras, cookies y cuerpo. Oculta datos sensibles o ábrelo en API Tester.',
+        'Pega un comando cURL y consulta su método, URL, parámetros, cabeceras, cookies y cuerpo. Copia cada valor o ábrelo en API Tester.',
     },
     apiTester: {
       title: 'Probar APIs REST online (cliente HTTP)',
@@ -1954,7 +1957,7 @@ export const esES = {
     videoStudio: {
       title: 'Recortar y convertir vídeos online',
       description:
-        'Corta fragmentos de vídeo, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
+        'Acorta vídeos, elimina partes, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
     },
     apiBurstTest: {
       title: 'Prueba de carga para API HTTP',

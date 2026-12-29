@@ -118,6 +118,24 @@ describe('character rules', () => {
     expect(result()).toMatch(/^[!@#$%^&*_+\-=|?]{16}$/);
   });
 
+  // 256 is no multiple of 10 or 26: with a plain remainder, the bytes from 250 (or
+  // 234) on would make the first characters more likely than the others
+  it.each([
+    ['digits', { includeNumbers: true }, 248, '8901234567890123'],
+    ['lowercase letters', { includeLowercase: true }, 250, 'abcdefghijklmnop'],
+  ])('gives all %s the same chance', (_name, options, firstByte, expected) => {
+    let next = firstByte;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      // A Uint8Array starts again at 0 after 255
+      (array as Uint8Array).forEach((_, i, bytes) => (bytes[i] = next++));
+      return array;
+    });
+    seed({ length: 16, ...NONE, ...options });
+    renderApp(<passwordTool.Component />);
+    // Every rejected byte is replaced by the next one
+    expect(result()).toBe(expected);
+  });
+
   it('asks for a character type when none is selected', async () => {
     seed({ ...NONE, includeNumbers: true });
     const { user } = renderApp(<passwordTool.Component />);

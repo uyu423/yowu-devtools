@@ -4,6 +4,38 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.11.0 (December 2026) - Help Below Every Tool, API Tester in Five Languages
+
+### App
+
+- ✨ Every tool now has help below it: what it does, how to use it, examples and common questions. It is available in all five languages, also offline
+- ✨ The help names the limits of a tool, such as file sizes and formats. For the API tools it explains CORS, the browser extension and which data goes to the server you enter
+- 🔧 After a deploy, search engines that support IndexNow are told which pages changed
+
+### API Tester
+
+- 🌐 Buttons, headings, fields, times in the history and messages about pasted cURL commands are translated. They were English in every language
+
+### Cron Parser
+
+- 🐛 7 as a day of the week, also in ranges such as `5-7`, is reported as invalid for Kubernetes, which only accepts 0 to 6. Auto detection no longer offers Kubernetes for such a schedule. UNIX cron and Jenkins still accept 7 for Sunday
+
+### Password Generator
+
+- 🔒 Every character of the chosen set is equally likely. The first characters of the set were slightly more likely than the others
+
+### Video Studio
+
+- 🐛 The output duration leaves out removed segments only as far as they lie inside the trimmed range, and overlapping ones only once
+- 🐛 The format is called WebM (VP8), which is what the exported file contains. The label said VP9
+- 🌐 The description no longer mentions splitting a video, which the tool does not do
+
+### cURL Parser
+
+- 🌐 The description no longer mentions masking secrets, which the tool does not do
+
+---
+
 ## v1.10.0 (December 2026) - Help Below Three Tools, Headings in Five Languages
 
 ### Time Converter / JSON Viewer / JWT Encoder

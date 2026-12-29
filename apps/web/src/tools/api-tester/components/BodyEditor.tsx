@@ -10,6 +10,7 @@ import { validateJson, formatJson, minifyJson, createKeyValueItem, generateId } 
 import { KeyValueEditor } from './KeyValueEditor';
 import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 
 interface BodyEditorProps {
@@ -18,15 +19,16 @@ interface BodyEditorProps {
   disabled?: boolean;
 }
 
-const BODY_TYPES: { kind: BodyKind; label: string }[] = [
-  { kind: 'none', label: 'none' },
-  { kind: 'text', label: 'raw' },
-  { kind: 'json', label: 'JSON' },
-  { kind: 'urlencoded', label: 'x-www-form-urlencoded' },
-  { kind: 'multipart', label: 'form-data' },
+const BODY_TYPES: { kind: BodyKind; labelKey: string }[] = [
+  { kind: 'none', labelKey: 'bodyNone' },
+  { kind: 'text', labelKey: 'bodyRaw' },
+  { kind: 'json', labelKey: 'bodyJson' },
+  { kind: 'urlencoded', labelKey: 'bodyUrlencoded' },
+  { kind: 'multipart', labelKey: 'bodyFormData' },
 ];
 
 export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled }) => {
+  const { t } = useI18n();
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
 
@@ -97,7 +99,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
               'disabled:opacity-50 disabled:cursor-not-allowed'
             )}
           >
-            {type.label}
+            {t(`tool.apiTester.${type.labelKey}`)}
           </button>
         ))}
       </div>
@@ -105,7 +107,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
       {/* Body content */}
       {body.kind === 'none' && (
         <div className="text-sm text-gray-500 dark:text-gray-400 py-4 text-center">
-          This request does not have a body
+          {t('tool.apiTester.noBody')}
         </div>
       )}
 
@@ -118,7 +120,7 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
                 {jsonValidation.valid ? (
                   <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
                     <Check className="w-4 h-4" />
-                    Valid JSON
+                    {t('tool.apiTester.validJson')}
                   </span>
                 ) : (
                   <span className="flex items-center gap-1 text-red-600 dark:text-red-400">
@@ -133,14 +135,14 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
                   disabled={disabled || !jsonValidation.valid}
                   className="text-xs px-2 py-1 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50"
                 >
-                  Format
+                  {t('tool.apiTester.formatJson')}
                 </button>
                 <button
                   onClick={() => handleTextChange(minifyJson(body.text))}
                   disabled={disabled || !jsonValidation.valid}
                   className="text-xs px-2 py-1 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 disabled:opacity-50"
                 >
-                  Minify
+                  {t('tool.apiTester.minifyJson')}
                 </button>
               </div>
             </div>
@@ -169,8 +171,6 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({ body, onChange, disabled
         <KeyValueEditor
           items={body.items}
           onChange={handleItemsChange}
-          keyPlaceholder="Key"
-          valuePlaceholder="Value"
           disabled={disabled}
         />
       )}
@@ -192,6 +192,8 @@ interface FormDataEditorProps {
 }
 
 const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabled }) => {
+  const { t } = useI18n();
+
   const handleAddItem = (type: 'text' | 'file') => {
     const newItem: FormDataItem = {
       id: generateId(),
@@ -240,8 +242,8 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               'text-gray-900 dark:text-gray-100'
             )}
           >
-            <option value="text">Text</option>
-            <option value="file">File</option>
+            <option value="text">{t('tool.apiTester.fieldText')}</option>
+            <option value="file">{t('tool.apiTester.fieldFile')}</option>
           </select>
 
           {/* Key input */}
@@ -249,7 +251,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             type="text"
             value={item.key}
             onChange={(e) => handleUpdateItem(item.id, { key: e.target.value })}
-            placeholder="Key"
+            placeholder={t('tool.apiTester.key')}
             disabled={disabled}
             className={cn(
               'w-32 h-8 px-2 py-1 text-sm rounded border',
@@ -265,7 +267,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               type="text"
               value={item.textValue || ''}
               onChange={(e) => handleUpdateItem(item.id, { textValue: e.target.value })}
-              placeholder="Value"
+              placeholder={t('tool.apiTester.value')}
               disabled={disabled}
               className={cn(
                 'flex-1 h-8 px-2 py-1 text-sm rounded border',
@@ -296,7 +298,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
                   'hover:bg-gray-100 dark:hover:bg-gray-700'
                 )}
               >
-                Choose File
+                {t('tool.apiTester.chooseFile')}
               </label>
               {item.fileName && (
                 <span className="text-sm text-gray-500 dark:text-gray-400 truncate">
@@ -312,7 +314,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
             disabled={disabled}
             className="p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
-            <span className="sr-only">Remove</span>×
+            <span className="sr-only">{t('tool.apiTester.remove')}</span>×
           </button>
         </div>
       ))}
@@ -324,14 +326,14 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
           disabled={disabled}
           className="text-sm text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
         >
-          + Add Text
+          {t('tool.apiTester.addText')}
         </button>
         <button
           onClick={() => handleAddItem('file')}
           disabled={disabled}
           className="text-sm text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"
         >
-          + Add File
+          {t('tool.apiTester.addFile')}
         </button>
       </div>
     </div>

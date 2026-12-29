@@ -99,12 +99,3 @@ export const QUALITY_PRESET_MAP: Record<QualityPreset, string> = {
   balanced: 'medium',
   high: 'slow',
 };
-
-/**
- * Format to codec mapping
- */
-export const FORMAT_CODEC_MAP: Record<ExportFormat, { video: string; audio: string }> = {
-  mp4: { video: 'libx264', audio: 'aac' },
-  webm: { video: 'libvpx-vp9', audio: 'libopus' },
-};
-

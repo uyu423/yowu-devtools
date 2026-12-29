@@ -324,6 +324,46 @@ describe('exporting', () => {
     });
   });
 
+  it('names the codecs that the export uses', async () => {
+    const { user } = await openWithVideo();
+    expect(button(/^MP4/).textContent).toContain('MP4 (H.264)');
+    await user.click(button(/^WebM/));
+    expect(button(/^WebM/).textContent).toContain('WebM (VP8)');
+    await user.click(button('Run & Export'));
+    await waitFor(() => expect(fake.exec).toHaveBeenCalled());
+    // libvpx is the VP8 encoder of FFmpeg, libvpx-vp9 the one for VP9
+    expect(command()).toContain('-c:v libvpx ');
+  });
+
+  it('shows the length of the export without the removed segments', () => {
+    const segments = (...times: [number, number][]) =>
+      times.map(([start, end], index) => ({ id: String(index), start, end }));
+    const outputDuration = (state: Partial<VideoStudioState>) => {
+      localStorage.setItem(
+        buildToolStateKey('video-studio'),
+        JSON.stringify({
+          state: { ...videoStudioTool.defaultState, trimStart: 10, trimEnd: 50, ...state },
+          updatedAt: 0,
+        })
+      );
+      const { unmount } = open();
+      const text = screen.getByText('Output Duration').parentElement!.nextSibling!.textContent;
+      unmount();
+      return text;
+    };
+    // The length is 60 seconds until a video is open
+    const trimEnabled = true;
+    const cutEnabled = true;
+    expect(outputDuration({ trimEnabled })).toBe('0:40.00');
+    const inside = segments([20, 25]);
+    expect(outputDuration({ trimEnabled, cutEnabled, cutSegments: inside })).toBe('0:35.00');
+    expect(outputDuration({ trimEnabled, cutSegments: inside })).toBe('0:40.00');
+    expect(outputDuration({ cutEnabled, cutSegments: inside })).toBe('0:55.00');
+    // 20-30 is removed once; only 45-50 of the last one is in the trimmed range
+    const overlapping = segments([20, 28], [24, 30], [0, 5], [45, 60]);
+    expect(outputDuration({ trimEnabled, cutEnabled, cutSegments: overlapping })).toBe('0:25.00');
+  });
+
   it('leaves removed segments out of the export', async () => {
     const { user } = await openWithVideo();
     await user.click(toggle(1));

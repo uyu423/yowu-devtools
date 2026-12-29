@@ -278,6 +278,86 @@ describe('editing a request', () => {
   });
 });
 
+describe('other languages', () => {
+  /** What buttons, headings, lists and input fields say, without their numbers */
+  function labels() {
+    const texts = new Set<string>();
+    document
+      .querySelectorAll('button, h2, h3, label, option')
+      .forEach((element) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) texts.add(walker.currentNode.textContent!.trim());
+      });
+    for (const name of ['placeholder', 'title', 'alt', 'aria-label']) {
+      document
+        .querySelectorAll(`[${name}]`)
+        .forEach((element) => texts.add(element.getAttribute(name)!));
+    }
+    return texts;
+  }
+  async function labelsIn(path: string, send: string) {
+    const texts = new Set<string>();
+    fetchMock.mockImplementation(
+      async () =>
+        new Response('{"a":1}', { headers: { 'Content-Type': 'application/json' } })
+    );
+    const items = (['text', 'file'] as const).map((type) => ({ id: type, key: '', type }));
+    for (const body of [
+      { kind: 'none' },
+      { kind: 'json', text: '{}' },
+      { kind: 'multipart', items },
+    ] as ApiTesterState['body'][]) {
+      const { user, unmount } = setup(
+        { method: 'POST', url: 'https://api.test/', queryParams: [kv('', '')], body },
+        path
+      );
+      labels().forEach((text) => texts.add(text));
+      if (body.kind === 'json') {
+        await user.click(button(send));
+        await screen.findByText('200 OK');
+        labels().forEach((text) => texts.add(text));
+      }
+      unmount();
+    }
+    return texts;
+  }
+  // Names from HTTP and the file format, the same everywhere
+  const NAMES = [
+    ...['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
+    ...['raw', 'JSON', 'x-www-form-urlencoded', 'form-data'],
+    // Set by the libraries for toasts (sonner) and code (CodeMirror)
+    ...['Notifications alt+T', 'Unfold line'],
+  ];
+
+  it.each([
+    ['/ko-KR/api-tester/', '전송'],
+    ['/ja-JP/api-tester/', '送信'],
+    ['/zh-CN/api-tester/', '发送'],
+    ['/es-ES/api-tester/', 'Enviar'],
+  ])('%s has no English buttons, headings or fields', async (path, send) => {
+    const english = await labelsIn(PATH, 'Send');
+    for (const name of ['Query Parameters', 'Request Body', 'Copy as cURL', 'Pretty']) {
+      expect(english).toContain(name);
+    }
+    const untranslated = [...(await labelsIn(path, send))].filter(
+      (text) => /[a-z]{2}/i.test(text) && english.has(text) && !NAMES.includes(text)
+    );
+    expect(untranslated).toEqual([]);
+  });
+
+  it('reports the result of a pasted command in the language of the page', async () => {
+    const { user } = setup({}, '/ko-KR/api-tester/');
+    const input = screen.getByPlaceholderText('URL 입력 또는 cURL 명령어 붙여넣기');
+    await user.click(input);
+    await user.paste('curl https://api.test/');
+    expect(await screen.findByText('cURL 명령어를 요청에 적용했습니다')).toBeTruthy();
+    await user.click(input);
+    await user.paste('curl\\ https://api.test/ -d a=1');
+    expect(await screen.findByText(/^cURL 명령어를 읽지 못했습니다: ./)).toBeTruthy();
+    expect(button('URL로 붙여넣기')).toBeTruthy();
+  });
+});
+
 describe('cURL', () => {
   it('fills the form from a pasted command', async () => {
     const { user } = setup();

@@ -119,6 +119,29 @@ describe('request list', () => {
     expect(row('/f').textContent).not.toContain('ago');
   });
 
+  it.each([
+    ['/ko-KR/', ['방금 전', '5분 전', '2시간 전', '6일 전', '2026. 3. 2.']],
+    ['/es-ES/', ['ahora mismo', 'hace 5 min', 'hace 2 h', 'hace 6 d', '2/3/2026']],
+  ])('writes the times of %s in its language', (path, times) => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    const ages = [0, 5 * MINUTE, 2 * HOUR, 6 * DAY, 8 * DAY];
+    renderApp(
+      <HistorySidebar
+        history={ages.map((age, id) => item(`r${id}`, { timestamp: NOW - age }))}
+        favorites={new Set()}
+        isOpen
+        onSelect={vi.fn()}
+        onToggleFavorite={vi.fn()}
+        onDelete={vi.fn()}
+        onClear={vi.fn()}
+        onRename={vi.fn()}
+        onToggle={vi.fn()}
+      />,
+      path
+    );
+    times.forEach((time, id) => expect(row(`/r${id}`).textContent).toContain(time));
+  });
+
   it('selects a request', async () => {
     const { user, onSelect } = setup();
     await user.click(screen.getByText('List orders'));

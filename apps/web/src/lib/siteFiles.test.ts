@@ -30,7 +30,29 @@ import {
 } from '../../site-files';
 
 const JSON_LD = 'script[type="application/ld+json"]';
-const toolsWithHelp = ['/json', '/time', '/jwt-encoder'];
+const toolsWithHelp = [
+  '/json',
+  '/url',
+  '/base64',
+  '/time',
+  '/yaml',
+  '/diff',
+  '/cron',
+  '/hash',
+  '/uuid',
+  '/password',
+  '/url-parser',
+  '/regex',
+  '/jwt-decoder',
+  '/jwt-encoder',
+  '/string-length',
+  '/curl',
+  '/api-tester',
+  '/api-diff',
+  '/image-studio',
+  '/video-studio',
+  '/api-burst-test',
+];
 
 describe('page list', () => {
   it('has the tools of the app in the same order', () => {
@@ -472,7 +494,8 @@ it('has one small file per tool and language for the running app', () => {
       .sort()
   );
   for (const name of names) {
-    const hasHelp = toolsWithHelp.some((path) => name.endsWith(`${path}.json`));
+    const tool = tools.find(({ id }) => name.endsWith(`/${id}.json`))!;
+    const hasHelp = toolsWithHelp.includes(tool.path);
     expect('help' in JSON.parse(files[name]), name).toBe(hasHelp);
     expect(new Blob([files[name]]).size, name).toBeLessThan(
       hasHelp ? 6000 : 2500

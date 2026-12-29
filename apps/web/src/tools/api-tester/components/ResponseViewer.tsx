@@ -492,7 +492,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
               <div className="flex justify-center p-4">
                 <img
                   src={parsedBody.data as string}
-                  alt="Response"
+                  alt={t('tool.apiTester.response')}
                   className="max-w-full max-h-96 rounded-lg shadow"
                 />
               </div>
