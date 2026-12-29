@@ -42,7 +42,8 @@ export function Panel({
     >
       {title && (
         <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-2 rounded-t-lg border-b border-line bg-surface-muted px-3">
-          <Heading id={id} className="text-sm font-semibold">
+          {/* The padding shows only when the buttons wrap below the heading */}
+          <Heading id={id} className="py-1.5 text-sm font-semibold">
             {title}
           </Heading>
           {help && <HelpTip content={help} labelId={id} position="bottom" />}
