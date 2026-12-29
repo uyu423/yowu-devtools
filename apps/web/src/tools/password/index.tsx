@@ -121,15 +121,22 @@ function generatePassword(state: PasswordToolState): string {
     throw new Error('At least one character type must be selected');
   }
   
-  // Generate password using crypto.getRandomValues for secure randomness
+  // The 256 values of a byte cannot be shared out evenly among the characters.
+  // Bytes above the last full multiple are replaced by new ones: with a plain
+  // remainder they would favour the first characters.
+  const limit = 256 - (256 % charset.length);
   const randomBytes = new Uint8Array(state.length);
-  crypto.getRandomValues(randomBytes);
-  
+
   let password = '';
-  for (let i = 0; i < state.length; i++) {
-    password += charset[randomBytes[i] % charset.length];
+  while (password.length < state.length) {
+    crypto.getRandomValues(randomBytes);
+    for (const byte of randomBytes) {
+      if (byte < limit && password.length < state.length) {
+        password += charset[byte % charset.length];
+      }
+    }
   }
-  
+
   return password;
 }
 
