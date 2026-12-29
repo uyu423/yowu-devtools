@@ -4,6 +4,31 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.15.0 (December 2026) - Same Buttons, Fields and Dialogs in All Tools
+
+### All Tools
+
+- ✨ Buttons, options, tabs, dialogs, messages and file areas look and work the same in most places (#61)
+- ✨ Every dialog and side panel keeps the keyboard focus, closes with Escape and returns the focus to the button that opened it
+- ✨ File selection, presets, history entries, regex matches and studio steps work with the keyboard
+- ✨ Help icons open with a click or tap, not only on hover
+- ✨ Screen readers announce errors and progress, and which option, tab or section is selected or open
+- ✨ Controls are larger on touch screens, and copy buttons confirm with a check mark
+- 🔧 Deleting all presets, the history or stored data asks in a dialog. Before, it was a second click or a browser prompt
+- 🔧 Selected options have a light blue background. Solid blue is for the main action
+
+### API Tester, API Diff and API Burst Test
+
+- 🔧 Buttons keep their text on small screens
+- 🔧 **API Tester**: "Send to API Diff" is a menu with sides A and B, and the actions of a history entry are always visible
+- 🐛 **API Diff**: errors while importing presets are shown in the language of the page
+
+### Video Studio
+
+- ✨ The timeline moves with the arrow keys
+
+---
+
 ## v1.14.0 (December 2026) - New Base for the Design
 
 - 🔧 The app needs Chrome 111, Edge 111, Safari 16.4 or Firefox 128, or a newer version. It is styled with Tailwind CSS 4 now, which requires them (#60)
