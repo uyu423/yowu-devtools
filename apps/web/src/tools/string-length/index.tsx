@@ -17,6 +17,7 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { formatNumber } from '@/lib/format';
 import { toast } from 'sonner';
 
 interface StringLengthToolState {
@@ -307,7 +308,7 @@ const StringLengthTool: React.FC = () => {
           {stats.map(([key, value]) => (
             <div key={key} className="min-w-0">
               <p className="text-xl font-semibold tabular-nums">
-                {value.toLocaleString(locale)}
+                {formatNumber(value, locale)}
                 {key === 'bytes' && <span className="ml-0.5 text-sm">B</span>}
               </p>
               <p className="text-muted">{t(`tool.stringLength.${key}`)}</p>

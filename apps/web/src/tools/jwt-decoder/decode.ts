@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/format';
 import { base64UrlDecode } from '@/lib/jwtUtils';
 
 type JsonObject = Record<string, unknown>;
@@ -74,5 +75,5 @@ export function formatClaimTime(claim: unknown, locale: string): string {
   const date = new Date((claim as number) * 1000);
   return Number.isNaN(date.getTime())
     ? String(claim)
-    : date.toLocaleString(locale);
+    : formatDateTime(date, locale);
 }

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatDate } from '@/lib/format';
 import type { PipelinePreset } from './pipelinePreset';
 
 export interface PipelinePresetDialogProps<S>
@@ -24,12 +25,11 @@ export interface PipelinePresetDialogProps<S>
   getSteps: (settings: S) => string[];
 }
 
-const formatDate = (timestamp: number, locale: string) =>
-  new Date(timestamp).toLocaleDateString(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+const DAY_WITH_MONTH_NAME: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+};
 
 /** Presets of Image Studio and Video Studio: a name for the current settings */
 export function PipelinePresetDialog<S extends { exportFormat: string }>({
@@ -68,7 +68,7 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
           <span className="flex items-baseline gap-2">
             <span className="truncate font-medium">{preset.name}</span>
             <span className="shrink-0 text-xs text-muted">
-              {formatDate(preset.createdAt, locale)}
+              {formatDate(preset.createdAt, locale, DAY_WITH_MONTH_NAME)}
             </span>
           </span>
           {preset.description && (

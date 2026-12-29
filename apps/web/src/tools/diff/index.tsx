@@ -9,6 +9,8 @@ import { ActionBar } from '@/components/common/ActionBar';
 import { FileDownload } from '@/components/common/FileDownload';
 import { Panel } from '@/components/common/Panel';
 import { getMimeType } from '@/lib/fileUtils';
+import { formatNumber } from '@/lib/format';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -200,6 +202,7 @@ const DiffTool: React.FC = () => {
     );
   }, [hasDiff, debouncedLeft, debouncedRight, ignoreOptions, state.contextLines]);
 
+  const { locale } = useI18n();
   const [counts, addedText, removedText] =
     state.view === 'hunk'
       ? [lineStats, 'tool.diff.addedLines', 'tool.diff.removedLines']
@@ -302,10 +305,10 @@ const DiffTool: React.FC = () => {
               !characterError && (
                 <>
                   <Badge tone="success">
-                    {t(addedText).replace('{n}', String(counts.added))}
+                    {t(addedText).replace('{n}', formatNumber(counts.added, locale))}
                   </Badge>
                   <Badge tone="danger">
-                    {t(removedText).replace('{n}', String(counts.removed))}
+                    {t(removedText).replace('{n}', formatNumber(counts.removed, locale))}
                   </Badge>
                 </>
               )
@@ -596,6 +599,7 @@ const CollapsedSection: React.FC<{
   startIdx,
   lineNumWidth,
 }) => {
+  const { locale } = useI18n();
   const hiddenLines = isExpanded
     ? lineDiff.slice(startIdx, startIdx + hiddenCount)
     : [];
@@ -609,7 +613,7 @@ const CollapsedSection: React.FC<{
         onClick={() => onToggle(gapKey)}
         className="w-full rounded-none bg-surface-muted font-sans text-xs focus-visible:-outline-offset-2"
       >
-        {isExpanded ? collapseText : expandText.replace('{n}', String(hiddenCount))}
+        {isExpanded ? collapseText : expandText.replace('{n}', formatNumber(hiddenCount, locale))}
       </Button>
       {hiddenLines.map((line, idx) => (
         <HunkLine key={idx} line={line} lineNumWidth={lineNumWidth} />

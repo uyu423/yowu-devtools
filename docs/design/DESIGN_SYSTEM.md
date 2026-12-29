@@ -471,6 +471,14 @@ Sources:
 
 **Focus**: the skip link is the first stop. After another tool is opened, the focus is on `main` unless it is already inside. Closing a menu, a dialog or the palette returns it to the button that opened it.
 
+### Numbers and dates
+
+`src/lib/format.ts` is the only place that turns numbers, sizes, durations and dates into text. It uses `Intl` with the locale of the page and keeps the formatters. Do not call `toLocaleString` or create a formatter elsewhere.
+
+- This is for what people read. A result that is copied or parsed stays exactly as it is, whatever the language: time stamps, the formats of the time tool, the run dates of cron, JSON, exported files, cURL, hashes and SQL.
+- `tabular-nums` where numbers change (progress, counters, time) or stand in columns.
+- Values that the user types back, such as time codes of a video, keep their fixed form.
+
 ## Mobile and touch
 
 - No horizontal scrolling of the page at 320px. Tables, code and diffs scroll in their own area.

@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { toast } from 'sonner';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+import { formatNumber } from '@/lib/format';
 
 export interface FileSource {
   /** Gets the content of a text file */
@@ -13,14 +14,14 @@ export interface FileSource {
   maxSize?: number;
 }
 
-function formatLimit(bytes: number) {
+function formatLimit(bytes: number, locale: string) {
   const [value, unit] =
     bytes >= 1024 * 1024
       ? [bytes / 1024 / 1024, 'MB']
       : bytes >= 1024
         ? [bytes / 1024, 'KB']
         : [bytes, 'B'];
-  return `${Number(value.toFixed(1))}${unit}`;
+  return `${formatNumber(value, locale, { maximumFractionDigits: 1 })}${unit}`;
 }
 
 /** Same rules as the `accept` attribute, which dropped files bypass */
@@ -46,7 +47,7 @@ export function useFileLoader({
   accept,
   maxSize = 10 * 1024 * 1024,
 }: FileSource) {
-  const { t } = useOptionalI18n();
+  const { t, locale } = useOptionalI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -55,7 +56,7 @@ export function useFileLoader({
     if (!file) return;
     if (file.size > maxSize) {
       toast.error(
-        t('common.fileTooLarge').replace('{size}MB', formatLimit(maxSize))
+        t('common.fileTooLarge').replace('{size}MB', formatLimit(maxSize, locale))
       );
       return;
     }
@@ -94,7 +95,7 @@ export function useFileLoader({
     isDragging,
     isLoading,
     /** Accepted types and size limit */
-    limits: `${types} • ${t('common.max')} ${formatLimit(maxSize)}`,
+    limits: `${types} • ${t('common.max')} ${formatLimit(maxSize, locale)}`,
     openDialog: () => inputRef.current?.click(),
     onChoose: (event: ChangeEvent<HTMLInputElement>) => {
       readFile(event.target.files?.[0]);

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { useFileLoader } from '@/hooks/useFileLoader';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { formatFileSize } from '@/lib/format';
+import { formatDateTime, formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -35,7 +35,7 @@ function FilePanel({ file, onFileChange }: FilePanelProps) {
   const details = [
     [t('tool.hash.file'), file.name],
     [t('tool.hash.fileSize'), formatFileSize(file.size, locale)],
-    [t('tool.hash.modified'), new Date(file.lastModified).toLocaleString(locale)],
+    [t('tool.hash.modified'), formatDateTime(file.lastModified, locale)],
   ];
 
   return (

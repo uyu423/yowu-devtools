@@ -540,7 +540,7 @@ describe('replacement', () => {
     });
     expect(await screen.findByPlaceholderText(/^The result is too long/)).toBeTruthy();
     expect(replaced()).toBe('');
-    expect(screen.getByText('Matches (1000)')).toBeTruthy();
+    expect(screen.getByText('Matches (1,000)')).toBeTruthy();
   });
 
   it.each([

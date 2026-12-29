@@ -278,7 +278,8 @@ describe('characters people see', () => {
   });
 
   it('counts code points when the browser has no Intl.Segmenter', () => {
-    vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+    // Numbers are still formatted
+    vi.stubGlobal('Intl', { NumberFormat: Intl.NumberFormat, Segmenter: undefined });
     seed({ input: 'a😀' });
     renderApp(<stringLengthTool.Component />);
     expect(stat('Characters')).toBe('2');

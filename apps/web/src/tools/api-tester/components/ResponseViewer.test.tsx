@@ -79,7 +79,7 @@ describe('failed requests', () => {
   });
 
   it.each([
-    ['TIMEOUT', { timeoutMs: 5000 }, 'Request timeout after 5000ms'],
+    ['TIMEOUT', { timeoutMs: 5000 }, 'Request timeout after 5,000ms'],
     [
       'PERMISSION_DENIED',
       { origin: 'http://localhost:3000' },
@@ -101,8 +101,8 @@ describe('failed requests', () => {
   it('translates the explanation', () => {
     localStorage.setItem(STORAGE_KEYS.common.locale, 'ko-KR');
     setup(failure('TIMEOUT', 'x', { timeoutMs: 5000 }), false, '/ko-KR/api-tester/');
-    expect(screen.queryByText('Request timeout after 5000ms')).toBeNull();
-    expect(screen.getByText(/[가-힣].*5000ms|5000ms.*[가-힣]/)).toBeTruthy();
+    expect(screen.queryByText('Request timeout after 5,000ms')).toBeNull();
+    expect(screen.getByText(/[가-힣].*5,000ms|5,000ms.*[가-힣]/)).toBeTruthy();
   });
 
   it('shows and hides the technical details', async () => {

@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   formatAge,
+  formatClock,
+  formatDate,
+  formatDateTime,
   formatDecimals,
+  formatDistance,
   formatDuration,
   formatFileSize,
   formatNumber,
@@ -62,6 +66,46 @@ it.each([
 it('formats durations in the language of the page', () => {
   expect(formatDuration(1234, 'es-ES')).toBe('1,23s');
   expect(formatDuration(92_500, 'es-ES')).toBe('1m 32,5s');
+});
+
+describe('formatDate, formatDateTime and formatClock', () => {
+  const time = new Date(2026, 5, 13, 15, 4, 5);
+
+  it.each([
+    ['en-US', '6/13/2026', '6/13/2026, 3:04:05 PM', '03:04:05 PM'],
+    ['es-ES', '13/6/2026', '13/6/2026, 15:04:05', '15:04:05'],
+  ])('use the order of %s', (locale, date, dateTime, clock) => {
+    expect(formatDate(time, locale)).toBe(date);
+    expect(formatDateTime(time.getTime(), locale)).toBe(dateTime);
+    expect(formatClock(time, locale)).toBe(clock);
+  });
+
+  it('show an invalid date instead of failing', () => {
+    expect(formatDate(Number.NaN, 'en-US')).toBe('Invalid Date');
+  });
+});
+
+describe('formatDistance', () => {
+  const now = new Date(2026, 5, 20, 12).getTime();
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [0, 'en-US', 'in 0 seconds'],
+    [45_000, 'en-US', 'in 45 seconds'],
+    [5 * 60_000, 'en-US', 'in 5 minutes'],
+    [-2 * 3_600_000, 'en-US', '2 hours ago'],
+    [3 * 86_400_000, 'ko-KR', '3일 후'],
+    [65 * 86_400_000, 'en-US', 'in 2 months'],
+    [800 * 86_400_000, 'en-US', 'in 2 years'],
+  ])('shows %d ms from now in %s as %s', (offset, locale, text) => {
+    expect(formatDistance(now + offset, locale)).toBe(text);
+  });
 });
 
 describe('formatAge', () => {

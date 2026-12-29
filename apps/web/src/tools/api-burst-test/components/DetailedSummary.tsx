@@ -1,5 +1,6 @@
 import { useI18n } from '@/hooks/useI18nHooks';
 import {
+  formatClock,
   formatDecimals,
   formatDuration,
   formatFileSize,
@@ -14,19 +15,19 @@ export function DetailedSummary({ results }: { results: BurstTestResults }) {
   const { t, locale } = useI18n();
   const { totalRequests, successRequests, failedRequests, latency } = results;
   const text = (key: string) => t(`tool.apiBurstTest.results.${key}`);
-  const timeOfDay = (timestamp: number) =>
-    new Date(timestamp).toLocaleTimeString(locale, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
   const percent = (part: number) => formatPercent(part, totalRequests, locale);
 
   return (
     <ResultSection title={text('detailedSummary')}>
       <StatGrid>
-        <Stat label={text('startTime')} value={timeOfDay(results.startTime)} />
-        <Stat label={text('endTime')} value={timeOfDay(results.endTime)} />
+        <Stat
+          label={text('startTime')}
+          value={formatClock(results.startTime, locale)}
+        />
+        <Stat
+          label={text('endTime')}
+          value={formatClock(results.endTime, locale)}
+        />
         <Stat
           label={text('totalTime')}
           value={formatDuration(results.totalTimeMs, locale)}

@@ -24,6 +24,7 @@ import {
   translateLines,
   type JsonLines,
 } from '@/lib/jsonLines';
+import { formatNumber } from '@/lib/format';
 import type { RowSource } from '@/lib/rowScroller';
 import { cn } from '@/lib/utils';
 import { highlightMatches } from './highlightMatches';
@@ -49,7 +50,7 @@ interface JsonTreeViewProps {
 
 export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
   ({ text, lines: preparedLines, expandLevel, search, marks, className }) => {
-    const { t } = useOptionalI18n();
+    const { t, locale } = useOptionalI18n();
     const lines = useMemo(() => preparedLines ?? indexJsonLines(text), [preparedLines, text]);
     const match = search?.current ?? null;
 
@@ -172,6 +173,7 @@ export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
           isMarked={marks?.[line] === 1}
           search={search}
           t={t}
+          locale={locale}
           onToggle={toggle}
         />
       );
@@ -255,6 +257,7 @@ interface TreeRowProps {
   isMarked: boolean;
   search?: TextSearch;
   t: (key: string) => string;
+  locale: string;
   onToggle: (line: number) => void;
 }
 
@@ -271,6 +274,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
   isMarked,
   search,
   t,
+  locale,
   onToggle,
 }) => {
   const depth = getDepth(lines, line);
@@ -328,7 +332,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
     const isArray = text[valueStart] === '[';
     const summary = t(isArray ? 'common.jsonItems' : 'common.jsonKeys').replace(
       '{count}',
-      String(lines.counts[line])
+      formatNumber(lines.counts[line], locale)
     );
     const hasComma = text[getLineEnd(text, lines.starts, closingLine) - 1] === ',';
     return (

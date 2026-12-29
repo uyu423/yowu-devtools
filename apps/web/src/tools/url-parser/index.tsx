@@ -16,6 +16,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { formatNumber } from '@/lib/format';
 
 interface QueryStringToolState {
   input: string;
@@ -68,7 +69,7 @@ const decodeComponent = (text: string): string => {
 };
 
 const QueryStringTool: React.FC = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<QueryStringToolState>('url-parser', DEFAULT_STATE);
 
@@ -297,7 +298,7 @@ const QueryStringTool: React.FC = () => {
 
         {!error && params.length > 0 && (
           <Panel
-            title={`${t('tool.urlParser.parameters')} (${params.length})`}
+            title={`${t('tool.urlParser.parameters')} (${formatNumber(params.length, locale)})`}
             contentClassName="overflow-auto"
             actions={
               <CopyButton

@@ -1,4 +1,6 @@
 import { useId, type ReactNode } from 'react';
+import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge } from './Badge';
 import { FOCUS_RING_INSET } from './controlStyles';
@@ -37,6 +39,7 @@ export function Tabs<T extends string>({
   panelClassName,
 }: TabsProps<T>) {
   const id = useId();
+  const { locale } = useOptionalI18n();
   const tabId = (tab: T) => `${id}-${tab}`;
   return (
     <div className={cn('flex min-w-0 flex-col', className)}>
@@ -70,7 +73,9 @@ export function Tabs<T extends string>({
               >
                 {/* The space separates them in the name */}
                 {tab.label}{' '}
-                {tab.count !== undefined && <Badge>{tab.count}</Badge>}
+                {tab.count !== undefined && (
+                  <Badge>{formatNumber(tab.count, locale)}</Badge>
+                )}
               </button>
             );
           })}
