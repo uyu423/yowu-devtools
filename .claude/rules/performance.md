@@ -40,8 +40,9 @@ Measure before you optimise: React Profiler, `pnpm build` for sizes, an input of
 
 Keys: "Storage keys" in AGENTS.md.
 
-- Every access can throw: storage may be blocked, full or hold broken data. Write with `storeItem` from `src/lib/safeStorage.ts`. Read in `try`, also at module level and in `useState` initialisers, and check the shape of what you read.
-- A failed write must not break the tool. Never write unprotected in an effect: the error would unmount the page.
+- Every access can throw: storage may be blocked, full or hold broken data. Use `safeLocalStorage` and `safeSessionStorage` from `src/lib/safeStorage.ts` (enforced by ESLint; inline scripts need their own `try`). Check the shape of what you read.
+- Lists use `useStoredValue` with a `StoredFormat`, sizes of panels use `useSaveSize`. Pass `isSilent` for values the user did not change.
+- A failed write must not break the tool: the value stays in memory for the visit.
 - Existing data of users stays readable. When the shape changes, convert the old one and test this with a stored example. Do not overwrite data with an unknown version.
 - Store settings and small input only. Exclude files, responses, results and large text with `storedStateFilter`. Do not store new secrets.
 - Do not serialise the whole state on every keystroke: debounce the write and flush it when the page is hidden.
