@@ -4,6 +4,14 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.9.1 (December 2026) - Current Signature Results, Complete Split Layouts
+
+- 🐛 **JWT Decoder**: a signature result is only shown for the current token and key. A check that finished late could appear for a newer token or key
+- 🐛 **JWT Decoder**: the hint to enter a key is shown while the key is missing, not while a signature is checked
+- 🐛 **JSON Viewer / API Tester**: the right panel stays completely inside the page. It was 16px too wide and lost its right border. Saved panel sizes are kept
+
+---
+
 ## v1.9.0 (December 2026) - Titles in Five Languages, Features Below Every Tool
 
 ### App
