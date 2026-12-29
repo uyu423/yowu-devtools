@@ -14,7 +14,7 @@ import {
   type Node,
   type YAMLMap,
 } from 'yaml';
-import { isDate, readYaml11, readYaml12 } from './scalars';
+import { isDate, readFloatTag, readYaml11, readYaml12 } from './scalars';
 import { joinKey } from './toYaml';
 import {
   ConvertError,
@@ -105,23 +105,24 @@ function flattenDocument(
         ? readYaml11(text)
         : { type: 'string' as const, text };
     }
-    const scalar = readYaml11(text);
-    const expected: Record<string, string[]> = {
-      int: ['integer'],
-      float: ['float', 'integer'],
-      bool: ['boolean'],
-      null: ['null'],
+    const name = tag.replace(YAML_TAG, '');
+    const types: Record<string, string> = {
+      int: 'integer',
+      float: 'float',
+      bool: 'boolean',
+      null: 'null',
     };
-    const types = expected[tag.replace(YAML_TAG, '')];
-    if (!types?.includes(scalar.type)) {
+    const scalar = name === 'float' ? readFloatTag(text) : readYaml11(text);
+    if (!scalar || scalar.type !== types[name]) {
       throw new ConvertError('badTag', line, tag.replace(YAML_TAG, '!!'));
     }
     return scalar;
   }
 
   function add(key: string, value: string, line: number, endLine?: number) {
+    // Different keys with the same name, such as "a.b: 1" and "a: {b: 2}"
     if (entries.has(key)) {
-      warnings.push({ code: 'duplicateKey', line, key });
+      warnings.push({ code: 'repeatedName', line, key });
       entries.delete(key);
     }
     entries.set(key, { key, value, line, endLine, comments: [] });
@@ -151,6 +152,8 @@ function flattenDocument(
   /** Pairs of a map; the last of equal keys counts, and own keys win over << */
   function getPairs(map: YAMLMap, line: number, open: Node[]) {
     const pairs = new Map<string, { value: Node | null; line: number }>();
+    /** Keys as SnakeYAML compares them: 1 and "[1]" differ, yes and true do not */
+    const keys = new Set<string>();
     const merged = new Map<string, { value: Node | null; line: number }>();
     for (const pair of map.items) {
       let key = pair.key as Node | null;
@@ -176,10 +179,13 @@ function flattenDocument(
         const source = String((key as { value: unknown }).value);
         warnings.push({ code: 'keyRead', line: keyLine, key: source, read: name });
       }
+      const identity = `${type} ${text}`;
       if (pairs.has(name)) {
-        warnings.push({ code: 'duplicateKey', line: keyLine, key: name });
+        const code = keys.has(identity) ? 'duplicateKey' : 'repeatedName';
+        warnings.push({ code, line: keyLine, key: name });
         pairs.delete(name);
       }
+      keys.add(identity);
       pairs.set(name, { value, line: keyLine });
     }
     for (const name of pairs.keys()) merged.delete(name);
@@ -227,15 +233,15 @@ function flattenDocument(
       const tag = node.tag.replace(YAML_TAG, '!!');
       throw new ConvertError('badTag', line, tag);
     }
-    if (!node.items.length) {
-      const isList = isSeq(node);
-      warnings.push({ code: isList ? 'emptyList' : 'emptyMap', line, key: path });
-      // Spring keeps the name of an empty list, but not that of an empty map
-      if (isList) add(path, '', line);
-      return;
-    }
+    // Spring reads both as an empty value
+    const addEmpty = (code: 'emptyList' | 'emptyMap') => {
+      if (node === root) return;
+      warnings.push({ code, line, key: path });
+      add(path, '', line);
+    };
     const inside = [...open, node as Node];
     if (isSeq(node)) {
+      if (!node.items.length) addEmpty('emptyList');
       node.items.forEach((item, index) => {
         const child = item as Node | null;
         const childLine = inAlias ? line : lineOf(child, line);
@@ -243,7 +249,10 @@ function flattenDocument(
       });
       return;
     }
-    for (const [key, pair] of getPairs(node, line, inside)) {
+    const pairs = getPairs(node, line, inside);
+    // Also a map with nothing but "<<: {}"
+    if (!pairs.size) addEmpty('emptyMap');
+    for (const [key, pair] of pairs) {
       const childLine = inAlias ? line : pair.line;
       flatten(pair.value, joinKey(path, key), childLine, inside, inAlias);
     }
@@ -253,7 +262,7 @@ function flattenDocument(
   const isEmpty = !root || (isScalar(root) && !root.value && !root.tag);
   if (isEmpty) return [];
   if (!isMap(root)) throw new ConvertError('rootNotMap', lineOf(root, 1));
-  if (root.items.length) flatten(root, '', 1, [], false);
+  flatten(root, '', 1, [], false);
   return [...entries.values()];
 }
 

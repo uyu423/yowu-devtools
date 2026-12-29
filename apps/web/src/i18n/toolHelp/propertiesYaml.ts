@@ -65,7 +65,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'What gets lost in the conversion?',
         answer:
-          'Blank lines and the style of quotes. Anchors and aliases become copies of their data. Properties have no empty map, and an empty list becomes an empty value. Each of these data changes is listed as a warning.',
+          'Blank lines and the style of quotes. Anchors and aliases become copies of their data. Properties have no empty lists or maps, so both become an empty value, as in Spring Boot. Each of these data changes is listed as a warning.',
       },
       {
         question: 'Why is a list written with keys such as "[0]"?',
@@ -75,7 +75,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'When do I need “Write \\uXXXX”?',
         answer:
-          'If a program reads the file as ISO-8859-1, as Java did by default for a long time. In UTF-8 files, letters can stay readable.',
+          'Leave it on for Spring Boot. It reads .properties files as ISO-8859-1 by default, so letters such as é or 한 in a UTF-8 file reach your program as other letters. Turn it off only if your program reads the file as UTF-8. YAML files are always UTF-8. Comments stay readable, because Spring Boot skips them.',
       },
       {
         question: 'What happens to my input?',
@@ -119,7 +119,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '변환하면 사라지는 내용이 있나요?',
         answer:
-          '빈 줄과 따옴표 모양은 남지 않습니다. 앵커와 별칭은 데이터의 복사본으로 바뀝니다. properties에는 빈 맵이 없고 빈 목록은 빈 값이 됩니다. 이렇게 데이터가 바뀌는 곳은 모두 경고로 보여 줍니다.',
+          '빈 줄과 따옴표 모양은 남지 않습니다. 앵커와 별칭은 데이터의 복사본으로 바뀝니다. properties에는 빈 목록과 빈 맵이 없어서 Spring Boot가 읽는 것처럼 둘 다 빈 값이 됩니다. 이렇게 데이터가 바뀌는 곳은 모두 경고로 보여 줍니다.',
       },
       {
         question: '목록이 왜 "[0]" 같은 키로 나오나요?',
@@ -129,7 +129,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '‘\\uXXXX로 쓰기’는 언제 쓰나요?',
         answer:
-          '파일을 ISO-8859-1로 읽는 프로그램에 필요합니다. Java도 오랫동안 이 인코딩을 기본으로 썼습니다. 파일을 UTF-8로 읽는다면 한글을 그대로 두어도 됩니다.',
+          'Spring Boot에서 쓸 파일이라면 켜 두세요. Spring Boot는 .properties 파일을 기본으로 ISO-8859-1로 읽어서 UTF-8로 저장한 한글이 깨집니다. 프로그램이 파일을 UTF-8로 읽을 때만 끄세요. YAML 파일은 항상 UTF-8입니다. 주석은 Spring Boot가 읽지 않으므로 한글 그대로 둡니다.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -173,7 +173,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '変換で失われるものはありますか？',
         answer:
-          '空行と引用符の種類は残りません。アンカーとエイリアスはデータのコピーになります。propertiesには空のマップがなく、空のリストは空の値になります。データが変わる箇所はすべて警告に出ます。',
+          '空行と引用符の種類は残りません。アンカーとエイリアスはデータのコピーになります。propertiesには空のリストもマップもないため、Spring Bootが読むのと同じく空の値になります。データが変わる箇所はすべて警告に出ます。',
       },
       {
         question: 'リストが"[0]"のようなキーになるのはなぜですか？',
@@ -183,7 +183,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '「\\uXXXXで書く」はいつ使いますか？',
         answer:
-          'ファイルをISO-8859-1として読むプログラムで必要です。Javaも長い間これが既定でした。UTF-8で読むなら、文字はそのままで構いません。',
+          'Spring Bootで使うならオンのままにします。.propertiesファイルは既定でISO-8859-1として読まれ、UTF-8の日本語は文字化けします。プログラムがUTF-8で読む場合だけオフにしてください。YAMLは常にUTF-8です。コメントは読まれないため、そのまま残します。',
       },
       {
         question: '入力した内容はどう扱われますか？',
@@ -227,7 +227,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '转换会丢失什么？',
         answer:
-          '空行和引号的样式不会保留。锚点和别名会变成数据的副本。properties没有空映射，空列表会变成空值。凡是数据有变化的地方都会列为警告。',
+          '空行和引号的样式不会保留。锚点和别名会变成数据的副本。properties没有空列表和空映射，两者都变成空值，与Spring Boot的读取结果一致。凡是数据有变化的地方都会列为警告。',
       },
       {
         question: '列表为什么写成"[0]"这样的键？',
@@ -237,7 +237,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '什么时候需要“写成\\uXXXX”？',
         answer:
-          '当程序按ISO-8859-1读取文件时需要，Java在很长时间里默认如此。如果按UTF-8读取，可以保留原来的字符。',
+          '用于Spring Boot时请保持开启。它默认按ISO-8859-1读取.properties文件，UTF-8文件中的中文会变成乱码。只有当程序按UTF-8读取该文件时才关闭。YAML文件始终是UTF-8。Spring Boot不读取注释，所以注释保持原样。',
       },
       {
         question: '我输入的内容会怎样处理？',
@@ -281,7 +281,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Qué se pierde en la conversión?',
         answer:
-          'Las líneas en blanco y el tipo de comillas. Las anclas y los alias pasan a ser copias de sus datos. En properties no hay mapas vacíos, y una lista vacía queda como valor vacío. Cada uno de estos cambios en los datos aparece como aviso.',
+          'Las líneas en blanco y el tipo de comillas. Las anclas y los alias pasan a ser copias de sus datos. En properties no hay listas ni mapas vacíos: ambos quedan como valor vacío, igual que los lee Spring Boot. Cada uno de estos cambios en los datos aparece como aviso.',
       },
       {
         question: '¿Por qué una lista aparece con claves como "[0]"?',
@@ -291,7 +291,7 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Cuándo necesito «Escribir \\uXXXX»?',
         answer:
-          'Si un programa lee el archivo como ISO-8859-1, como hizo Java por defecto durante mucho tiempo. En archivos UTF-8 las letras pueden quedar legibles.',
+          'Déjalo activado para Spring Boot. Lee los archivos .properties como ISO-8859-1 por defecto, así que letras como ñ o é de un archivo UTF-8 llegan cambiadas a tu programa. Desactívalo solo si tu programa lee el archivo como UTF-8. Los archivos YAML son siempre UTF-8. Los comentarios quedan legibles porque Spring Boot los omite.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

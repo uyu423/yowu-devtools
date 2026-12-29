@@ -40,6 +40,9 @@ function describeWarning(warning: Warning, t: Translate) {
   const { code, line, key = '', value = '', read = '', other = '' } = warning;
   const text = {
     duplicateKey: () => t('tool.propertiesYaml.warning.duplicateKey'),
+    repeatedName: () => t('tool.propertiesYaml.warning.repeatedName'),
+    inputNotAscii: () => t('tool.propertiesYaml.warning.inputNotAscii'),
+    outputNotAscii: () => t('tool.propertiesYaml.warning.outputNotAscii'),
     valueAndParent: () => t('tool.propertiesYaml.warning.valueAndParent'),
     listGap: () => t('tool.propertiesYaml.warning.listGap'),
     mixedList: () => t('tool.propertiesYaml.warning.mixedList'),

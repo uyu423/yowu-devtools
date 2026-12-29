@@ -54,7 +54,10 @@ describe('values without quotes', () => {
     ['1.50', 'float 1.5', 'float 1.5'],
     ['-1_0.5', 'float -10.5', 'string -1_0.5'],
     ['.5', 'float 0.5', 'float 0.5'],
-    ['-.5', 'string -.5', 'float -0.5'],
+    ['-.5', 'float -0.5', 'float -0.5'],
+    ['+.5', 'float 0.5', 'float 0.5'],
+    ['-.5e3', 'float -500.0', 'float -500.0'],
+    ['-._5', 'string -._5', 'string -._5'],
     ['.inf', 'float Infinity', 'float Infinity'],
     ['-.Inf', 'float -Infinity', 'float -Infinity'],
     ['.nan', 'float NaN', 'float NaN'],
@@ -93,7 +96,7 @@ describe('isPlain', () => {
     '', ' a', 'a ', '0123', '1_000', 'yes', 'no', 'on', 'off', 'True', 'y', 'N', '1e3',
     '12:30:45', '2026-01-02', 'null', '~', '# a', 'a #b', 'a: b', 'a:', '1.10', '+5', '1.0E3',
     '*a', '&a', '!a', '{a}', '[a]', '@a', '`a`', '%a', '|', '>', '- a', '-', '---', '? a',
-    '"a"', "'a'", 'a\nb', 'a\tb', '\u0085', 'a\u2028', '=', '<<', '...', '.', '._1', '0_', '0x_', '-.', '0:1', ',a', '\ud800',
+    '"a"', "'a'", 'a\nb', 'a\tb', '\u0085', 'a\u2028', '=', '<<', '...', '.', '._1', '-.5', '+.5', '.5', '0_', '0x_', '-.', '0:1', ',a', '\ud800',
   ])('needs quotes for %j', (text) => {
     expect(isPlain(text)).toBe(false);
     expect(parse(quote(text), { version: '1.1' })).toBe(text);

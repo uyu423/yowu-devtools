@@ -1564,7 +1564,7 @@ export const zhCN = {
       swap: '交换输入和结果',
       asciiOnly: '写成\\uXXXX',
       asciiOnlyTooltip:
-        '把ASCII以外的字符都写成\\uXXXX，适用于按ISO-8859-1读取文件的程序。',
+        '把键和值中ASCII以外的字符写成\\uXXXX，因为Spring Boot默认按ISO-8859-1读取.properties文件。注释保持不变。',
       propertiesInput: 'Properties输入',
       propertiesOutput: 'Properties输出',
       yamlInput: 'YAML输入',
@@ -1585,7 +1585,12 @@ export const zhCN = {
       },
       warning: {
         duplicateKey:
-          '{key}定义了多次。这里使用最后一个，但Spring Boot不接受这样的YAML。',
+          '同一映射中多次定义了{key}。Spring Boot无法用这样的YAML启动。结果中使用最后一个值。',
+        repeatedName: '{key}定义了多次，使用最后一个值。',
+        inputNotAscii:
+          '这是第一处含有ASCII以外字符的行。Spring Boot默认按ISO-8859-1读取.properties文件，因此程序目前得到的是乱码。YAML中的文本与您看到的一致。',
+        outputNotAscii:
+          '这是第一处含有ASCII以外字符的行。Spring Boot默认按ISO-8859-1读取.properties文件，因此程序会得到乱码。请开启“写成\\uXXXX”。',
         valueAndParent:
           '{key}既有值，又有下级键。Spring可能无法同时绑定两者。',
         listGap:
@@ -1602,7 +1607,7 @@ export const zhCN = {
         aliasExpanded: '{key}：别名{value}已替换为数据的副本。',
         mergeExpanded: '合并键<<已替换为数据的副本。',
         emptyList: '{key}：properties没有空列表，Spring会读作空值。',
-        emptyMap: '{key}：properties没有空映射，因此省略了这个键。',
+        emptyMap: '{key}：properties没有空映射，Spring会读作空值。',
         commentMoved:
           'Spring Boot会忽略与注释相邻的分隔行，因此{key}的注释已移到它的下方。',
       },

@@ -1,22 +1,22 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import { ArrowRightLeft, Copy } from 'lucide-react';
+import { ArrowRightLeft } from 'lucide-react';
 import { ActionBar } from '@/components/common/ActionBar';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { FileDownload } from '@/components/common/FileDownload';
 import { FileInput } from '@/components/common/FileInput';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { IssueList } from '@/components/common/IssueList';
 import { ModeToggle } from '@/components/common/ModeToggle';
+import { ResultPanel } from '@/components/common/ResultPanel';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { describeWorkerError, useWebWorker } from '@/hooks/useWebWorker';
-import { copyToClipboard } from '@/lib/clipboard';
 import { getMimeType } from '@/lib/fileUtils';
 import type { ToolModule } from '@/tools/types';
 import type { Conversion, ConversionResult } from './convert';
@@ -31,7 +31,8 @@ const DEFAULT_STATE: Conversion = {
   source: '',
   direction: 'properties2yaml',
   indent: 2,
-  asciiOnly: false,
+  // Spring Boot reads .properties files as ISO-8859-1
+  asciiOnly: true,
 };
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -81,7 +82,7 @@ const PropertiesYamlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 text-sm text-gray-700 dark:text-gray-300 shadow-sm">
+      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-gray-100">
         <ModeToggle
           className="max-w-full flex-wrap"
           options={[
@@ -111,21 +112,20 @@ const PropertiesYamlTool: React.FC = () => {
             />
           </div>
         ) : (
-          <label className="flex items-center gap-2 py-1 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.asciiOnly}
-              onChange={(event) => updateState({ asciiOnly: event.target.checked })}
-            />
-            <OptionLabel tooltip={t('tool.propertiesYaml.asciiOnlyTooltip')}>
-              {t('tool.propertiesYaml.asciiOnly')}
-            </OptionLabel>
-          </label>
+          <CheckboxWithLabel
+            checked={state.asciiOnly}
+            onChange={(asciiOnly) => updateState({ asciiOnly })}
+            labelClassName="py-1"
+            label={
+              <OptionLabel tooltip={t('tool.propertiesYaml.asciiOnlyTooltip')}>
+                {t('tool.propertiesYaml.asciiOnly')}
+              </OptionLabel>
+            }
+          />
         )}
       </ActionBar>
 
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div className="flex flex-col xl:flex-row gap-4">
         <div className="flex-1 min-w-0 flex flex-col gap-3">
           <EditorPanel
             title={
@@ -141,7 +141,7 @@ const PropertiesYamlTool: React.FC = () => {
                 : t('tool.propertiesYaml.yamlPlaceholder')
             }
             mode={isToYaml ? 'text' : 'yaml'}
-            className="h-64 lg:h-[28rem]"
+            className="h-64 xl:h-[28rem]"
             status={message ? 'error' : 'default'}
           />
           <FileInput
@@ -152,64 +152,20 @@ const PropertiesYamlTool: React.FC = () => {
           />
         </div>
 
-        <div className="flex-none flex items-center justify-center lg:h-[28rem]">
+        <div className="flex-none flex items-center justify-center xl:h-[28rem]">
           <button
             type="button"
             onClick={handleSwap}
             disabled={!canUseOutput}
-            className="p-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-500 dark:border-gray-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-label={t('tool.propertiesYaml.swap')}
             title={t('tool.propertiesYaml.swap')}
           >
-            <ArrowRightLeft className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+            <ArrowRightLeft aria-hidden className="w-4 h-4" />
           </button>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-3">
-          <div className="flex h-64 lg:h-[28rem] flex-col overflow-hidden rounded-md border shadow-sm border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <div className="flex items-center justify-between border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 shrink-0">
-              <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                {isToYaml
-                  ? t('tool.propertiesYaml.yamlOutput')
-                  : t('tool.propertiesYaml.propertiesOutput')}
-              </span>
-              <div className="flex items-center gap-2">
-                <span role="status" className="text-xs text-gray-500 dark:text-gray-400">
-                  {isProcessing && t('common.processing')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    copyToClipboard(
-                      output,
-                      t('common.copiedResult'),
-                      t('common.unableToCopy')
-                    )
-                  }
-                  disabled={!canUseOutput}
-                  className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={t('common.copy')}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <EditorPanel
-              value={output}
-              readOnly
-              mode={isToYaml ? 'yaml' : 'text'}
-              className="flex-1 min-h-0 border-0 shadow-none rounded-none"
-            />
-          </div>
-          <FileDownload
-            content={output}
-            fileName={isToYaml ? 'application.yaml' : 'application.properties'}
-            mimeType={getMimeType(isToYaml ? 'yaml' : 'txt')}
-            disabled={!canUseOutput}
-            className="self-start rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            {t('common.download')}
-          </FileDownload>
-
           <div role="alert" className="empty:hidden">
             {message && (
               <ErrorBanner
@@ -217,6 +173,25 @@ const PropertiesYamlTool: React.FC = () => {
                 details={message}
               />
             )}
+          </div>
+          <ResultPanel
+            title={
+              isToYaml
+                ? t('tool.propertiesYaml.yamlOutput')
+                : t('tool.propertiesYaml.propertiesOutput')
+            }
+            value={output}
+            mode={isToYaml ? 'yaml' : 'text'}
+            copyMessage={t('common.copiedResult')}
+            disabled={!canUseOutput}
+            download={{
+              fileName: isToYaml ? 'application.yaml' : 'application.properties',
+              mimeType: getMimeType(isToYaml ? 'yaml' : 'txt'),
+            }}
+            isProcessing={isProcessing}
+            className="h-64 xl:h-[25.2rem]"
+          />
+          <div aria-live="polite">
             <IssueList
               title={t('tool.propertiesYaml.checkResult')}
               issues={issues}

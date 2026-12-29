@@ -13,6 +13,11 @@ const COMMENT = /^[ \t\f]*([#!])(.*)$/s;
 const CONTINUES = /(?:^|[^\\])(?:\\\\)*\\$/;
 const ESCAPES: Record<string, string> = { t: '\t', n: '\n', r: '\r', f: '\f' };
 
+// Spring Boot reads .properties files as ISO-8859-1. Files are saved as UTF-8
+// today, and only ASCII looks the same in both.
+const NOT_ASCII = /[\u0080-\uffff]/g;
+const isAscii = (text: string) => text.search(NOT_ASCII) < 0;
+
 function unescape(text: string, line: number): string {
   return text.replace(
     /\\(?:u([\da-fA-F]{4})|(u[\s\S]{0,4})|([\s\S]))/g,
@@ -53,6 +58,7 @@ export function parseProperties(source: string): {
   const warnings: Warning[] = [];
   let entries = new Map<string, Entry>();
   let comments: string[] = [];
+  let hasOtherLetters = false;
   const endDocument = () => {
     if (entries.size || comments.length) {
       documents.push({ entries: [...entries.values()], footer: comments });
@@ -86,12 +92,16 @@ export function parseProperties(source: string): {
       text += lines[++i].replace(/^[ \t\f]+/, '');
     }
     if (!text) continue;
+    if (!hasOtherLetters && !isAscii(text)) {
+      hasOtherLetters = true;
+      warnings.push({ code: 'inputNotAscii', line });
+    }
     const keyEnd = findUnescaped(text, /[=: \t\f]/);
     const key = unescape(text.slice(0, keyEnd), line);
     const rest = text.slice(keyEnd).replace(/^[ \t\f]*[=:]?[ \t\f]*/, '');
     const value = unescape(rest, line);
     if (entries.has(key)) {
-      warnings.push({ code: 'duplicateKey', line, key });
+      warnings.push({ code: 'repeatedName', line, key });
       // The last one counts. Comments of all of them are kept.
       comments.unshift(...entries.get(key)!.comments);
       entries.delete(key);
@@ -115,7 +125,6 @@ const ESCAPED: Record<string, string> = {
 };
 /** Characters that cannot be seen or that some programs read as a line break */
 const INVISIBLE = /[\p{Cc}\p{Zl}\p{Zp}\p{Surrogate}\ufeff]/gu;
-const NOT_ASCII = /[\u0080-\uffff]/g;
 
 function escape(text: string, asciiOnly: boolean): string {
   const escaped = text
@@ -133,19 +142,21 @@ const writeEntry = ({ key, value }: Entry, asciiOnly: boolean) => {
   return `${name}=${text}`;
 };
 
+/** @param asciiOnly - for keys and values. No program reads the comments, so
+ * they stay readable; bytes of UTF-8 cannot end a comment in ISO-8859-1. */
 export function writeProperties(
   documents: PropertiesDocument[],
   asciiOnly: boolean
 ): { output: string; warnings: Warning[] } {
   const warnings: Warning[] = [];
   const lines: string[] = [];
+  let hasOtherLetters = false;
   const writeComments = (comments: string[], prefix = '#') => {
     for (const comment of comments) {
       const text = comment.replace(INVISIBLE, ' ').trimEnd();
       // "#---" would start a new document
       const gap = text.startsWith('---') ? ' ' : '';
-      const written = asciiOnly ? text.replace(NOT_ASCII, toCode) : text;
-      lines.push(prefix + gap + written);
+      lines.push(prefix + gap + text);
     }
   };
 
@@ -168,7 +179,12 @@ export function writeProperties(
       // Spring Boot ignores a separator next to a comment
       const isMoved = index > 0 && position === 0 && entry.comments.length > 0;
       if (!isMoved) writeComments(entry.comments);
-      lines.push(writeEntry(entry, asciiOnly));
+      const written = writeEntry(entry, asciiOnly);
+      if (!hasOtherLetters && !isAscii(written)) {
+        hasOtherLetters = true;
+        warnings.push({ code: 'outputNotAscii', line: entry.line });
+      }
+      lines.push(written);
       if (isMoved) {
         writeComments(entry.comments, document.entries.length > 1 ? '#' : '!');
         warnings.push({ code: 'commentMoved', line: entry.line, key: entry.key });

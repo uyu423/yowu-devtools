@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { stubDirectWorker } from '@/test/directWorker';
@@ -27,9 +27,7 @@ const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>('button', { name });
 const alert = () => screen.getByRole('alert');
 const issues = () =>
-  within(alert())
-    .getAllByRole('listitem')
-    .map((item) => item.textContent);
+  screen.queryAllByRole('listitem').map((item) => item.textContent);
 
 /** Opens the tool with a saved state, which it converts without a pause */
 function open(state: object, path?: string) {
@@ -54,14 +52,31 @@ it('converts in both directions with the options of each', async () => {
   await waitFor(() => expect(button('Swap input and result').disabled).toBe(false));
   await user.click(button('Swap input and result'));
   expect(field('source')).toBe('a:\n    b: é\n');
-  await waitFor(() => expect(field('output')).toBe('a.b=é\n'));
-  expect(screen.queryByText('Indent')).toBeNull();
-  await user.click(screen.getByRole('checkbox'));
   await waitFor(() => expect(field('output')).toBe('a.b=\\u00E9\n'));
+  expect(screen.queryByText('Indent')).toBeNull();
+  expect(issues()).toEqual([]);
+  const checkbox = screen.getByRole('checkbox', { name: 'Write \\uXXXX' });
+  expect(checkbox.getAttribute('aria-checked')).toBe('true');
+  await user.click(checkbox);
+  await waitFor(() => expect(field('output')).toBe('a.b=é\n'));
+  expect(issues()).toEqual([
+    'Line 2: This is the first line with letters outside ASCII. Spring Boot reads .properties files as ISO-8859-1 by default, so your program gets other letters. Turn on “Write \\uXXXX” to avoid this.',
+  ]);
 
   await waitFor(() => expect(button('Swap input and result').disabled).toBe(false));
   await user.click(button('Swap input and result'));
-  expect(field('source')).toBe('a.b=\\u00E9\n');
+  expect(field('source')).toBe('a.b=é\n');
+  await waitFor(() =>
+    expect(issues()).toEqual([
+      'Line 1: This is the first line with letters outside ASCII. Spring Boot reads .properties files as ISO-8859-1 by default, so your program gets other letters today. The YAML has the text as you see it.',
+    ])
+  );
+});
+
+it('keeps the choice to write other letters as they are', () => {
+  open({ source: 'a: é', direction: 'yaml2properties', asciiOnly: false });
+  expect(field('output')).toBe('a=é\n');
+  expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
 });
 
 it('changes only the direction with the buttons above', async () => {
@@ -95,11 +110,19 @@ describe('warnings', () => {
       'Line 2: c: The alias *x is replaced by a copy of its data.',
       'Line 3: The merge key << is replaced by copies of its data.',
       'Line 4: e: Properties have no empty list. Spring reads this as an empty value.',
-      'Line 5: f: Properties have no empty map, so this key is left out.',
-      'Line 7: g is defined more than once. The last one is used here; Spring Boot refuses such YAML.',
+      'Line 5: f: Properties have no empty map. Spring reads this as an empty value.',
+      'Line 7: g is defined more than once in the same map. Spring Boot does not start with this YAML. The result has the last value.',
       'Line 8: g has a value and is also the parent of other keys. Spring may not bind both.',
       'Line 11: The comments of i were moved below it, because Spring Boot ignores a separator next to a comment.',
     ]);
+  });
+
+  it('says that the last of equal properties counts', () => {
+    open({ source: 'a=1\na=2' });
+    expect(issues()).toEqual([
+      'Line 2: a is defined more than once. The last value is used.',
+    ]);
+    expect(field('output')).toBe('a: 2\n');
   });
 
   it('describes problems of properties', () => {

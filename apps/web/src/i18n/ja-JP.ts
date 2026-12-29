@@ -1670,7 +1670,7 @@ export const jaJP = {
       swap: '入力と結果を入れ替え',
       asciiOnly: '\\uXXXXで書く',
       asciiOnlyTooltip:
-        'ASCII以外の文字をすべて\\uXXXXで書きます。ファイルをISO-8859-1として読むプログラム向けです。',
+        'キーと値にあるASCII以外の文字を\\uXXXXで書きます。Spring Bootは.propertiesファイルを既定でISO-8859-1として読むためです。コメントはそのまま残します。',
       propertiesInput: 'Properties入力',
       propertiesOutput: 'Properties出力',
       yamlInput: 'YAML入力',
@@ -1693,7 +1693,12 @@ export const jaJP = {
       },
       warning: {
         duplicateKey:
-          '{key}が複数回定義されています。ここでは最後の値を使いますが、Spring BootはこのようなYAMLを読み込みません。',
+          '同じマップで{key}が複数回定義されています。Spring BootはこのYAMLでは起動しません。結果には最後の値を使っています。',
+        repeatedName: '{key}が複数回定義されています。最後の値を使います。',
+        inputNotAscii:
+          'ASCII以外の文字が最初に出てくる行です。Spring Bootは.propertiesファイルを既定でISO-8859-1として読むため、現在のプログラムでは文字化けします。YAMLには見えているとおりに書きます。',
+        outputNotAscii:
+          'ASCII以外の文字が最初に出てくる行です。Spring Bootは.propertiesファイルを既定でISO-8859-1として読むため、文字化けします。「\\uXXXXで書く」をオンにしてください。',
         valueAndParent:
           '{key}には値があり、下位のキーもあります。Springが両方をバインドできない場合があります。',
         listGap:
@@ -1713,7 +1718,8 @@ export const jaJP = {
         mergeExpanded: 'マージキー<<をデータのコピーに置き換えました。',
         emptyList:
           '{key}: propertiesには空のリストがありません。Springは空の値として読みます。',
-        emptyMap: '{key}: propertiesには空のマップがないため、このキーは省きました。',
+        emptyMap:
+          '{key}: propertiesには空のマップがありません。Springは空の値として読みます。',
         commentMoved:
           'Spring Bootはコメントと隣り合う区切り行を無視するため、{key}のコメントをその下に移しました。',
       },

@@ -1730,7 +1730,7 @@ export const esES = {
       swap: 'Intercambiar entrada y resultado',
       asciiOnly: 'Escribir \\uXXXX',
       asciiOnlyTooltip:
-        'Escribe como \\uXXXX todas las letras que no son ASCII, para programas que leen el archivo como ISO-8859-1.',
+        'Escribe como \\uXXXX las letras de claves y valores que no son ASCII, porque Spring Boot lee los archivos .properties como ISO-8859-1 por defecto. Los comentarios quedan legibles.',
       propertiesInput: 'Entrada Properties',
       propertiesOutput: 'Salida Properties',
       yamlInput: 'Entrada YAML',
@@ -1754,7 +1754,12 @@ export const esES = {
       },
       warning: {
         duplicateKey:
-          '{key} está definida más de una vez. Aquí se usa la última, pero Spring Boot rechaza ese YAML.',
+          '{key} está definida más de una vez en el mismo mapa. Spring Boot no arranca con este YAML. El resultado tiene el último valor.',
+        repeatedName: '{key} está definida más de una vez. Se usa el último valor.',
+        inputNotAscii:
+          'Esta es la primera línea con letras que no son ASCII. Spring Boot lee los archivos .properties como ISO-8859-1 por defecto, así que tu programa recibe hoy otras letras. El YAML tiene el texto tal como lo ves.',
+        outputNotAscii:
+          'Esta es la primera línea con letras que no son ASCII. Spring Boot lee los archivos .properties como ISO-8859-1 por defecto, así que tu programa recibe otras letras. Activa «Escribir \\uXXXX» para evitarlo.',
         valueAndParent:
           '{key} tiene un valor y también claves por debajo. Es posible que Spring no pueda enlazar ambos.',
         listGap:
@@ -1776,7 +1781,8 @@ export const esES = {
           'La clave de fusión << se sustituye por copias de sus datos.',
         emptyList:
           '{key}: en properties no hay listas vacías. Spring lee un valor vacío.',
-        emptyMap: '{key}: en properties no hay mapas vacíos, así que se omite.',
+        emptyMap:
+          '{key}: en properties no hay mapas vacíos. Spring lee un valor vacío.',
         commentMoved:
           'Los comentarios de {key} se han movido debajo, porque Spring Boot ignora un separador junto a un comentario.',
       },

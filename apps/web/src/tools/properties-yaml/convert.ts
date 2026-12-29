@@ -17,7 +17,7 @@ export interface Conversion {
   direction: Direction;
   /** Only for YAML */
   indent: 2 | 4;
-  /** Write other letters than ASCII as \uXXXX, only for properties */
+  /** Write other letters than ASCII in keys and values as \uXXXX, only for properties */
   asciiOnly: boolean;
 }
 
@@ -70,6 +70,9 @@ export function checkNames(entries: Entry[]): Warning[] {
   return warnings;
 }
 
+const isAboutFile = ({ code }: Warning) =>
+  code === 'inputNotAscii' || code === 'outputNotAscii';
+
 export function convert(conversion: Conversion): ConversionResult {
   const { source, direction, indent, asciiOnly } = conversion;
   let parsed: { documents: PropertiesDocument[]; warnings: Warning[] };
@@ -92,6 +95,9 @@ export function convert(conversion: Conversion): ConversionResult {
     ...parsed.warnings,
     ...documents.flatMap(({ entries }) => checkNames(entries)),
     ...written.warnings,
-  ].sort((a, b) => a.line - b.line);
+  ]
+    .sort((a, b) => a.line - b.line)
+    // First, because it applies to the whole file and a long list is cut
+    .sort((a, b) => Number(isAboutFile(b)) - Number(isAboutFile(a)));
   return { output: written.output, warnings };
 }

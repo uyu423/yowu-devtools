@@ -15,7 +15,7 @@ const BOOLEAN_11 =
 const INTEGER_11 =
   /^[-+]?(?:0b_*[01][01_]*|0_*[0-7][0-7_]*|0x_*[\da-fA-F][\da-fA-F_]*|0|[1-9][\d_]*(?::[0-5]?\d)*)$/;
 const FLOAT_11 =
-  /^(?:[-+]?\d[\d_]*\.[\d_]*(?:[eE][-+]?\d+)?|[-+]?\d[\d_]*[eE][-+]?\d+|\.\d[\d_]*(?:[eE][-+]?\d+)?|[-+]?\d[\d_]*(?::[0-5]?\d)+\.[\d_]*)$/;
+  /^(?:[-+]?\d[\d_]*\.[\d_]*(?:[eE][-+]?\d+)?|[-+]?\d[\d_]*[eE][-+]?\d+|[-+]?\.\d[\d_]*(?:[eE][-+]?\d+)?|[-+]?\d[\d_]*(?::[0-5]?\d)+\.[\d_]*)$/;
 
 const BOOLEAN_12 = /^(?:(true|True|TRUE)|false|False|FALSE)$/;
 const INTEGER_12 = /^(?:[-+]?\d+|0o[0-7]+|0x[\da-fA-F]+)$/;
@@ -86,6 +86,15 @@ export function readYaml11(text: string): Scalar {
   if (text === '<<') return { type: 'merge', text };
   if (NULL.test(text)) return { type: 'null', text: '' };
   return { type: 'string', text };
+}
+
+/** Reads a value with the tag !!float, for which 0123 is not an octal number */
+export function readFloatTag(text: string): Scalar | null {
+  if (/^[-+]?\d[\d_]*(?::\d[\d_]*)*$/.test(text)) {
+    return { type: 'float', text: readFloat11(text) };
+  }
+  const scalar = readYaml11(text);
+  return scalar.type === 'float' ? scalar : null;
 }
 
 /** Reads a value by the core schema of YAML 1.2, written as Java would */

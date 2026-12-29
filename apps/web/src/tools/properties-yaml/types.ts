@@ -17,7 +17,13 @@ export interface PropertiesDocument {
 }
 
 export type WarningCode =
+  /** Twice in the same map of YAML, which Spring Boot does not load */
   | 'duplicateKey'
+  /** Allowed, the last one counts */
+  | 'repeatedName'
+  /** Text that Spring Boot reads differently in a .properties file */
+  | 'inputNotAscii'
+  | 'outputNotAscii'
   | 'valueAndParent'
   | 'listGap'
   | 'mixedList'

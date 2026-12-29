@@ -163,9 +163,13 @@ describe('YAML to properties', () => {
 
   it('reads tags', () => {
     expect(toProperties('a: !!int "0x10"\nb: !!float 1\nc: ! yes\nd: !!map {e: 1}')).toBe(
-      'a=16\nb=1\nc=yes\nd.e=1\n'
+      'a=16\nb=1.0\nc=yes\nd.e=1\n'
     );
-    for (const source of ['a: !x 1', 'a: !!int x', 'a: !!set {b}']) {
+    // Double.valueOf() of Java reads the text, so 010 is not octal here
+    expect(
+      toProperties('a: !!float 3\nb: !!float 010\nc: !!float -1_0\nd: !!float 1e3\ne: !!float 1:30')
+    ).toBe('a=3.0\nb=10.0\nc=-10.0\nd=1000.0\ne=90.0\n');
+    for (const source of ['a: !x 1', 'a: !!int x', 'a: !!set {b}', 'a: !!float 0x10', 'a: !!float x']) {
       expect(run('yaml2properties', source).problem?.code, source).toBe('badTag');
     }
   });
@@ -223,13 +227,48 @@ describe('YAML to properties', () => {
 
   it('warns about what properties cannot express', () => {
     const source = 'a: []\nb: {}\nc: 1\nc: 2\nd: 1\nd.e: 2\nf.g: 1\nf: {g: 2}';
-    expect(toProperties(source)).toBe('a=\nc=2\nd=1\nd.e=2\nf.g=2\n');
+    expect(toProperties(source)).toBe('a=\nb=\nc=2\nd=1\nd.e=2\nf.g=2\n');
     expect(warningsOf('yaml2properties', source)).toEqual([
       ['emptyList', 1, 'a'],
       ['emptyMap', 2, 'b'],
       ['duplicateKey', 4, 'c'],
       ['valueAndParent', 6, 'd'],
-      ['duplicateKey', 8, 'f.g'],
+      ['repeatedName', 8, 'f.g'],
+    ]);
+    // Maps without a key in other places
+    expect(toProperties('a: [{}, 1]\nb: {<<: {}}\nc: &x {}\nd: *x')).toBe(
+      'a[0]=\na[1]=1\nb=\nc=\nd=\n'
+    );
+  });
+
+  it('tells keys that Spring Boot refuses from names that it overwrites', () => {
+    const codes = (source: string) =>
+      run('yaml2properties', source)
+        .warnings.filter(({ code }) => code !== 'keyRead')
+        .map(({ code, line, key }) => [code, line, key]);
+    expect(codes('true: 1\nyes: 2')).toEqual([['duplicateKey', 2, '[true]']]);
+    expect(toProperties('true: 1\nyes: 2')).toBe('[true]=2\n');
+    expect(codes('a: {0: 1, 0x0: 2}')).toEqual([['duplicateKey', 1, '[0]']]);
+    expect(codes('1: 1\n"1": 2')).toEqual([]);
+    expect(codes('1: 1\n"[1]": 2')).toEqual([['repeatedName', 2, '[1]']]);
+    expect(warningsOf('properties2yaml', 'a=1\na=2')).toEqual([
+      ['repeatedName', 2, 'a'],
+    ]);
+  });
+
+  it('warns once about letters that a .properties file cannot have', () => {
+    const yaml = '# 주석\na: 1\nb: ~\nc: é\n한: 1';
+    expect(warningsOf('yaml2properties', yaml)).toEqual([
+      ['outputNotAscii', 4, undefined],
+      ['valueChanged', 3, 'b'],
+    ]);
+    const escaped = run('yaml2properties', yaml, { asciiOnly: true });
+    expect(escaped.output).toBe('# 주석\na=1\nb=\nc=\\u00E9\n\\uD55C=1\n');
+    expect(escaped.warnings.map(({ code }) => code)).toEqual(['valueChanged']);
+
+    expect(warningsOf('properties2yaml', '# 주석\na=\\u00e9\nb=é\nb=한')).toEqual([
+      ['inputNotAscii', 3, undefined],
+      ['repeatedName', 4, 'b'],
     ]);
   });
 
@@ -269,7 +308,7 @@ describe('YAML to properties', () => {
     expect(toProperties('a: 1\n---\n---\na: 2\n...\n')).toBe('a=1\n#---\na=2\n');
     expect(
       run('yaml2properties', '# é\na: 한', { asciiOnly: true }).output
-    ).toBe('# \\u00E9\na=\\uD55C\n');
+    ).toBe('# é\na=\\uD55C\n');
     expect(toProperties('# only')).toBe('# only\n');
     expect(toProperties('')).toBe('');
     expect(toProperties('{}')).toBe('');

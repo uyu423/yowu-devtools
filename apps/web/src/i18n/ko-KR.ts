@@ -1663,7 +1663,7 @@ export const koKR = {
       swap: '입력과 결과 바꾸기',
       asciiOnly: '\\uXXXX로 쓰기',
       asciiOnlyTooltip:
-        '한글처럼 ASCII가 아닌 글자를 \\uXXXX로 씁니다. 파일을 ISO-8859-1로 읽는 프로그램에 필요합니다.',
+        '키와 값에 있는 한글처럼 ASCII가 아닌 글자를 \\uXXXX로 씁니다. Spring Boot가 .properties 파일을 기본으로 ISO-8859-1로 읽기 때문입니다. 주석은 그대로 둡니다.',
       propertiesInput: 'Properties 입력',
       propertiesOutput: 'Properties 출력',
       yamlInput: 'YAML 입력',
@@ -1686,7 +1686,12 @@ export const koKR = {
       },
       warning: {
         duplicateKey:
-          '{key} 키가 여러 번 나옵니다. 여기서는 마지막 값을 쓰지만 Spring Boot는 이런 YAML을 읽지 않습니다.',
+          '같은 맵에 {key} 키가 여러 번 나옵니다. Spring Boot는 이런 YAML로 시작되지 않습니다. 결과에는 마지막 값을 썼습니다.',
+        repeatedName: '{key} 키가 여러 번 나옵니다. 마지막 값을 사용합니다.',
+        inputNotAscii:
+          'ASCII가 아닌 글자가 처음 나오는 줄입니다. Spring Boot는 .properties 파일을 기본으로 ISO-8859-1로 읽으므로 지금 프로그램에서는 이런 글자가 깨집니다. YAML에는 보이는 그대로 썼습니다.',
+        outputNotAscii:
+          'ASCII가 아닌 글자가 처음 나오는 줄입니다. Spring Boot는 .properties 파일을 기본으로 ISO-8859-1로 읽으므로 이런 글자가 깨집니다. ‘\\uXXXX로 쓰기’를 켜세요.',
         valueAndParent:
           '{key}에 값이 있는데 하위 키도 있습니다. Spring이 둘 다 바인딩하지 못할 수 있습니다.',
         listGap:
@@ -1706,7 +1711,8 @@ export const koKR = {
         mergeExpanded: '병합 키 <<를 데이터의 복사본으로 바꿨습니다.',
         emptyList:
           '{key}: properties에는 빈 목록이 없습니다. Spring은 빈 값으로 읽습니다.',
-        emptyMap: '{key}: properties에는 빈 맵이 없어서 이 키를 뺐습니다.',
+        emptyMap:
+          '{key}: properties에는 빈 맵이 없습니다. Spring은 빈 값으로 읽습니다.',
         commentMoved:
           'Spring Boot는 주석 옆에 있는 --- 구분선을 무시하므로 {key}의 주석을 그 아래로 옮겼습니다.',
       },

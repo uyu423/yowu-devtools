@@ -59,7 +59,7 @@ describe('parseProperties', () => {
 
   it('uses the last of equal keys', () => {
     expect(pairs('a=1\nb=2\na=3')).toEqual([[['b', '2'], ['a', '3']]]);
-    expect(codes('a=1\nb=2\na=3')).toEqual([['duplicateKey', 3]]);
+    expect(codes('a=1\nb=2\na=3')).toEqual([['repeatedName', 3]]);
   });
 
   it('attaches comments to the next property', () => {
@@ -127,7 +127,8 @@ describe('writeProperties', () => {
       true
     );
     expect(output.split('\n')).toEqual([
-      '# \\u00E9', 'a=1', '!end', '! ---',
+      // Readable, because no program reads it
+      '# é', 'a=1', '!end', '! ---',
       '#---', 'b=1', '! b',
       '#---', 'c=1', '# c', 'd=1', '#last', '',
     ]);

@@ -20,7 +20,7 @@ function createRandom(seed: number) {
 type Random = ReturnType<typeof createRandom>;
 
 const TRICKY = [
-  '', ' ', ' a', 'a ', '0123', '1_000', 'yes', 'No', 'on', 'OFF', 'y', 'true', 'True', 'false',
+  '', ' ', ' a', 'a ', '0123', '-.5', '+.5', '1_000', 'yes', 'No', 'on', 'OFF', 'y', 'true', 'True', 'false',
   '1e3', '1.10', '1.5', '8080', '-7', '+1', '0x1F', '0b1', '0o7', '12:30:45', '1:30.5',
   '2026-01-02', '2026-01-02 03:04:05', 'null', '~', '.inf', '.nan', '# a', 'a #b', 'a#b', 'a: b',
   'a:', ':a', '- a', '-', '---', '...', '[a]', '{a: 1}', '*a', '&a', '!a', '!!int 1', '|', '>',
@@ -91,7 +91,7 @@ function expectSame(actual: unknown, expected: string) {
 
 const toYaml = (source: string, indent: 2 | 4 = 2) =>
   convert({ source, direction: 'properties2yaml', indent, asciiOnly: false });
-const toProperties = (source: string, asciiOnly = false) =>
+const toProperties = (source: string, asciiOnly = true) =>
   convert({ source, direction: 'yaml2properties', indent: 2, asciiOnly });
 
 describe('generated properties', () => {
@@ -178,7 +178,9 @@ describe('generated YAML', () => {
       const { output, warnings, problem } = toProperties(source);
       expect(problem, source).toBeUndefined();
       expect(warnings, source).toEqual([]);
-      expect(readProperties(output)).toEqual(
+      // As Spring Boot reads the file, which the browser saves as UTF-8
+      const asLatin1 = Buffer.from(output, 'utf8').toString('latin1');
+      expect(readProperties(asLatin1)).toEqual(
         documents.map((document) =>
           flatten(document)
             .map(([key, value]) => [key, String(value)])

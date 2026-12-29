@@ -1697,7 +1697,7 @@ export const enUS = {
       swap: 'Swap input and result',
       asciiOnly: 'Write \\uXXXX',
       asciiOnlyTooltip:
-        'Writes all letters outside ASCII as \\uXXXX, for programs that read the file as ISO-8859-1.',
+        'Writes letters outside ASCII in keys and values as \\uXXXX, because Spring Boot reads .properties files as ISO-8859-1 by default. Comments stay readable.',
       propertiesInput: 'Properties input',
       propertiesOutput: 'Properties output',
       yamlInput: 'YAML input',
@@ -1720,7 +1720,12 @@ export const enUS = {
       },
       warning: {
         duplicateKey:
-          '{key} is defined more than once. The last one is used here; Spring Boot refuses such YAML.',
+          '{key} is defined more than once in the same map. Spring Boot does not start with this YAML. The result has the last value.',
+        repeatedName: '{key} is defined more than once. The last value is used.',
+        inputNotAscii:
+          'This is the first line with letters outside ASCII. Spring Boot reads .properties files as ISO-8859-1 by default, so your program gets other letters today. The YAML has the text as you see it.',
+        outputNotAscii:
+          'This is the first line with letters outside ASCII. Spring Boot reads .properties files as ISO-8859-1 by default, so your program gets other letters. Turn on “Write \\uXXXX” to avoid this.',
         valueAndParent:
           '{key} has a value and is also the parent of other keys. Spring may not bind both.',
         listGap:
@@ -1741,7 +1746,8 @@ export const enUS = {
         mergeExpanded: 'The merge key << is replaced by copies of its data.',
         emptyList:
           '{key}: Properties have no empty list. Spring reads this as an empty value.',
-        emptyMap: '{key}: Properties have no empty map, so this key is left out.',
+        emptyMap:
+          '{key}: Properties have no empty map. Spring reads this as an empty value.',
         commentMoved:
           'The comments of {key} were moved below it, because Spring Boot ignores a separator next to a comment.',
       },

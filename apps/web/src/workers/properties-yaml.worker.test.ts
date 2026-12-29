@@ -20,7 +20,7 @@ describe('properties and YAML worker', () => {
       success: true,
       requestId: 3,
       output: 'a: 2\n',
-      warnings: [{ code: 'duplicateKey', line: 2, key: 'a' }],
+      warnings: [{ code: 'repeatedName', line: 2, key: 'a' }],
     });
   });
 
