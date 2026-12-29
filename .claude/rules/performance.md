@@ -6,7 +6,7 @@ paths:
 
 # Performance and storage in apps/web
 
-Adapted from vercel-labs/agent-skills at 18e8440 (MIT). "First Load" and "Performance & Workers" in AGENTS.md come first; this file adds to them.
+Adapted from vercel-labs/agent-skills at 18e8440 (MIT). "First Load" in AGENTS.md comes first; this file adds to it.
 
 Measure before you optimise: React Profiler, `pnpm build` for sizes, an input of several MB. Skip micro-optimisations (combined loops, cached property reads, `Set` for 10 entries).
 
@@ -38,7 +38,7 @@ Measure before you optimise: React Profiler, `pnpm build` for sizes, an input of
 
 ## Storage
 
-Keys: section 10 of AGENTS.md.
+Keys: "Storage keys" in AGENTS.md.
 
 - Every access can throw: storage may be blocked, full or hold broken data. Write with `storeItem` from `src/lib/safeStorage.ts`. Read in `try`, also at module level and in `useState` initialisers, and check the shape of what you read.
 - A failed write must not break the tool. Never write unprotected in an effect: the error would unmount the page.
