@@ -140,8 +140,7 @@ export function KeyValueEditor<T extends EditableRow>({
             onChange={(event) => change(item, { key: event.target.value })}
             list={keySuggestions && `${id}-keys`}
             autoFocus={item.id === addedId}
-            autoComplete="off"
-            spellCheck={false}
+            isCode
             disabled={disabled}
             className={cn(layout.key, 'font-mono', item.enabled === false && 'text-muted')}
           />
@@ -152,8 +151,7 @@ export function KeyValueEditor<T extends EditableRow>({
             value={item.value}
             onChange={(event) => change(item, { value: event.target.value })}
             list={valueSuggestions && `${id}-values`}
-            autoComplete="off"
-            spellCheck={false}
+            isCode
             disabled={disabled}
             className={cn(layout.value, 'font-mono', item.enabled === false && 'text-muted')}
           />

@@ -32,16 +32,16 @@ function seed(state: object) {
 
 const output = () =>
   screen.getByPlaceholderText<HTMLTextAreaElement>(
-    'Hash result will appear here...'
+    'Hash result will appear here…'
   ).value;
 const input = () =>
-  screen.getByPlaceholderText<HTMLTextAreaElement>('Enter text to hash...');
+  screen.getByPlaceholderText<HTMLTextAreaElement>('Enter text to hash…');
 const fileInput = () =>
   document.querySelector<HTMLInputElement>('input[type="file"]')!;
 const copyButton = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: 'Copy' });
 const isCalculating = () =>
-  output() === '' && screen.queryByText('Processing...') !== null;
+  output() === '' && screen.queryByText('Processing…') !== null;
 
 type User = ReturnType<typeof renderApp>['user'];
 /** The button that opens a list, with the current choice in its name */
@@ -218,12 +218,12 @@ describe('HMAC', () => {
     });
     await waitFor(() => expect(output()).toBe(mac));
 
-    fireEvent.change(screen.getByPlaceholderText('Enter HMAC key...'), {
+    fireEvent.change(screen.getByPlaceholderText('Enter HMAC key…'), {
       target: { value: '' },
     });
     await choose(user, 'Key Encoding', 'Base64');
     await waitFor(() => expect(output()).not.toBe(mac));
-    fireEvent.change(screen.getByPlaceholderText('Enter HMAC key...'), {
+    fireEvent.change(screen.getByPlaceholderText('Enter HMAC key…'), {
       target: { value: btoa('\x0b'.repeat(length)) },
     });
     await waitFor(() => expect(output()).toBe(mac));
@@ -267,11 +267,11 @@ describe('HMAC', () => {
     expect(hmac.getAttribute('aria-pressed')).toBe('false');
     await user.click(hmac);
     expect(hmac.getAttribute('aria-pressed')).toBe('true');
-    await user.type(screen.getByPlaceholderText('Enter HMAC key...'), 'Jefe');
+    await user.type(screen.getByPlaceholderText('Enter HMAC key…'), 'Jefe');
     await waitFor(() => expect(output()).toBe(HMAC_JEFE[2][1]));
 
     const expected = screen.getByPlaceholderText(
-      'Enter expected MAC to verify...'
+      'Enter expected MAC to verify…'
     );
     fireEvent.change(expected, {
       target: { value: ` ${HMAC_JEFE[2][1].toUpperCase()} ` },
@@ -283,12 +283,12 @@ describe('HMAC', () => {
     expect(screen.queryByText(/MAC verification/)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Hash' }));
-    expect(screen.queryByPlaceholderText('Enter HMAC key...')).toBeNull();
+    expect(screen.queryByPlaceholderText('Enter HMAC key…')).toBeNull();
   });
 
   it('creates a random 256 bit key in hex', async () => {
     const { user } = open({ mode: 'hmac' });
-    const key = screen.getByPlaceholderText<HTMLInputElement>('Enter HMAC key...');
+    const key = screen.getByPlaceholderText<HTMLInputElement>('Enter HMAC key…');
     const button = screen.getByRole('button', { name: 'Generate Random' });
     await user.click(button);
     const first = key.value;
@@ -375,7 +375,7 @@ describe('files', () => {
     await user.upload(fileInput(), file);
     expect(await screen.findByText(message)).toBeTruthy();
     // The error stands in the place of the result
-    expect(screen.queryByPlaceholderText('Hash result will appear here...')).toBeNull();
+    expect(screen.queryByPlaceholderText('Hash result will appear here…')).toBeNull();
   });
 
   it('changes the output encoding without reading the file again', async () => {
@@ -458,7 +458,7 @@ describe('outdated calculations', () => {
 
 describe('results that no longer belong to the input', () => {
   const RFC_TEXT = 'what do ya want for nothing?';
-  const keyInput = () => screen.getByPlaceholderText('Enter HMAC key...');
+  const keyInput = () => screen.getByPlaceholderText('Enter HMAC key…');
   const sha256 = (value: string) =>
     createHash('sha256').update(value).digest('hex');
 
@@ -580,7 +580,7 @@ describe('without a secure context', () => {
     const { user } = open({ mode: 'hmac' });
     await user.click(screen.getByRole('button', { name: 'Generate Random' }));
     expect(
-      screen.getByPlaceholderText<HTMLInputElement>('Enter HMAC key...').value
+      screen.getByPlaceholderText<HTMLInputElement>('Enter HMAC key…').value
     ).toBe('ab'.repeat(32));
   });
 
@@ -649,7 +649,7 @@ describe('share links', () => {
 });
 
 describe('missing and invalid keys', () => {
-  const key = () => screen.getByPlaceholderText('Enter HMAC key...');
+  const key = () => screen.getByPlaceholderText('Enter HMAC key…');
   const settle = () => new Promise((done) => setTimeout(done, 400));
 
   it.each(['MD5', 'SHA-256'])('asks for a key instead of showing the plain %s hash', async (algorithm) => {
@@ -702,7 +702,7 @@ describe('verification of Base64 values', () => {
     open({ mode: 'hmac', text: 'abc', hmacKeyText: 'k', outputEncoding });
     // 32 bytes
     await waitFor(() => expect(output()).toMatch(/^[\w+/-]{43}=?$/));
-    const expected = screen.getByPlaceholderText('Enter expected MAC to verify...');
+    const expected = screen.getByPlaceholderText('Enter expected MAC to verify…');
     fireEvent.change(expected, { target: { value: ` ${output()} ` } });
     expect(screen.getByText(/^Match/)).toBeTruthy();
     fireEvent.change(expected, { target: { value: output().toLowerCase() } });

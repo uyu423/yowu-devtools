@@ -17,6 +17,7 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { formatNumber } from '@/lib/format';
 import { toast } from 'sonner';
 
 interface StringLengthToolState {
@@ -127,7 +128,8 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !isLoading && validation.isValid && url.trim()) {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    if (!isLoading && validation.isValid && url.trim()) {
       handleSubmit();
     }
   };
@@ -172,6 +174,9 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
             value={url}
             onChange={(e) => handleUrlChange(e.target.value)}
             onKeyDown={handleKeyDown}
+            isCode
+            inputMode="url"
+            enterKeyHint="go"
             placeholder="https://example.com/file.txt"
             readOnly={isLoading}
           />
@@ -307,7 +312,7 @@ const StringLengthTool: React.FC = () => {
           {stats.map(([key, value]) => (
             <div key={key} className="min-w-0">
               <p className="text-xl font-semibold tabular-nums">
-                {value.toLocaleString(locale)}
+                {formatNumber(value, locale)}
                 {key === 'bytes' && <span className="ml-0.5 text-sm">B</span>}
               </p>
               <p className="text-muted">{t(`tool.stringLength.${key}`)}</p>

@@ -181,7 +181,10 @@ export function HistorySidebar({
             </Badge>
           )}
         </span>
-        <span className="mt-1 block truncate">
+        <span
+          className="mt-1 block truncate"
+          title={item.name || item.request.url}
+        >
           {item.name || getUrlPath(item.request.url)}
         </span>
         <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">

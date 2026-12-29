@@ -92,7 +92,9 @@ export function Modal({
             />
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+          {children}
+        </div>
         {footer && (
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3">
             {footer}
@@ -113,7 +115,7 @@ export function Dialog({ size = 'sm', ...props }: DialogProps) {
   return (
     <Modal
       {...props}
-      backdropClassName="items-center justify-center p-4"
+      backdropClassName="items-center justify-center p-safe-4"
       boxClassName={cn(
         'max-h-full rounded-lg border',
         size === 'sm' ? 'max-w-md' : 'max-w-2xl'

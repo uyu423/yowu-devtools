@@ -51,7 +51,7 @@ describe('HistorySidebar', () => {
 
   it('filters by method or path without regard to case', async () => {
     const { user } = renderApp(<HistorySidebar items={items} isOpen {...handlers()} />);
-    const search = screen.getByRole('textbox', { name: 'Search history...' });
+    const search = screen.getByRole('textbox', { name: 'Search history…' });
     await user.type(search, 'post');
     expect(screen.getByText('/orders?x=1')).toBeTruthy();
     expect(screen.queryByText('/users')).toBeNull();

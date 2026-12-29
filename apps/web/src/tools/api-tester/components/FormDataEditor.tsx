@@ -77,8 +77,7 @@ export function FormDataEditor({
             value={item.key}
             onChange={(event) => change(item.id, { key: event.target.value })}
             autoFocus={item.id === addedId}
-            autoComplete="off"
-            spellCheck={false}
+            isCode
             disabled={disabled}
             className={cn(FIELD, 'font-mono')}
           />
@@ -91,8 +90,7 @@ export function FormDataEditor({
               onChange={(event) =>
                 change(item.id, { textValue: event.target.value })
               }
-              autoComplete="off"
-              spellCheck={false}
+              isCode
               disabled={disabled}
               className={cn(FIELD, 'font-mono')}
             />
@@ -183,7 +181,7 @@ function FileField({ fileName, onChange, disabled }: FileFieldProps) {
       >
         {t('tool.apiTester.chooseFile')}
       </label>
-      <span className="max-w-full truncate text-sm text-muted">
+      <span className="max-w-full truncate text-sm text-muted" title={fileName}>
         {fileName ?? t('tool.apiTester.noFile')}
       </span>
     </div>

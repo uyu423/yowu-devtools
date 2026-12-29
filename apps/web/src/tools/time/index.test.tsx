@@ -93,8 +93,8 @@ describe('epoch input', () => {
   });
 
   it.each([
-    ['12abc', 'Please enter a numeric value.'],
-    ['1e3', 'Please enter a numeric value.'],
+    ['12abc', 'Enter a numeric value.'],
+    ['1e3', 'Enter a numeric value.'],
     ['9'.repeat(400), 'Number is out of range.'],
     // one millisecond past the largest date JavaScript can represent
     ['8640000000000001', 'Epoch value is invalid.'],

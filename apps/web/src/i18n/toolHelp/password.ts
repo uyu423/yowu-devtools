@@ -39,7 +39,7 @@ export const passwordHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'Why does a site reject my password?',
         answer:
-          'Many sites want at least one character of each type. The tool chooses every character at random and does not guarantee that, so press “Regenerate” if one is missing. If the site does not accept certain symbols, turn on “Exclude ambiguous symbols” or turn off “Symbols (!@#$...)”.',
+          'Many sites want at least one character of each type. The tool chooses every character at random and does not guarantee that, so press “Regenerate” if one is missing. If the site does not accept certain symbols, turn on “Exclude ambiguous symbols” or turn off “Symbols (!@#$…)”.',
       },
       {
         question: 'What happens to the passwords?',
@@ -80,7 +80,7 @@ export const passwordHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '사이트에서 비밀번호를 왜 거부하나요?',
         answer:
-          '유형마다 한 글자 이상을 요구하는 사이트가 많습니다. 이 도구는 모든 글자를 무작위로 고르므로 유형이 빠질 수 있습니다. 그럴 때는 ‘재생성’을 누르세요. 일부 기호를 허용하지 않는 사이트라면 ‘모호한 기호 제외’를 켜거나 ‘기호 (!@#$...)’를 끄세요.',
+          '유형마다 한 글자 이상을 요구하는 사이트가 많습니다. 이 도구는 모든 글자를 무작위로 고르므로 유형이 빠질 수 있습니다. 그럴 때는 ‘재생성’을 누르세요. 일부 기호를 허용하지 않는 사이트라면 ‘모호한 기호 제외’를 켜거나 ‘기호 (!@#$…)’를 끄세요.',
       },
       {
         question: '생성한 비밀번호는 어떻게 처리되나요?',
@@ -121,7 +121,7 @@ export const passwordHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'サイトでパスワードが拒否されるのはなぜですか？',
         answer:
-          '各種類を1文字以上含めるよう求めるサイトが多くあります。このツールはすべての文字をランダムに選ぶため、種類が欠けることがあります。そのときは「再生成」を押してください。一部の記号が使えないサイトでは「曖昧な記号を除外」をオンにするか、「記号 (!@#$...)」をオフにします。',
+          '各種類を1文字以上含めるよう求めるサイトが多くあります。このツールはすべての文字をランダムに選ぶため、種類が欠けることがあります。そのときは「再生成」を押してください。一部の記号が使えないサイトでは「曖昧な記号を除外」をオンにするか、「記号 (!@#$…)」をオフにします。',
       },
       {
         question: '作ったパスワードはどう扱われますか？',
@@ -162,7 +162,7 @@ export const passwordHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '网站为什么不接受我的密码？',
         answer:
-          '许多网站要求每种类型至少有一个字符。本工具随机选择每个字符，不保证各类型都出现，缺少时请点击“重新生成”。如果网站不接受某些符号，请勾选“排除歧义符号”或取消“符号 (!@#$...)”。',
+          '许多网站要求每种类型至少有一个字符。本工具随机选择每个字符，不保证各类型都出现，缺少时请点击“重新生成”。如果网站不接受某些符号，请勾选“排除歧义符号”或取消“符号 (!@#$…)”。',
       },
       {
         question: '生成的密码会怎样处理？',
@@ -203,7 +203,7 @@ export const passwordHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Por qué un sitio rechaza mi contraseña?',
         answer:
-          'Muchos sitios exigen al menos un carácter de cada tipo. La herramienta elige todos los caracteres al azar y no lo garantiza, así que pulsa «Regenerar» si falta alguno. Si el sitio no admite ciertos símbolos, activa «Excluir símbolos ambiguos» o desactiva «Símbolos (!@#$...)».',
+          'Muchos sitios exigen al menos un carácter de cada tipo. La herramienta elige todos los caracteres al azar y no lo garantiza, así que pulsa «Regenerar» si falta alguno. Si el sitio no admite ciertos símbolos, activa «Excluir símbolos ambiguos» o desactiva «Símbolos (!@#$…)».',
       },
       {
         question: '¿Qué pasa con las contraseñas?',

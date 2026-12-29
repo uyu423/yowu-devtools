@@ -103,6 +103,7 @@ export function RegexTool() {
                 onChange={(e) => updateState({ pattern: e.target.value })}
                 aria-invalid={outcome?.kind === 'invalid' || undefined}
                 placeholder={t('tool.regex.patternPlaceholder')}
+                isCode
                 className="font-mono"
               />
             </Field>

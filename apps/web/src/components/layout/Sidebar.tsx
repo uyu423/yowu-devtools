@@ -267,7 +267,7 @@ export function Sidebar({
             so the links of 40px fit beside it only without padding. */}
         <div
           ref={listRef}
-          className="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]"
+          className="min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:thin]"
         >
           <nav
             aria-label={t('sidebar.allTools')}
@@ -320,6 +320,7 @@ export function Sidebar({
           to={buildLocalePath(locale, '/')}
           end
           onClick={onCloseMobile}
+          translate="no"
           className={cn(
             'min-w-0 flex-1 rounded-sm text-base font-semibold whitespace-nowrap hover:text-link',
             FOCUS_RING
@@ -357,7 +358,10 @@ export function Sidebar({
         </Button>
       </div>
 
-      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-3">
+      <div
+        ref={listRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
+      >
         <nav aria-label={t('sidebar.allTools')} className="space-y-4">
           {sections.map((section, index) => (
             <div key={section.title}>

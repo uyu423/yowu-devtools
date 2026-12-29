@@ -55,7 +55,7 @@ export const jaJP = {
     copiedToClipboard: 'クリップボードにコピーしました',
     fullscreen: 'フルスクリーン',
     exitFullscreen: 'フルスクリーン解除',
-    processingLargeData: '大きなデータを処理中...',
+    processingLargeData: '大きなデータを処理中…',
     workerTimeout: '処理が{seconds}秒を超えたため中断しました。入力が大きすぎる可能性があります。',
     workerCrash: 'バックグラウンド処理が予期せず停止しました。もう一度お試しください。',
     noDataFound: 'データが見つかりません',
@@ -67,7 +67,7 @@ export const jaJP = {
     fileTooLarge: 'ファイルが大きすぎます。最大サイズは{size}MBです',
     fileLoadedSuccess: 'ファイル「{name}」が読み込まれました',
     fileReadFailed: 'ファイルの読み込みに失敗しました',
-    loadingFile: 'ファイルを読み込み中...',
+    loadingFile: 'ファイルを読み込み中…',
     accepted: '許可された形式',
     allTextFiles: 'すべてのテキストファイル',
     max: '最大',
@@ -90,7 +90,7 @@ export const jaJP = {
         '以前のバージョンが鍵を暗号化せずに保存していました。ページを再読み込みするか閉じるまでは引き続き使えます。残しておくには「このブラウザに鍵を保存」をオンにしてください。',
     },
     // Shared controls
-    selectPlaceholder: '選択...',
+    selectPlaceholder: '選択…',
     resizePanels: 'パネルのサイズを変更',
     resizeEditor: 'エディターのサイズを変更',
     dragToResize: 'ドラッグしてサイズを変更',
@@ -105,6 +105,8 @@ export const jaJP = {
     shareLinkCopied: '共有リンクがコピーされました。',
     unableToCopyShareLink: '共有リンクをコピーできません。',
     sharedSuccessfully: '共有されました。',
+    shareMessage:
+      '入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。',
     unableToShare: '共有できません。',
     sharedUrlInvalid: '共有URLが無効です。デフォルト状態に戻します。',
     unableToCopy: 'クリップボードにコピーできません。',
@@ -146,7 +148,7 @@ export const jaJP = {
     undo: '元に戻す',
     // Pipeline/Processing
     enable: '有効',
-    processing: '処理中...',
+    processing: '処理中…',
     help: 'ヘルプ',
     details: '詳細',
     mode: 'モード',
@@ -208,11 +210,11 @@ export const jaJP = {
     },
     // Chrome Extension Status (shared across tools)
     extension: {
-      checking: 'Checking...',
+      checking: 'Checking…',
       notConnected: 'Not Connected',
       permissionRequired: 'Permission Required',
       connected: 'CORS Bypass Ready',
-      tooltipChecking: '拡張機能の接続を確認しています...',
+      tooltipChecking: '拡張機能の接続を確認しています…',
       tooltipNotConnected:
         '拡張機能が検出されませんでした。CORS制限をバイパスするには拡張機能をインストールしてください。クリックで再確認。',
       tooltipPermissionRequired:
@@ -312,7 +314,7 @@ export const jaJP = {
     newVersionDescription:
       '今すぐアップデートするか、次回アプリを開いたときに自動で適用されます。',
     updateNow: '今すぐアップデート',
-    updating: 'アップデート中...',
+    updating: 'アップデート中…',
     later: '後で',
     installApp: 'アプリをインストール',
     installAppDescription:
@@ -463,7 +465,7 @@ export const jaJP = {
       viewTree: 'Tree',
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
-      searchPlaceholder: '検索...',
+      searchPlaceholder: '検索…',
       searchPosition: '{count}件中{position}件目',
       searchNoMatch: '一致するものがありません。短いテキストで試してください。',
       searchPrevious: '前の一致',
@@ -472,7 +474,7 @@ export const jaJP = {
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
       pasteJsonHint: '入力欄にJSONを貼り付けると結果が表示されます。',
-      processingLargeJson: '大きなJSONを処理中...',
+      processingLargeJson: '大きなJSONを処理中…',
       jsonParsingFailed: 'JSONパース失敗',
       copiedJson: 'JSONをコピーしました。',
       copyJson: 'JSONをコピー',
@@ -491,8 +493,8 @@ export const jaJP = {
     url: {
       description:
         '特殊文字をエンコードし、パーセントエンコードされたURLを即座にデコードします。',
-      inputPlaceholder: '内容を入力または貼り付け...',
-      resultPlaceholder: '結果がここに表示されます...',
+      inputPlaceholder: '内容を入力または貼り付け…',
+      resultPlaceholder: '結果がここに表示されます…',
       useSpacePlus: 'スペースに+を使用',
       useSpacePlusTooltip:
         "HTMLフォームのようにスペースを'%20'の代わりに'+'でエンコードします。",
@@ -505,9 +507,9 @@ export const jaJP = {
         'UTF-8およびURLセーフサポートでテキストをBase64にエンコード、またはデコードします。',
       textInput: 'テキスト入力',
       base64Input: 'Base64入力',
-      textPlaceholder: 'Encodeするテキストを入力...',
-      base64Placeholder: 'Base64文字列を貼り付け...',
-      resultPlaceholder: '結果がここに表示されます...',
+      textPlaceholder: 'Encodeするテキストを入力…',
+      base64Placeholder: 'Base64文字列を貼り付け…',
+      resultPlaceholder: '結果がここに表示されます…',
       urlSafe: 'URL Safe',
       urlSafeTooltip:
         'URL安全なBase64アルファベット(-と_)を使用し、パディングを省略します。',
@@ -568,7 +570,7 @@ export const jaJP = {
       jsonOutput: 'JSON出力',
       switchDirection: '方向を切り替え',
       conversionFailed: '変換失敗',
-      convertingLargeFile: '大きなファイルを変換中...',
+      convertingLargeFile: '大きなファイルを変換中…',
       copiedOutput: '出力をコピーしました。',
       indentTooltip: '変換された出力のインデント幅を調整します。',
     },
@@ -592,7 +594,7 @@ export const jaJP = {
       addedLines: '+{n}行',
       removedLines: '-{n}行',
       bothIdentical: '両方の入力が同一です。',
-      calculatingDiff: '大きなテキストのdiffを計算中...',
+      calculatingDiff: '大きなテキストのdiffを計算中…',
       comparisonFailed: 'テキストを比較できませんでした',
       copiedUnifiedDiff: 'Unified diff出力をコピーしました。',
       contextLines: 'コンテキスト',
@@ -710,14 +712,14 @@ export const jaJP = {
       outputEncoding: '出力エンコーディング',
       keyEncoding: 'Keyエンコーディング',
       hmacKey: 'HMAC Key',
-      enterHmacKeyPlaceholder: 'HMAC Keyを入力...',
+      enterHmacKeyPlaceholder: 'HMAC Keyを入力…',
       hmacKeyRequired: 'HMACを計算するにはKeyを入力してください。',
       invalidHexKey: '無効なKeyエンコーディング: Hex Keyに使用できるのは0-9とa-fのみです',
       oddHexKey: '無効なKeyエンコーディング: Hex Keyの長さは偶数である必要があります',
       invalidBase64Key: '無効なKeyエンコーディング: Base64 Keyが正しくありません',
       verification: '検証',
       verificationTooltip: '期待値とHash/HMACを検証します。',
-      enterExpectedMacPlaceholder: '検証する予想MACを入力...',
+      enterExpectedMacPlaceholder: '検証する予想MACを入力…',
       generateRandom: 'ランダム生成',
       hashResult: 'Hash結果',
       file: 'ファイル',
@@ -730,8 +732,8 @@ export const jaJP = {
       failedToGenerateKey: 'ランダムKey生成失敗',
       fileSharingNotSupported:
         'ファイルは共有できません。テキストと設定を共有するには、ファイルを削除してください。',
-      enterTextPlaceholder: 'Hashするテキストを入力...',
-      resultPlaceholder: 'Hash結果がここに表示されます...',
+      enterTextPlaceholder: 'Hashするテキストを入力…',
+      resultPlaceholder: 'Hash結果がここに表示されます…',
       note: '注',
       securityNote:
         'チェックサム検証用のみ。セキュリティ目的には適していません。',
@@ -789,7 +791,7 @@ export const jaJP = {
       uppercase: '大文字 (A-Z)',
       lowercase: '小文字 (a-z)',
       numbers: '数字 (0-9)',
-      symbols: '記号 (!@#$...)',
+      symbols: '記号 (!@#$…)',
       excludeSimilar: '類似文字を除外 (i, l, 1, L, o, 0, O)',
       excludeSimilarTooltip:
         '互いに似ている文字(i/l/1/I, o/0/O)を削除し、パスワードを読む際の混乱を防ぎます。',
@@ -819,7 +821,7 @@ export const jaJP = {
       description:
         'URLをプロトコル、ホスト、パス、クエリパラメータ、フラグメントに分解します。',
       inputPlaceholder:
-        'URLまたはQuery Stringを入力 (例: https://example.com/search?q=laptop)...',
+        'URLまたはQuery Stringを入力 (例: https://example.com/search?q=laptop)…',
       urlOrQueryString: 'URLまたはQuery String',
       urlInformation: 'URL情報',
       parameters: 'パラメータ',
@@ -855,15 +857,15 @@ export const jaJP = {
       description:
         'ライブマッチハイライト、グループキャプチャ、置換プレビューで正規表現パターンをテストします。',
       pattern: 'パターン',
-      patternPlaceholder: '正規表現パターンを入力...',
+      patternPlaceholder: '正規表現パターンを入力…',
       flags: 'Flags',
       testText: 'テストテキスト',
-      testTextPlaceholder: 'パターンにマッチさせるテキストを入力...',
+      testTextPlaceholder: 'パターンにマッチさせるテキストを入力…',
       replacement: '置換文字列',
       replaceMode: '置換する一致',
       replacementPreview: '置換プレビュー',
       replacementPlaceholder:
-        '置換文字列を入力 (グループは$1, $2, $<name>を使用)...',
+        '置換文字列を入力 (グループは$1, $2, $<name>を使用)…',
       replacementResult: '置換結果',
       matches: 'マッチ',
       presets: 'プリセット',
@@ -1117,7 +1119,7 @@ export const jaJP = {
       jwtTokenTooltip:
         'JSON Web Token(JWT)は、JSONオブジェクトとして当事者間で安全に情報を伝送するためのコンパクトでURL安全なトークン形式です。',
       tokenPlaceholder:
-        'JWT Tokenを貼り付け (例: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...)',
+        'JWT Tokenを貼り付け (例: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…)',
       validationStatus: '検証ステータス',
       validationStatusTooltip:
         'トークンが期限切れ(exp)、まだ有効ではない(nbf)、発行時刻(iat)を確認します。',
@@ -1178,7 +1180,7 @@ export const jaJP = {
     stringLength: {
       description: 'テキストの文字、単語、行、バイト数を計算します。',
       inputPlaceholder:
-        'テキストを入力するか、ファイルをドロップしてください...',
+        'テキストを入力するか、ファイルをドロップしてください…',
       characters: '文字数',
       charactersNoSpaces: '文字数（空白除く）',
       words: '単語数',
@@ -1311,7 +1313,7 @@ export const jaJP = {
       noHistory: 'リクエスト履歴がありません',
       showHistory: '履歴を表示',
       hideHistory: '履歴を非表示',
-      searchHistory: '履歴を検索...',
+      searchHistory: '履歴を検索…',
       noMatchingRequests: '一致するリクエストがありません',
       queryParams: 'クエリパラメータ',
       headers: 'ヘッダー',
@@ -1327,8 +1329,8 @@ export const jaJP = {
       installExtensionTooltip:
         'CORS制限をバイパスするには拡張機能をインストールしてください。APIがクロスオリジンリクエストを許可している場合はインストール不要です。',
       extensionPermissionRequired: '権限が必要',
-      extensionChecking: '確認中...',
-      extensionTooltipChecking: '拡張機能の接続を確認しています...',
+      extensionChecking: '確認中…',
+      extensionTooltipChecking: '拡張機能の接続を確認しています…',
       extensionTooltipNotConnected:
         '拡張機能が検出されませんでした。CORS制限をバイパスするには拡張機能をインストールしてください。クリックで再確認。',
       extensionTooltipPermissionRequired:
@@ -1386,7 +1388,7 @@ export const jaJP = {
       viewRaw: '生データ',
       downloadBinary: 'ダウンロード',
       binaryResponse: 'バイナリレスポンス',
-      sendingRequest: 'リクエスト送信中...',
+      sendingRequest: 'リクエスト送信中…',
       sendRequestToSee: 'リクエストを送信してレスポンスを確認してください',
       viaMethod: 'via {method}',
       // Error messages
@@ -1401,7 +1403,7 @@ export const jaJP = {
       errorExtension: 'Extensionリクエストが失敗しました',
       rename: '名前を変更',
       openInYamlConverter: 'YAML Converterで開く',
-      processing: '処理中...',
+      processing: '処理中…',
       delete: '削除',
       requestName: 'リクエスト名',
       requestBody: 'リクエストボディ',
@@ -1495,7 +1497,7 @@ export const jaJP = {
         clearQuestion: '履歴をすべて削除しますか？',
         clearWarning: '保存された{count}件のリクエストをすべて削除します。元に戻せません。',
         loaded: '履歴から設定を読み込みました',
-        search: '履歴を検索...',
+        search: '履歴を検索…',
         show: '履歴を表示',
         hide: '履歴を非表示',
         noMatch: '一致する履歴がありません',
@@ -1579,11 +1581,11 @@ export const jaJP = {
       cancelProcessing: '処理をキャンセル',
       mobileWarning:
         '大きな動画ファイルはモバイルデバイスでパフォーマンスの問題を引き起こす可能性があります。',
-      loadingEngine: '動画処理エンジンを読み込み中...',
-      preparing: '動画を準備中...',
-      processing: '処理中...',
+      loadingEngine: '動画処理エンジンを読み込み中…',
+      preparing: '動画を準備中…',
+      processing: '処理中…',
       processingTime: '処理中: {time}',
-      finalizing: '出力を完了中...',
+      finalizing: '出力を完了中…',
       complete: '処理完了',
       exportFailed: '動画のエクスポートに失敗しました',
       engineNotLoaded:
@@ -1768,7 +1770,7 @@ export const jaJP = {
       run: '実行',
       stop: '停止',
       reset: 'リセット',
-      running: '実行中...',
+      running: '実行中…',
       target: 'ターゲット',
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: 'メソッド',
@@ -1840,14 +1842,14 @@ export const jaJP = {
       maxHeadersReached: '最大ヘッダー数に達しました',
       body: {
         label: 'ボディ',
-        placeholder: 'リクエストボディ...',
+        placeholder: 'リクエストボディ…',
         notSupported: 'GET/HEADリクエストではボディは使用できません',
         raw: 'Raw',
         json: 'JSON',
         form: 'Form',
         rawHint: 'プレーンテキストボディ',
         jsonHint: 'JSON形式（Content-Typeを自動設定）',
-        formHint: 'URLエンコードフォームデータ（key=value&...）',
+        formHint: 'URLエンコードフォームデータ（key=value&…）',
       },
       results: {
         summary: '概要',

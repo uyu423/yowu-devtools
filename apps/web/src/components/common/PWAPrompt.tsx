@@ -39,7 +39,7 @@ export const PWAPrompt: React.FC = () => {
     <section
       role="status"
       aria-label={t('pwa.newVersionAvailable')}
-      className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-sm rounded-lg border border-line bg-surface p-4 shadow-lg md:right-4 md:left-auto md:mx-0"
+      className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-sm rounded-lg border border-line bg-surface p-4 shadow-lg md:right-4 md:left-auto md:mx-0"
     >
       <div className="flex items-start gap-3">
         <RefreshCw aria-hidden className="mt-0.5 size-5 shrink-0 text-link" />

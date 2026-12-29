@@ -52,7 +52,10 @@ export function PresetSelector({ onSelect }: PresetSelectorProps) {
                     <span className="block text-xs text-muted">
                       {preset.description}
                     </span>{' '}
-                    <span className="block truncate font-mono text-xs text-muted">
+                    <span
+                      className="block truncate font-mono text-xs text-muted"
+                      title={preset.pattern}
+                    >
                       {preset.pattern}
                     </span>
                   </button>

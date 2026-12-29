@@ -9,6 +9,7 @@ import { CopyButton } from '@/components/ui/CopyButton';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { describeCurlWarning } from '@/lib/curl/describeCurlWarning';
+import { formatNumber } from '@/lib/format';
 import type { CurlBody, CurlCookies, CurlOptions, CurlParseResult } from '@/lib/curl/types';
 
 const formatPair = ({ key, value }: KeyValueRow) => `${key}=${value}`;
@@ -26,10 +27,11 @@ interface PairsPanelProps {
 
 /** One part of the request with its rows */
 function PairsPanel({ title, rows, formatRow, copyMessage, copyAll, children }: PairsPanelProps) {
+  const { locale } = useI18n();
   return (
     <Panel
       title={title}
-      summary={<Badge>{rows.length}</Badge>}
+      summary={<Badge>{formatNumber(rows.length, locale)}</Badge>}
       actions={copyAll && <CopyButton size="sm" {...copyAll} />}
       contentClassName=""
     >
@@ -99,7 +101,7 @@ export function HeadersPanel({ headers }: { headers: SwitchableRow[] }) {
 
 export function CookiesPanel({ cookies }: { cookies: Pick<CurlCookies, 'raw' | 'items'> }) {
   const { t, locale } = useI18n();
-  const length = new Intl.NumberFormat(locale).format(cookies.raw.length);
+  const length = formatNumber(cookies.raw.length, locale);
   return (
     <PairsPanel
       title={t('tool.curl.cookies')}
@@ -121,7 +123,9 @@ export function CookiesPanel({ cookies }: { cookies: Pick<CurlCookies, 'raw' | '
         }
         className="rounded-none border-0 border-b"
       >
-        <code className="text-sm [overflow-wrap:anywhere]">{cookies.raw}</code>
+        <code translate="no" className="text-sm [overflow-wrap:anywhere]">
+          {cookies.raw}
+        </code>
       </Disclosure>
     </PairsPanel>
   );
@@ -150,7 +154,12 @@ export function BodyPanel({ body }: { body: CurlBody }) {
           </>
         }
       >
-        <pre className="font-mono whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
+        <pre
+          translate="no"
+          className="font-mono whitespace-pre-wrap [overflow-wrap:anywhere]"
+        >
+          {text}
+        </pre>
       </Panel>
     );
   }

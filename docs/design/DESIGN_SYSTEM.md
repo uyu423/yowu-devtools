@@ -287,6 +287,15 @@ Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and `t
 - `KeyField` is the field for a secret key. Below it stands the switch "Remember the key in this browser", off by default, with a line that says what happens to the key. It takes `keyMemory` of `useToolState`, which needs `keyField`. `isMultiline` also takes PEM text; a public key is not hidden. Buttons for the key, such as copy, go into `actions`.
 - A help icon next to a label is a `HelpTip` (`help` of `Field`, `RadioGroup` and `CheckboxWithLabel`): a button of 24px, because an `IconButton` would make the row of the label higher. It opens the explanation also by click and stands outside the `<label>`. Information needed to use a field is a visible hint, not a tooltip.
 
+### Forms
+
+- `type`, `inputMode` and `autocomplete` match the value. `Input` lets the browser fill in nothing: no field of the tools is something it knows about the user.
+- Fields for code, tokens and URLs have `isCode`: no spell check, no capital letter, no correction. Editors (CodeMirror) have this by default.
+- Pasting is never blocked. `trimsPaste` removes spaces around a pasted URL, token or time, where they can never be meant. Secret keys are not trimmed.
+- Enter runs the main action of a single-line form, Ctrl+Enter or ⌘Enter that of a text area or an editor, whose text it never changes. Enter does nothing while an input method composes (`isComposing`). The URL bar of the API Burst Test is no such form: Enter must not start a load test.
+- After a failed submit, the first invalid or missing field gets the focus.
+- Every field has a connected label: `Field`, `label` of a shared component, or `aria-label` in a table of fields.
+
 ### Select
 
 The shared `Select` for all lists of options. Up to 4 short options: `SegmentedControl`. Keyboard: arrows, Home, End, Enter, Escape, typing. Needs a label from `Field` or `label`, then its name is label and value. Don't use a native `<select>` next to it.
@@ -471,8 +480,26 @@ Sources:
 
 **Focus**: the skip link is the first stop. After another tool is opened, the focus is on `main` unless it is already inside. Closing a menu, a dialog or the palette returns it to the button that opened it.
 
+### Numbers and dates
+
+`src/lib/format.ts` is the only place that turns numbers, sizes, durations and dates into text. It uses `Intl` with the locale of the page and keeps the formatters. Do not call `toLocaleString` or create a formatter elsewhere.
+
+- This is for what people read. A result that is copied or parsed stays exactly as it is, whatever the language: time stamps, the formats of the time tool, the run dates of cron, JSON, exported files, cURL, hashes and SQL.
+- `tabular-nums` where numbers change (progress, counters, time) or stand in columns.
+- Values that the user types back, such as time codes of a video, keep their fixed form.
+
+### Long content
+
+- Design each place for no value, a normal one and a very long one: a URL without spaces, a file name of 200 characters, a list of thousands.
+- A flex or grid child with text has `min-w-0`, else its longest word sets the width of the page.
+- Text that the user reads in full wraps (`break-all` for URLs, paths and hashes). A name in a list may be cut with `truncate`; the full value is in `title`, and choosing the entry shows it in full.
+
 ## Mobile and touch
 
+- Controls have `touch-action: manipulation` (the base layer of `src/index.css`), so a second tap does not zoom. An area that is dragged has `touch-none`.
+- A list or content that scrolls in a dialog, drawer or menu has `overscroll-contain`: the page behind it does not move.
+- The viewport has `viewport-fit=cover`. What stands at an edge of the screen keeps `env(safe-area-inset-*)` free: the app frame, dialogs (`p-safe-4`), drawers, toasts and other `fixed` elements.
+- On a touch device (`isTouchDevice` in `src/lib/touch.ts`) no field takes the focus by itself, because the keyboard would cover the page: `Dialog` focuses itself instead. A field that the user asked for, such as a new row or "Rename", may take it.
 - No horizontal scrolling of the page at 320px. Tables, code and diffs scroll in their own area.
 - A row with a label and a control wraps (`flex flex-wrap`), and a text field in a row can shrink (`flex-1 min-w-0`). `Select` shrinks by itself and cuts its value.
 - Order on small screens: input, options, primary action, error, result.
@@ -489,6 +516,10 @@ Sources:
 - No sentences built from parts. Use placeholders such as `{count}` and translate the whole sentence.
 - No full stop in labels and buttons, full stop in sentences. No exclamation marks, no emoji, no capital letters for emphasis.
 - Format numbers and dates with the locale of the page, not of the browser.
+- `…`, one character, never three dots: placeholders and texts for work in progress.
+- No filler: "please", "simply", "easily", "por favor", "简单地", "簡単に". The polite form that a language uses anyway stays (`~해 주세요`, `してください`, `请`).
+- Code, values of the user and names of brands have `translate="no"`, so that a translation by the browser does not change them. The editor (CodeMirror) has it already.
+- Text for users is never written into JSX or code. Lint checks JSX (see below).
 
 | Language | Style |
 |---|---|
@@ -512,6 +543,9 @@ Spanish and English texts are often much longer than Korean, Japanese and Chines
 | `no-static-click` | `onClick` on `div`, `span`, `li` and `tr`, except on a `fixed inset-0` backdrop | All |
 | `no-raw-element` | `<button>` and `<select>` | Outside `src/components` |
 | `no-fixed-overlay` | `fixed inset-0` | Outside `src/components` |
+| `no-literal-text` | Text in JSX and in `aria-label`, `title`, `placeholder` and `alt`. Names of formats, units, code and brands are in one list with reasons in `design.js` | All `.tsx` files but the page of components (`src/components/dev`) |
+
+`no-console` of ESLint also reports `console.log`, `info` and `debug`; `warn` and `error` are for problems that a developer must see.
 
 `apps/web/eslint-rules/exceptions.js` lists every place where a rule does not apply, with the reason and the exact number of findings. Lint fails with more findings and also with fewer, and `src/lib/designRules.test.ts` fails if the list grows. The rules read strings as written: a class built from parts, such as `text-${colour}-500`, passes.
 

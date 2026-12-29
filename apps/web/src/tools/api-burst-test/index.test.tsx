@@ -338,7 +338,7 @@ describe('configuration', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Timeout (sec)' }), { target: { value: '5' } });
     await user.click(screen.getByRole('button', { name: 'Duration' }));
     await user.click(screen.getByRole('button', { name: 'Body' }));
-    fireEvent.change(screen.getByPlaceholderText('Request body...'), { target: { value: 'hello' } });
+    fireEvent.change(screen.getByPlaceholderText('Request body…'), { target: { value: 'hello' } });
     expect(stored()).toMatchObject({
       method: 'POST', useHttp2: true, bodyHandling: 'full', concurrency: 3, timeoutMs: 5000,
       rateLimit: { type: 'global' }, loadMode: { type: 'duration' }, body: { mode: 'raw', text: 'hello' },

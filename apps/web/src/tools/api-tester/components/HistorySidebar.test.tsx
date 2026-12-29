@@ -186,7 +186,7 @@ describe('request list', () => {
 });
 
 describe('search', () => {
-  const search = () => screen.getByRole('textbox', { name: 'Search history...' });
+  const search = () => screen.getByRole('textbox', { name: 'Search history…' });
 
   it.each([
     ['ORDERS', 'List orders', '/users'],

@@ -1,5 +1,6 @@
 import { AlertTriangle, CircleX } from 'lucide-react';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export interface Issue {
@@ -20,7 +21,7 @@ const MAX_SHOWN = 20;
  * also without issues: only a region that exists announces what appears in it.
  */
 export function IssueList({ title, issues }: IssueListProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const hasErrors = issues.some(({ isError }) => isError);
   return (
     <div aria-live="polite">
@@ -49,7 +50,7 @@ export function IssueList({ title, issues }: IssueListProps) {
             <p className="mt-1">
               {t('common.moreItems').replace(
                 '{count}',
-                String(issues.length - MAX_SHOWN)
+                formatNumber(issues.length - MAX_SHOWN, locale)
               )}
             </p>
           )}

@@ -1,6 +1,6 @@
 {
   "name": "@yowu-devtools/web",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "license": "GPL-3.0-or-later",
   "author": {
     "name": "Yongwoo Yu (Yowu)",
@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/state": "^6.7.6",
     "@codemirror/theme-one-dark": "^6.1.3",
     "@codemirror/view": "^6.44.5",
     "@ffmpeg/core": "^0.12.10",

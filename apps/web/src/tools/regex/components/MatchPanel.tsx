@@ -2,6 +2,7 @@ import { Panel } from '@/components/common/Panel';
 import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { FoundMatch, Group } from '../search';
 
@@ -56,13 +57,17 @@ function MatchRow({
         isSelected ? 'bg-surface-selected' : 'enabled:hover:bg-surface-hover'
       )}
     >
-      <span className="mb-1 block text-xs text-muted">
+      {/* Position and length are values for code: without separators */}
+      <span className="mb-1 block text-xs text-muted tabular-nums">
         {t('tool.regex.matchInfo')
           .replace('{n}', String(number))
           .replace('{index}', String(index))
           .replace('{length}', String(length))}
       </span>
-      <span className="block font-mono text-sm break-all text-foreground">
+      <span
+        translate="no"
+        className="block font-mono text-sm break-all text-foreground"
+      >
         {readGroup([index, index + length], text)}
       </span>
       {groupTexts.length > 0 && (
@@ -101,12 +106,12 @@ export function MatchPanel({
   selectedIndex,
   onSelect,
 }: MatchPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <Panel
       title={
         matches.length > 0 && !isOutdated
-          ? `${t('tool.regex.matches')} (${matches.length})`
+          ? `${t('tool.regex.matches')} (${formatNumber(matches.length, locale)})`
           : t('tool.regex.matches')
       }
       summary={

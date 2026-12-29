@@ -17,4 +17,7 @@ paths:
 - Check light and dark mode, a width of 320px without horizontal scrolling of the page, and the whole task by keyboard only.
 - Every input has a label, every icon button an `aria-label`. Nothing is reachable by hover only. No text below 12px.
 - Texts come from `src/i18n`, in all 5 languages. Check the longest one in the layout.
+- Numbers and dates for people come from `src/lib/format.ts`. Values that are copied or parsed stay as they are.
+- Fields for code, tokens and URLs use `isCode`; add `trimsPaste` where surrounding spaces can never be meant. No `inputMode="numeric"` where a minus sign is possible: the keypad of the iPhone has none.
+- Names of code and brands get `translate="no"`.
 - If you change a token, a shared component or a pattern, change the guide in the same commit. After a change of a colour run `node docs/design/contrast.mjs`.

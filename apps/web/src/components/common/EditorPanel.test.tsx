@@ -60,6 +60,35 @@ describe('editing', () => {
   });
 });
 
+describe('Mod-Enter', () => {
+  it('does not change the text but reaches a window listener', () => {
+    const onChange = vi.fn();
+    const onWindowKeyDown = vi.fn();
+    renderEditor({ onChange });
+    window.addEventListener('keydown', onWindowKeyDown);
+    act(() => {
+      fireEvent.keyDown(editor(), { key: 'Enter', ctrlKey: true });
+    });
+    window.removeEventListener('keydown', onWindowKeyDown);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(editor().textContent).toBe('hello world');
+    expect(onWindowKeyDown).toHaveBeenCalledOnce();
+    expect(onWindowKeyDown.mock.calls[0][0]).toMatchObject({
+      key: 'Enter',
+      ctrlKey: true,
+    });
+  });
+
+  it('still inserts a line break on Enter alone', () => {
+    const onChange = vi.fn();
+    renderEditor({ onChange });
+    act(() => {
+      fireEvent.keyDown(editor(), { key: 'Enter' });
+    });
+    expect(onChange).toHaveBeenCalledWith('\nhello world');
+  });
+});
+
 describe('highlights', () => {
   it.each(['light', 'dark'])('has the classes of each range in %s mode', (theme) => {
     localStorage.setItem(STORAGE_KEYS.common.theme, theme);

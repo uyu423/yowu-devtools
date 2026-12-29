@@ -60,7 +60,9 @@ const TimeFormatItem: React.FC<{ label: string; value: string }> = ({
     <div className="flex min-h-12 items-center justify-between gap-2 py-1">
       <div className="min-w-0 flex-1">
         <span className="font-medium">{label}</span>
-        <div className="font-mono text-xs break-all text-muted">{value}</div>
+        <div translate="no" className="font-mono text-xs break-all text-muted">
+          {value}
+        </div>
       </div>
       {value !== '-' && (
         <CopyButton
@@ -165,6 +167,8 @@ const TimeTool: React.FC = () => {
                 value={state.epochInput}
                 onChange={(e) => handleEpochChange(e.target.value)}
                 aria-invalid={epochError ? true : undefined}
+                isCode
+                trimsPaste
                 className="font-mono"
                 placeholder={t('tool.time.epochPlaceholder')}
               />
@@ -201,6 +205,8 @@ const TimeTool: React.FC = () => {
                 value={state.isoInput}
                 onChange={(e) => handleIsoChange(e.target.value)}
                 aria-invalid={isoError ? true : undefined}
+                isCode
+                trimsPaste
                 className="font-mono"
                 placeholder={t('tool.time.isoPlaceholder')}
               />

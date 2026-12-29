@@ -420,7 +420,7 @@ describe('ResultPanel during a run', () => {
   };
   const percent = () =>
     screen
-      .getByRole('progressbar', { name: 'Running...' })
+      .getByRole('progressbar', { name: 'Running…' })
       .getAttribute('aria-valuenow');
 
   it('shows the share of the requests', () => {

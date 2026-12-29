@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { useLocation, type Location } from 'react-router-dom';
 import { toast } from 'sonner';
-import { getToolById } from '../tools';
+import { getToolById, getToolI18nKey } from '../tools';
 import { useI18n } from './useI18nHooks';
 import { writeToClipboard } from '@/lib/clipboard';
 import { MAX_SHARE_URL_LENGTH } from '@/lib/constants';
@@ -320,12 +320,14 @@ export function useToolState<T extends object>(
     try {
       const shareUrl = generateShareUrl(includeSecrets);
       const tool = getToolById(toolId);
-      const toolTitle = tool?.title || toolId;
+      const toolTitle = tool
+        ? t(`tool.${getToolI18nKey(tool)}.title`)
+        : toolId;
 
       // Format share text with title at top, privacy message, then URL at the end
       // Include URL in text instead of separate 'url' parameter to control the order
       const shareTitle = `🔗 ${toolTitle} - tools.yowu.dev`;
-      const shareText = `${shareTitle}\n\nAll processing happens in your browser - your data stays private. 🛡️\n\n${shareUrl}`;
+      const shareText = `${shareTitle}\n\n${t('common.shareMessage')} 🛡️\n\n${shareUrl}`;
 
       if (navigator.share && typeof navigator.share === 'function') {
         await navigator.share({

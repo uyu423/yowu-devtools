@@ -74,6 +74,7 @@ export function NumberField({
       <Input
         ref={inputRef}
         type="number"
+        inputMode={hasDecimals ? 'decimal' : 'numeric'}
         min={min}
         max={max}
         step={hasDecimals ? 'any' : undefined}

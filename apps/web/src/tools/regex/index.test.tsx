@@ -79,11 +79,11 @@ const wait = (ms: number) =>
   act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const patternInput = () =>
   screen.getByPlaceholderText<HTMLInputElement>(
-    'Enter regular expression pattern...'
+    'Enter regular expression pattern…'
   );
 const textInput = () =>
   screen.getByPlaceholderText<HTMLTextAreaElement>(
-    'Enter text to test against the pattern...'
+    'Enter text to test against the pattern…'
   );
 const replaced = () =>
   screen
@@ -422,7 +422,7 @@ describe('slow patterns', () => {
   const retry = () => screen.getByRole('button', { name: 'Try again' });
   const stored = () =>
     readStoredTool('regex').state;
-  const processing = () => screen.queryAllByText('Processing...').length;
+  const processing = () => screen.queryAllByText('Processing…').length;
 
   /** The pattern never ends, as long as `isSlow` is not changed */
   function openSlow(text = TEXT) {
@@ -518,7 +518,7 @@ describe('slow patterns', () => {
     await wait(0);
     act(() => void workers[0].dispatchEvent(new Event('error')));
     expect(screen.getByRole('alert').textContent).toBe(
-      'Background processing stopped unexpectedly. Please try again.'
+      'Background processing stopped unexpectedly. Try again.'
     );
   });
 });
@@ -540,7 +540,7 @@ describe('replacement', () => {
     });
     expect(await screen.findByPlaceholderText(/^The result is too long/)).toBeTruthy();
     expect(replaced()).toBe('');
-    expect(screen.getByText('Matches (1000)')).toBeTruthy();
+    expect(screen.getByText('Matches (1,000)')).toBeTruthy();
   });
 
   it.each([

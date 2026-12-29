@@ -18,7 +18,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { base64ToBytes } from '@/lib/base64';
 import { downloadFile } from '@/lib/download';
-import { formatDuration, formatFileSize } from '@/lib/format';
+import { formatDuration, formatFileSize, formatNumber } from '@/lib/format';
 import type { HttpFailure } from '@/lib/http';
 import { formatStatus, getStatusTone } from '@/lib/http/status';
 import { buildLocalePath } from '@/lib/i18nUtils';
@@ -87,7 +87,7 @@ function Failure({
   const key = ERROR_MESSAGE_KEYS[error.code];
   const message = key
     ? t(`tool.apiTester.${key}`)
-        .replace('{ms}', String(error.timeoutMs))
+        .replace('{ms}', formatNumber(error.timeoutMs ?? 0, locale))
         .replace('{origin}', () => String(error.origin))
     : error.message;
 

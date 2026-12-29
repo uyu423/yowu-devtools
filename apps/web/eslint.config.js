@@ -78,6 +78,19 @@ export default defineConfig([
       'design/no-fixed-overlay': 'error',
     },
   },
+  {
+    // Texts for users. The page with the components is for development only.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx', 'src/test/**', 'src/components/dev/**'],
+    plugins: { design },
+    rules: { 'design/no-literal-text': 'error' },
+  },
+  {
+    // Messages for users go through toasts and the page, not the console
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
+  },
   ...EXCEPTIONS.map(({ file, rule, allowed }) => ({
     files: [file],
     rules: { [`design/${rule}`]: ['error', { allowed }] },

@@ -9,6 +9,8 @@ import { ActionBar } from '@/components/common/ActionBar';
 import { FileDownload } from '@/components/common/FileDownload';
 import { Panel } from '@/components/common/Panel';
 import { getMimeType } from '@/lib/fileUtils';
+import { formatNumber } from '@/lib/format';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -200,6 +202,7 @@ const DiffTool: React.FC = () => {
     );
   }, [hasDiff, debouncedLeft, debouncedRight, ignoreOptions, state.contextLines]);
 
+  const { locale } = useI18n();
   const [counts, addedText, removedText] =
     state.view === 'hunk'
       ? [lineStats, 'tool.diff.addedLines', 'tool.diff.removedLines']
@@ -302,10 +305,10 @@ const DiffTool: React.FC = () => {
               !characterError && (
                 <>
                   <Badge tone="success">
-                    {t(addedText).replace('{n}', String(counts.added))}
+                    {t(addedText).replace('{n}', formatNumber(counts.added, locale))}
                   </Badge>
                   <Badge tone="danger">
-                    {t(removedText).replace('{n}', String(counts.removed))}
+                    {t(removedText).replace('{n}', formatNumber(counts.removed, locale))}
                   </Badge>
                 </>
               )
@@ -373,7 +376,10 @@ const DiffPane: React.FC<{
       <h3 className="border-b border-line px-3 py-1.5 text-xs font-semibold text-muted">
         {label}
       </h3>
-      <pre className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground">
+      <pre
+        translate="no"
+        className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground"
+      >
         {segments.map((segment, idx) => {
           const { op } = segment;
           const text = segment[type];
@@ -392,7 +398,10 @@ const DiffPane: React.FC<{
 };
 
 const UnifiedPane: React.FC<{ segments: TextSegment[] }> = ({ segments }) => (
-  <pre className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground">
+  <pre
+    translate="no"
+    className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground"
+  >
     {segments.map(({ op, left, right }, idx) => {
       const style =
         op === 0 ? '' : op === 1 ? ADDED : cn(REMOVED, 'line-through');
@@ -476,7 +485,7 @@ const HunkPane: React.FC<{
   }
 
   return (
-    <div className="overflow-x-auto font-mono text-sm">
+    <div translate="no" className="overflow-x-auto font-mono text-sm">
       {hunks.map((hunk, hunkIdx) => (
         <React.Fragment key={hunkIdx}>
           {/* 이전 hunk와의 간격 (숨겨진 라인) */}
@@ -596,6 +605,7 @@ const CollapsedSection: React.FC<{
   startIdx,
   lineNumWidth,
 }) => {
+  const { locale } = useI18n();
   const hiddenLines = isExpanded
     ? lineDiff.slice(startIdx, startIdx + hiddenCount)
     : [];
@@ -609,7 +619,7 @@ const CollapsedSection: React.FC<{
         onClick={() => onToggle(gapKey)}
         className="w-full rounded-none bg-surface-muted font-sans text-xs focus-visible:-outline-offset-2"
       >
-        {isExpanded ? collapseText : expandText.replace('{n}', String(hiddenCount))}
+        {isExpanded ? collapseText : expandText.replace('{n}', formatNumber(hiddenCount, locale))}
       </Button>
       {hiddenLines.map((line, idx) => (
         <HunkLine key={idx} line={line} lineNumWidth={lineNumWidth} />

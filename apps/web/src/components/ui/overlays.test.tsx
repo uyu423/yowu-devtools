@@ -140,6 +140,28 @@ it('Dialog can give the focus to a chosen control', () => {
   expect(document.activeElement).toBe(screen.getByLabelText('term'));
 });
 
+it('Dialog does not open the keyboard of a touch device by itself', () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) =>
+      ({
+        matches: query === '(pointer: coarse)',
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList
+  );
+  function Host() {
+    const ref = useRef<HTMLInputElement>(null);
+    return (
+      <Dialog isOpen onClose={() => {}} title="Search" initialFocusRef={ref}>
+        <input ref={ref} aria-label="term" />
+      </Dialog>
+    );
+  }
+  renderApp(<Host />);
+  expect(document.activeElement).toBe(dialog('Search'));
+  vi.mocked(window.matchMedia).mockRestore();
+});
+
 describe('ConfirmDialog', () => {
   function Host({ onDelete }: { onDelete: () => void }) {
     const [isListOpen, setIsListOpen] = useState(true);

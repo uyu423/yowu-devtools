@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -31,9 +31,19 @@ export function DomainPresetModal({
   const [newTitle, setNewTitle] = useState('');
   const [newDomain, setNewDomain] = useState('');
 
+  const titleRef = useRef<HTMLInputElement>(null);
+  const domainRef = useRef<HTMLInputElement>(null);
+
+  const addOnEnter = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      handleAddPreset();
+    }
+  };
+
   const handleAddPreset = () => {
     if (!newTitle.trim() || !newDomain.trim()) {
       toast.error(t('tool.apiDiff.preset.fillBothFields'));
+      (newTitle.trim() ? domainRef : titleRef).current?.focus();
       return;
     }
     onAddPreset(newTitle, newDomain);
@@ -53,8 +63,13 @@ export function DomainPresetModal({
       }}
       renderPreset={(preset) => (
         <>
-          <span className="block truncate font-medium">{preset.title}</span>
-          <span className="block truncate font-mono text-xs text-muted">
+          <span className="block truncate font-medium" title={preset.title}>
+            {preset.title}
+          </span>
+          <span
+            className="block truncate font-mono text-xs text-muted"
+            title={preset.domain}
+          >
             {preset.domain}
           </span>
         </>
@@ -66,15 +81,21 @@ export function DomainPresetModal({
         </h3>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
+            ref={titleRef}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={addOnEnter}
             placeholder={t('tool.apiDiff.preset.titlePlaceholder')}
             aria-label={t('tool.apiDiff.preset.titlePlaceholder')}
           />
           <Input
+            ref={domainRef}
             value={newDomain}
             onChange={(e) => setNewDomain(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAddPreset()}
+            onKeyDown={addOnEnter}
+            isCode
+            trimsPaste
+            inputMode="url"
             placeholder={t('tool.apiDiff.preset.domainPlaceholder')}
             aria-label={t(`tool.apiDiff.domain${targetSide}`)}
             className="font-mono"

@@ -91,7 +91,7 @@ export const sendThroughExtension = async (
     if (!isAllowed) {
       return fail({
         code: FAILURE_CODES.PERMISSION_DENIED,
-        message: `Permission denied for ${origin}. Please grant permission and try again.`,
+        message: `Permission denied for ${origin}. Grant permission and try again.`,
         origin,
       });
     }

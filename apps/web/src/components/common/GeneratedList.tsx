@@ -1,6 +1,7 @@
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatNumber } from '@/lib/format';
 import { Panel } from './Panel';
 
 export interface GeneratedItem {
@@ -34,7 +35,7 @@ export function GeneratedList({
     <Panel
       title={title}
       help={help}
-      summary={<Badge>{items.length.toLocaleString(locale)}</Badge>}
+      summary={<Badge>{formatNumber(items.length, locale)}</Badge>}
       actions={
         <CopyButton
           value={items.map(({ value }) => value).join('\n')}
@@ -58,7 +59,10 @@ export function GeneratedList({
                 {index + 1}
               </span>
             )}
-            <code className="min-w-0 flex-1 font-mono text-sm break-all">
+            <code
+              translate="no"
+              className="min-w-0 flex-1 font-mono text-sm break-all"
+            >
               {value}
             </code>
             {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}

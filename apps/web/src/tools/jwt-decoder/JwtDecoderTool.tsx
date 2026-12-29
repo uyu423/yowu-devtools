@@ -117,7 +117,9 @@ export function JwtDecoderTool() {
             }
             contentClassName="space-y-2 p-3"
           >
-            <p className="font-mono break-all">{jwt.raw.signature}</p>
+            <p translate="no" className="font-mono break-all">
+              {jwt.raw.signature}
+            </p>
             <p className="text-xs text-muted">
               {t('tool.jwtDecoder.signatureNote')}
             </p>

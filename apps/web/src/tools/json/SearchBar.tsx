@@ -4,6 +4,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { MAX_MATCHES } from '@/hooks/useTextSearch';
+import { formatNumber } from '@/lib/format';
 
 interface SearchBarProps {
   query: string;
@@ -26,7 +27,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 }) => {
   const { t, locale } = useI18n();
   const label = t('tool.json.searchPlaceholder');
-  const number = (value: number) => value.toLocaleString(locale);
+  const number = (value: number) => formatNumber(value, locale);
 
   let status = '';
   if (query.trim() && !isSearching) {
@@ -52,6 +53,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         }}
         placeholder={label}
         aria-label={label}
+        isCode
+        inputMode="search"
+        enterKeyHint="search"
         className="w-auto flex-1"
       />
       {([-1, 1] as const).map((step) => (

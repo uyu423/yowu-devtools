@@ -276,6 +276,7 @@ export function ApiTesterTool() {
           onPaste={(text) =>
             isCurlCommand(text) ? pasteCurl(text) : updateState(readUrl(text))
           }
+          onSubmit={send}
           placeholder={t('tool.apiTester.urlPlaceholder')}
           error={
             needsUrl && !hasUrl ? t('common.request.urlMissing') : undefined

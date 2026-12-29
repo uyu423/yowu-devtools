@@ -52,7 +52,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   }, [toolPath]);
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas text-foreground">
+    <div className="flex h-dvh overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-foreground">
       {/* Not followed as a link: a hash in the address may be shared input */}
       <a
         href={`#${MAIN_ID}`}
@@ -62,7 +62,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         }}
         className={buttonClasses(
           {},
-          'fixed top-2 left-2 z-70 not-focus:sr-only'
+          'fixed top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.5rem,env(safe-area-inset-left))] z-70 not-focus:sr-only'
         )}
       >
         {t('sidebar.skipToContent')}
@@ -84,7 +84,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         aria-label={t('sidebar.appName')}
         tabIndex={isMenuOpen ? -1 : undefined}
         className={cn(
-          'fixed inset-y-0 left-0 z-30 w-72 border-r border-line bg-surface outline-hidden transition-transform duration-200 lg:static lg:shrink-0 lg:translate-x-0 lg:transition-none',
+          'fixed inset-y-0 left-0 z-30 w-72 border-r border-line bg-surface pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] outline-hidden transition-transform duration-200 lg:static lg:shrink-0 lg:translate-x-0 lg:p-0 lg:transition-none',
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full',
           isCollapsed && 'lg:w-16'
         )}
@@ -115,6 +115,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           />
           <Link
             to={buildLocalePath(locale, '/')}
+            translate="no"
             className={cn('rounded-sm px-1 font-semibold', FOCUS_RING)}
           >
             {t('sidebar.appName')}

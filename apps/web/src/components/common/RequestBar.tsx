@@ -17,6 +17,8 @@ interface RequestBarProps<M extends string> {
   onPaste?: (text: string) => void;
   /** The user has left the field or pressed Enter in it */
   onCommit?: () => void;
+  /** Enter in the field, after `onCommit`: the main action of the tool */
+  onSubmit?: () => void;
   placeholder?: string;
   /** What is wrong with the text, or missing */
   error?: string;
@@ -38,6 +40,7 @@ export function RequestBar<M extends string>({
   onChange,
   onPaste,
   onCommit,
+  onSubmit,
   placeholder,
   error,
   disabled = false,
@@ -79,20 +82,26 @@ export function RequestBar<M extends string>({
           onPaste &&
           ((event) => {
             event.preventDefault();
-            onPaste(event.clipboardData.getData('text'));
+            // Spaces around a URL or a command are never meant
+            onPaste(event.clipboardData.getData('text').trim());
           })
         }
         onBlur={onCommit}
         onKeyDown={(event) => {
           // With Ctrl or ⌘ it is the shortcut that runs the request
           const isShortcut = event.ctrlKey || event.metaKey;
-          if (event.key === 'Enter' && !isShortcut) onCommit?.();
+          // Enter also confirms the characters of an input method, such as Hangul
+          if (event.key !== 'Enter' || isShortcut) return;
+          if (event.nativeEvent.isComposing) return;
+          onCommit?.();
+          onSubmit?.();
         }}
         placeholder={placeholder}
         disabled={disabled}
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
+        isCode
+        trimsPaste
+        inputMode="url"
+        enterKeyHint={onSubmit && 'go'}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className="row-start-2 font-mono"

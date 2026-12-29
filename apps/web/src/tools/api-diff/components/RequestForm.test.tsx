@@ -162,8 +162,8 @@ describe('request fields', () => {
       screen.getByRole('textbox', { name: 'Domain B' }),
       pathInput(),
     ]);
-    expect(screen.getAllByText('Please enter both domains')).toHaveLength(1);
-    expect(screen.getByText('Please enter a path')).toBeTruthy();
+    expect(screen.getAllByText('Enter both domains')).toHaveLength(1);
+    expect(screen.getByText('Enter a path')).toBeTruthy();
   });
 });
 

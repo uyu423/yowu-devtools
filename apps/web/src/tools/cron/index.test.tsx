@@ -136,7 +136,8 @@ describe('next runs in UTC', () => {
 
   it('describes the time until each run', () => {
     open({ expression: '0 12 * * *', timezone: 'utc' });
-    expect(screen.getByText('in about 2 hours')).toBeTruthy();
+    // 10:07:30 to 12:00 is 1 hour and 52 minutes
+    expect(screen.getByText('in 2 hours')).toBeTruthy();
   });
 
   it('copies the runs as ISO 8601', async () => {
@@ -401,7 +402,7 @@ describe('language and reset', () => {
     clock(Date.UTC(2026, 0, 15, 10, 7, 30));
     open({ expression: '0 12 * * 1-5', timezone: 'utc' }, '/ko-KR/cron/');
     expect(screen.getByText('12:00, 월요일부터 금요일까지')).toBeTruthy();
-    expect(screen.getByText('약 2시간 후')).toBeTruthy();
+    expect(screen.getByText('2시간 후')).toBeTruthy();
   });
 
   it('restores the default expression', async () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { I18N } from '@/i18n';
 import { SUPPORTED_LOCALES } from '@/lib/constants';
@@ -158,6 +158,23 @@ describe('search', () => {
     expect(field().value).toBe('');
     expect(document.activeElement).toBe(field());
     expect(headings()).toEqual([...GROUPS, 'Why it exists']);
+  });
+
+  it('shows all tools on a touch device without opening the keyboard', async () => {
+    const { user } = renderHome();
+    await user.type(field(), 'zzzzqqq');
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query === '(pointer: coarse)',
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList
+    );
+    await user.click(screen.getByRole('button', { name: 'Show all tools' }));
+    expect(field().value).toBe('');
+    expect(document.activeElement).not.toBe(field());
+    vi.mocked(window.matchMedia).mockRestore();
   });
 
   it('leaves the keys to an input method that is composing', async () => {

@@ -16,9 +16,9 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select, type SelectOption } from '@/components/ui/Select';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { useToolSetup } from '@/hooks/useToolSetup';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
-import { enUS as enUSLocale, ko, ja, zhCN, es } from 'date-fns/locale';
+import { formatDistance } from '@/lib/format';
 import { CronExpressionParser } from 'cron-parser';
 import cronstrue from 'cronstrue';
 // cronstrue locales
@@ -57,15 +57,6 @@ const CRONSTRUE_LOCALE_MAP: Record<string, string> = {
   'ja-JP': 'ja',
   'zh-CN': 'zh_CN',
   'es-ES': 'es',
-};
-
-// Map our locale codes to date-fns locale objects
-const DATE_FNS_LOCALE_MAP: Record<string, typeof enUSLocale> = {
-  'en-US': enUSLocale,
-  'ko-KR': ko,
-  'ja-JP': ja,
-  'zh-CN': zhCN,
-  'es-ES': es,
 };
 
 // Field type to i18n key mapping
@@ -341,6 +332,7 @@ const CronTool: React.FC = () => {
             value={state.expression}
             onChange={(e) => updateState({ expression: e.target.value })}
             aria-invalid={error ? true : undefined}
+            isCode
             className="font-mono"
             placeholder="*/5 * * * *"
           />
@@ -462,13 +454,17 @@ const CronTool: React.FC = () => {
               {normalized !== state.expression.trim() && (
                 <p className="text-muted">
                   {t('tool.cron.normalized')}:{' '}
-                  <span className="font-mono text-foreground">{normalized}</span>
+                  <span translate="no" className="font-mono text-foreground">
+                    {normalized}
+                  </span>
                 </p>
               )}
               {awsFormat && (
                 <p className="text-muted">
                   {t('tool.cron.awsFormat')}:{' '}
-                  <span className="font-mono text-foreground">{awsFormat}</span>
+                  <span translate="no" className="font-mono text-foreground">
+                    {awsFormat}
+                  </span>
                 </p>
               )}
             </Panel>
@@ -488,7 +484,9 @@ const CronTool: React.FC = () => {
                   <div className="text-xs font-medium text-muted">
                     {t(`tool.cron.${FIELD_I18N_MAP[field.type]}`)}
                   </div>
-                  <div className="font-mono text-foreground">{field.raw}</div>
+                  <div translate="no" className="font-mono text-foreground">
+                    {field.raw}
+                  </div>
                   <div className="text-xs text-muted">{describeField(field, t)}</div>
                   {field.hasSpecialTokens && (
                     <div className="mt-1 flex flex-wrap gap-1">
@@ -547,16 +545,13 @@ const CronTool: React.FC = () => {
                   key={idx}
                   className="flex flex-wrap justify-between gap-x-3 px-3 py-2"
                 >
-                  <span className="font-mono">
+                  <span className="font-mono tabular-nums">
                     {state.timezone === 'utc'
                       ? formatInTimeZone(date, 'UTC', 'yyyy-MM-dd HH:mm:ss')
                       : format(date, 'yyyy-MM-dd HH:mm:ss')}
                   </span>
-                  <span className="text-muted">
-                    {formatDistanceToNow(date, {
-                      addSuffix: true,
-                      locale: DATE_FNS_LOCALE_MAP[locale] || enUSLocale,
-                    })}
+                  <span className="text-muted tabular-nums">
+                    {formatDistance(date, locale)}
                   </span>
                 </li>
               ))}

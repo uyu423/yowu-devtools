@@ -6,6 +6,7 @@ import '@/test/loadTools';
 import { renderApp } from '@/test/renderApp';
 import { fetchSiteFile } from '@/test/sitePages';
 import { stubScreen } from '@/test/stubScreen';
+import { TOOL_RESULTS } from '@/test/toolResults';
 import { tools } from '@/tools';
 
 /** Rules that jsdom cannot judge: it loads no stylesheet and lays nothing out */
@@ -77,6 +78,32 @@ describe('axe finds nothing', () => {
     await open(`${path}/`);
     expect(await violations()).toEqual([]);
   });
+
+  it('has a result for every tool', () => {
+    expect(Object.keys(TOOL_RESULTS).sort()).toEqual(
+      tools.map(({ id }) => id).sort()
+    );
+  });
+
+  // The stored state of an earlier visit instead of typing, which is slow
+  it.each(tools.map(({ id, path }) => [path, id]))(
+    'on %s/ with a result',
+    async (path, id) => {
+      const { state, prepare, start, isShown } = TOOL_RESULTS[id];
+      prepare?.();
+      if (state) {
+        localStorage.setItem(
+          `yowu-devtools:${id}:state`,
+          JSON.stringify({ state, updatedAt: Date.now() })
+        );
+      }
+      await open(`${path}/`);
+      await start?.();
+      await vi.waitFor(() => expect(isShown()).toBe(true), { timeout: 5000 });
+      expect(await violations()).toEqual([]);
+    },
+    20_000
+  );
 
   it('in an open dialog', async () => {
     const { user } = await open('/json/');

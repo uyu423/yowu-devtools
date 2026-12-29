@@ -16,6 +16,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { formatNumber } from '@/lib/format';
 
 interface QueryStringToolState {
   input: string;
@@ -68,7 +69,7 @@ const decodeComponent = (text: string): string => {
 };
 
 const QueryStringTool: React.FC = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<QueryStringToolState>('url-parser', DEFAULT_STATE);
 
@@ -280,7 +281,10 @@ const QueryStringTool: React.FC = () => {
                   <span className="w-20 shrink-0 font-medium text-muted">
                     {name}:
                   </span>
-                  <span className="min-w-0 flex-1 font-mono break-all">
+                  <span
+                    translate="no"
+                    className="min-w-0 flex-1 font-mono break-all"
+                  >
                     {value}
                   </span>
                   <CopyButton
@@ -297,7 +301,7 @@ const QueryStringTool: React.FC = () => {
 
         {!error && params.length > 0 && (
           <Panel
-            title={`${t('tool.urlParser.parameters')} (${params.length})`}
+            title={`${t('tool.urlParser.parameters')} (${formatNumber(params.length, locale)})`}
             contentClassName="overflow-auto"
             actions={
               <CopyButton
@@ -326,12 +330,15 @@ const QueryStringTool: React.FC = () => {
               <tbody className="divide-y divide-line">
                 {params.map((param, index) => (
                   <tr key={`${param.key}-${index}`}>
-                    <td className="min-w-20 px-3 py-1.5 font-mono break-all">
+                    <td
+                      translate="no"
+                      className="min-w-20 px-3 py-1.5 font-mono break-all"
+                    >
                       {orEmpty(param.key)}
                     </td>
                     <td className="min-w-28 px-3 py-1.5">
                       {state.showDecoded && (
-                        <div className="font-mono break-all">
+                        <div translate="no" className="font-mono break-all">
                           {orEmpty(param.decodedValue)}
                         </div>
                       )}

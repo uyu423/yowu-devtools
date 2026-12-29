@@ -248,7 +248,7 @@ describe('search', () => {
       viewMode: 'pretty',
     });
     expect(marks()).toEqual([]);
-    await user.type(screen.getByPlaceholderText('Search...'), 'NAME');
+    await user.type(screen.getByPlaceholderText('Search…'), 'NAME');
     expect(marks()).toEqual(['Name', 'name', 'name']);
     expect(output()).toBe(
       '{\n  "Name": "name",\n  "x": "<name>"\n}'
@@ -270,7 +270,7 @@ describe('search', () => {
     await user.click(button('Minified'));
     expect(output()).toBe('[1]');
     expect(marks()).toEqual(['1']);
-    expect(screen.getByPlaceholderText<HTMLInputElement>('Search...').value).toBe('1');
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Search…').value).toBe('1');
   });
 
   it('finds text in closed nodes and steps through the matches', async () => {
@@ -284,7 +284,7 @@ describe('search', () => {
       document.querySelector('mark[data-current]')?.closest('[data-row]')?.textContent;
     expect(status()).toBe('');
     expect(button('Next match').disabled).toBe(true);
-    const field = screen.getByRole('textbox', { name: 'Search...' });
+    const field = screen.getByRole('textbox', { name: 'Search…' });
     await user.type(field, 'dog');
     expect(status()).toBe('Match 1 of 2');
     expect(current()).toBe('"b":"dog"');
@@ -479,7 +479,7 @@ describe('large documents', () => {
   it('leaves the work to the worker and shows its answer', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     open({ input: large, viewMode: 'pretty', sortKeys: true, indent: 4 });
-    expect(screen.getByText('Processing large JSON data...')).toBeTruthy();
+    expect(screen.getByText('Processing large JSON data…')).toBeTruthy();
     const worker = FakeWorker.all.at(-1)!;
     expect(worker.requests.at(-1)).toMatchObject({
       input: large,
@@ -492,7 +492,7 @@ describe('large documents', () => {
       formatted: '[\n    1\n]',
       minified: '[1]',
     });
-    expect(screen.queryByText('Processing large JSON data...')).toBeNull();
+    expect(screen.queryByText('Processing large JSON data…')).toBeNull();
     expect(output()).toBe('[\n    1\n]');
     expect(button('Download Minified').disabled).toBe(false);
   });
@@ -506,7 +506,7 @@ describe('large documents', () => {
     await user.click(screen.getByRole('checkbox', { name: /Sort keys/ }));
     await waitFor(() => expect(worker.requests).toHaveLength(2));
     worker.answer({ requestId, success: true, formatted: 'old', minified: 'old' });
-    expect(screen.getByText('Processing large JSON data...')).toBeTruthy();
+    expect(screen.getByText('Processing large JSON data…')).toBeTruthy();
     worker.answer({ success: true, formatted: 'new', minified: 'new' });
     expect(output()).toBe('new');
   });

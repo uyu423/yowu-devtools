@@ -90,7 +90,9 @@ export function HistorySidebar({
               >
                 <span className="flex items-center gap-2">
                   {method && <MethodBadge method={method} />}
-                  <span className="truncate font-mono">{path}</span>
+                  <span className="truncate font-mono" title={path}>
+                    {path}
+                  </span>
                 </span>
                 <span className="mt-0.5 block text-xs text-muted">
                   {formatAge(item.ts, locale)}

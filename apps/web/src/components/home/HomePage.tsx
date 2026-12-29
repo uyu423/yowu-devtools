@@ -14,6 +14,7 @@ import { GithubIcon } from '@/components/ui/GithubIcon';
 import { Input } from '@/components/ui/Input';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
+import { isTouchDevice } from '@/lib/touch';
 import { usePersonalTools } from '@/hooks/usePersonalTools';
 import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { getHomeContent, REPOSITORY_URL } from '@/lib/homeContent';
@@ -108,7 +109,8 @@ export function HomePage() {
 
   const showAll = () => {
     setQuery('');
-    inputRef.current?.focus();
+    // "Show all" asks for the list, which the keyboard would cover
+    if (!isTouchDevice()) inputRef.current?.focus();
   };
 
   /** Up and down between the field and the results */
@@ -147,9 +149,7 @@ export function HomePage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('toolSearch.example')}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
+              isCode
               enterKeyHint="go"
             />
           </Field>

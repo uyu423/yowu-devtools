@@ -4,6 +4,23 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.22.0 (December 2026) - Forms, Touch and Languages
+
+- 🔧 Numbers, dates, sizes and durations that you read follow the language of the page (#72). Results that you copy or export stay as they were
+- ✨ Enter runs the request in the address field of API Tester and in the fields of API Diff
+- ✨ Enter saves in the dialogs for presets
+- 🐛 Running a request with Ctrl+Enter or ⌘Enter no longer adds an empty line to its body in API Tester and API Diff
+- ✨ A pasted address or time value loses the spaces around it
+- 🔧 Fields for code, tokens and addresses are no longer changed by spell check or auto-capitalization, and the browser suggests no old entries for them
+- 🔧 When a preset cannot be saved because a name or address is missing, the cursor moves to that field
+- 🔧 On touch devices the keyboard no longer opens by itself when you open the command palette or a dialog, and a double tap no longer zooms in on a button
+- 🐛 Buttons, drawers and messages stay clear of the notch and the home indicator of a phone
+- 🔧 Scrolling to the end of a list in a dialog or drawer no longer scrolls the page behind it
+- 🔧 Names that are cut off show in full when you point at them
+- 🐛 The text shared with a link is in the language of the page
+- 🔧 Translation by the browser leaves results, code and names of the app as they are
+- 🔧 Saved work, settings, share links and results of the tools stay as they are
+
 ## v1.21.0 (December 2026) - Safer Saving of Your Work
 
 - 🔧 Typing in a tool with a large input is faster (#70). Your work is saved when you pause for half a second, at the latest after 2 seconds, and at once when you leave the tool or the page. Before, everything was saved again with every key
