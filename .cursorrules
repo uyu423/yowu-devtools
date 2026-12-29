@@ -40,7 +40,7 @@ src/
 ├── hooks/          # 커스텀 훅
 │   ├── useToolState.ts    # 도구 상태 관리 (localStorage + URL 공유)
 │   ├── useTheme.ts        # 테마 관리
-│   ├── useTitle.ts        # 페이지 타이틀 관리
+│   ├── usePageSeo.ts      # 페이지 제목과 설명 관리 (App.tsx에서 한 번만 호출)
 │   ├── useDebouncedValue.ts  # 디바운스된 값
 │   ├── useRecentTools.ts  # 최근 사용한 도구 관리 (v1.1.0)
 │   └── useFavorites.ts    # 즐겨찾기 관리 (v1.1.0)
@@ -197,7 +197,6 @@ const DEFAULT_STATE: ToolState = {
 4. **컴포넌트 구현**:
 ```typescript
 const ToolComponent: React.FC = () => {
-  useTitle('Tool Name'); // 페이지 타이틀 설정
   const { state, updateState, resetState, shareState } = useToolState<ToolState>(
     'toolId',
     DEFAULT_STATE,
@@ -252,16 +251,15 @@ export const tools: ToolDefinition[] = [
 ];
 ```
 
-7. **SEO 최적화**: `vite-plugin-generate-routes.ts`의 `tools` 배열에 추가
+7. **SEO 최적화**: `apps/web/site-files.ts`의 `TOOL_PAGES` 배열에 추가
 ```typescript
 {
   id: 'toolId',
   path: '/tool-path',
   title: 'Tool Name',
-  description: 'Short description',
-  seoDescription: 'Free online tool description. 150-160자 권장. All processing happens in your browser.',
-  keywords: ['keyword1', 'keyword2', ...], // 5-10개 권장
-  features: ['Feature 1', 'Feature 2', ...], // 5-7개 권장
+  i18nKey: 'toolId',
+  keywords: 'keyword1, keyword2',
+  related: ['json', 'diff', 'regex'], // 관련 도구 3개 이상
 }
 ```
 
@@ -316,11 +314,10 @@ useToolState<ToolState>('toolId', DEFAULT_STATE, {
 
 ### 신규 도구 추가 시 필수 사항
 
-1. **`vite-plugin-generate-routes.ts`에 도구 정보 추가**:
-   - `id`, `path`, `title`, `description`
-   - `seoDescription`: 150-160자, "Free online"으로 시작, 프라이버시 강조
-   - `keywords`: 5-10개, 검색 가능성 높은 키워드
-   - `features`: 5-7개, 핵심 기능 목록
+1. **도구 정보 추가** (규칙은 `AGENTS.md` 11장):
+   - `apps/web/site-files.ts`의 `TOOL_PAGES`: `id`, `path`, `title`, `i18nKey`, `keywords`, `related`
+   - 모든 locale 파일의 `meta.<key>`: 검색 결과에 나오는 제목과 설명
+   - `src/i18n/staticPages.ts`의 `toolFeatures`: 언어마다 주요 기능 목록
 
 2. **검증**:
    - `npm run build` 실행 후 `dist/{tool-path}/index.html` 확인

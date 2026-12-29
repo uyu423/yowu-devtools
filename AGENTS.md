@@ -196,7 +196,14 @@ Include:
 ## 11) Page URL Rules
 
 - Page URLs end with a slash (`/json/`, `/ko-KR/json/`). GitHub Pages answers the slashless form with a 301, so canonical, hreflang, sitemap and internal links must never use it.
-- Build internal links with `buildLocalePath()`; build SEO URLs with `getPageUrl()` in `apps/web/vite-plugin-generate-routes.ts`.
+- Build internal links with `buildLocalePath()`; build SEO URLs with `getPageUrl()` in `apps/web/site-files.ts`.
+
+### Titles and HTML content
+- Titles and descriptions for search engines live only in `meta` of the locale files, without the site name. `src/lib/seo.ts` adds it for both the build and the running app; do not set `document.title` anywhere else.
+- With the site name, titles have at most 60 characters (35 in Korean, Japanese and Chinese) and descriptions 155 (80). Name what people search for first, and claim only what the tool does.
+- Each page has exactly one `h1`: the tool name in `ToolHeader`. Headings below it start at `h2` and skip no level.
+- `apps/web/site-files.ts` generates every page with its content in `#root`; React replaces it. A new tool needs an entry in `TOOL_PAGES` there, `meta.<key>` in every locale file and its features in `src/i18n/staticPages.ts`. `siteFiles.test.ts` checks all of this.
+- The service worker serves `app-shell.html`, never `index.html`, which has the content of the home page.
 
 ---
 
