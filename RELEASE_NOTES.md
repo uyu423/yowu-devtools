@@ -4,6 +4,13 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.8.1 (December 2026) - Complete Timeouts, Narrow Layouts
+
+- 🐛 **API Tester**: the timeout of a direct request covers the response body. A body that stalled kept the request running until it was cancelled
+- 🐛 **API Burst Test**: the bars of the latency histogram and the URL input stay inside their cards at every window width from 320px
+
+---
+
 ## v1.8.0 (December 2026) - Intact Extension Responses, Keyboard Access
 
 ### API Tester / API Diff / API Burst Test with the Chrome Extension
