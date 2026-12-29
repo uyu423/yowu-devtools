@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
+ 
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';

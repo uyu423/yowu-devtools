@@ -852,7 +852,15 @@ export const enUS = {
       patternFeatures: 'Pattern Features',
       note: 'Note',
       securityNote:
-        'This tool uses JavaScript RegExp engine. Be cautious with complex patterns.',
+        'This tool uses the JavaScript RegExp engine of your browser. It stops a search that takes longer than {seconds} seconds.',
+      searchStopped: 'The search was stopped after {seconds} seconds.',
+      searchStoppedHint:
+        'The pattern needs too many attempts on this text. The usual reason is a repetition inside a repetition, such as (a+)+. Write it without the inner repetition, for example a+, or test a shorter text.',
+      searchUnavailable: 'This browser cannot run the search in the background.',
+      searchUnavailableHint:
+        'Web workers are missing or blocked. Without them, a slow pattern could freeze the page, so nothing was searched. Allow them for this site or use another browser.',
+      replacementTooLong:
+        'The result is too long to show. Shorten the text or the replacement.',
       flagsTooltip:
         'g=global, i=ignore case, m=multiline, s=dotAll, u=unicode, y=sticky',
       // Regex spec categories

@@ -9,6 +9,7 @@ import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
 import { definitionOf } from '@/test/loadTools';
+import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
 import { calculateLatencyMetrics } from '@/tools/api-burst-test/core/metrics';
 import { HARD_LIMITS } from '@/tools/api-burst-test/types';
@@ -35,6 +36,7 @@ import {
   type Direction,
 } from '@/tools/properties-yaml/convert';
 import { regexTool } from '@/tools/regex';
+import { TIME_LIMIT_MS } from '@/tools/regex/searchClient';
 import { sqlTool } from '@/tools/sql';
 import { processSql, type SqlRequest } from '@/tools/sql/process';
 import { stringLengthTool } from '@/tools/string-length';
@@ -667,8 +669,9 @@ describe('password', () => {
 
 describe('regex', () => {
   const FLAGS = { g: false, i: false, m: false, s: false, u: false, y: false };
-  const test = (pattern: string, flags: string, text: string, extra = {}) =>
-    open(regexTool, {
+  const test = (pattern: string, flags: string, text: string, extra = {}) => {
+    stubRegexWorker();
+    return open(regexTool, {
       pattern,
       text,
       flags: {
@@ -677,6 +680,7 @@ describe('regex', () => {
       },
       ...extra,
     });
+  };
   const matches = () =>
     screen
       .queryAllByText(/^Match #\d+ at index/)
@@ -707,6 +711,21 @@ describe('regex', () => {
   ])('finds %s', async (_, pattern, flags, text, found) => {
     test(pattern, flags, text);
     await waitFor(() => expect(matches()).toBe(found));
+  });
+
+  it('names the time limit and an equal pattern without nesting', () => {
+    for (const locale of LOCALES) {
+      const { answer } = TOOL_HELP.regex![locale].questions.find(({ answer }) =>
+        answer.includes('^(a+)+$')
+      )!;
+      expect(answer, locale).toMatch(
+        new RegExp(`(^|\\D)${TIME_LIMIT_MS / 1000} ?(seconds|초|秒|segundos)`)
+      );
+      expect(answer, locale).toContain('^a+$');
+    }
+    for (const text of ['', 'a', 'aaa', 'aab', 'ba']) {
+      expect(/^a+$/.exec(text)?.[0]).toBe(/^(a+)+$/.exec(text)?.[0]);
+    }
   });
 
   it('reports the syntax of other languages', () => {

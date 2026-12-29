@@ -5,6 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { stubDirectWorker } from '@/test/directWorker';
 import { definitionOf } from '@/test/loadTools';
+import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
 import { base64Tool } from './base64';
 import { curlParserTool } from './curl-parser';
@@ -67,6 +68,7 @@ it.each(
   // Only these use a worker for small input
   if (id === 'sql') stubDirectWorker(processSql);
   if (id === 'properties-yaml') stubDirectWorker(convert);
+  if (id === 'regex') stubRegexWorker();
   const error = vi.spyOn(toast, 'error');
   const success = vi.spyOn(toast, 'success');
   const { user } = renderApp(<tool.Component />, path);

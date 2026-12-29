@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
+ 
 import React from 'react';
 import type { ToolModule } from '@/tools/types';
 import { ExternalLink } from 'lucide-react';

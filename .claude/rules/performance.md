@@ -22,7 +22,7 @@ Measure before you optimise: React Profiler, `pnpm build` for sizes, an input of
 
 - Typing stays immediate. Delay expensive results with `useDebouncedValue`, or `useDeferredValue` if only rendering is slow.
 - Parse, format, compare and hash large input in a worker with `useWebWorker`. Create the worker factory outside the component.
-- Run anything whose duration the user controls, such as their regular expression, in a worker that can be terminated after a timeout.
+- Run anything whose duration the user controls, such as their regular expression, in a worker that can be terminated after a timeout. `tools/regex/searchClient.ts` does this; `useWebWorker` queues behind a request that never ends.
 - Show long lists and texts with `useRowScroller` or `LargeTextView`. `content-visibility` only for a few hundred static rows.
 - Do not search a list inside a loop or inside every node: build a `Map` or `Set` once.
 - `Math.max(...items)` fails for large arrays: use a loop.

@@ -802,7 +802,15 @@ export const zhCN = {
       presetApplied: '已应用预设：{name}',
       patternFeatures: '模式特性',
       note: '注意',
-      securityNote: '此工具使用JavaScript RegExp引擎。请注意复杂模式。',
+      securityNote:
+        '此工具使用浏览器的JavaScript RegExp引擎。搜索超过{seconds}秒时会中止。',
+      searchStopped: '搜索超过{seconds}秒，已中止。',
+      searchStoppedHint:
+        '该模式在此文本上需要的尝试次数过多。常见原因是重复中嵌套重复，例如(a+)+。请去掉内层的重复，例如改写为a+，或使用较短的文本测试。',
+      searchUnavailable: '此浏览器无法在后台运行搜索。',
+      searchUnavailableHint:
+        '浏览器没有Web Worker，或已将其阻止。没有它，缓慢的模式可能使页面卡住，因此没有执行搜索。请允许此网站使用，或换用其他浏览器。',
+      replacementTooLong: '结果过长，无法显示。请缩短文本或替换字符串。',
       flagsTooltip:
         'g=全局，i=忽略大小写，m=多行，s=dotAll，u=unicode，y=sticky',
       // Regex spec categories

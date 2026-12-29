@@ -843,7 +843,15 @@ export const jaJP = {
       patternFeatures: 'パターン機能',
       note: '注',
       securityNote:
-        'このツールはJavaScript RegExpエンジンを使用します。複雑なパターンに注意してください。',
+        'このツールはブラウザのJavaScript RegExpエンジンを使用します。{seconds}秒を超えた検索は中断します。',
+      searchStopped: '検索が{seconds}秒を超えたため中断しました。',
+      searchStoppedHint:
+        'このテキストでは、パターンの試行回数が多すぎます。多くの場合、(a+)+のように繰り返しの中に繰り返しがあることが原因です。a+のように内側の繰り返しをなくすか、短いテキストで試してください。',
+      searchUnavailable: 'このブラウザでは検索をバックグラウンドで実行できません。',
+      searchUnavailableHint:
+        'Web Workerがないか、ブロックされています。Web Workerなしでは遅いパターンでページが固まるおそれがあるため、検索していません。このサイトで許可するか、別のブラウザを使ってください。',
+      replacementTooLong:
+        '結果が長すぎるため表示できません。テキストか置換文字列を短くしてください。',
       flagsTooltip:
         'g=グローバル, i=大文字小文字無視, m=複数行, s=dotAll, u=ユニコード, y=sticky',
       // Regex spec categories
