@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { koKR } from '@/i18n';
+import '@/test/loadTexts';
 import { useToolSetup } from '../useToolSetup';
 
 const DEFAULTS = { input: 'a', open: true };

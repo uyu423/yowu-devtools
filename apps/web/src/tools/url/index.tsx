@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Link, RefreshCw } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { RefreshCw } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -151,14 +151,7 @@ const UrlTool: React.FC = () => {
   );
 };
 
-export const urlTool: ToolDefinition<UrlToolState> = {
-  id: 'url',
-  title: 'URL Encoder',
-  description: 'Encode/Decode URL strings',
-  keywords: ['url', 'encode', 'decode', 'percent', 'uri', 'query', 'parameter'],
-  category: 'converter',
-  path: '/url',
-  icon: Link,
+export const urlTool: ToolModule<UrlToolState> = {
   defaultState: DEFAULT_STATE,
   Component: UrlTool,
 };

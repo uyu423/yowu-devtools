@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Key, Copy, HelpCircle } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy, HelpCircle } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -313,14 +313,7 @@ const JwtEncoderTool: React.FC = () => {
   );
 };
 
-export const jwtEncoderTool: ToolDefinition<JwtEncoderState> = {
-  id: 'jwt-encoder',
-  title: 'JWT Encoder',
-  description: 'Encode JSON Web Tokens',
-  icon: Key,
-  path: '/jwt-encoder',
-  keywords: ['jwt', 'token', 'encode', 'json', 'web', 'token', 'encoder', 'sign'],
-  category: 'parser',
+export const jwtEncoderTool: ToolModule<JwtEncoderState> = {
   defaultState: DEFAULT_STATE,
   Component: JwtEncoderTool,
 };

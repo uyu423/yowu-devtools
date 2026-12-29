@@ -25,11 +25,11 @@ import React, {
 import { compareResponses, sanitizePathAndParams } from './utils';
 import { useApiDiffExecutor, useDomainPresets, useHistory } from './hooks';
 
-import { CorsModal } from '../api-tester/components';
-import { GitCompare } from 'lucide-react';
+// Not from the index file: that would load all components of the API Tester
+import { CorsModal } from '../api-tester/components/CorsModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ShareModal } from '@/components/common/ShareModal';
-import type { ToolDefinition } from '../types';
+import type { ToolModule } from '../types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { toast } from 'sonner';
 import { useCorsAllowlist } from '../api-tester/hooks';
@@ -442,24 +442,7 @@ const ApiDiffTool: React.FC = () => {
 };
 
 // Tool Definition
-export const apiDiffTool: ToolDefinition<ApiDiffState> = {
-  id: 'api-diff',
-  title: 'API Response Diff',
-  description: 'Compare API responses from two domains',
-  icon: GitCompare,
-  path: '/api-diff',
-  i18nKey: 'apiDiff',
-  keywords: [
-    'api',
-    'diff',
-    'compare',
-    'response',
-    'json',
-    'endpoint',
-    'request',
-    'test',
-  ],
-  category: 'api',
+export const apiDiffTool: ToolModule<ApiDiffState> = {
   defaultState: DEFAULT_STATE,
   Component: ApiDiffTool,
 };

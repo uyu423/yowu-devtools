@@ -25,6 +25,7 @@
   "include": [
     "vite.config.ts",
     "vite-plugin-generate-routes.ts",
+    "bundle.ts",
     "site-files.ts",
     "indexnow.ts",
     "indexnow-cli.ts"

@@ -1,7 +1,12 @@
 import { APP_SHELL } from './site-files';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { generateRoutes, serveToolInfo } from './vite-plugin-generate-routes';
+import {
+  checkPrecache,
+  generateRoutes,
+  serveToolInfo,
+} from './vite-plugin-generate-routes';
+import { groupSharedModules } from './bundle';
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'fs';
@@ -205,9 +210,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Allow larger files to be precached (default is 2MB)
-        // Our main bundle is slightly over 2MB due to i18n and multiple tool implementations
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3MB
+        // The first visit loads one tool and one language, but the installed app
+        // works offline with all of them. checkPrecache() makes sure of it.
         // Every route renders from the app shell, so the per-route HTML files
         // (needed for SEO) are not cached. index.html is one of them: it has
         // the content of the home page.
@@ -241,7 +245,20 @@ export default defineConfig({
         ],
       },
     }),
+    checkPrecache(),
   ],
+  build: {
+    // A single small stylesheet: a tool must not wait for another file
+    cssCodeSplit: false,
+    rollupOptions: {
+      output: {
+        manualChunks: groupSharedModules,
+        // Otherwise React and the rest of the shell would move along with the
+        // modules that import them
+        onlyExplicitManualChunks: true,
+      },
+    },
+  },
   base: '/',
   resolve: {
     alias: {

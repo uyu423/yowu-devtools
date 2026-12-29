@@ -12,7 +12,7 @@ vi.mock('@/lib/pwa', async (importOriginal) => ({
   startPwa: vi.fn(),
 }));
 
-// Importing main loads every tool, which takes over 20 s on a busy machine
+// Importing the app can take over 20 s on a busy machine
 it('starts the services and shows the page for the current address', { timeout: 120_000 }, async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   window.history.replaceState(null, '', '/ko-KR/url/');
@@ -23,6 +23,8 @@ it('starts the services and shows the page for the current address', { timeout: 
   document.body.append(root);
 
   await act(() => import('./main'));
+  // The texts and the tool are separate files
+  await screen.findByRole('button', { name: '도구 초기화' }, { timeout: 60_000 });
 
   expect(startAnalytics).toHaveBeenCalledOnce();
   expect(startPwa).toHaveBeenCalledOnce();

@@ -8,6 +8,8 @@ import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { buildShareHash } from '@/lib/shareUrl';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import '@/test/loadTexts';
+import '@/test/loadTools';
 
 const payload = buildShareHash({
   v: 1,

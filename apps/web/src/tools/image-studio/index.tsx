@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Image, ExternalLink } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { ExternalLink } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
@@ -630,27 +630,7 @@ const ImageStudioTool: React.FC = () => {
   );
 };
 
-export const imageStudioTool: ToolDefinition<ImageStudioState> = {
-  id: 'image-studio',
-  title: 'Image Studio',
-  description: 'Crop, resize, rotate, and convert images',
-  path: '/image-studio',
-  icon: Image,
-  keywords: [
-    'image',
-    'photo',
-    'crop',
-    'resize',
-    'rotate',
-    'flip',
-    'convert',
-    'png',
-    'jpeg',
-    'webp',
-    'editor',
-    'compress',
-  ],
-  category: 'Media',
+export const imageStudioTool: ToolModule<ImageStudioState> = {
   defaultState: DEFAULT_STATE,
   Component: ImageStudioTool,
 };

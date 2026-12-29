@@ -1,7 +1,9 @@
 import { screen, waitFor } from '@testing-library/react';
+import type { ComponentType } from 'react';
 import { toast } from 'sonner';
 import { expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { definitionOf } from '@/test/loadTools';
 import { renderApp } from '@/test/renderApp';
 import { base64Tool } from './base64';
 import { curlParserTool } from './curl-parser';
@@ -24,7 +26,7 @@ const copyButtons = () =>
     .filter((button) => /^Copy/.test(button.title || button.ariaLabel || ''))
     .filter((button) => !button.disabled);
 
-it.each([
+const CASES: [tool: { Component: ComponentType }, state: object, atLeast: number][] = [
   [base64Tool, { input: 'a' }, 1],
   [
     curlParserTool,
@@ -46,14 +48,18 @@ it.each([
   [urlTool, { input: 'a b' }, 1],
   [urlParserTool, { input: 'https://a.test/?q=1' }, 2],
   [yamlTool, { source: 'a: 1' }, 1],
-])('$id shows an error and no success when copying fails', async (tool, state, atLeast) => {
+];
+
+it.each(
+  CASES.map(([tool, ...rest]) => [definitionOf(tool), tool, ...rest] as const)
+)('$id shows an error and no success when copying fails', async ({ id, path }, tool, state, atLeast) => {
   localStorage.setItem(
-    buildToolStateKey(tool.id),
+    buildToolStateKey(id),
     JSON.stringify({ state, updatedAt: 0 })
   );
   const error = vi.spyOn(toast, 'error');
   const success = vi.spyOn(toast, 'success');
-  const { user } = renderApp(<tool.Component />, tool.path);
+  const { user } = renderApp(<tool.Component />, path);
   vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
 
   await waitFor(() => expect(copyButtons().length).toBeGreaterThanOrEqual(atLeast));

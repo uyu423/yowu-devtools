@@ -5,6 +5,7 @@ import { I18N } from '@/i18n';
 import { trackPageView } from '@/lib/analytics';
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/lib/constants';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import '@/test/loadTools';
 import { renderApp } from '@/test/renderApp';
 import { getToolI18nKey, tools } from '@/tools';
 
@@ -49,6 +50,19 @@ beforeEach(() => {
 });
 
 describe('tool addresses', () => {
+  it.each(tools)(
+    'has the width of $id, so that its heading does not move when it is loaded',
+    ({ path, width }) => {
+      renderApp(<App />, path);
+      const outer = page()
+        .getByRole('heading', { level: 1 })
+        .closest('.min-h-full')!;
+      expect(
+        [...outer.classList].filter((name) => /^(max-w|mx)-/.test(name)).join(' ')
+      ).toBe(width);
+    }
+  );
+
   it.each(tools.map((tool) => [tool.id, tool.path]))(
     'opens %s with and without a language prefix and trailing slash',
     (id, path) => {

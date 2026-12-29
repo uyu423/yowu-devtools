@@ -37,6 +37,7 @@ export const STORAGE_KEYS = {
 };
 
 export const SESSION_KEYS = {
+  chunkReload: `${STORAGE_KEY_PREFIX}common:chunk-reload`,
   pwa: {
     autoAppliedAt: `${STORAGE_KEY_PREFIX}common:pwa:auto-applied-at`,
   },

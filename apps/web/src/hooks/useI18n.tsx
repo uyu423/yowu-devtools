@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { I18nContext, type I18nContextValue } from './i18nContext';
 import type { LocaleCode } from '@/lib/constants';
 import { DEFAULT_LOCALE } from '@/lib/constants';
-import { I18N } from '@/i18n';
+import { textLoader } from '@/lib/textLoader';
 import { detectLocale, saveLocale, getToolPathFromUrl, buildLocalePath, getLocaleFromUrl, getStoredLocale } from '@/lib/i18nUtils';
 
 /**
@@ -27,10 +28,21 @@ function useProvideI18n(): I18nContextValue {
   const navigate = useNavigate();
   
   // Detect locale from URL or localStorage or browser (recalculate on pathname change)
-  const locale = useMemo<LocaleCode>(() => 
+  const wanted = useMemo<LocaleCode>(() =>
     detectLocale(location.pathname),
     [location.pathname]
   );
+
+  // Another address can need a language that is not loaded yet, for example
+  // after it was changed in another tab. The page stays as it is until then.
+  const wantedTexts = useSyncExternalStore(textLoader.subscribe, () =>
+    textLoader.get(wanted)
+  );
+  const [shown, setShown] = useState(wantedTexts ? wanted : DEFAULT_LOCALE);
+  const locale = wantedTexts ? wanted : shown;
+  if (locale !== shown) setShown(locale);
+  // main.tsx renders the app only after the first texts were loaded
+  const resources = wantedTexts ?? textLoader.get(shown)!;
 
   // Redirect to locale-prefixed URL if needed (but skip for search engine bots)
   // This ensures URL matches the stored locale preference while avoiding SEO issues
@@ -63,10 +75,10 @@ function useProvideI18n(): I18nContextValue {
     }
   }, [location.pathname, location.hash, location.state, navigate]);
 
-  // Save locale to localStorage when it changes
+  // Save locale to localStorage when it changes, even if it cannot be shown now
   useEffect(() => {
-    saveLocale(locale);
-  }, [locale]);
+    saveLocale(wanted);
+  }, [wanted]);
 
   // Update document lang attribute when locale changes (for accessibility and SEO)
   useEffect(() => {
@@ -75,16 +87,12 @@ function useProvideI18n(): I18nContextValue {
 
   // Translation function
   const t = useCallback((key: string): string => {
-    const resource = I18N[locale];
-    if (!resource) {
-      console.warn(`[i18n] Locale ${locale} not found, falling back to en-US`);
-      return getNestedValue(I18N['en-US'], key);
-    }
-    
-    const value = getNestedValue(resource, key);
+    const value = getNestedValue(resources, key);
     if (value === key) {
-      // Key not found, try fallback to en-US
-      const fallbackValue = getNestedValue(I18N['en-US'], key);
+      // Key not found, try fallback to en-US if it was loaded.
+      // locales.test.ts makes sure that no language lacks a text
+      const english = textLoader.get(DEFAULT_LOCALE);
+      const fallbackValue = english ? getNestedValue(english, key) : key;
       if (fallbackValue !== key) {
         console.warn(`[i18n] Key "${key}" not found in ${locale}, using en-US fallback`);
         return fallbackValue;
@@ -92,32 +100,69 @@ function useProvideI18n(): I18nContextValue {
       console.warn(`[i18n] Key "${key}" not found in any locale`);
     }
     return value;
-  }, [locale]);
+  }, [locale, resources]);
 
-  // Set locale and update URL
+  // For what continues after waiting for texts
+  const latestRef = useRef({ location, navigate, t });
+  useLayoutEffect(() => {
+    latestRef.current = { location, navigate, t };
+  });
+
+  // Never reload the page here: the open tool may have unsaved content
+  const reportMissingTexts = useCallback(() => {
+    toast.error(latestRef.current.t('common.languageLoadFailed'), {
+      id: 'language-load-failed',
+    });
+  }, []);
+
+  useEffect(() => {
+    if (wantedTexts) return;
+    let isCurrent = true;
+    textLoader.load(wanted).catch(() => {
+      if (isCurrent) reportMissingTexts();
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [wanted, wantedTexts, reportMissingTexts]);
+
+  // Set locale and update URL, once the texts are there
+  const chosenRef = useRef<LocaleCode>(null);
   const setLocale = useCallback((newLocale: LocaleCode) => {
-    if (newLocale === locale) {
+    chosenRef.current = newLocale;
+    if (newLocale === locale && newLocale === wanted) {
       return; // No change needed
     }
 
-    // Get current tool path (without locale prefix)
-    const toolPath = getToolPathFromUrl(location.pathname);
-    
-    // Build new path with locale prefix
-    const newPath = buildLocalePath(newLocale, toolPath);
-    
-    // Preserve shared content, which is in the hash or in router state
-    const { hash, state } = location;
-    
-    // Navigate to new locale URL
-    navigate(`${newPath}${hash}`, { replace: true, state });
-    
-    // Save to localStorage (will be saved by useEffect above, but save immediately for consistency)
-    saveLocale(newLocale);
-  }, [locale, location, navigate]);
+    const show = () => {
+      // Another language was chosen while this one was loading
+      if (chosenRef.current !== newLocale) return;
+      const { location, navigate } = latestRef.current;
 
-  // Get current resources
-  const resources = useMemo(() => I18N[locale], [locale]);
+      // Get current tool path (without locale prefix)
+      const toolPath = getToolPathFromUrl(location.pathname);
+
+      // Build new path with locale prefix
+      const newPath = buildLocalePath(newLocale, toolPath);
+
+      // Preserve shared content, which is in the hash or in router state
+      const { hash, state } = location;
+
+      // Navigate to new locale URL
+      navigate(`${newPath}${hash}`, { replace: true, state });
+
+      // Save to localStorage (will be saved by useEffect above, but save immediately for consistency)
+      saveLocale(newLocale);
+    };
+
+    if (textLoader.get(newLocale)) {
+      show();
+    } else {
+      textLoader.load(newLocale).then(show, () => {
+        if (chosenRef.current === newLocale) reportMissingTexts();
+      });
+    }
+  }, [locale, wanted, reportMissingTexts]);
 
   return useMemo(
     () => ({

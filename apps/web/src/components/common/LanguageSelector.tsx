@@ -3,6 +3,7 @@ import { Globe, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/lib/constants';
+import { textLoader } from '@/lib/textLoader';
 
 interface LanguageSelectorProps {
   className?: string;
@@ -102,6 +103,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               key={loc.code}
               type="button"
               onClick={() => handleSelect(loc.code)}
+              onPointerEnter={() => textLoader.preload(loc.code)}
+              onFocus={() => textLoader.preload(loc.code)}
               className={cn(
                 'w-full flex items-center gap-2 px-3 py-2 text-sm',
                 'text-left transition-colors',

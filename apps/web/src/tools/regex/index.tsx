@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Regex, Copy, Info } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy, Info } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -1183,23 +1183,7 @@ const RegexTool: React.FC = () => {
   );
 };
 
-export const regexTool: ToolDefinition<RegexToolState> = {
-  id: 'regex',
-  title: 'Regex Tester',
-  description: 'Test and visualize regular expressions',
-  path: '/regex',
-  icon: Regex,
-  keywords: [
-    'regex',
-    'regular expression',
-    'pattern matching',
-    'regexp',
-    'regex tester',
-    'pattern test',
-    'regex validator',
-    'regex debugger',
-  ],
-  category: 'Text',
+export const regexTool: ToolModule<RegexToolState> = {
   defaultState: DEFAULT_STATE,
   Component: RegexTool,
 };

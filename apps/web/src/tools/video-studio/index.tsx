@@ -1,8 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-import type { ToolDefinition } from '@/tools/types';
-import { Video, ExternalLink } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { ExternalLink } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
@@ -1001,28 +1001,7 @@ const VideoStudioTool: React.FC = () => {
   );
 };
 
-export const videoStudioTool: ToolDefinition<VideoStudioState> = {
-  id: 'video-studio',
-  title: 'Video Studio',
-  description: 'Trim, cut, crop, resize, and convert videos',
-  path: '/video-studio',
-  icon: Video,
-  keywords: [
-    'video',
-    'trim',
-    'cut',
-    'crop',
-    'resize',
-    'convert',
-    'mp4',
-    'webm',
-    'editor',
-    'thumbnail',
-    'ffmpeg',
-    'compress',
-  ],
-  category: 'Media',
-  beta: true,
+export const videoStudioTool: ToolModule<VideoStudioState> = {
   defaultState: DEFAULT_STATE,
   Component: VideoStudioTool,
 };

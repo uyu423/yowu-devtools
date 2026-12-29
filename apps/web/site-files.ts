@@ -1,12 +1,14 @@
 // Contents of the HTML pages, tool-info/, sitemap.xml, robots.txt and 404.html.
 // vite-plugin-generate-routes.ts writes them to dist/ after the build.
 // No Node APIs and no `@/` alias here: vite.config.ts and the tests both load it.
+import type { PageAssets } from './bundle';
 import { INDEXNOW_KEY, PAGE_DATES_FILE, SITE } from './indexnow';
 import { I18N } from './src/i18n';
 import { STATIC_PAGES, type ToolKey } from './src/i18n/staticPages';
 import { TOOL_HELP, TOOL_HELP_TITLES } from './src/i18n/toolHelp';
 import {
   DEFAULT_LOCALE,
+  LOCALE_STORAGE_KEY,
   SUPPORTED_LOCALES,
   type LocaleCode,
 } from './src/lib/constants';
@@ -31,8 +33,8 @@ export interface ToolPage {
 const HOME_KEYWORDS =
   'developer tools, json viewer, cron parser, base64 converter, url encode, time converter, yaml json, diff tool, client-only';
 
-// The tools themselves import React and browser code, so the build cannot load
-// them. siteFiles.test.tsx checks that this list matches src/tools.
+// src/tools/index.ts imports icons made with React, which the build does not
+// load. siteFiles.test.ts checks that this list matches it.
 export const TOOL_PAGES: readonly ToolPage[] = [
   {
     id: 'json',
@@ -295,7 +297,58 @@ const NORMALIZE_SCRIPT = `<script>
       }
     </script>`;
 
-function headTags(locale: LocaleCode, tool?: ToolPage): string {
+// Same attributes as the preloads of Vite, or the file would be loaded twice
+const modulePreload = (file: string) =>
+  `<link rel="modulepreload" crossorigin href="/${file}">`;
+
+/**
+ * Loads the tool and the texts of the page at the same time as the main file,
+ * which would ask for them only when it runs.
+ */
+function preloadTags(
+  { tools, locales }: PageAssets,
+  locale: LocaleCode,
+  tool?: ToolPage
+): string[] {
+  const toolTags = (tool ? tools[tool.id] : []).map(modulePreload);
+  if (locale !== DEFAULT_LOCALE) {
+    return [...locales[locale].map(modulePreload), ...toolTags];
+  }
+  // Without a language in the address, the visitor decides: the same choice as
+  // detectLocale() in src/lib/i18nUtils.ts (tested)
+  return [
+    ...toolTags,
+    `<script>
+      (function (files) {
+        var locale;
+        try {
+          locale = localStorage.getItem(${JSON.stringify(LOCALE_STORAGE_KEY)});
+        } catch (error) {}
+        if (!files[locale]) {
+          var language = navigator.language || '';
+          locale = files[language]
+            ? language
+            : Object.keys(files).find(function (code) {
+                return code.split('-')[0] === language.split('-')[0];
+              }) || '${DEFAULT_LOCALE}';
+        }
+        files[locale].forEach(function (file) {
+          var link = document.createElement('link');
+          link.rel = 'modulepreload';
+          link.crossOrigin = '';
+          link.href = '/' + file;
+          document.head.append(link);
+        });
+      })(${JSON.stringify(locales)});
+    </script>`,
+  ];
+}
+
+function headTags(
+  locale: LocaleCode,
+  tool?: ToolPage,
+  assets?: PageAssets
+): string {
   const { title, description } = getPageSeo(I18N[locale].meta, tool?.i18nKey);
   const url = getPageUrl(locale, tool?.path);
   const name = tool ? I18N[locale].tool[tool.i18nKey].title : SITE_NAME;
@@ -338,6 +391,7 @@ function headTags(locale: LocaleCode, tool?: ToolPage): string {
 
   return [
     `<title>${escapeHtml(title)}</title>`,
+    ...(assets ? preloadTags(assets, locale, tool) : []),
     meta('name', 'description', description),
     meta('name', 'keywords', tool?.keywords ?? HOME_KEYWORDS),
     `<link rel="canonical" href="${url}" />`,
@@ -540,10 +594,15 @@ export function updatePageDates(known: PageDates, today: string): PageDates {
   );
 }
 
-function pageHtml(template: string, locale: LocaleCode, tool?: ToolPage) {
+function pageHtml(
+  template: string,
+  locale: LocaleCode,
+  tool?: ToolPage,
+  assets?: PageAssets
+) {
   const content = pageContent(locale, tool);
   let html = replaceOnce(template, /<html[^>]*>/, `<html lang="${locale}">`);
-  html = replaceOnce(html, TITLE, headTags(locale, tool));
+  html = replaceOnce(html, TITLE, headTags(locale, tool, assets));
   return replaceOnce(
     html,
     EMPTY_ROOT,
@@ -629,10 +688,12 @@ function notFoundHtml(): string {
  * All generated files, by path inside dist/.
  * @param template - index.html as built by Vite
  * @param dates - for the sitemap, with an entry for every page
+ * @param assets - files of the build to preload
  */
 export function generateSiteFiles(
   template: string,
-  dates: PageDates
+  dates: PageDates,
+  assets?: PageAssets
 ): Record<string, string> {
   const files: Record<string, string> = {};
   for (const { code } of SUPPORTED_LOCALES) {
@@ -640,7 +701,8 @@ export function generateSiteFiles(
       files[`${getPagePath(code, tool?.path).slice(1)}index.html`] = pageHtml(
         template,
         code,
-        tool
+        tool,
+        assets
       );
     }
   }

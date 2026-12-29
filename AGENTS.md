@@ -111,6 +111,13 @@ When submitting work (commit/PR), state which commands you ran.
 - Use path aliases `@/` rooted at each package `src/`
 - Prefer local module boundaries (avoid cross-app imports unless via `packages/shared`)
 
+### First Load
+- A page loads the app shell, one language and one tool. `src/tools/index.ts` has the metadata of all tools and loads each with `import()`. The file of a tool exports only `defaultState` and `Component`. `width` in the metadata must match the outer element of the tool (tested).
+- In the app, import only types from `src/i18n`. `src/lib/textLoader.ts` loads the texts of one language.
+- Load tools and texts only through `toolLoader` and `textLoader`. They try again after a failure (a deploy removes the files of the old version). Only a page without user input may then reload itself, once.
+- `INITIAL_JS_LIMITS` in `apps/web/bundle.ts` limits the initial JavaScript, and `checkPrecache()` requires every script, language and `tool-info` file in the service worker. `pnpm build` fails otherwise. Look for a new static import before raising a limit.
+- Tests: `renderApp` loads all languages. Import `src/test/loadTools.ts` to open tools through `<App />`.
+
 ### Performance & Workers
 - For heavy parsing/formatting or CPU-heavy operations, prefer `src/workers/` to keep UI responsive.
 - Avoid blocking the main thread for large inputs.
@@ -189,7 +196,7 @@ Include:
 - Common settings live under `yowu-devtools:common:<name>` (theme, locale, favorites, recent-tools, sidebar state, tool-sort, PWA install dismissal).
 - Tool data uses `yowu-devtools:<toolId>:state` for primary state and `yowu-devtools:<toolId>:<category>` for related values (histories, presets, `ui:<slot>`, dismiss flags, etc.).
 - Cross-tool/shared caches use `yowu-devtools:share:<name>` (e.g., extension granted-origins).
-- Apply the same prefixing for sessionStorage when used; keep naming consistent with the localStorage scheme.
+- Apply the same prefixing for sessionStorage when used; keep naming consistent with the localStorage scheme (e.g. `common:chunk-reload`, the note that a page reloaded itself for a missing file).
 
 ---
 
@@ -215,7 +222,7 @@ Include:
 ## 12) PWA & Privacy Rules
 
 - The service worker is the only source for "an update is available" (`src/lib/pwa`). Do not compare version strings; `version.json` is still published only for clients older than v1.6.0.
-- Never reload a tab the user did not ask to update.
+- Never reload a tab the user did not ask to update. The one exception is a tool or the first texts that cannot be loaded (`recover()` in `src/lib/chunkLoader.ts`): nothing the user entered is on the page then, and it reloads at most once.
 - Tool input must not reach analytics, ads or any URL a third party can read. Pass state between tools with router state, and build share links with `src/lib/shareUrl.ts`.
 - The inline script in `index.html` that hides share payloads must stay before all third-party scripts.
 

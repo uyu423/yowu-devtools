@@ -94,6 +94,14 @@ export const esES = {
     sharedUrlInvalid:
       'La URL compartida no es válida. Restaurando estado por defecto.',
     unableToCopy: 'No se pudo copiar al portapapeles.',
+    // Loading parts of the app
+    toolLoadFailed: 'No se pudo cargar esta herramienta.',
+    toolLoadFailedHint:
+      'Comprueba la conexión e inténtalo de nuevo. Si no funciona, recarga la página.',
+    languageLoadFailed:
+      'No se pudo cargar el idioma. Comprueba la conexión e inténtalo de nuevo. Si no funciona, guarda tu trabajo y recarga la página.',
+    tryAgain: 'Intentar de nuevo',
+    reloadPage: 'Recargar la página',
     // Pipeline/Processing
     enable: 'Habilitar',
     disable: 'Deshabilitar',

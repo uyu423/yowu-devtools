@@ -90,6 +90,14 @@ export const koKR = {
     unableToShare: '공유할 수 없습니다.',
     sharedUrlInvalid: '공유 URL이 유효하지 않습니다. 기본 상태로 복원합니다.',
     unableToCopy: '클립보드에 복사할 수 없습니다.',
+    // Loading parts of the app
+    toolLoadFailed: '도구를 불러오지 못했습니다.',
+    toolLoadFailedHint:
+      '인터넷 연결을 확인하고 다시 시도해 주세요. 그래도 안 되면 페이지를 새로고침해 주세요.',
+    languageLoadFailed:
+      '언어를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요. 그래도 안 되면 작업 내용을 저장한 뒤 페이지를 새로고침해 주세요.',
+    tryAgain: '다시 시도',
+    reloadPage: '페이지 새로고침',
     // Pipeline/Processing
     enable: '활성화',
     disable: '비활성화',

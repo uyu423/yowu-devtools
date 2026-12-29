@@ -90,6 +90,13 @@ export const zhCN = {
     unableToShare: '无法分享。',
     sharedUrlInvalid: '分享URL无效。正在恢复默认状态。',
     unableToCopy: '无法复制到剪贴板。',
+    // Loading parts of the app
+    toolLoadFailed: '无法加载此工具。',
+    toolLoadFailedHint: '请检查网络连接后重试。如果仍然无法加载，请刷新页面。',
+    languageLoadFailed:
+      '无法加载该语言。请检查网络连接后重试。如果仍然无法加载，请先保存您的内容，再刷新页面。',
+    tryAgain: '重试',
+    reloadPage: '刷新页面',
     // Pipeline/Processing
     enable: '启用',
     disable: '禁用',
