@@ -49,14 +49,14 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
           'A comma after the last value, single quotes instead of double quotes, keys without quotes, and comments. JSON does not know undefined or NaN either. The error message comes from your browser, so its wording varies; Chrome and Firefox usually name the position too.',
       },
       {
-        question: 'Why do long numbers change?',
+        question: 'Do long numbers keep all their digits?',
         answer:
-          'The tool reads numbers as JavaScript does. Whole numbers above 9007199254740991 can lose digits: 9007199254740993 becomes 9007199254740992. The tool does not warn you about this. In your data, write long IDs as text in double quotes to keep every digit.',
+          'Yes. JavaScript cannot store every whole number above 9007199254740991 and would turn 9007199254740993 into 9007199254740992. This tool keeps such numbers as you wrote them in every view, in copies and in downloads. The same applies to decimals with many digits and to very large numbers such as 1e400. Other programs may still round them, so in your data, long IDs are safer as text in double quotes.',
       },
       {
         question: 'Does formatting change my data?',
         answer:
-          'Normally only spaces and line breaks change. There are a few exceptions: numbers are written in their shortest form, so 1.0 becomes 1; escapes such as \\u00e9 become the character itself; if a key appears twice in an object, only the last value is kept; and keys that are whole numbers, such as "2", move to the front.',
+          'Normally only spaces and line breaks change. There are a few exceptions: a number can be written differently if its value stays the same, so 1.0 becomes 1; escapes such as \\u00e9 become the character itself; if a key appears twice in an object, only the last value is kept; and keys that are whole numbers, such as "2", move to the front.',
       },
       {
         question: 'What happens to my input?',
@@ -97,14 +97,14 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
           '마지막 값 뒤의 쉼표, 큰따옴표 대신 쓴 작은따옴표, 따옴표 없는 키, 주석입니다. undefined와 NaN도 JSON에서 쓸 수 없습니다. 오류 메시지는 브라우저가 만들기 때문에 문구가 브라우저마다 다릅니다. Chrome과 Firefox는 대개 오류 위치도 알려 줍니다.',
       },
       {
-        question: '긴 숫자가 왜 바뀌나요?',
+        question: '긴 숫자도 모든 자릿수가 유지되나요?',
         answer:
-          '이 도구는 숫자를 JavaScript 방식으로 읽습니다. 9007199254740991보다 큰 정수는 끝자리가 달라질 수 있습니다. 예를 들어 9007199254740993은 9007199254740992가 됩니다. 이때 경고는 표시되지 않습니다. 긴 ID는 원본 데이터에서 큰따옴표로 감싸 문자열로 쓰면 모든 자릿수가 유지됩니다.',
+          '네. JavaScript는 9007199254740991보다 큰 정수를 모두 저장하지는 못해서 9007199254740993을 9007199254740992로 바꿉니다. 이 도구는 이런 숫자를 모든 보기와 복사, 다운로드에서 입력한 그대로 유지합니다. 자릿수가 많은 소수와 1e400처럼 아주 큰 수도 마찬가지입니다. 다른 프로그램에서는 반올림될 수 있으므로 긴 ID는 원본 데이터에서 큰따옴표로 감싸 문자열로 쓰는 편이 안전합니다.',
       },
       {
         question: '정렬하면 데이터가 바뀌나요?',
         answer:
-          '보통은 공백과 줄바꿈만 바뀝니다. 몇 가지 예외가 있습니다. 숫자는 가장 짧은 형태로 써서 1.0이 1이 됩니다. \\u00e9 같은 이스케이프는 실제 문자로 바뀝니다. 한 객체에 같은 키가 두 번 나오면 마지막 값만 남습니다. "2"처럼 정수로 된 키는 맨 앞으로 옮겨집니다.',
+          '보통은 공백과 줄바꿈만 바뀝니다. 몇 가지 예외가 있습니다. 숫자는 값이 같으면 표기가 달라질 수 있어 1.0이 1이 됩니다. \\u00e9 같은 이스케이프는 실제 문자로 바뀝니다. 한 객체에 같은 키가 두 번 나오면 마지막 값만 남습니다. "2"처럼 정수로 된 키는 맨 앞으로 옮겨집니다.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -145,14 +145,14 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
           '最後の値の後のカンマ、二重引用符の代わりの一重引用符、引用符のないキー、コメントです。undefinedとNaNもJSONでは使えません。エラーメッセージはブラウザが出すため、文面はブラウザによって異なります。ChromeとFirefoxでは、たいてい位置も示されます。',
       },
       {
-        question: '長い数値が変わるのはなぜですか？',
+        question: '長い数値の桁はすべて保たれますか？',
         answer:
-          'このツールは数値をJavaScriptと同じ方法で読み取ります。9007199254740991より大きい整数は下の桁が変わることがあり、たとえば9007199254740993は9007199254740992になります。このとき警告は表示されません。長いIDは、元のデータで二重引用符で囲んで文字列にすれば、すべての桁が保たれます。',
+          'はい。JavaScriptは9007199254740991より大きい整数をすべて正しく保存できるわけではなく、9007199254740993を9007199254740992に変えてしまいます。このツールでは、どの表示でも、コピーやダウンロードでも、こうした数値を入力どおりに保ちます。桁数の多い小数や、1e400のような非常に大きい数も同じです。ほかのプログラムでは丸められることがあるため、長いIDは元のデータで二重引用符で囲んで文字列にしておくと安全です。',
       },
       {
         question: '整形するとデータは変わりますか？',
         answer:
-          '通常は空白と改行だけが変わります。ただし、いくつか例外があります。数値は最も短い形で書かれるため、1.0は1になります。\\u00e9のようなエスケープは文字そのものになります。同じキーが1つのオブジェクトに2回あると、最後の値だけが残ります。"2"のような整数のキーは先頭に移動します。',
+          '通常は空白と改行だけが変わります。ただし、いくつか例外があります。数値は値が同じなら書き方が変わることがあり、1.0は1になります。\\u00e9のようなエスケープは文字そのものになります。同じキーが1つのオブジェクトに2回あると、最後の値だけが残ります。"2"のような整数のキーは先頭に移動します。',
       },
       {
         question: '入力した内容はどう扱われますか？',
@@ -193,14 +193,14 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
           '最后一个值后面多了逗号、用单引号代替双引号、键没有加引号，以及写了注释。JSON也不支持undefined和NaN。错误信息由浏览器给出，因此不同浏览器的措辞不同；Chrome和Firefox通常还会指出位置。',
       },
       {
-        question: '为什么很长的数字会变？',
+        question: '很长的数字会保留所有位数吗？',
         answer:
-          '本工具按JavaScript的方式读取数字。大于9007199254740991的整数，末尾几位可能改变，例如9007199254740993会变成9007199254740992，而且不会显示警告。请在原始数据中给较长的ID加上双引号，写成字符串，这样每一位都会保留。',
+          '会。JavaScript无法准确保存所有大于9007199254740991的整数，会把9007199254740993变成9007199254740992。本工具在各种视图、复制和下载中都按您输入的原样保留这类数字。位数很多的小数和1e400这样非常大的数也一样。其他程序仍可能对它们取舍，因此在原始数据中给较长的ID加上双引号、写成字符串会更稳妥。',
       },
       {
         question: '格式化会改变数据吗？',
         answer:
-          '通常只有空格和换行会变。但有几种例外：数字会写成最短的形式，所以1.0变成1；\\u00e9这样的转义会变成字符本身；同一对象中重复出现的键只保留最后一个值；像"2"这样的整数键会移到最前面。',
+          '通常只有空格和换行会变。但有几种例外：数值不变时，数字的写法可能改变，所以1.0变成1；\\u00e9这样的转义会变成字符本身；同一对象中重复出现的键只保留最后一个值；像"2"这样的整数键会移到最前面。',
       },
       {
         question: '我输入的内容会怎样处理？',
@@ -241,14 +241,14 @@ export const jsonHelp: Record<LocaleCode, ToolHelp> = {
           'Una coma después del último valor, comillas simples en lugar de dobles, claves sin comillas y comentarios. JSON tampoco admite undefined ni NaN. El mensaje de error lo genera el navegador, por eso el texto varía; Chrome y Firefox suelen indicar también la posición.',
       },
       {
-        question: '¿Por qué cambian los números largos?',
+        question: '¿Los números largos conservan todas sus cifras?',
         answer:
-          'La herramienta lee los números igual que JavaScript. Los enteros mayores que 9007199254740991 pueden perder cifras: 9007199254740993 se convierte en 9007199254740992. La herramienta no avisa de ello. En tus datos, escribe los ID largos como texto entre comillas dobles para conservar todas las cifras.',
+          'Sí. JavaScript no puede guardar todos los enteros mayores que 9007199254740991 y convertiría 9007199254740993 en 9007199254740992. Esta herramienta conserva esos números tal como los escribiste en todas las vistas, al copiar y al descargar. Lo mismo ocurre con los decimales de muchas cifras y con números muy grandes como 1e400. Otros programas pueden redondearlos, así que en tus datos es más seguro escribir los ID largos como texto entre comillas dobles.',
       },
       {
         question: '¿Dar formato cambia mis datos?',
         answer:
-          'Normalmente solo cambian los espacios y los saltos de línea. Hay algunas excepciones: los números se escriben en su forma más corta, así que 1.0 pasa a ser 1; los escapes como \\u00e9 se convierten en el propio carácter; si una clave aparece dos veces en un objeto, solo se conserva el último valor; y las claves que son números enteros, como "2", pasan al principio.',
+          'Normalmente solo cambian los espacios y los saltos de línea. Hay algunas excepciones: un número puede escribirse de otra forma si su valor no cambia, así que 1.0 pasa a ser 1; los escapes como \\u00e9 se convierten en el propio carácter; si una clave aparece dos veces en un objeto, solo se conserva el último valor; y las claves que son números enteros, como "2", pasan al principio.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

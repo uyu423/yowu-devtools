@@ -59,6 +59,19 @@ describe('JSON parser worker', () => {
     expect((data as { d?: number }).d).toBeUndefined();
   });
 
+  it('keeps numbers that JavaScript would change, also after cloning', () => {
+    const input = '{"id":9007199254740993,"max":1e400}';
+    const response = structuredClone(send({ input, indent: 2, sortKeys: false }));
+    expect(response).toMatchObject({
+      minified: input,
+      formatted: '{\n  "id": 9007199254740993,\n  "max": 1e400\n}',
+      data: {
+        id: `${response.exactNumberPrefix}9007199254740993`,
+        max: `${response.exactNumberPrefix}1e400`,
+      },
+    });
+  });
+
   it('answers invalid input with an error for the same request', () => {
     const response = send({ input: '{"a":}', indent: 2, sortKeys: false, requestId: 'x' });
     expect(response).toEqual({
