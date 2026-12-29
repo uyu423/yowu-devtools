@@ -1,662 +1,417 @@
 import {
-  ArrowDownAZ,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Database,
-  Download,
-  ExternalLink,
-  Hash,
+  Home,
   Laptop,
   Moon,
+  Search,
   Settings,
-  Sparkles,
   Star,
   Sun,
-  TrendingUp,
   X,
 } from 'lucide-react';
-import { getToolById, tools } from '@/tools';
-
-import { BetaBadge } from '@/components/ui/BetaBadge';
-import { LanguageSelector } from '@/components/common/LanguageSelector';
-import { NavLink } from 'react-router-dom';
-import React from 'react';
-import { STORAGE_KEYS } from '@/lib/storageKeys';
-import { StorageManagerModal } from '@/components/common/StorageManagerModal';
-import { Tooltip } from '@/components/ui/Tooltip';
-import { buildLocalePath } from '@/lib/i18nUtils';
-import { cn } from '@/lib/utils';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import logoImg from '@/assets/yowu-logo.jpeg';
-import { preloadOnIntent } from '@/lib/toolLoader';
-import { useAppInstall } from '@/hooks/usePWA';
+import { InstallPrompt } from '@/components/common/InstallPrompt';
+import { LanguageSelector } from '@/components/common/LanguageSelector';
+import { StorageManagerModal } from '@/components/common/StorageManagerModal';
+import { BetaBadge } from '@/components/ui/BetaBadge';
+import { Button } from '@/components/ui/Button';
+import {
+  FOCUS_RING,
+  FOCUS_RING_INSET,
+  iconButtonClasses,
+} from '@/components/ui/controlStyles';
+import { IconButton } from '@/components/ui/IconButton';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { useRecentTools } from '@/hooks/useRecentTools';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
+import { usePersonalTools } from '@/hooks/usePersonalTools';
 import { useTheme } from '@/hooks/useThemeHooks';
+import { sortTools, useToolOrder } from '@/hooks/useToolOrder';
+import { APP_VERSION } from '@/lib/constants';
+import { REPOSITORY_URL } from '@/lib/homeContent';
+import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
+import { preloadOnIntent } from '@/lib/toolLoader';
+import { cn } from '@/lib/utils';
+import { getToolByPath, tools } from '@/tools';
+import { groupTools } from '@/tools/categories';
+import type { ToolDefinition } from '@/tools/types';
+import { SettingsDialog } from './SettingsDialog';
 
-// 정렬 타입 정의
-type SortType = 'alphabetical' | 'added' | 'newest';
-const SORT_STORAGE_KEY = STORAGE_KEYS.common.toolSort;
-const SORT_CYCLE: SortType[] = ['alphabetical', 'added', 'newest'];
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+const THEMES = [
+  { value: 'light', labelKey: 'sidebar.lightMode', icon: Sun },
+  { value: 'system', labelKey: 'sidebar.systemMode', icon: Laptop },
+  { value: 'dark', labelKey: 'sidebar.darkMode', icon: Moon },
+] as const;
+
+/** Color of a link to a page. The open one also has a bar, not only a color. */
+const pageLinkColors = (isActive: boolean) =>
+  isActive
+    ? 'bg-surface-selected text-link shadow-[inset_3px_0_0_var(--color-accent)]'
+    : 'text-foreground hover:bg-surface-hover';
 
 interface SidebarProps {
   onCloseMobile: () => void;
+  /** Opens the command palette */
+  onOpenSearch: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
 }
 
-// Collapsed 상태에서 아이콘만 렌더링하는 NavItem
-const CollapsedNavItem: React.FC<{
-  tool: (typeof tools)[0];
-  to: string;
+interface ToolLinkProps {
+  tool: ToolDefinition;
   onClick: () => void;
-  isStarred?: boolean;
-}> = ({ tool, to, onClick, isStarred = false }) => (
-  <Tooltip content={tool.title} position="right" nowrap>
-    <NavLink
-      to={to}
-      onClick={onClick}
-      {...preloadOnIntent(tool.id)}
-      aria-label={tool.title}
-      className={({ isActive }) =>
-        cn(
-          'group flex items-center justify-center w-10 h-10 rounded-md transition-colors relative',
-          isActive
-            ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-            : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
-        )
-      }
-    >
-      {tool.icon && <tool.icon className="w-5 h-5" />}
-      {isStarred && (
-        <Star className="w-2 h-2 fill-yellow-400 text-yellow-400 absolute -top-0.5 -right-0.5" />
-      )}
-    </NavLink>
-  </Tooltip>
-);
+}
 
-/** Row of the expanded sidebar: a link with a favorite button on top of it */
-const ToolNavItem: React.FC<{
-  tool: (typeof tools)[0];
-  to: string;
-  onClick: () => void;
-  isStarred: boolean;
-  onToggleStar: () => void;
-  /** Show the star of a favorite without hovering the row */
-  keepStarVisible?: boolean;
-}> = ({ tool, to, onClick, isStarred, onToggleStar, keepStarVisible = true }) => {
-  const { t } = useI18n();
+function CollapsedToolLink({ tool, onClick }: ToolLinkProps) {
+  const { locale } = useI18n();
   return (
-    <div className="group relative">
+    <Tooltip content={tool.title} position="right" nowrap>
       <NavLink
-        to={to}
+        to={buildLocalePath(locale, tool.path)}
+        onClick={onClick}
+        {...preloadOnIntent(tool.id)}
+        aria-label={tool.title}
+        className={({ isActive }) =>
+          cn(
+            'flex size-10 items-center justify-center rounded-md transition-colors duration-150',
+            FOCUS_RING_INSET,
+            pageLinkColors(isActive)
+          )
+        }
+      >
+        {tool.icon && <tool.icon aria-hidden className="size-5" />}
+      </NavLink>
+    </Tooltip>
+  );
+}
+
+/** A link and, next to it, the button for favorites */
+function ToolRow({ tool, onClick }: ToolLinkProps) {
+  const { locale, t } = useI18n();
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const isStarred = isFavorite(tool.id);
+  return (
+    <li className="flex items-center gap-1">
+      <NavLink
+        to={buildLocalePath(locale, tool.path)}
         onClick={onClick}
         {...preloadOnIntent(tool.id)}
         className={({ isActive }) =>
           cn(
-            'peer flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',
-            isActive
-              ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
-              : 'text-gray-700 group-hover:bg-gray-100 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:bg-gray-800 dark:group-hover:text-white'
+            'flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors duration-150 pointer-coarse:min-h-11',
+            FOCUS_RING_INSET,
+            pageLinkColors(isActive),
+            isActive && 'font-medium'
           )
         }
       >
-        {tool.icon && (
-          <tool.icon className="w-4 h-4 mr-3 opacity-70 shrink-0" />
-        )}
-        <span className="flex-1">{tool.title}</span>
+        {tool.icon && <tool.icon aria-hidden className="size-4 shrink-0" />}
+        <span className="min-w-0 flex-1">{tool.title}</span>
         {tool.beta && <BetaBadge />}
-        {/* Room for the button, which must not be inside the link */}
-        <span className="w-[22px] h-[22px] shrink-0" />
       </NavLink>
-      <button
-        type="button"
-        onClick={onToggleStar}
-        className={cn(
-          'absolute right-3 top-1/2 -translate-y-1/2',
-          // Same colors as the text of the link
-          'text-gray-700 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:text-white',
-          'peer-aria-[current=page]:text-blue-700! dark:peer-aria-[current=page]:text-blue-300!',
-          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-sm transition-opacity',
-          isStarred && keepStarVisible && 'opacity-100'
-        )}
-        title={
+      <IconButton
+        size="sm"
+        icon={Star}
+        isFilled={isStarred}
+        label={t(
           isStarred
-            ? t('sidebar.removeFromFavorites')
-            : t('sidebar.addToFavorites')
-        }
-      >
-        <Star
-          className={cn(
-            'w-3.5 h-3.5',
-            isStarred && 'fill-yellow-400 text-yellow-400'
-          )}
-        />
-      </button>
-    </div>
+            ? 'sidebar.removeToolFromFavorites'
+            : 'sidebar.addToolToFavorites'
+        ).replace('{tool}', tool.title)}
+        onClick={() => toggleFavorite(tool.id)}
+        className={cn('pointer-coarse:size-11', isStarred && 'text-link')}
+      />
+    </li>
   );
-};
+}
 
-export const Sidebar: React.FC<SidebarProps> = ({
+function FooterLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        'inline-block rounded-sm py-1 underline-offset-2 hover:underline',
+        FOCUS_RING
+      )}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * Scrolls the list to the open tool if none of its links is visible. Not with
+ * scrollIntoView(), which would also move the closed menu into the page.
+ */
+function useVisibleCurrentPage(openToolId: string | undefined) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current!;
+    const links = [...list.querySelectorAll('[aria-current="page"]')];
+    const { top, bottom } = list.getBoundingClientRect();
+    const boxes = links.map((link) => link.getBoundingClientRect());
+    const isVisible = boxes.some((box) => box.top >= top && box.bottom <= bottom);
+    if (boxes.length === 0 || isVisible) return;
+    // The last one is in its group, where the related tools are
+    list.scrollTop += boxes.at(-1)!.top - (top + bottom) / 2;
+  }, [openToolId]);
+  return listRef;
+}
+
+export function Sidebar({
   onCloseMobile,
+  onOpenSearch,
   isCollapsed,
   onToggleCollapse,
-}) => {
-  const { theme, setTheme } = useTheme();
-  const { favorites, toggleFavorite, isFavorite } = useFavorites();
-  const { recentTools } = useRecentTools();
-  const { canInstall, install } = useAppInstall();
+}: SidebarProps) {
   const { t, locale } = useI18n();
-  const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
-  const [isStorageModalOpen, setIsStorageModalOpen] = React.useState(false);
-  const settingsRef = React.useRef<HTMLDivElement>(null);
-  const settingsButtonRef = React.useRef<HTMLButtonElement>(null);
+  const { theme, setTheme } = useTheme();
+  const isDesktop = useIsDesktop();
+  const [toolOrder, setToolOrder] = useToolOrder();
+  const [openDialog, setOpenDialog] = useState<'settings' | 'storage'>();
+  const id = useId();
 
-  // 정렬 상태 (localStorage에서 초기값 로드, 기본값: newest)
-  const [sortType, setSortType] = React.useState<SortType>(() => {
-    if (typeof window === 'undefined') return 'newest';
-    const saved = localStorage.getItem(SORT_STORAGE_KEY);
-    return SORT_CYCLE.find((type) => type === saved) ?? 'newest';
-  });
+  const openTool = getToolByPath(getToolPathFromUrl(useLocation().pathname));
+  const listRef = useVisibleCurrentPage(openTool?.id);
+  const sections = [
+    ...usePersonalTools(openTool?.id).map((list) => ({
+      title: t(list.labelKey),
+      tools: list.tools as readonly ToolDefinition[],
+    })),
+    ...groupTools(tools).map((group) => ({
+      title: t(`toolCategory.${group.category}`),
+      tools: sortTools(group.tools, toolOrder),
+    })),
+  ];
 
-  // 정렬 순환 함수
-  const cycleSortType = () => {
-    const currentIndex = SORT_CYCLE.indexOf(sortType);
-    const nextIndex = (currentIndex + 1) % SORT_CYCLE.length;
-    const nextSort = SORT_CYCLE[nextIndex];
-    setSortType(nextSort);
-    localStorage.setItem(SORT_STORAGE_KEY, nextSort);
+  // The two states have different buttons, so the focus goes to the other one
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const shownCollapsedRef = useRef(isCollapsed);
+  useLayoutEffect(() => {
+    if (shownCollapsedRef.current === isCollapsed) return;
+    shownCollapsedRef.current = isCollapsed;
+    if (document.activeElement === document.body) toggleRef.current?.focus();
+  }, [isCollapsed]);
+
+  // Safari does not focus a clicked button, but closing returns the focus to it
+  const openSearch = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus();
+    onOpenSearch();
   };
-
-  // 정렬 아이콘 및 라벨 매핑
-  const sortConfig = {
-    alphabetical: {
-      icon: ArrowDownAZ,
-      label: t('sidebar.sortAlphabetical'),
-    },
-    added: {
-      icon: Hash,
-      label: t('sidebar.sortAdded'),
-    },
-    newest: {
-      icon: TrendingUp,
-      label: t('sidebar.sortNewest'),
-    },
+  const openSettings = (event: MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus();
+    setOpenDialog('settings');
   };
+  const dialogs = (
+    <>
+      <SettingsDialog
+        isOpen={openDialog === 'settings'}
+        onClose={() => setOpenDialog(undefined)}
+        toolOrder={toolOrder}
+        onToolOrderChange={setToolOrder}
+        onOpenStorage={() => setOpenDialog('storage')}
+      />
+      <StorageManagerModal
+        isOpen={openDialog === 'storage'}
+        onClose={() => setOpenDialog(undefined)}
+      />
+    </>
+  );
 
-  // Helper function to build locale-aware path
-  const getLocalePath = (path: string) => buildLocalePath(locale, path);
-
-  // Settings dropdown close on outside click
-  React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        settingsRef.current &&
-        !settingsRef.current.contains(event.target as Node)
-      ) {
-        setIsSettingsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  React.useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        // Only close the settings, not the mobile menu around them
-        event.stopPropagation();
-        setIsSettingsOpen(false);
-        settingsButtonRef.current?.focus();
-      }
-    };
-    if (isSettingsOpen) {
-      document.addEventListener('keydown', handleEscape, true);
-      return () => document.removeEventListener('keydown', handleEscape, true);
-    }
-  }, [isSettingsOpen]);
-
-  // 즐겨찾기 도구 목록
-  const favoriteTools = favorites
-    .map((id) => getToolById(id))
-    .filter((tool): tool is NonNullable<typeof tool> => tool !== undefined);
-
-  // 최근 사용한 도구 목록
-  const recentToolItems = recentTools
-    .map(({ toolId }) => getToolById(toolId))
-    .filter((tool): tool is NonNullable<typeof tool> => tool !== undefined);
-
-  // All Tools: 정렬된 도구 목록
-  const sortedTools = React.useMemo(() => {
-    const toolsCopy = [...tools];
-    switch (sortType) {
-      case 'alphabetical':
-        return toolsCopy.sort((a, b) => a.title.localeCompare(b.title));
-      case 'added':
-        // 원래 순서 유지 (tools 배열의 순서)
-        return tools;
-      case 'newest':
-        // 역순 (최신이 위)
-        return toolsCopy.reverse();
-      default:
-        return toolsCopy;
-    }
-  }, [sortType]);
-
-  // Collapsed 상태의 사이드바 렌더링
   if (isCollapsed) {
     return (
-      <div className="flex flex-col h-full bg-gray-50/50 dark:bg-gray-900 dark:border-gray-800 transition-colors w-16">
-        {/* Header - Logo */}
-        <div className="h-14 flex items-center justify-center border-b shrink-0 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 dark:text-white transition-colors">
-          <a
-            href="https://yowu.dev/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block w-8 h-8 rounded-full overflow-hidden hover:opacity-80 transition-opacity border border-gray-200 dark:border-gray-700"
-            title={t('sidebar.goToYowuDev')}
-          >
-            <img
-              src={logoImg}
-              alt="yowu"
-              className="w-full h-full object-cover"
-            />
-          </a>
-        </div>
-
-        {/* Expand button */}
-        <div className="flex justify-center py-2 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <Tooltip content={t('sidebar.expandSidebar')} position="right" nowrap>
-            <button
-              onClick={onToggleCollapse}
-              aria-label={t('sidebar.expandSidebar')}
-              className="p-1.5 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white transition-colors"
+      <div key="collapsed" className="flex h-full w-16 flex-col items-center">
+        <div className="flex shrink-0 flex-col items-center gap-1 border-b border-line p-2">
+          <IconButton
+            ref={toggleRef}
+            icon={ChevronRight}
+            label={t('sidebar.expandSidebar')}
+            onClick={onToggleCollapse}
+          />
+          <Tooltip content={t('sidebar.home')} position="right" nowrap>
+            <NavLink
+              to={buildLocalePath(locale, '/')}
+              end
+              aria-label={t('sidebar.home')}
+              className={iconButtonClasses()}
             >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+              <Home aria-hidden className="size-4" />
+            </NavLink>
           </Tooltip>
+          <IconButton
+            icon={Search}
+            label={t('toolSearch.label')}
+            onClick={openSearch}
+          />
         </div>
-
-        {/* Nav List - Icons only */}
-        <div className="flex-1 overflow-y-auto py-3">
-          <nav className="space-y-4 px-3">
-            {/* 즐겨찾기 섹션 */}
-            {favoriteTools.length > 0 && (
-              <div>
-                <Tooltip
-                  content={t('sidebar.favorites')}
-                  position="right"
-                  nowrap
-                >
-                  <div className="flex justify-center py-1.5 text-yellow-500 dark:text-yellow-400">
-                    <Star className="w-3.5 h-3.5 fill-current" />
-                  </div>
-                </Tooltip>
-                <div className="space-y-1 mt-1 flex flex-col items-center">
-                  {favoriteTools.map((tool) => (
-                    <CollapsedNavItem
-                      key={tool.id}
-                      tool={tool}
-                      to={getLocalePath(tool.path)}
-                      onClick={onCloseMobile}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 최근 사용한 도구 섹션 */}
-            {recentToolItems.length > 0 && (
-              <div>
-                <Tooltip
-                  content={t('sidebar.recentTools')}
-                  position="right"
-                  nowrap
-                >
-                  <div className="flex justify-center py-1.5 text-gray-500 dark:text-gray-400">
-                    <Clock className="w-3.5 h-3.5" />
-                  </div>
-                </Tooltip>
-                <div className="space-y-1 mt-1 flex flex-col items-center">
-                  {recentToolItems.map((tool) => (
-                    <CollapsedNavItem
-                      key={tool.id}
-                      tool={tool}
-                      to={getLocalePath(tool.path)}
-                      onClick={onCloseMobile}
-                      isStarred={isFavorite(tool.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 전체 도구 리스트 */}
-            {tools.length > 0 && (
-              <div>
-                <Tooltip
-                  content={t('sidebar.allTools')}
-                  position="right"
-                  nowrap
-                >
-                  <div className="flex justify-center py-1.5 text-gray-500 dark:text-gray-400">
-                    <div className="w-3.5 h-0.5 bg-gray-400 dark:bg-gray-500 rounded-full" />
-                  </div>
-                </Tooltip>
-                <div className="space-y-1 mt-1 flex flex-col items-center">
-                  {sortedTools.map((tool) => (
-                    <CollapsedNavItem
-                      key={tool.id}
-                      tool={tool}
-                      to={getLocalePath(tool.path)}
-                      onClick={onCloseMobile}
-                      isStarred={isFavorite(tool.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
+        <div ref={listRef} className="min-h-0 w-full flex-1 overflow-y-auto">
+          <nav
+            aria-label={t('sidebar.allTools')}
+            className="divide-y divide-line px-3"
+          >
+            {sections.map((section) => (
+              <ul key={section.title} aria-label={section.title} className="py-2">
+                {section.tools.map((tool) => (
+                  <li key={tool.id}>
+                    <CollapsedToolLink tool={tool} onClick={onCloseMobile} />
+                  </li>
+                ))}
+              </ul>
+            ))}
           </nav>
         </div>
+        <div className="shrink-0 border-t border-line p-2">
+          <IconButton
+            icon={Settings}
+            label={t('sidebar.settings')}
+            onClick={openSettings}
+          />
+        </div>
+        {dialogs}
       </div>
     );
   }
 
-  // Expanded 상태의 사이드바 (기존 렌더링)
   return (
-    <div className="flex flex-col h-full bg-gray-50/50 dark:bg-gray-900 dark:border-gray-800 transition-colors">
-      {/* Header */}
-      <div className="h-14 flex items-center justify-between px-4 border-b shrink-0 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 dark:text-white transition-colors">
-        <div className="flex items-center gap-2">
-          <a
-            href="https://yowu.dev/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block w-8 h-8 rounded-full overflow-hidden hover:opacity-80 transition-opacity border border-gray-200 dark:border-gray-700"
-            title={t('sidebar.goToYowuDev')}
-          >
-            <img
-              src={logoImg}
-              alt="yowu"
-              className="w-full h-full object-cover"
-            />
-          </a>
-          <NavLink
-            to={getLocalePath('/')}
+    <div key="open" className="flex h-full flex-col">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-3">
+        <a
+          href="https://yowu.dev/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('sidebar.goToYowuDev')}
+          title={t('sidebar.goToYowuDev')}
+          className={cn(
+            'block size-8 shrink-0 overflow-hidden rounded-full border border-line',
+            FOCUS_RING
+          )}
+        >
+          <img src={logoImg} alt="" className="size-full object-cover" />
+        </a>
+        <NavLink
+          to={buildLocalePath(locale, '/')}
+          end
+          onClick={onCloseMobile}
+          className={cn(
+            'min-w-0 flex-1 rounded-sm text-base font-semibold whitespace-nowrap hover:text-link',
+            FOCUS_RING
+          )}
+        >
+          {t('sidebar.appName')}
+        </NavLink>
+        {isDesktop ? (
+          <IconButton
+            ref={toggleRef}
+            icon={ChevronLeft}
+            label={t('sidebar.collapseSidebar')}
+            onClick={onToggleCollapse}
+          />
+        ) : (
+          <IconButton
+            icon={X}
+            label={t('sidebar.closeMenu')}
             onClick={onCloseMobile}
-            className="font-bold text-lg tracking-tight whitespace-nowrap hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-          >
-            {t('sidebar.appName')}
-          </NavLink>
-          <div className="relative" ref={settingsRef}>
-            <Tooltip content={t('sidebar.settings')} position="bottom" nowrap>
-              <button
-                ref={settingsButtonRef}
-                aria-label={t('sidebar.settings')}
-                onClick={() => setIsSettingsOpen((prev) => !prev)}
-                className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                aria-haspopup="menu"
-                aria-expanded={isSettingsOpen}
+          />
+        )}
+      </div>
+
+      <div className="shrink-0 px-3 pt-3">
+        <Button
+          icon={Search}
+          aria-keyshortcuts="Control+K Meta+K"
+          onClick={openSearch}
+          className="w-full justify-start px-3 text-muted"
+        >
+          <span className="flex-1 text-left">{t('toolSearch.label')}</span>
+          <kbd aria-hidden className="font-sans text-xs pointer-coarse:hidden">
+            {IS_MAC ? '⌘K' : 'Ctrl+K'}
+          </kbd>
+        </Button>
+      </div>
+
+      <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto p-3">
+        <nav aria-label={t('sidebar.allTools')} className="space-y-4">
+          {sections.map((section, index) => (
+            <div key={section.title}>
+              <p
+                id={`${id}-${index}`}
+                className="px-3 py-1 text-xs font-semibold text-muted"
               >
-                <Settings className="w-4 h-4" />
-              </button>
-            </Tooltip>
-            {isSettingsOpen && (
-              <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden z-50">
-                <button
-                  onClick={() => {
-                    // The dialog returns the focus here; this item is gone by then
-                    settingsButtonRef.current?.focus();
-                    setIsSettingsOpen(false);
-                    setIsStorageModalOpen(true);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >
-                  <Database className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                  <span>{t('sidebar.storageManager')}</span>
-                </button>
-                {canInstall && (
-                  <button
-                    onClick={() => {
-                      setIsSettingsOpen(false);
-                      void install();
-                    }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    <Download className="w-4 h-4 text-gray-500 dark:text-gray-400" />
-                    <span>{t('pwa.installApp')}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-1">
-          {/* Collapse button - desktop only */}
-          <Tooltip
-            content={t('sidebar.collapseSidebar')}
-            position="bottom"
-            nowrap
-          >
-            <button
-              onClick={onToggleCollapse}
-              aria-label={t('sidebar.collapseSidebar')}
-              className="hidden lg:flex p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-          </Tooltip>
-          <button
-            onClick={onCloseMobile}
-            aria-label={t('sidebar.closeMenu')}
-            className="lg:hidden p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-sm"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Nav List */}
-      <div className="flex-1 overflow-y-auto py-4">
-        <nav className="space-y-4 px-3">
-          {/* 즐겨찾기 섹션 */}
-          {favoriteTools.length > 0 && (
-            <div>
-              <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                {t('sidebar.favorites')}
-              </div>
-              <div className="space-y-1 mt-1">
-                {favoriteTools.map((tool) => (
-                  <ToolNavItem
-                    key={tool.id}
-                    tool={tool}
-                    to={getLocalePath(tool.path)}
-                    onClick={onCloseMobile}
-                    isStarred
-                    onToggleStar={() => toggleFavorite(tool.id)}
-                    keepStarVisible={false}
-                  />
+                {section.title}
+              </p>
+              <ul aria-labelledby={`${id}-${index}`}>
+                {section.tools.map((tool) => (
+                  <ToolRow key={tool.id} tool={tool} onClick={onCloseMobile} />
                 ))}
-              </div>
+              </ul>
             </div>
-          )}
-
-          {/* 최근 사용한 도구 섹션 */}
-          {recentToolItems.length > 0 && (
-            <div>
-              <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                <Clock className="w-3 h-3" />
-                {t('sidebar.recentTools')}
-              </div>
-              <div className="space-y-1 mt-1">
-                {recentToolItems.map((tool) => (
-                  <ToolNavItem
-                    key={tool.id}
-                    tool={tool}
-                    to={getLocalePath(tool.path)}
-                    onClick={onCloseMobile}
-                    isStarred={isFavorite(tool.id)}
-                    onToggleStar={() => toggleFavorite(tool.id)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 전체 도구 리스트 */}
-          {tools.length === 0 ? (
-            <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
-              {t('sidebar.noToolsLoaded')}
-            </div>
-          ) : (
-            <div>
-              <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 flex items-center justify-between">
-                <span>{t('sidebar.allTools')}</span>
-                <Tooltip
-                  content={sortConfig[sortType].label}
-                  position="bottom"
-                  align="right"
-                  nowrap
-                >
-                  <button
-                    onClick={cycleSortType}
-                    aria-label={sortConfig[sortType].label}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-xs font-medium bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    {React.createElement(sortConfig[sortType].icon, {
-                      className: 'w-3 h-3',
-                    })}
-                  </button>
-                </Tooltip>
-              </div>
-              <div className="space-y-1 mt-1">
-                {sortedTools.map((tool) => (
-                  <ToolNavItem
-                    key={tool.id}
-                    tool={tool}
-                    to={getLocalePath(tool.path)}
-                    onClick={onCloseMobile}
-                    isStarred={isFavorite(tool.id)}
-                    onToggleStar={() => toggleFavorite(tool.id)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+          ))}
         </nav>
-
-        {/* Coming Soon Badge & Feature Request */}
-        <div className="mt-6 px-4 flex flex-col items-center gap-2">
-          <div
-            className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-linear-to-r/srgb from-purple-100 to-blue-100 text-purple-700 dark:from-purple-900/30 dark:to-blue-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800/50 cursor-help transition-all hover:scale-105"
-            title={t('sidebar.moreComingSoon')}
-          >
-            <Sparkles className="w-3 h-3 mr-1.5 animate-pulse" />
-            <span>{t('sidebar.moreComingSoon')}</span>
-          </div>
-          <a
-            href="https://github.com/uyu423/yowu-devtools/issues"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
-          >
-            <span>{t('sidebar.suggestFeature')}</span>
-            <ExternalLink className="w-2.5 h-2.5" />
-          </a>
-        </div>
-      </div>
-
-      {/* Footer / Language & Theme */}
-      <div className="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 transition-colors space-y-3">
-        {/* License Info */}
-        <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
-          <a
-            href="https://github.com/uyu423/yowu-devtools/blob/main/LICENSE"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-            title="GPL-3.0-or-later"
-          >
+        <div className="mt-4 flex flex-wrap gap-x-3 border-t border-line px-3 pt-3 text-xs text-muted">
+          <FooterLink href={`${REPOSITORY_URL}/issues`}>
+            {t('sidebar.suggestFeature')}
+          </FooterLink>
+          <FooterLink href={REPOSITORY_URL}>{t('sidebar.sourceCode')}</FooterLink>
+          <FooterLink href={`${REPOSITORY_URL}/blob/main/LICENSE`}>
             {t('sidebar.license')}
-          </a>
-          <span>·</span>
-          <a
-            href="https://github.com/uyu423/yowu-devtools"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-          >
-            {t('sidebar.sourceCode')}
-          </a>
-          <span>·</span>
-          <a
-            href="https://www.gnu.org/licenses/gpl-3.0.html#section15"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-          >
+          </FooterLink>
+          <FooterLink href="https://www.gnu.org/licenses/gpl-3.0.html#section15">
             {t('sidebar.noWarranty')}
-          </a>
+          </FooterLink>
+          <span className="py-1">v{APP_VERSION}</span>
         </div>
+      </div>
 
-        {/* Language Selector */}
+      {/* Takes its space from the list above, so nothing visible moves. Small
+          screens have it on the home page. */}
+      {isDesktop && (
+        <InstallPrompt className="shrink-0 border-t border-line p-3" />
+      )}
+
+      <div className="shrink-0 space-y-2 border-t border-line p-3">
         <LanguageSelector />
-
-        {/* Theme Toggle */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center justify-between bg-gray-100 dark:bg-gray-800 rounded-lg p-1 flex-1">
-            <button
-              onClick={() => setTheme('light')}
-              aria-pressed={theme === 'light'}
-              className={cn(
-                'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
-                theme === 'light'
-                  ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                  : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-              )}
-              title={t('sidebar.lightMode')}
-            >
-              <Sun className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setTheme('system')}
-              aria-pressed={theme === 'system'}
-              className={cn(
-                'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
-                theme === 'system'
-                  ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                  : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-              )}
-              title={t('sidebar.systemMode')}
-            >
-              <Laptop className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setTheme('dark')}
-              aria-pressed={theme === 'dark'}
-              className={cn(
-                'flex-1 flex items-center justify-center py-1.5 rounded-md text-xs font-medium transition-all',
-                theme === 'dark'
-                  ? 'bg-white text-gray-900 shadow-xs dark:bg-gray-700 dark:text-white'
-                  : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
-              )}
-              title={t('sidebar.darkMode')}
-            >
-              <Moon className="w-3.5 h-3.5" />
-            </button>
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <Button
+            variant="ghost"
+            icon={Settings}
+            onClick={openSettings}
+            className="px-2"
+          >
+            {t('sidebar.settings')}
+          </Button>
+          <div role="group" aria-label={t('sidebar.theme')} className="flex gap-1">
+            {THEMES.map(({ value, labelKey, icon }) => (
+              <IconButton
+                key={value}
+                icon={icon}
+                label={t(labelKey)}
+                aria-pressed={theme === value}
+                onClick={() => setTheme(value)}
+                className={cn(
+                  theme === value &&
+                    'border-accent bg-surface-selected text-link'
+                )}
+              />
+            ))}
           </div>
         </div>
       </div>
-      <StorageManagerModal
-        isOpen={isStorageModalOpen}
-        onClose={() => {
-          setIsStorageModalOpen(false);
-          setIsSettingsOpen(false);
-        }}
-      />
+      {dialogs}
     </div>
   );
-};
+}

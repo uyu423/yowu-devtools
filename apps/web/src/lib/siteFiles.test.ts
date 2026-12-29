@@ -166,13 +166,20 @@ describe('language', () => {
         expect(doc.title, address).not.toBe(english.title);
       }
       const texts = STATIC_PAGES[locale];
-      const { whyItExists, availableTools } = I18N[locale].homepage;
+      const { homepage, toolCategory } = I18N[locale];
       expect(
         [...doc.querySelectorAll('h2')].map((h2) => h2.textContent),
         address
       ).toEqual(
         path === '/'
-          ? [whyItExists, availableTools]
+          ? [
+              toolCategory.convert,
+              toolCategory.text,
+              toolCategory.security,
+              toolCategory.api,
+              toolCategory.media,
+              homepage.whyItExists,
+            ]
           : [
               ...(toolsWithHelp.includes(path)
                 ? Object.values(TOOL_HELP_TITLES[locale])
@@ -276,6 +283,10 @@ describe('content', () => {
       const hrefs = [...doc.querySelectorAll('#static-content a')].map(
         (link) => link.getAttribute('href')!
       );
+      // The only other address: the source code, on the home page
+      if (path === '/') {
+        expect(hrefs.pop()).toBe('https://github.com/uyu423/yowu-devtools');
+      }
       const own = toolPaths.map((tool) => buildLocalePath(locale, tool));
       for (const href of hrefs) {
         expect(own, address).toContain(href);
@@ -416,9 +427,8 @@ describe('dates in the sitemap', () => {
     const { description } = text;
     try {
       Object.assign(text, { description: 'Something else' });
-      // cURL Parser, the home page and the pages that list it as related
+      // cURL Parser and the pages that list it as related
       expect(changed(updatePageDates(pageDates, '2030-01-01')).sort()).toEqual([
-        '/ko-KR/',
         '/ko-KR/api-burst-test/',
         '/ko-KR/api-tester/',
         '/ko-KR/curl/',
@@ -427,6 +437,19 @@ describe('dates in the sitemap', () => {
       ]);
     } finally {
       Object.assign(text, { description });
+    }
+  });
+
+  it('change for the home page with the short line of a tool', () => {
+    const texts = I18N['ko-KR'].toolSummary;
+    const { curl } = texts;
+    try {
+      Object.assign(texts, { curl: 'Something else' });
+      expect(changed(updatePageDates(pageDates, '2030-01-01'))).toEqual([
+        '/ko-KR/',
+      ]);
+    } finally {
+      Object.assign(texts, { curl });
     }
   });
 });

@@ -26,12 +26,29 @@ const titles = new Set(tools.map((tool) => tool.title));
 /** Tool names in the order they are listed */
 const listed = () =>
   screen
-    .queryAllByText((text) => titles.has(text))
+    .queryAllByRole('option')
+    .map((option) => within(option).getByText((text) => titles.has(text)))
     .map((element) => element.textContent);
 const row = (title: string) =>
-  screen.getByText(title).closest<HTMLElement>('[data-index]')!;
-const searchBox = () =>
-  screen.getByPlaceholderText<HTMLInputElement>('Search tools...');
+  screen.getByText(title).closest<HTMLElement>('[role="option"]')!;
+const groupNames = () =>
+  screen
+    .getAllByRole('group')
+    .map(
+      (group) =>
+        document.getElementById(group.getAttribute('aria-labelledby')!)!
+          .textContent
+    );
+const searchBox = () => screen.getByRole<HTMLInputElement>('combobox');
+/** The option that screen readers announce while the focus is in the field */
+const announced = () => {
+  const id = searchBox().getAttribute('aria-activedescendant');
+  const option = id && document.getElementById(id);
+  if (!option) return null;
+  expect(option.getAttribute('aria-selected')).toBe('true');
+  expect(screen.getAllByRole('option', { selected: true })).toEqual([option]);
+  return option.getAttribute('href');
+};
 
 const seedRecent = (...ids: string[]) =>
   localStorage.setItem(
@@ -48,32 +65,57 @@ describe('listing', () => {
       <CommandPalette isOpen={false} onClose={onClose} />
     );
     await user.keyboard('{Enter}{Escape}');
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(location().pathname).toBe('/');
   });
 
-  it('focuses the search box and lists every tool', () => {
+  it('focuses the search box and lists every tool in its group', () => {
     openPalette();
     expect(document.activeElement).toBe(searchBox());
+    expect(new Set(listed())).toEqual(titles);
     expect(listed()).toHaveLength(tools.length);
+    // The order of the sidebar and the home page
+    expect(listed().slice(0, 3)).toEqual([
+      'JSON Viewer',
+      'YAML Converter',
+      'Properties to YAML',
+    ]);
+    expect(groupNames()).toEqual([
+      'Convert and format',
+      'Text and expressions',
+      'Security and generators',
+      'API and HTTP',
+      'Images and video',
+    ]);
   });
 
-  it('puts the recent tool first, then favorites, without duplicates', () => {
-    seedRecent('yaml');
+  it('puts favorites first, then recent tools, without duplicates', () => {
+    seedRecent('yaml', 'cron');
     seedFavorites('hash', 'yaml');
     openPalette();
-    expect(listed().slice(0, 2)).toEqual(['YAML Converter', 'Hash Generator']);
+    expect(groupNames().slice(0, 3)).toEqual([
+      'Favorites',
+      'Recent',
+      'Convert and format',
+    ]);
+    expect(listed().slice(0, 3)).toEqual([
+      'Hash Generator',
+      'YAML Converter',
+      'Cron Parser',
+    ]);
     expect(listed()).toHaveLength(tools.length);
-    expect(within(row('YAML Converter')).getByTitle('Recent')).toBeTruthy();
-    expect(within(row('YAML Converter')).getByTitle('Favorites')).toBeTruthy();
-    expect(within(row('Hash Generator')).queryByTitle('Recent')).toBeNull();
   });
 
   it('marks experimental tools as beta', () => {
     openPalette();
     expect(within(row('Video Studio')).getByText('Beta')).toBeTruthy();
     expect(within(row('JSON Viewer')).queryByText('Beta')).toBeNull();
+  });
+
+  it('says what a tool does in the language of the page', () => {
+    openPalette('/ko-KR/');
+    expect(row('Text Diff').textContent).toMatch(/^Text Diff.*[가-힣]/);
   });
 });
 
@@ -98,11 +140,24 @@ describe('search', () => {
     expect(listed()[0]).toBe('Text Diff');
   });
 
+  it('puts the group of the best match first', async () => {
+    const { user } = openPalette();
+    await user.type(searchBox(), 'jwt encoder');
+    expect(groupNames()[0]).toBe('Security and generators');
+    expect(announced()).toBe('/jwt-encoder/');
+  });
+
   it('explains when nothing matches and Enter does nothing', async () => {
     const { user, onClose, location } = openPalette();
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('');
     await user.type(searchBox(), 'zzzzqqq{Enter}');
-    expect(screen.getByText('No results found')).toBeTruthy();
+    expect(status.textContent).toBe(
+      'No tool found for "zzzzqqq". Try another word, for example json or compare.'
+    );
     expect(listed()).toEqual([]);
+    expect(announced()).toBeNull();
+    expect(searchBox().getAttribute('aria-expanded')).toBe('false');
     expect(onClose).not.toHaveBeenCalled();
     expect(location().pathname).toBe('/');
   });
@@ -117,7 +172,7 @@ describe('search', () => {
     const { user } = renderApp(<Host />);
     await user.click(screen.getByRole('button', { name: 'Open' }));
     await user.type(searchBox(), 'hash{Escape}');
-    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     expect(searchBox().value).toBe('');
@@ -140,25 +195,12 @@ describe('search in another language', () => {
     ['/zh-CN/', 'jwt在线生成工具', 'JWT Encoder'],
   ])('on %s "%s" finds %s', async (entry, query, expected) => {
     const { user } = openPalette(entry);
-    await user.type(screen.getByRole('textbox'), query);
+    await user.type(searchBox(), query);
     expect(listed()[0]).toBe(expected);
   });
 });
 
-describe('keyboard use of the other controls', () => {
-  it('Enter on a star changes the favorite and stays open', async () => {
-    const { user, onClose, location } = openPalette();
-    act(() =>
-      within(row('Hash Generator'))
-        .getByRole('button', { name: 'Add to favorites' })
-        .focus()
-    );
-    await user.keyboard('{Enter}');
-    expect(localStorage.getItem(STORAGE_KEYS.common.favorites)).toBe('["hash"]');
-    expect(onClose).not.toHaveBeenCalled();
-    expect(location().pathname).toBe('/');
-  });
-
+describe('keyboard', () => {
   it('Enter on the close button only closes', async () => {
     const { user, onClose, location } = openPalette();
     act(() => screen.getByRole('button', { name: 'Close' }).focus());
@@ -174,10 +216,29 @@ describe('keyboard use of the other controls', () => {
       for (const key of ['ArrowDown', 'Enter', 'Escape']) {
         expect(fireEvent.keyDown(searchBox(), { key, ...init })).toBe(true);
       }
+      expect(announced()).toBe('/json/');
       expect(onClose).not.toHaveBeenCalled();
       expect(location().pathname).toBe('/');
     }
   );
+
+  it('controls the list from the field, which is the only stop for it', async () => {
+    const { user } = openPalette();
+    expect(searchBox().getAttribute('aria-controls')).toBe(
+      screen.getByRole('listbox').id
+    );
+    expect(searchBox().getAttribute('aria-expanded')).toBe('true');
+    expect(announced()).toBe('/json/');
+    await user.keyboard('{ArrowDown}');
+    expect(announced()).toBe('/yaml/');
+    expect(document.activeElement).toBe(searchBox());
+    // Tab goes over the options
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /to favorites$/ })
+    );
+  });
 });
 
 describe('opening a tool', () => {
@@ -187,7 +248,7 @@ describe('opening a tool', () => {
     await user.keyboard('{ArrowDown}{ArrowDown}{Escape}');
     await user.click(screen.getByRole('button', { name: 'Open' }));
     await user.keyboard('{Enter}');
-    expect(location().pathname).toBe(`${tools[0].path}/`);
+    expect(location().pathname).toBe('/json/');
   });
 
   it('opens the best match with Enter and closes', async () => {
@@ -200,26 +261,26 @@ describe('opening a tool', () => {
   it('moves the selection with the arrow keys', async () => {
     const { user, location } = openPalette();
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{Enter}');
-    expect(location().pathname).toBe(`${tools[1].path}/`);
+    expect(location().pathname).toBe('/yaml/');
   });
 
   it('stops at the first result', async () => {
     const { user, location } = openPalette();
     await user.keyboard('{ArrowUp}{ArrowUp}{Enter}');
-    expect(location().pathname).toBe(`${tools[0].path}/`);
+    expect(location().pathname).toBe('/json/');
   });
 
   it('stops at the last result', async () => {
     const { user, location } = openPalette();
     await user.keyboard(`{ArrowDown>${tools.length + 5}/}{Enter}`);
-    expect(location().pathname).toBe(`${tools.at(-1)!.path}/`);
+    expect(location().pathname).toBe('/video-studio/');
   });
 
   it('scrolls the selected result into view', async () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     const { user } = openPalette();
     await user.keyboard('{ArrowDown}');
-    expect(scroll.mock.contexts.at(-1)).toBe(row(tools[1].title));
+    expect(scroll.mock.contexts.at(-1)).toBe(row('YAML Converter'));
     expect(scroll).toHaveBeenLastCalledWith({
       block: 'nearest',
       behavior: 'smooth',
@@ -260,7 +321,7 @@ it('is a named dialog that returns the focus', async () => {
   const { user } = renderApp(<Host />);
   const opener = screen.getByRole('button', { name: 'Open' });
   await user.click(opener);
-  expect(screen.getByRole('dialog', { name: 'Search tools...' })).toBeTruthy();
+  expect(screen.getByRole('dialog', { name: 'Search tools' })).toBeTruthy();
   expect(document.activeElement).toBe(searchBox());
   await user.keyboard('{Escape}');
   expect(document.activeElement).toBe(opener);
@@ -284,25 +345,27 @@ describe('closing', () => {
 });
 
 describe('favorites', () => {
-  it('adds and removes a favorite without opening the tool', async () => {
+  it('adds and removes the selected tool without opening it', async () => {
     const { user, onClose, location } = openPalette();
     const saved = () =>
       JSON.parse(localStorage.getItem(STORAGE_KEYS.common.favorites) ?? '[]');
 
+    await user.type(searchBox(), 'hash');
     await user.click(
-      within(row('Hash Generator')).getByRole('button', {
-        name: 'Add to favorites',
-      })
+      screen.getByRole('button', { name: 'Add Hash Generator to favorites' })
     );
     expect(saved()).toEqual(['hash']);
-    expect(listed()[0]).toBe('Hash Generator');
 
+    await user.clear(searchBox());
+    expect(listed()[0]).toBe('Hash Generator');
     await user.click(
-      within(row('Hash Generator')).getByRole('button', {
-        name: 'Remove from favorites',
+      screen.getByRole('button', {
+        name: 'Remove Hash Generator from favorites',
       })
     );
     expect(saved()).toEqual([]);
+    // Still the selected one, now in its group
+    expect(announced()).toBe('/hash/');
     expect(onClose).not.toHaveBeenCalled();
     expect(location().pathname).toBe('/');
   });

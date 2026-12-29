@@ -9,13 +9,18 @@ const OPTIONS = SUPPORTED_LOCALES.map(({ code, nativeName }) => ({
   label: nativeName as string,
 }));
 
-export function LanguageSelector() {
+interface LanguageSelectorProps {
+  /** Where the list has room */
+  direction?: 'up' | 'down';
+}
+
+export function LanguageSelector({ direction = 'up' }: LanguageSelectorProps) {
   const { locale, setLocale, t } = useI18n();
   return (
     <Select
       className="w-full"
       size="md"
-      direction="up"
+      direction={direction}
       icon={Globe}
       label={t('sidebar.selectLanguage')}
       value={locale}
