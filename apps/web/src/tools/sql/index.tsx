@@ -1,22 +1,22 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import { Copy, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { ActionBar } from '@/components/common/ActionBar';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { FileDownload } from '@/components/common/FileDownload';
 import { FileInput } from '@/components/common/FileInput';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { IssueList } from '@/components/common/IssueList';
 import { ModeToggle } from '@/components/common/ModeToggle';
+import { ResultPanel } from '@/components/common/ResultPanel';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { describeWorkerError, useWebWorker } from '@/hooks/useWebWorker';
-import { copyToClipboard } from '@/lib/clipboard';
 import type { ToolModule } from '@/tools/types';
 import type { Indent, KeywordCase } from './format';
 import { describeProblem, joinStatements, listIssues } from './messages';
@@ -102,7 +102,7 @@ const SqlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 text-sm text-gray-700 dark:text-gray-300 shadow-sm">
+      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-sm text-gray-900 dark:text-gray-100">
         <ModeToggle
           className="max-w-full flex-wrap"
           options={[
@@ -125,15 +125,12 @@ const SqlTool: React.FC = () => {
           />
         </div>
         {isRestoring && (
-          <label className="flex items-center gap-2 py-1 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.isPretty}
-              onChange={(event) => updateState({ isPretty: event.target.checked })}
-            />
-            {t('tool.sql.formatResult')}
-          </label>
+          <CheckboxWithLabel
+            checked={state.isPretty}
+            onChange={(isPretty) => updateState({ isPretty })}
+            labelClassName="py-1"
+            label={t('tool.sql.formatResult')}
+          />
         )}
         {hasLayout && (
           <>
@@ -168,13 +165,13 @@ const SqlTool: React.FC = () => {
       </ActionBar>
 
       {isRestoring && (
-        <p className="mb-4 flex items-start gap-3 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 px-3 py-2 text-sm text-blue-800 dark:text-blue-200">
+        <p className="mb-4 flex items-start gap-3 rounded-md border border-blue-600 dark:border-blue-400 bg-blue-50 dark:bg-blue-950 px-3 py-2 text-sm text-blue-800 dark:text-blue-200">
           <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           {t('tool.sql.notForQueries')}
         </p>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div className="flex flex-col xl:flex-row gap-4">
         <div className="flex-1 min-w-0 flex flex-col gap-3">
           <EditorPanel
             title={isRestoring ? t('tool.sql.logInput') : t('tool.sql.sqlInput')}
@@ -185,7 +182,7 @@ const SqlTool: React.FC = () => {
                 ? t('tool.sql.logPlaceholder')
                 : t('tool.sql.sqlPlaceholder')
             }
-            className={isRestoring ? 'h-64 lg:h-72' : 'h-64 lg:h-[28rem]'}
+            className={isRestoring ? 'h-64 xl:h-72' : 'h-64 xl:h-[28rem]'}
             status={message ? 'error' : 'default'}
           />
           {isRestoring && (
@@ -207,47 +204,6 @@ const SqlTool: React.FC = () => {
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-3">
-          <div className="flex h-64 lg:h-[28rem] flex-col overflow-hidden rounded-md border shadow-sm border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-            <div className="flex items-center justify-between border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 shrink-0">
-              <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                {t('common.result')}
-              </span>
-              <div className="flex items-center gap-2">
-                <span role="status" className="text-xs text-gray-500 dark:text-gray-400">
-                  {isProcessing && t('common.processing')}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    copyToClipboard(
-                      output,
-                      t('common.copiedResult'),
-                      t('common.unableToCopy')
-                    )
-                  }
-                  disabled={!canUseOutput}
-                  className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={t('common.copy')}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <EditorPanel
-              value={output}
-              readOnly
-              className="flex-1 min-h-0 border-0 shadow-none rounded-none"
-            />
-          </div>
-          <FileDownload
-            content={output}
-            fileName="output.sql"
-            disabled={!canUseOutput}
-            className="self-start rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            {t('common.download')}
-          </FileDownload>
-
           <div role="alert" className="empty:hidden">
             {message && (
               <ErrorBanner message={t('tool.sql.failed')} details={message} />
@@ -256,13 +212,24 @@ const SqlTool: React.FC = () => {
               <button
                 type="button"
                 onClick={() => updateState({ mode: 'restore' })}
-                className="mt-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+                className="mt-2 h-9 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
               >
                 {t('tool.sql.restore')}
               </button>
             )}
+          </div>
+          <ResultPanel
+            title={t('common.result')}
+            value={output}
+            copyMessage={t('common.copiedResult')}
+            disabled={!canUseOutput}
+            download={{ fileName: 'output.sql' }}
+            isProcessing={isProcessing}
+            className="h-64 xl:h-[25.2rem]"
+          />
+          <div aria-live="polite">
             <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
-</div>
+          </div>
         </div>
       </div>
 

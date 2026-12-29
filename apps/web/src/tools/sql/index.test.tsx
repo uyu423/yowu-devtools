@@ -26,6 +26,9 @@ const output = () => screen.getByLabelText<HTMLTextAreaElement>('output').value;
 const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>('button', { name });
 const alert = () => screen.getByRole('alert');
+/** Texts of the list below the result */
+const issues = () =>
+  screen.queryAllByRole('listitem').map((item) => item.textContent);
 
 /** Opens the tool with a saved state, which it processes without a pause */
 function open(state: object, path?: string) {
@@ -130,14 +133,14 @@ describe('restoring', () => {
         `-- ${mismatch}`,
       ].join('\n')
     );
-    expect(
-      within(alert())
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
-    ).toEqual([
+    expect(issues()).toEqual([
       `Statement 2 (line 3): ${ambiguous}`,
       `Statement 3 (line 5): ${mismatch}`,
     ]);
+    // Announced, but not as an error that prevents a result
+    const list = screen.getByRole('list');
+    expect(list.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(alert().textContent).toBe('');
   });
 
   it('says that the result is only for debugging', () => {
@@ -152,15 +155,17 @@ describe('restoring', () => {
       parameters: "it's(String)",
     });
     expect(output()).toBe("select ('it''s' from t");
-    expect(alert().textContent).toContain('Could not be formatted');
+    expect(issues()).toEqual([expect.stringContaining('Could not be formatted')]);
     await user.click(screen.getByRole('checkbox', { name: 'Format the result' }));
-    await waitFor(() => expect(alert().textContent).toBe(''));
+    await waitFor(() => expect(issues()).toEqual([]));
     expect(screen.queryByText('Indent')).toBeNull();
   });
 
   it('takes separate parameters', async () => {
     open({ mode: 'restore', source: 'select ?' });
-    expect(alert().textContent).toContain('Parameters without a value: 1');
+    expect(issues()).toEqual([
+      expect.stringContaining('Parameters without a value: 1'),
+    ]);
     fireEvent.change(screen.getByLabelText('1(Long), kim(String), null'), {
       target: { value: 'null' },
     });
@@ -170,8 +175,8 @@ describe('restoring', () => {
   it('shortens a long list', () => {
     const source = '==>  Preparing: select ?\n'.repeat(23);
     open({ mode: 'restore', source });
-    expect(within(alert()).getAllByRole('listitem')).toHaveLength(20);
-    expect(alert().textContent).toContain('And 3 more');
+    expect(issues()).toHaveLength(20);
+    expect(screen.getByText('And 3 more')).toBeTruthy();
   });
 
   it('puts a semicolon after a comment on a new line', () => {
