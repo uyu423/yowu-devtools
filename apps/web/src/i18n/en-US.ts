@@ -635,7 +635,6 @@ export const enUS = {
         'Select output format. Hex is human-readable, Base64 is compact.',
       keyEncodingTooltip: 'HMAC key encoding format.',
       webCryptoNotSupported: 'Web Crypto API is not supported in your browser.',
-      processingTimeout: 'Processing timeout. File may be too large.',
       failedToCalculateHash: 'Failed to calculate hash',
       failedToCalculateFileHash: 'Failed to calculate file hash',
     },

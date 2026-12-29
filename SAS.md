@@ -1251,8 +1251,8 @@ type HashToolState = {
 
 **Hash 모드**:
 
-- FR-H-01: 텍스트 입력의 해시값 계산 (WebCrypto API 사용)
-- FR-H-02: 파일 입력의 해시값 계산 (`file.arrayBuffer()` 또는 `FileReader.readAsArrayBuffer`)
+- FR-H-01: 텍스트 입력의 해시값 계산 (`@noble/hashes` 사용)
+- FR-H-02: 파일 입력의 해시값 계산 (파일을 1MB씩 읽어 차례로 계산)
 - FR-H-03: 알고리즘 지원 (SHA-256, SHA-512)
 - FR-H-04: 결과를 Hex, Base64, Base64URL 형식으로 표시
 - FR-H-05: 파일 메타 정보 표시 (name, size, lastModified)
@@ -1275,13 +1275,13 @@ type HashToolState = {
 **에러 처리**:
 
 - FR-H-14: 잘못된 키 인코딩(예: hex 길이 홀수) → 사용자 친화 에러
-- FR-H-15: WebCrypto 미지원 환경 → "브라우저가 Web Crypto를 지원하지 않습니다" 안내
+- FR-H-15: 안전한 난수를 만들 수 없는 환경에서 랜덤 키 생성 → "브라우저가 Web Crypto를 지원하지 않습니다" 안내
 - FR-H-16: 파일 읽기 실패/권한 문제 → 에러 배너
 
 - AC
-  - 텍스트 입력 SHA-256/512 결과가 WebCrypto 기반으로 안정적으로 생성됨
-  - 파일 입력 시 `arrayBuffer()`/FileReader 기반으로 해시가 생성됨
-  - HMAC은 importKey + sign 플로우로 생성됨
+  - HTTPS가 아닌 페이지에서도 해시와 HMAC이 생성됨
+  - 100MB 파일을 계산하는 동안 페이지가 멈추지 않음
+  - 입력이 빠르게 바뀌어도 이전 결과가 최신 결과를 덮어쓰지 않음
   - 큰 파일 처리 시 진행률 표시 (읽기 단계까지)
 
 ---

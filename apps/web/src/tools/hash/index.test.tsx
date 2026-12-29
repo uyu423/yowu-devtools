@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
@@ -42,26 +42,41 @@ function open(state: object) {
   return renderApp(<hashTool.Component />, '/hash/');
 }
 
-/** jsdom has no File.arrayBuffer */
-function binaryFile(bytes: number[], name: string) {
-  const data = new Uint8Array(bytes);
-  const file = new File([data], name, { lastModified: 0 });
-  file.arrayBuffer = async () => data.slice().buffer;
-  return file;
+const binaryFile = (bytes: number[], name: string) =>
+  new File([new Uint8Array(bytes)], name, { lastModified: 0 });
+
+/** Makes every read of the file wait until the returned function is called */
+function holdReads(file: File) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const slice = file.slice.bind(file);
+  const reads: Promise<ArrayBuffer>[] = [];
+  file.slice = (...range) => {
+    const part = slice(...range);
+    const read = part.arrayBuffer.bind(part);
+    part.arrayBuffer = () => {
+      const result = held.then(read);
+      reads.push(result);
+      return result;
+    };
+    return part;
+  };
+  return async () => {
+    release();
+    await act(async () => void (await Promise.all(reads)));
+  };
 }
 
 beforeEach(() => {
-  // Node's TextEncoder returns buffers from another realm than jsdom's
-  // ArrayBuffer. A browser has one realm, which the tool relies on.
-  const encoder = new TextEncoder();
-  vi.stubGlobal(
-    'TextEncoder',
-    class {
-      encode(text: string) {
-        return Uint8Array.from(encoder.encode(text));
-      }
-    }
-  );
+  // jsdom has no Blob.arrayBuffer
+  Blob.prototype.arrayBuffer = function () {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(this);
+    });
+  };
   vi.spyOn(toast, 'success');
   vi.spyOn(toast, 'error');
 });
@@ -199,8 +214,6 @@ describe('HMAC', () => {
   });
 
   it.each(['MD5', 'SHA-256'])('rejects a hex key with an odd length for %s', async (algorithm) => {
-    // Fake timers also drop the 10 second timeout the tool leaves behind
-    vi.useFakeTimers();
     open({
       mode: 'hmac',
       text: 'abc',
@@ -219,7 +232,6 @@ describe('HMAC', () => {
   });
 
   it('rejects a key that is not Base64', async () => {
-    vi.useFakeTimers();
     open({
       mode: 'hmac',
       text: 'abc',
@@ -319,12 +331,99 @@ describe('files', () => {
   ])('shows an error when reading fails with %s', async (reason, message) => {
     const { user } = open({ inputType: 'file' });
     const file = binaryFile([1], 'gone.bin');
-    file.arrayBuffer = () => Promise.reject(reason);
+    file.slice = () => {
+      const part = new Blob();
+      part.arrayBuffer = () => Promise.reject(reason);
+      return part;
+    };
     await user.upload(fileInput(), file);
     expect(await screen.findByText(message)).toBeTruthy();
     expect(output()).toBe('');
   });
 
+  it('changes the output encoding without reading the file again', async () => {
+    const { user } = open({ inputType: 'file' });
+    const file = binaryFile([97, 98, 99], 'abc.txt');
+    const slice = vi.spyOn(file, 'slice');
+    await user.upload(fileInput(), file);
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    await user.selectOptions(screen.getByDisplayValue('Hex'), 'base64');
+    expect(output()).toBe('ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=');
+    expect(slice).toHaveBeenCalledTimes(1);
+  });
+
+  it('calculates an HMAC of a file', async () => {
+    const { user } = open({ inputType: 'file', mode: 'hmac', hmacKeyText: 'Jefe' });
+    const file = new File(['what do ya want for nothing?'], 'rfc.txt');
+    await user.upload(fileInput(), file);
+    await waitFor(() => expect(output()).toBe(HMAC_JEFE[2][1]));
+  });
+});
+
+describe('outdated calculations', () => {
+  it('keeps the result of the newest file when an older one finishes later', async () => {
+    const { user } = open({ inputType: 'file' });
+    const slow = binaryFile([1, 2, 3], 'slow.bin');
+    const finishSlow = holdReads(slow);
+    await user.upload(fileInput(), slow);
+    expect(output()).toBe('Calculating...');
+    await user.upload(fileInput(), binaryFile([97, 98, 99], 'abc.txt'));
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    await finishSlow();
+    expect(output()).toBe(ABC[2][1]);
+  });
+
+  it('ignores an older file that fails later', async () => {
+    const { user } = open({ inputType: 'file' });
+    const slow = binaryFile([1, 2, 3], 'slow.bin');
+    let fail: (reason: Error) => void = () => {};
+    slow.slice = () => {
+      const part = new Blob();
+      part.arrayBuffer = () => new Promise((_, reject) => (fail = reject));
+      return part;
+    };
+    await user.upload(fileInput(), slow);
+    await user.upload(fileInput(), binaryFile([97, 98, 99], 'abc.txt'));
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+    await act(async () => fail(new Error('disk error')));
+    expect(output()).toBe(ABC[2][1]);
+    expect(screen.queryByText('disk error')).toBeNull();
+  });
+
+  it('shows only the last of several algorithms picked during a calculation', async () => {
+    const { user } = open({ inputType: 'file', algorithm: 'MD5' });
+    const file = binaryFile([97, 98, 99], 'abc.txt');
+    const finish = holdReads(file);
+    await user.upload(fileInput(), file);
+    await user.selectOptions(screen.getByDisplayValue('MD5'), 'SHA-512');
+    await user.selectOptions(screen.getByDisplayValue('SHA-512'), 'SHA-1');
+    expect(output()).toBe('Calculating...');
+    await finish();
+    await waitFor(() => expect(output()).toBe(ABC[1][1]));
+    expect(screen.queryByText('(Calculating...)')).toBeNull();
+  });
+
+  it('drops a calculation when the user leaves the file or resets', async () => {
+    const { user } = open({ inputType: 'file' });
+    for (const button of ['Text', 'Reset Tool']) {
+      await user.click(screen.getByRole('button', { name: 'File' }));
+      const file = binaryFile([97, 98, 99], 'abc.txt');
+      const finish = holdReads(file);
+      await user.upload(fileInput(), file);
+      expect(output()).toBe('Calculating...');
+      await user.click(
+        button === 'Text'
+          ? screen.getByRole('button', { name: button })
+          : screen.getByTitle(button)
+      );
+      expect(output()).toBe('');
+      await finish();
+      expect(output()).toBe('');
+    }
+  });
+});
+
+describe('sharing files', () => {
   it('refuses to share a file', async () => {
     const { user } = open({ inputType: 'file' });
     await user.click(screen.getByTitle('Share State'));
@@ -335,42 +434,42 @@ describe('files', () => {
   });
 });
 
-describe('Web Crypto problems', () => {
-  it('explains that SHA-256 and random keys need Web Crypto', async () => {
+describe('without a secure context', () => {
+  it.each(ABC)('calculates %s without Web Crypto', async (algorithm, digest) => {
     vi.stubGlobal('crypto', {});
-    const { user } = open({ mode: 'hmac', text: 'abc' });
+    open({ text: 'abc', algorithm });
+    await waitFor(() => expect(output()).toBe(digest));
+  });
+
+  it('creates a random key when only crypto.subtle is missing', async () => {
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array) => bytes.fill(0xab),
+    });
+    const { user } = open({ mode: 'hmac' });
+    await user.click(screen.getByRole('button', { name: 'Generate Random' }));
     expect(
-      await screen.findByText('Web Crypto API is not supported in your browser.')
-    ).toBeTruthy();
+      screen.getByPlaceholderText<HTMLInputElement>('Enter HMAC key...').value
+    ).toBe('ab'.repeat(32));
+  });
+
+  it('explains that random keys need Web Crypto', async () => {
+    vi.stubGlobal('crypto', {});
+    const { user } = open({ mode: 'hmac' });
     await user.click(screen.getByRole('button', { name: 'Generate Random' }));
     expect(toast.error).toHaveBeenCalledWith(
       'Web Crypto API is not supported in your browser.'
     );
   });
 
-  it('still calculates MD5 without Web Crypto', async () => {
-    vi.stubGlobal('crypto', {});
-    open({ text: 'abc', algorithm: 'MD5' });
-    await waitFor(() => expect(output()).toBe(ABC[0][1]));
-  });
-
-  it('gives up after ten seconds', async () => {
-    vi.useFakeTimers();
-    vi.spyOn(crypto.subtle, 'digest').mockReturnValue(new Promise(() => {}));
-    open({ text: 'abc' });
-    expect(output()).toBe('Calculating...');
-    await vi.advanceTimersByTimeAsync(9_000);
-    expect(screen.queryByText(/^Processing timeout/)).toBeNull();
-    await vi.advanceTimersByTimeAsync(1_500);
-    await vi.waitFor(() =>
-      expect(
-        screen.getByText('Processing timeout. File may be too large.')
-      ).toBeTruthy()
-    );
-  });
-
   it('shows a general message for an unknown failure', async () => {
-    vi.spyOn(crypto.subtle, 'digest').mockRejectedValue('broken');
+    vi.stubGlobal(
+      'TextEncoder',
+      class {
+        encode() {
+          throw 'broken';
+        }
+      }
+    );
     open({ text: 'abc' });
     expect(await screen.findByText('Failed to calculate hash')).toBeTruthy();
   });
@@ -487,7 +586,7 @@ describe('unusual input', () => {
   it('refuses files over 100 MB', async () => {
     const { user } = open({ inputType: 'file' });
     const big = binaryFile([1], 'big.bin');
-    const read = vi.spyOn(big, 'arrayBuffer');
+    const read = vi.spyOn(big, 'slice');
     Object.defineProperty(big, 'size', { value: 100 * 1024 * 1024 + 1 });
     await user.upload(fileInput(), big);
     expect(toast.error).toHaveBeenCalledWith(

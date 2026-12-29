@@ -921,7 +921,7 @@ fileInput.dispatchEvent(new Event('change', { bubbles: true }));
 
   - [ ] 파일 선택 또는 Drag & Drop으로 파일 로드 확인
   - [ ] 파일 메타 정보 표시 확인 (name, size, lastModified)
-  - [ ] 파일 해시값 계산 확인 (`file.arrayBuffer()` 사용)
+  - [ ] 파일 해시값 계산 확인 (100MB 파일을 계산하는 동안에도 페이지가 멈추지 않아야 함)
   - [ ] 큰 파일 처리 시 로딩 스피너 표시 확인
   - [ ] 처리 상태 표시 확인
 
@@ -951,13 +951,12 @@ fileInput.dispatchEvent(new Event('change', { bubbles: true }));
 - [ ] **보안 경고**
 
   - [ ] "보안용이 아님" 안내 메시지 표시 확인
-  - [ ] WebCrypto API 사용 안내 확인
 
 - [ ] **에러 처리 (v1.2.1)**
 
   - [ ] 잘못된 키 인코딩(예: hex 길이 홀수) 시 사용자 친화 에러 표시 확인
   - [ ] 파일 읽기 실패/권한 문제 시 에러 배너 표시 확인
-  - [ ] WebCrypto API 미지원 브라우저에서 폴백 메시지 표시 확인
+  - [ ] HTTPS가 아닌 페이지에서도 해시와 랜덤 키가 생성되는지 확인
 
 - [ ] **실시간 계산**
   - [ ] 입력 변경 시 즉시 해시값 업데이트 확인 (Debounce)
