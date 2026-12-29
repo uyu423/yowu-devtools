@@ -188,9 +188,9 @@ describe('comparing', () => {
   });
 
   it.each([
-    ['Path', { ...request, path: ' ' }, 'Please enter a path'],
-    ['Domain A', { ...request, domainA: '', path: '' }, 'Please enter both domains'],
-    ['Domain B', { ...request, domainB: '' }, 'Please enter both domains'],
+    ['Path', { ...request, path: ' ' }, 'Enter a path'],
+    ['Domain A', { ...request, domainA: '', path: '' }, 'Enter both domains'],
+    ['Domain B', { ...request, domainB: '' }, 'Enter both domains'],
   ])('asks for a missing %s instead of sending', async (name, state, message) => {
     const fetchMock = mockFetch({}, {});
     const { user } = setup(state);

@@ -32,7 +32,7 @@ function seed(state: object) {
 const stat = (label: string) =>
   screen.getByText(label).previousElementSibling!.textContent;
 const editor = () =>
-  screen.getByPlaceholderText<HTMLTextAreaElement>('Enter or paste text here...');
+  screen.getByPlaceholderText<HTMLTextAreaElement>('Enter or paste text here…');
 const fileInput = () =>
   document.querySelector<HTMLInputElement>('input[type="file"]')!;
 

@@ -320,6 +320,7 @@ export function Sidebar({
           to={buildLocalePath(locale, '/')}
           end
           onClick={onCloseMobile}
+          translate="no"
           className={cn(
             'min-w-0 flex-1 rounded-sm text-base font-semibold whitespace-nowrap hover:text-link',
             FOCUS_RING

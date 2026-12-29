@@ -281,7 +281,10 @@ const QueryStringTool: React.FC = () => {
                   <span className="w-20 shrink-0 font-medium text-muted">
                     {name}:
                   </span>
-                  <span className="min-w-0 flex-1 font-mono break-all">
+                  <span
+                    translate="no"
+                    className="min-w-0 flex-1 font-mono break-all"
+                  >
                     {value}
                   </span>
                   <CopyButton
@@ -327,12 +330,15 @@ const QueryStringTool: React.FC = () => {
               <tbody className="divide-y divide-line">
                 {params.map((param, index) => (
                   <tr key={`${param.key}-${index}`}>
-                    <td className="min-w-20 px-3 py-1.5 font-mono break-all">
+                    <td
+                      translate="no"
+                      className="min-w-20 px-3 py-1.5 font-mono break-all"
+                    >
                       {orEmpty(param.key)}
                     </td>
                     <td className="min-w-28 px-3 py-1.5">
                       {state.showDecoded && (
-                        <div className="font-mono break-all">
+                        <div translate="no" className="font-mono break-all">
                           {orEmpty(param.decodedValue)}
                         </div>
                       )}

@@ -126,7 +126,7 @@ describe('Notice', () => {
 
 describe('ExtensionStatus', () => {
   it.each([
-    ['checking', 'Checking...'],
+    ['checking', 'Checking…'],
     ['permission-required', 'Permission Required'],
     ['connected', 'CORS Bypass Ready'],
   ] as const)('shows "%s" without offering a retry', async (status, label) => {
@@ -307,7 +307,7 @@ describe('ResultPanel', () => {
     const download = () =>
       screen.getByRole<HTMLButtonElement>('button', { name: 'Download' });
     const busy = renderApp(downloadable(true));
-    expect(screen.getByRole('status').textContent).toBe('Processing...');
+    expect(screen.getByRole('status').textContent).toBe('Processing…');
     expect(download().disabled).toBe(true);
     busy.unmount();
     renderApp(downloadable(false));

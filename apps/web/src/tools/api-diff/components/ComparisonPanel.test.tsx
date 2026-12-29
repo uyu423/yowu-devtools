@@ -66,7 +66,7 @@ describe('result', () => {
 
   it.each([{ isLoading: true }, { isComparing: true }])('waits while %j', (props) => {
     setup(...DIFFERENT, { ...props, comparison: null });
-    expect(screen.getByText('Processing...')).toBeTruthy();
+    expect(screen.getByText('Processing…')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
 

@@ -28,7 +28,11 @@ export function RequestSummary({ request, isDecoded, actions }: RequestSummaryPr
       name: t('tool.curl.url'),
       value: url,
       message: t('tool.curl.copiedUrl'),
-      content: <span className="font-mono [overflow-wrap:anywhere]">{url}</span>,
+      content: (
+        <span translate="no" className="font-mono [overflow-wrap:anywhere]">
+          {url}
+        </span>
+      ),
     },
   ];
 

@@ -64,7 +64,10 @@ function MatchRow({
           .replace('{index}', String(index))
           .replace('{length}', String(length))}
       </span>
-      <span className="block font-mono text-sm break-all text-foreground">
+      <span
+        translate="no"
+        className="block font-mono text-sm break-all text-foreground"
+      >
         {readGroup([index, index + length], text)}
       </span>
       {groupTexts.length > 0 && (

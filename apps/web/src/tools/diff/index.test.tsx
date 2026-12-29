@@ -442,7 +442,7 @@ describe('large texts', () => {
   it('leaves the character diff to the worker', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     open(large, 'small', { view: 'unified', ignoreCase: true });
-    expect(screen.getByText('Calculating diff for large text...')).toBeTruthy();
+    expect(screen.getByText('Calculating diff for large text…')).toBeTruthy();
     expect(identical()).toBeNull();
     const worker = FakeWorker.all.at(-1)!;
     expect(worker.requests).toHaveLength(1);
@@ -459,7 +459,7 @@ describe('large texts', () => {
         [1, 'small'],
       ],
     });
-    expect(screen.queryByText('Calculating diff for large text...')).toBeNull();
+    expect(screen.queryByText('Calculating diff for large text…')).toBeNull();
     expect(document.querySelector('pre')!.textContent).toBe('- big+ small');
     expect(screen.getByText('+5 chars')).toBeTruthy();
     expect(screen.getByText('-3 chars')).toBeTruthy();

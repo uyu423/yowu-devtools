@@ -376,7 +376,10 @@ const DiffPane: React.FC<{
       <h3 className="border-b border-line px-3 py-1.5 text-xs font-semibold text-muted">
         {label}
       </h3>
-      <pre className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground">
+      <pre
+        translate="no"
+        className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground"
+      >
         {segments.map((segment, idx) => {
           const { op } = segment;
           const text = segment[type];
@@ -395,7 +398,10 @@ const DiffPane: React.FC<{
 };
 
 const UnifiedPane: React.FC<{ segments: TextSegment[] }> = ({ segments }) => (
-  <pre className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground">
+  <pre
+    translate="no"
+    className="p-3 font-mono text-sm break-words whitespace-pre-wrap text-foreground"
+  >
     {segments.map(({ op, left, right }, idx) => {
       const style =
         op === 0 ? '' : op === 1 ? ADDED : cn(REMOVED, 'line-through');
@@ -479,7 +485,7 @@ const HunkPane: React.FC<{
   }
 
   return (
-    <div className="overflow-x-auto font-mono text-sm">
+    <div translate="no" className="overflow-x-auto font-mono text-sm">
       {hunks.map((hunk, hunkIdx) => (
         <React.Fragment key={hunkIdx}>
           {/* 이전 hunk와의 간격 (숨겨진 라인) */}

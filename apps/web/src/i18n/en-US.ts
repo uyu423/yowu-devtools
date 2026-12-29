@@ -53,10 +53,10 @@ export const enUS = {
     copiedToClipboard: 'Copied to clipboard',
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit Fullscreen',
-    processingLargeData: 'Processing large data...',
+    processingLargeData: 'Processing large data…',
     workerTimeout:
       'Processing took longer than {seconds} seconds and was stopped. The input may be too large.',
-    workerCrash: 'Background processing stopped unexpectedly. Please try again.',
+    workerCrash: 'Background processing stopped unexpectedly. Try again.',
     noDataFound: 'No data found',
     moreItems: 'And {count} more',
     invalidInput: 'Invalid input',
@@ -66,7 +66,7 @@ export const enUS = {
     fileTooLarge: 'File is too large. Maximum size is {size}MB',
     fileLoadedSuccess: 'File "{name}" loaded successfully',
     fileReadFailed: 'Failed to read file',
-    loadingFile: 'Loading file...',
+    loadingFile: 'Loading file…',
     accepted: 'Accepted',
     allTextFiles: 'All text files',
     max: 'Max',
@@ -89,7 +89,7 @@ export const enUS = {
         'An earlier version saved it here unencrypted. You can still use it until you reload or close the page. To keep it, turn on “Remember the key in this browser”.',
     },
     // Shared controls
-    selectPlaceholder: 'Select...',
+    selectPlaceholder: 'Select…',
     resizePanels: 'Resize panels',
     resizeEditor: 'Resize editor',
     dragToResize: 'Drag to resize',
@@ -104,6 +104,8 @@ export const enUS = {
     shareLinkCopied: 'Share link copied.',
     unableToCopyShareLink: 'Unable to copy share link.',
     sharedSuccessfully: 'Shared successfully.',
+    shareMessage:
+      'All processing happens in your browser, so your data stays private.',
     unableToShare: 'Unable to share.',
     sharedUrlInvalid: 'Shared URL is invalid. Restoring default state.',
     unableToCopy: 'Unable to copy to clipboard.',
@@ -145,7 +147,7 @@ export const enUS = {
     undo: 'Undo',
     // Pipeline/Processing
     enable: 'Enable',
-    processing: 'Processing...',
+    processing: 'Processing…',
     help: 'Help',
     details: 'Details',
     mode: 'Mode',
@@ -207,11 +209,11 @@ export const enUS = {
     },
     // Chrome Extension Status (shared across tools)
     extension: {
-      checking: 'Checking...',
+      checking: 'Checking…',
       notConnected: 'Not Connected',
       permissionRequired: 'Permission Required',
       connected: 'CORS Bypass Ready',
-      tooltipChecking: 'Verifying extension connection. Please wait...',
+      tooltipChecking: 'Verifying extension connection…',
       tooltipNotConnected:
         'Extension not detected. Install the CORS Helper extension to bypass CORS restrictions. Click to retry detection.',
       tooltipPermissionRequired:
@@ -282,7 +284,7 @@ export const enUS = {
     copyLink: 'Copy Link',
     urlTooLongTitle: 'Share Link Too Long',
     urlTooLongDescription:
-      'The share link is too long ({length} characters, max {maxLength}). Please reduce the input data to create a shareable link.',
+      'The share link is too long ({length} characters, max {maxLength}). Reduce the input data to create a shareable link.',
     secretsFound: 'Your input seems to contain passwords, keys, tokens or cookies.',
     secretsTitle: 'Secrets found',
     secretsDescription:
@@ -310,7 +312,7 @@ export const enUS = {
     newVersionDescription:
       'Update now to get the latest version. Otherwise it is applied the next time you open the app.',
     updateNow: 'Update now',
-    updating: 'Updating...',
+    updating: 'Updating…',
     later: 'Later',
     installApp: 'Install App',
     installAppDescription:
@@ -461,7 +463,7 @@ export const enUS = {
       viewTree: 'Tree',
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
-      searchPlaceholder: 'Search...',
+      searchPlaceholder: 'Search…',
       searchPosition: 'Match {position} of {count}',
       searchNoMatch: 'No matches. Try a shorter text.',
       searchPrevious: 'Previous match',
@@ -470,7 +472,7 @@ export const enUS = {
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
       pasteJsonHint: 'Paste JSON into the input to see the result.',
-      processingLargeJson: 'Processing large JSON data...',
+      processingLargeJson: 'Processing large JSON data…',
       jsonParsingFailed: 'JSON parsing failed',
       copiedJson: 'JSON copied.',
       copyJson: 'Copy JSON',
@@ -489,8 +491,8 @@ export const enUS = {
     url: {
       description:
         'Encode special characters and decode percent-encoded URLs instantly.',
-      inputPlaceholder: 'Type or paste content here...',
-      resultPlaceholder: 'Result will appear here...',
+      inputPlaceholder: 'Type or paste content here…',
+      resultPlaceholder: 'Result will appear here…',
       useSpacePlus: 'Use + for spaces',
       useSpacePlusTooltip:
         "Encode spaces as '+' instead of '%20', like HTML forms.",
@@ -503,9 +505,9 @@ export const enUS = {
         'Encode text to Base64 or decode Base64 strings with UTF-8 and URL-safe support.',
       textInput: 'Text Input',
       base64Input: 'Base64 Input',
-      textPlaceholder: 'Type text to encode...',
-      base64Placeholder: 'Paste Base64 string...',
-      resultPlaceholder: 'Result will appear here...',
+      textPlaceholder: 'Type text to encode…',
+      base64Placeholder: 'Paste Base64 string…',
+      resultPlaceholder: 'Result will appear here…',
       urlSafe: 'URL Safe',
       urlSafeTooltip:
         'Use the URL-safe Base64 alphabet (- and _) and omit padding.',
@@ -546,7 +548,7 @@ export const enUS = {
       china: 'China',
       epochInputError: 'Epoch input error',
       isoInputError: 'ISO input error',
-      pleaseEnterNumeric: 'Please enter a numeric value.',
+      pleaseEnterNumeric: 'Enter a numeric value.',
       numberOutOfRange: 'Number is out of range.',
       epochValueInvalid: 'Epoch value is invalid.',
       isoFormatInvalid: 'ISO 8601 format is invalid.',
@@ -571,7 +573,7 @@ export const enUS = {
       jsonOutput: 'JSON Output',
       switchDirection: 'Switch Direction',
       conversionFailed: 'Conversion failed',
-      convertingLargeFile: 'Converting large file...',
+      convertingLargeFile: 'Converting large file…',
       copiedOutput: 'Output copied.',
       indentTooltip: 'Adjust the indentation width for converted output.',
     },
@@ -595,7 +597,7 @@ export const enUS = {
       addedLines: '+{n} lines',
       removedLines: '-{n} lines',
       bothIdentical: 'Both inputs are identical.',
-      calculatingDiff: 'Calculating diff for large text...',
+      calculatingDiff: 'Calculating diff for large text…',
       comparisonFailed: 'Could not compare the texts',
       copiedUnifiedDiff: 'Unified diff output copied.',
       contextLines: 'Context',
@@ -716,7 +718,7 @@ export const enUS = {
       outputEncoding: 'Output Encoding',
       keyEncoding: 'Key Encoding',
       hmacKey: 'HMAC Key',
-      enterHmacKeyPlaceholder: 'Enter HMAC key...',
+      enterHmacKeyPlaceholder: 'Enter HMAC key…',
       hmacKeyRequired: 'Enter a key to calculate the HMAC.',
       invalidHexKey:
         'Invalid key encoding: Invalid hex key: only 0-9 and a-f are allowed',
@@ -725,7 +727,7 @@ export const enUS = {
       invalidBase64Key: 'Invalid key encoding: Invalid Base64 key',
       verification: 'Verification',
       verificationTooltip: 'Verify hash/HMAC against an expected value.',
-      enterExpectedMacPlaceholder: 'Enter expected MAC to verify...',
+      enterExpectedMacPlaceholder: 'Enter expected MAC to verify…',
       generateRandom: 'Generate Random',
       hashResult: 'Hash Result',
       file: 'File',
@@ -738,8 +740,8 @@ export const enUS = {
       failedToGenerateKey: 'Failed to generate random key',
       fileSharingNotSupported:
         'A file cannot be shared. Remove it to share the text and the settings.',
-      enterTextPlaceholder: 'Enter text to hash...',
-      resultPlaceholder: 'Hash result will appear here...',
+      enterTextPlaceholder: 'Enter text to hash…',
+      resultPlaceholder: 'Hash result will appear here…',
       note: 'Note',
       securityNote:
         'For checksum verification only. Not suitable for security purposes.',
@@ -798,7 +800,7 @@ export const enUS = {
       uppercase: 'Uppercase (A-Z)',
       lowercase: 'Lowercase (a-z)',
       numbers: 'Numbers (0-9)',
-      symbols: 'Symbols (!@#$...)',
+      symbols: 'Symbols (!@#$…)',
       excludeSimilar: 'Exclude similar characters (i, l, 1, L, o, 0, O)',
       excludeSimilarTooltip:
         'Remove characters that look similar to each other (i/l/1/I, o/0/O) to avoid confusion when reading passwords.',
@@ -829,7 +831,7 @@ export const enUS = {
       description:
         'Break down URLs into protocol, host, path, query parameters, and fragment.',
       inputPlaceholder:
-        'Enter a URL or query string (e.g., https://example.com/search?q=laptop)...',
+        'Enter a URL or query string (e.g., https://example.com/search?q=laptop)…',
       urlOrQueryString: 'URL or Query String',
       urlInformation: 'URL Information',
       parameters: 'Parameters',
@@ -849,7 +851,7 @@ export const enUS = {
       empty: '(empty)',
       parsingFailed: 'Parsing failed',
       noQueryStringFound:
-        'No query string found. Please enter a URL with query parameters.',
+        'No query string found. Enter a URL with query parameters.',
       noParametersFound: 'No query parameters found.',
       emptyState: 'Enter a URL or query string to see its parts.',
       copiedProtocol: 'Protocol copied.',
@@ -864,15 +866,15 @@ export const enUS = {
       description:
         'Test regex patterns with live match highlighting, group capture, and replacements.',
       pattern: 'Pattern',
-      patternPlaceholder: 'Enter regular expression pattern...',
+      patternPlaceholder: 'Enter regular expression pattern…',
       flags: 'Flags',
       testText: 'Test Text',
-      testTextPlaceholder: 'Enter text to test against the pattern...',
+      testTextPlaceholder: 'Enter text to test against the pattern…',
       replacement: 'Replacement',
       replaceMode: 'Matches to replace',
       replacementPreview: 'Replacement Preview',
       replacementPlaceholder:
-        'Enter replacement string (use $1, $2, $<name> for groups)...',
+        'Enter replacement string (use $1, $2, $<name> for groups)…',
       replacementResult: 'Replacement Result',
       matches: 'Matches',
       presets: 'Presets',
@@ -1140,7 +1142,7 @@ export const enUS = {
       jwtTokenTooltip:
         'JSON Web Token (JWT) is a compact, URL-safe token format used for securely transmitting information between parties as a JSON object.',
       tokenPlaceholder:
-        'Paste JWT token (e.g., eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...)',
+        'Paste JWT token (e.g., eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…)',
       validationStatus: 'Validation Status',
       validationStatusTooltip:
         'Checks if the token is expired (exp), not yet valid (nbf), and shows when it was issued (iat).',
@@ -1227,7 +1229,7 @@ export const enUS = {
     },
     stringLength: {
       description: 'Count characters, words, lines, and bytes in your text.',
-      inputPlaceholder: 'Enter or paste text here...',
+      inputPlaceholder: 'Enter or paste text here…',
       statistics: 'Statistics',
       characters: 'Characters',
       charactersNoSpaces: 'Without Spaces',
@@ -1332,7 +1334,7 @@ export const enUS = {
       noHistory: 'No requests yet',
       showHistory: 'Show History',
       hideHistory: 'Hide History',
-      searchHistory: 'Search history...',
+      searchHistory: 'Search history…',
       noMatchingRequests: 'No matching requests',
       queryParams: 'Query Parameters',
       headers: 'Headers',
@@ -1348,9 +1350,9 @@ export const enUS = {
       installExtensionTooltip:
         'Install extension to bypass CORS restrictions. Not needed if the API allows cross-origin requests.',
       extensionPermissionRequired: 'Permission Required',
-      extensionChecking: 'Checking...',
+      extensionChecking: 'Checking…',
       extensionTooltipChecking:
-        'Verifying extension connection. Please wait...',
+        'Verifying extension connection…',
       extensionTooltipNotConnected:
         'Extension not detected. Install the CORS Helper extension to bypass CORS restrictions. Click to retry detection.',
       extensionTooltipPermissionRequired:
@@ -1371,7 +1373,7 @@ export const enUS = {
       corsMobileNotSupported:
         'Chrome extensions are not available on mobile devices',
       corsMobileUseDesktop:
-        'Please use the desktop version of Chrome to access APIs with CORS restrictions.',
+        'Use the desktop version of Chrome to access APIs with CORS restrictions.',
       corsRememberChoice: 'Remember for this domain',
       corsRememberChoiceDesc: 'Automatically use extension for {origin}',
       sendToApiDiff: 'Send to API Diff',
@@ -1409,7 +1411,7 @@ export const enUS = {
       viewRaw: 'Raw',
       downloadBinary: 'Download',
       binaryResponse: 'Binary response',
-      sendingRequest: 'Sending request...',
+      sendingRequest: 'Sending request…',
       sendRequestToSee: 'Send a request to see the response',
       viaMethod: 'via {method}',
       // Error messages
@@ -1420,11 +1422,11 @@ export const enUS = {
       errorNetwork: 'Network error',
       errorUnknown: 'An unknown error occurred',
       errorPermissionDenied:
-        'Permission denied for {origin}. Please grant permission and try again.',
+        'Permission denied for {origin}. Grant permission and try again.',
       errorExtension: 'Extension request failed',
       rename: 'Rename',
       openInYamlConverter: 'Open in YAML Converter',
-      processing: 'Processing...',
+      processing: 'Processing…',
       delete: 'Delete',
       requestName: 'Request name',
       requestBody: 'Request Body',
@@ -1445,7 +1447,7 @@ export const enUS = {
       timeoutError: 'Request timeout after {ms}ms',
       networkError: 'Network error',
       permissionDenied:
-        'Permission denied for {origin}. Please grant permission and try again.',
+        'Permission denied for {origin}. Grant permission and try again.',
       // Include Cookies option
       includeCookies: 'Include Cookies',
       includeCookiesTooltip:
@@ -1506,11 +1508,11 @@ export const enUS = {
         domainPlaceholder: 'https://api.example.com',
         add: 'Add',
         selected: 'Domain selected',
-        fillBothFields: 'Please fill both title and domain',
+        fillBothFields: 'Fill in both title and domain',
       },
       validation: {
-        pathRequired: 'Please enter a path',
-        domainsRequired: 'Please enter both domains',
+        pathRequired: 'Enter a path',
+        domainsRequired: 'Enter both domains',
       },
       history: {
         title: 'History',
@@ -1519,7 +1521,7 @@ export const enUS = {
         clearQuestion: 'Clear the history?',
         clearWarning: 'Saved requests: {count}. All of them are deleted. This cannot be undone.',
         loaded: 'Configuration loaded from history',
-        search: 'Search history...',
+        search: 'Search history…',
         show: 'Show history',
         hide: 'Hide history',
         noMatch: 'No matching history',
@@ -1589,8 +1591,8 @@ export const enUS = {
       failedToLoadVideo: 'Failed to load video',
       videoMissing: 'Choose a video first.',
       timeRange: 'Enter a time from {min} to {max}.',
-      exportInProgress: 'Video export is in progress. Please wait.',
-      thumbnailInProgress: 'Thumbnail extraction is in progress. Please wait.',
+      exportInProgress: 'Video export is in progress. Wait for it to finish.',
+      thumbnailInProgress: 'Thumbnail extraction is in progress. Wait for it to finish.',
       leavePageWarning:
         'Video processing is in progress. If you leave this page, the processing will be cancelled. Are you sure you want to leave?',
       leavePageTitle: 'Leave Page?',
@@ -1603,11 +1605,11 @@ export const enUS = {
       cancelProcessing: 'Cancel Processing',
       mobileWarning:
         'Large video files may cause performance issues on mobile devices.',
-      loadingEngine: 'Loading video processing engine...',
-      preparing: 'Preparing video...',
-      processing: 'Processing...',
+      loadingEngine: 'Loading video processing engine…',
+      preparing: 'Preparing video…',
+      processing: 'Processing…',
       processingTime: 'Processing: {time}',
-      finalizing: 'Finalizing output...',
+      finalizing: 'Finalizing output…',
       complete: 'Processing complete',
       exportFailed: 'Failed to export video',
       engineNotLoaded:
@@ -1794,7 +1796,7 @@ export const enUS = {
       run: 'Run',
       stop: 'Stop',
       reset: 'Reset',
-      running: 'Running...',
+      running: 'Running…',
       // Target
       target: 'Target',
       urlPlaceholder: 'https://api.example.com/endpoint',
@@ -1879,14 +1881,14 @@ export const enUS = {
       // Body
       body: {
         label: 'Body',
-        placeholder: 'Request body...',
+        placeholder: 'Request body…',
         notSupported: 'Body is not available for GET/HEAD requests',
         raw: 'Raw',
         json: 'JSON',
         form: 'Form',
         rawHint: 'Plain text body',
         jsonHint: 'JSON format (auto sets Content-Type)',
-        formHint: 'URL-encoded form data (key=value&...)',
+        formHint: 'URL-encoded form data (key=value&…)',
       },
       // Results
       results: {
@@ -2004,7 +2006,7 @@ export const enUS = {
       // Acknowledgment modal
       acknowledgment: {
         title: 'Confirmation Required',
-        subtitle: 'Please acknowledge before testing',
+        subtitle: 'Acknowledge before testing',
         warning: 'Unauthorized load testing may be illegal and violate terms of service.',
         permission: 'I have permission to test this endpoint',
         ipVisible: 'I understand requests will be sent from my IP address',

@@ -205,6 +205,7 @@ export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
         }}
         onBlur={() => setFocused(null)}
         onCopy={copySelectedRows}
+        translate="no"
         className={cn(
           'json-tree-view overflow-auto [overflow-anchor:none] font-mono text-sm',
           className

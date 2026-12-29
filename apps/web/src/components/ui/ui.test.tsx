@@ -439,7 +439,7 @@ describe('Select', () => {
 
   it('shows the default placeholder in the current language', () => {
     renderApp(<Select value="" onChange={() => {}} options={options} />, '/ko-KR/');
-    expect(trigger('선택...')).toBeTruthy();
+    expect(trigger('선택…')).toBeTruthy();
   });
 
   it('closes on a click outside', async () => {

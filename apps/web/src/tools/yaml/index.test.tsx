@@ -212,7 +212,7 @@ describe('large input', () => {
   it('is converted in a worker while the page shows progress', () => {
     renderApp(<yamlTool.Component />);
     type(large);
-    expect(screen.getByText('Converting large file...')).toBeTruthy();
+    expect(screen.getByText('Converting large file…')).toBeTruthy();
     expect(button('Switch Direction').disabled).toBe(true);
 
     expect(FakeWorker.requests).toHaveLength(1);
@@ -224,7 +224,7 @@ describe('large input', () => {
       output: '[1, 1]',
       requestId: request.requestId,
     });
-    expect(screen.queryByText('Converting large file...')).toBeNull();
+    expect(screen.queryByText('Converting large file…')).toBeNull();
     expect(output().value).toBe('[1, 1]');
     expect(button('Switch Direction').disabled).toBe(false);
   });
@@ -237,7 +237,7 @@ describe('large input', () => {
     const current = FakeWorker.requests.at(-1)!;
 
     FakeWorker.latest.reply({ success: true, output: 'old', requestId: outdated.requestId });
-    expect(screen.getByText('Converting large file...')).toBeTruthy();
+    expect(screen.getByText('Converting large file…')).toBeTruthy();
 
     FakeWorker.latest.reply({ success: true, output: 'new', requestId: current.requestId });
     expect(output().value).toBe('new');
@@ -267,7 +267,7 @@ describe('large input', () => {
     });
     expect(screen.getByText('Conversion failed')).toBeTruthy();
     expect(
-      screen.getByText('Background processing stopped unexpectedly. Please try again. (out of memory)')
+      screen.getByText('Background processing stopped unexpectedly. Try again. (out of memory)')
     ).toBeTruthy();
   });
 
@@ -303,7 +303,7 @@ describe('large input', () => {
     renderApp(<yamlTool.Component />);
     type(large);
     type('a: 1');
-    expect(screen.queryByText('Converting large file...')).toBeNull();
+    expect(screen.queryByText('Converting large file…')).toBeNull();
     expect(output().value).toBe('{\n  "a": 1\n}');
   });
 });

@@ -37,7 +37,7 @@ describe('BodyEditor', () => {
     }
     const { user } = renderApp(<Example />);
     expect(screen.getByText('Plain text body')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Request body...')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Request body…')).toBeTruthy();
     change(screen.getByRole('textbox', { name: 'Body' }), 'a=1');
     await user.click(screen.getByRole('button', { name: 'JSON' }));
     expect(onChange).toHaveBeenLastCalledWith({ mode: 'json', text: 'a=1' });

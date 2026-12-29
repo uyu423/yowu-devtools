@@ -85,7 +85,7 @@ describe('response summary', () => {
 
   it('shows that a request is running', () => {
     setup({ isLoading: true });
-    expect(screen.getByText('Processing...')).toBeTruthy();
+    expect(screen.getByText('Processing…')).toBeTruthy();
     expect(screen.queryByText('No response yet')).toBeNull();
   });
 

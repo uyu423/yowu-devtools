@@ -123,7 +123,9 @@ export function CookiesPanel({ cookies }: { cookies: Pick<CurlCookies, 'raw' | '
         }
         className="rounded-none border-0 border-b"
       >
-        <code className="text-sm [overflow-wrap:anywhere]">{cookies.raw}</code>
+        <code translate="no" className="text-sm [overflow-wrap:anywhere]">
+          {cookies.raw}
+        </code>
       </Disclosure>
     </PairsPanel>
   );
@@ -152,7 +154,12 @@ export function BodyPanel({ body }: { body: CurlBody }) {
           </>
         }
       >
-        <pre className="font-mono whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</pre>
+        <pre
+          translate="no"
+          className="font-mono whitespace-pre-wrap [overflow-wrap:anywhere]"
+        >
+          {text}
+        </pre>
       </Panel>
     );
   }

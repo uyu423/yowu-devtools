@@ -135,7 +135,6 @@ function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
             isCode
             inputMode="search"
             enterKeyHint="go"
-            enterKeyHint="go"
           />
           <IconButton icon={X} label={t('common.close')} onClick={onClose} />
         </div>

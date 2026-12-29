@@ -60,7 +60,7 @@ it('refuses a preset without a domain and keeps the typed title', async () => {
   await user.type(title, 'QA');
   await user.click(button('Add'));
   expect(onAddPreset).not.toHaveBeenCalled();
-  expect(toast.error).toHaveBeenCalledWith('Please fill both title and domain');
+  expect(toast.error).toHaveBeenCalledWith('Fill in both title and domain');
   expect(title.value).toBe('QA');
 });
 

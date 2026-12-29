@@ -55,7 +55,7 @@ export const esES = {
     copiedToClipboard: 'Copiado al portapapeles',
     fullscreen: 'Pantalla completa',
     exitFullscreen: 'Salir de pantalla completa',
-    processingLargeData: 'Procesando datos grandes...',
+    processingLargeData: 'Procesando datos grandes…',
     workerTimeout:
       'El procesamiento superó los {seconds} segundos y se detuvo. Puede que la entrada sea demasiado grande.',
     workerCrash:
@@ -70,7 +70,7 @@ export const esES = {
       'El archivo es demasiado grande. El tamaño máximo es {size}MB',
     fileLoadedSuccess: 'Archivo "{name}" cargado correctamente',
     fileReadFailed: 'Error al leer el archivo',
-    loadingFile: 'Cargando archivo...',
+    loadingFile: 'Cargando archivo…',
     accepted: 'Aceptados',
     allTextFiles: 'Todos los archivos de texto',
     max: 'Máx',
@@ -93,7 +93,7 @@ export const esES = {
         'Una versión anterior la guardó aquí sin cifrar. Puedes seguir usándola hasta que recargues o cierres la página. Para conservarla, activa «Recordar la clave en este navegador».',
     },
     // Shared controls
-    selectPlaceholder: 'Seleccionar...',
+    selectPlaceholder: 'Seleccionar…',
     resizePanels: 'Cambiar el tamaño de los paneles',
     resizeEditor: 'Cambiar el tamaño del editor',
     dragToResize: 'Arrastra para cambiar el tamaño',
@@ -108,6 +108,8 @@ export const esES = {
     shareLinkCopied: 'Enlace de compartir copiado.',
     unableToCopyShareLink: 'No se pudo copiar el enlace de compartir.',
     sharedSuccessfully: 'Compartido correctamente.',
+    shareMessage:
+      'Todo se procesa en tu navegador, así que tus datos siguen siendo privados.',
     unableToShare: 'No se pudo compartir.',
     sharedUrlInvalid:
       'La URL compartida no es válida. Restaurando estado por defecto.',
@@ -150,7 +152,7 @@ export const esES = {
     undo: 'Deshacer',
     // Pipeline/Processing
     enable: 'Habilitar',
-    processing: 'Procesando...',
+    processing: 'Procesando…',
     help: 'Ayuda',
     details: 'Detalles',
     mode: 'Modo',
@@ -213,11 +215,11 @@ export const esES = {
     },
     // Chrome Extension Status (shared across tools)
     extension: {
-      checking: 'Verificando...',
+      checking: 'Verificando…',
       notConnected: 'No conectado',
       permissionRequired: 'Permiso requerido',
       connected: 'CORS Bypass Listo',
-      tooltipChecking: 'Verificando conexión de extensión...',
+      tooltipChecking: 'Verificando conexión de extensión…',
       tooltipNotConnected:
         'Extensión no detectada. Instala la extensión CORS Helper para evitar restricciones CORS. Haz clic para reintentar.',
       tooltipPermissionRequired:
@@ -289,7 +291,7 @@ export const esES = {
     copyLink: 'Copiar enlace',
     urlTooLongTitle: 'Enlace demasiado largo',
     urlTooLongDescription:
-      'El enlace es demasiado largo ({length} caracteres, máximo {maxLength}). Por favor, reduzca los datos de entrada para crear un enlace compartible.',
+      'El enlace es demasiado largo ({length} caracteres, máximo {maxLength}). Reduce los datos de entrada para crear un enlace compartible.',
     secretsFound: 'Lo que has introducido parece contener contraseñas, claves, tokens o cookies.',
     secretsTitle: 'Secretos encontrados',
     secretsDescription:
@@ -317,7 +319,7 @@ export const esES = {
     newVersionDescription:
       'Actualiza ahora o se aplicará automáticamente la próxima vez que abras la aplicación.',
     updateNow: 'Actualizar ahora',
-    updating: 'Actualizando...',
+    updating: 'Actualizando…',
     later: 'Más tarde',
     installApp: 'Instalar aplicación',
     installAppDescription:
@@ -468,7 +470,7 @@ export const esES = {
       viewTree: 'Tree',
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
-      searchPlaceholder: 'Buscar...',
+      searchPlaceholder: 'Buscar…',
       searchPosition: 'Coincidencia {position} de {count}',
       searchNoMatch: 'No hay coincidencias. Prueba con un texto más corto.',
       searchPrevious: 'Coincidencia anterior',
@@ -477,7 +479,7 @@ export const esES = {
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
       pasteJsonHint: 'Pega JSON en la entrada para ver el resultado.',
-      processingLargeJson: 'Procesando JSON grande...',
+      processingLargeJson: 'Procesando JSON grande…',
       jsonParsingFailed: 'Error al analizar JSON',
       copiedJson: 'JSON copiado.',
       copyJson: 'Copiar JSON',
@@ -496,8 +498,8 @@ export const esES = {
     url: {
       description:
         'Transforma parámetros de consulta o segmentos de ruta de forma segura.',
-      inputPlaceholder: 'Escribe o pega contenido aquí...',
-      resultPlaceholder: 'El resultado aparecerá aquí...',
+      inputPlaceholder: 'Escribe o pega contenido aquí…',
+      resultPlaceholder: 'El resultado aparecerá aquí…',
       useSpacePlus: 'Usar + para espacios',
       useSpacePlusTooltip:
         "Codifica espacios como '+' en lugar de '%20', como los formularios HTML.",
@@ -509,9 +511,9 @@ export const esES = {
       description: 'Codifica o decodifica texto UTF-8, incluyendo Base64URL.',
       textInput: 'Entrada de texto',
       base64Input: 'Entrada Base64',
-      textPlaceholder: 'Escribe texto para codificar...',
-      base64Placeholder: 'Pega cadena Base64...',
-      resultPlaceholder: 'El resultado aparecerá aquí...',
+      textPlaceholder: 'Escribe texto para codificar…',
+      base64Placeholder: 'Pega cadena Base64…',
+      resultPlaceholder: 'El resultado aparecerá aquí…',
       urlSafe: 'URL Safe',
       urlSafeTooltip:
         'Usa el alfabeto Base64 seguro para URL (- y _), omitiendo el relleno.',
@@ -551,7 +553,7 @@ export const esES = {
       china: 'China',
       epochInputError: 'Error de entrada Epoch',
       isoInputError: 'Error de entrada ISO',
-      pleaseEnterNumeric: 'Por favor ingresa un valor numérico.',
+      pleaseEnterNumeric: 'Ingresa un valor numérico.',
       numberOutOfRange: 'El número está fuera de rango.',
       epochValueInvalid: 'El valor Epoch no es válido.',
       isoFormatInvalid: 'El formato ISO 8601 no es válido.',
@@ -577,7 +579,7 @@ export const esES = {
       jsonOutput: 'Salida JSON',
       switchDirection: 'Cambiar dirección',
       conversionFailed: 'Error en conversión',
-      convertingLargeFile: 'Convirtiendo archivo grande...',
+      convertingLargeFile: 'Convirtiendo archivo grande…',
       copiedOutput: 'Salida copiada.',
       indentTooltip: 'Ajusta el ancho de sangría para la salida convertida.',
     },
@@ -601,7 +603,7 @@ export const esES = {
       addedLines: '+{n} líneas',
       removedLines: '-{n} líneas',
       bothIdentical: 'Ambas entradas son idénticas.',
-      calculatingDiff: 'Calculando diff para texto grande...',
+      calculatingDiff: 'Calculando diff para texto grande…',
       comparisonFailed: 'No se pudieron comparar los textos',
       copiedUnifiedDiff: 'Salida unified diff copiada.',
       contextLines: 'Contexto',
@@ -623,7 +625,7 @@ export const esES = {
       items20: '20 elementos',
       items50: '50 elementos',
       cronParsingError: 'Error de análisis Cron',
-      pleaseEnterCron: 'Por favor ingresa una expresión cron.',
+      pleaseEnterCron: 'Ingresa una expresión cron.',
       expectedFields: 'Se esperaban {n} campos pero se recibieron {m}.',
       invalidField: 'Valor "{value}" no válido en el campo "{field}".',
       noUpcomingRuns: 'Esta programación no tiene próximas ejecuciones.',
@@ -725,7 +727,7 @@ export const esES = {
       outputEncoding: 'Codificación de salida',
       keyEncoding: 'Codificación de Key',
       hmacKey: 'Key HMAC',
-      enterHmacKeyPlaceholder: 'Ingresa key HMAC...',
+      enterHmacKeyPlaceholder: 'Ingresa key HMAC…',
       hmacKeyRequired: 'Ingresa una key para calcular el HMAC.',
       invalidHexKey:
         'Codificación de key no válida: la key hex solo admite 0-9 y a-f',
@@ -735,7 +737,7 @@ export const esES = {
         'Codificación de key no válida: la key Base64 no es correcta',
       verification: 'Verificación',
       verificationTooltip: 'Verifica hash/HMAC contra un valor esperado.',
-      enterExpectedMacPlaceholder: 'Ingresa MAC esperado para verificar...',
+      enterExpectedMacPlaceholder: 'Ingresa MAC esperado para verificar…',
       generateRandom: 'Generar aleatoria',
       hashResult: 'Resultado Hash',
       file: 'Archivo',
@@ -748,8 +750,8 @@ export const esES = {
       failedToGenerateKey: 'Error al generar key aleatoria',
       fileSharingNotSupported:
         'No se puede compartir un archivo. Quítalo para compartir el texto y los ajustes.',
-      enterTextPlaceholder: 'Ingresa texto para hashear...',
-      resultPlaceholder: 'El resultado hash aparecerá aquí...',
+      enterTextPlaceholder: 'Ingresa texto para hashear…',
+      resultPlaceholder: 'El resultado hash aparecerá aquí…',
       note: 'Nota',
       securityNote:
         'Solo para verificación de checksum. No apto para propósitos de seguridad.',
@@ -807,7 +809,7 @@ export const esES = {
       uppercase: 'Mayúsculas (A-Z)',
       lowercase: 'Minúsculas (a-z)',
       numbers: 'Números (0-9)',
-      symbols: 'Símbolos (!@#$...)',
+      symbols: 'Símbolos (!@#$…)',
       excludeSimilar: 'Excluir caracteres similares (i, l, 1, L, o, 0, O)',
       excludeSimilarTooltip:
         'Elimina caracteres visualmente similares (i/l/1/I, o/0/O) para evitar confusión al leer contraseñas.',
@@ -838,7 +840,7 @@ export const esES = {
       description:
         'Analiza y visualiza componentes de URL incluyendo Protocol, Host, Path, Fragment y parámetros Query.',
       inputPlaceholder:
-        'Ingresa URL o Query String (ej: https://example.com/search?q=laptop)...',
+        'Ingresa URL o Query String (ej: https://example.com/search?q=laptop)…',
       urlOrQueryString: 'URL o Query String',
       urlInformation: 'Información de URL',
       parameters: 'Parámetros',
@@ -874,15 +876,15 @@ export const esES = {
       description:
         'Prueba y visualiza expresiones regulares con resaltado de coincidencias y vista previa de reemplazo',
       pattern: 'Patrón',
-      patternPlaceholder: 'Ingresa patrón de expresión regular...',
+      patternPlaceholder: 'Ingresa patrón de expresión regular…',
       flags: 'Flags',
       testText: 'Texto de prueba',
-      testTextPlaceholder: 'Ingresa texto para probar contra el patrón...',
+      testTextPlaceholder: 'Ingresa texto para probar contra el patrón…',
       replacement: 'Texto de reemplazo',
       replaceMode: 'Coincidencias que se reemplazan',
       replacementPreview: 'Vista previa de reemplazo',
       replacementPlaceholder:
-        'Ingresa cadena de reemplazo (usa $1, $2, $<nombre> para grupos)...',
+        'Ingresa cadena de reemplazo (usa $1, $2, $<nombre> para grupos)…',
       replacementResult: 'Resultado de reemplazo',
       matches: 'Coincidencias',
       presets: 'Presets',
@@ -1165,7 +1167,7 @@ export const esES = {
       jwtTokenTooltip:
         'JSON Web Token (JWT) es un formato de token compacto y seguro para URL usado para transmitir información de forma segura entre partes como un objeto JSON.',
       tokenPlaceholder:
-        'Pega token JWT (ej: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...)',
+        'Pega token JWT (ej: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…)',
       validationStatus: 'Estado de validación',
       validationStatusTooltip:
         'Verifica si el token ha expirado (exp), aún no es válido (nbf), y muestra la hora de emisión (iat).',
@@ -1226,7 +1228,7 @@ export const esES = {
     stringLength: {
       description:
         'Calcula el número de caracteres, palabras, líneas y bytes del texto.',
-      inputPlaceholder: 'Ingresa texto o arrastra un archivo aquí...',
+      inputPlaceholder: 'Ingresa texto o arrastra un archivo aquí…',
       characters: 'Caracteres',
       charactersNoSpaces: 'Caracteres (sin espacios)',
       words: 'Palabras',
@@ -1357,7 +1359,7 @@ export const esES = {
       noHistory: 'No hay solicitudes aún',
       showHistory: 'Mostrar historial',
       hideHistory: 'Ocultar historial',
-      searchHistory: 'Buscar historial...',
+      searchHistory: 'Buscar historial…',
       noMatchingRequests: 'No hay solicitudes coincidentes',
       queryParams: 'Parámetros de consulta',
       headers: 'Encabezados',
@@ -1373,8 +1375,8 @@ export const esES = {
       installExtensionTooltip:
         'Instala la extensión para evitar restricciones CORS. No es necesario si la API permite solicitudes de origen cruzado.',
       extensionPermissionRequired: 'Permiso requerido',
-      extensionChecking: 'Verificando...',
-      extensionTooltipChecking: 'Verificando conexión de extensión...',
+      extensionChecking: 'Verificando…',
+      extensionTooltipChecking: 'Verificando conexión de extensión…',
       extensionTooltipNotConnected:
         'Extensión no detectada. Instala la extensión CORS Helper para evitar restricciones CORS. Haz clic para reintentar.',
       extensionTooltipPermissionRequired:
@@ -1395,7 +1397,7 @@ export const esES = {
       corsMobileNotSupported:
         'Las extensiones de Chrome no están disponibles en dispositivos móviles',
       corsMobileUseDesktop:
-        'Por favor, use la versión de escritorio de Chrome para acceder a APIs con restricciones CORS.',
+        'Usa la versión de escritorio de Chrome para acceder a APIs con restricciones CORS.',
       corsRememberChoice: 'Recordar para este dominio',
       corsRememberChoiceDesc: 'Usar extensión automáticamente para {origin}',
       sendToApiDiff: 'Enviar a API Diff',
@@ -1433,7 +1435,7 @@ export const esES = {
       viewRaw: 'Crudo',
       downloadBinary: 'Descargar',
       binaryResponse: 'Respuesta binaria',
-      sendingRequest: 'Enviando solicitud...',
+      sendingRequest: 'Enviando solicitud…',
       sendRequestToSee: 'Envía una solicitud para ver la respuesta',
       viaMethod: 'vía {method}',
       // Error messages
@@ -1444,11 +1446,11 @@ export const esES = {
       errorNetwork: 'Error de red',
       errorUnknown: 'Ocurrió un error desconocido',
       errorPermissionDenied:
-        'Permiso denegado para {origin}. Por favor, concede el permiso e inténtalo de nuevo.',
+        'Permiso denegado para {origin}. Concede el permiso e inténtalo de nuevo.',
       errorExtension: 'La solicitud de Extension falló',
       rename: 'Renombrar',
       openInYamlConverter: 'Abrir en YAML Converter',
-      processing: 'Procesando...',
+      processing: 'Procesando…',
       delete: 'Eliminar',
       requestName: 'Nombre de solicitud',
       requestBody: 'Cuerpo de la solicitud',
@@ -1529,11 +1531,11 @@ export const esES = {
         domainPlaceholder: 'https://api.example.com',
         add: 'Agregar',
         selected: 'Dominio seleccionado',
-        fillBothFields: 'Por favor complete título y dominio',
+        fillBothFields: 'Completa el título y el dominio',
       },
       validation: {
-        pathRequired: 'Por favor ingrese una ruta',
-        domainsRequired: 'Por favor ingrese ambos dominios',
+        pathRequired: 'Ingresa una ruta',
+        domainsRequired: 'Ingresa ambos dominios',
       },
       history: {
         title: 'Historial',
@@ -1542,7 +1544,7 @@ export const esES = {
         clearQuestion: '¿Borrar el historial?',
         clearWarning: 'Solicitudes guardadas: {count}. Se borran todas. No se puede deshacer.',
         loaded: 'Configuración cargada del historial',
-        search: 'Buscar historial...',
+        search: 'Buscar historial…',
         show: 'Mostrar historial',
         hide: 'Ocultar historial',
         noMatch: 'No hay historial coincidente',
@@ -1616,9 +1618,9 @@ export const esES = {
       failedToLoadVideo: 'Error al cargar el video',
       videoMissing: 'Elige primero un video.',
       timeRange: 'Introduce un tiempo de {min} a {max}.',
-      exportInProgress: 'Exportación de video en progreso. Por favor espere.',
+      exportInProgress: 'Exportación de video en progreso. Espera a que termine.',
       thumbnailInProgress:
-        'Extracción de miniatura en progreso. Por favor espere.',
+        'Extracción de miniatura en progreso. Espera a que termine.',
       leavePageWarning:
         'El procesamiento de video está en progreso. Si abandona esta página, el procesamiento se cancelará. ¿Está seguro de que desea salir?',
       leavePageTitle: '¿Abandonar página?',
@@ -1631,11 +1633,11 @@ export const esES = {
       cancelProcessing: 'Cancelar procesamiento',
       mobileWarning:
         'Los archivos de video grandes pueden causar problemas de rendimiento en dispositivos móviles.',
-      loadingEngine: 'Cargando motor de procesamiento de video...',
-      preparing: 'Preparando video...',
-      processing: 'Procesando...',
+      loadingEngine: 'Cargando motor de procesamiento de video…',
+      preparing: 'Preparando video…',
+      processing: 'Procesando…',
       processingTime: 'Procesando: {time}',
-      finalizing: 'Finalizando salida...',
+      finalizing: 'Finalizando salida…',
       complete: 'Procesamiento completado',
       exportFailed: 'Error al exportar el video',
       engineNotLoaded:
@@ -1825,7 +1827,7 @@ export const esES = {
       run: 'Ejecutar',
       stop: 'Detener',
       reset: 'Reiniciar',
-      running: 'Ejecutando...',
+      running: 'Ejecutando…',
       target: 'Objetivo',
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: 'Método',
@@ -1897,14 +1899,14 @@ export const esES = {
       maxHeadersReached: 'Máximo de encabezados alcanzado',
       body: {
         label: 'Cuerpo',
-        placeholder: 'Cuerpo de la solicitud...',
+        placeholder: 'Cuerpo de la solicitud…',
         notSupported: 'El cuerpo no está disponible para solicitudes GET/HEAD',
         raw: 'Raw',
         json: 'JSON',
         form: 'Form',
         rawHint: 'Cuerpo de texto plano',
         jsonHint: 'Formato JSON (establece Content-Type automáticamente)',
-        formHint: 'Datos de formulario URL-encoded (key=value&...)',
+        formHint: 'Datos de formulario URL-encoded (key=value&…)',
       },
       results: {
         summary: 'Resumen',
@@ -2007,7 +2009,7 @@ export const esES = {
       },
       acknowledgment: {
         title: 'Confirmación requerida',
-        subtitle: 'Por favor confirma antes de probar',
+        subtitle: 'Confirma antes de probar',
         warning: 'Las pruebas de carga no autorizadas pueden ser ilegales y violar los términos de servicio.',
         permission: 'Tengo permiso para probar este endpoint',
         ipVisible: 'Entiendo que las solicitudes se enviarán desde mi dirección IP',

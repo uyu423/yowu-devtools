@@ -115,6 +115,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           />
           <Link
             to={buildLocalePath(locale, '/')}
+            translate="no"
             className={cn('rounded-sm px-1 font-semibold', FOCUS_RING)}
           >
             {t('sidebar.appName')}

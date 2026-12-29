@@ -454,13 +454,17 @@ const CronTool: React.FC = () => {
               {normalized !== state.expression.trim() && (
                 <p className="text-muted">
                   {t('tool.cron.normalized')}:{' '}
-                  <span className="font-mono text-foreground">{normalized}</span>
+                  <span translate="no" className="font-mono text-foreground">
+                    {normalized}
+                  </span>
                 </p>
               )}
               {awsFormat && (
                 <p className="text-muted">
                   {t('tool.cron.awsFormat')}:{' '}
-                  <span className="font-mono text-foreground">{awsFormat}</span>
+                  <span translate="no" className="font-mono text-foreground">
+                    {awsFormat}
+                  </span>
                 </p>
               )}
             </Panel>
@@ -480,7 +484,9 @@ const CronTool: React.FC = () => {
                   <div className="text-xs font-medium text-muted">
                     {t(`tool.cron.${FIELD_I18N_MAP[field.type]}`)}
                   </div>
-                  <div className="font-mono text-foreground">{field.raw}</div>
+                  <div translate="no" className="font-mono text-foreground">
+                    {field.raw}
+                  </div>
                   <div className="text-xs text-muted">{describeField(field, t)}</div>
                   {field.hasSpecialTokens && (
                     <div className="mt-1 flex flex-wrap gap-1">

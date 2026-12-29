@@ -232,6 +232,92 @@ const noStaticClick = {
 }
 
 /**
+ * What may stand in JSX as it is, because no language has another word for it.
+ * Keep it short: everything else comes from src/i18n. [words or a whole text, why]
+ */
+const SAME_IN_EVERY_LANGUAGE = [
+  [/JSON/, 'name of a format'],
+  [/UTC/, 'name of the time standard'],
+  [/Ctrl\+K|⌘K/, 'keys as they are printed on the keyboard'],
+  [/B|s/, 'units of bytes and seconds'],
+  [/v/, 'stands before a version number'],
+  [/X|Y/, 'names of the axes'],
+  [/_edited/, 'suffix of a file name, a value of the tool'],
+  [/^https?:\/\/[\s\S]*$/, 'code: an example address'],
+  [/^\/[\w./-]*$/, 'code: an example path'],
+  [/^\{"[\s\S]*\}$/, 'code: example JSON'],
+]
+const WHOLE_TEXTS = SAME_IN_EVERY_LANGUAGE.map(([word]) => word).filter((word) =>
+  word.source.startsWith('^')
+)
+const KNOWN_WORDS = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${SAME_IN_EVERY_LANGUAGE.map(([word]) => word)
+    .filter((word) => !WHOLE_TEXTS.includes(word))
+    .map((word) => word.source)
+    .join('|')})(?![\\p{L}\\p{N}])`,
+  'gu'
+)
+
+const needsTranslation = (text) =>
+  !WHOLE_TEXTS.some((whole) => whole.test(text.trim())) &&
+  /\p{L}/u.test(text.replace(KNOWN_WORDS, ''))
+const SHOWN_ATTRIBUTES = ['aria-label', 'title', 'placeholder', 'alt']
+
+/** The strings that an expression can put on the page. Not what calls return. */
+function shownText(node) {
+  switch (node?.type) {
+    case 'Literal':
+      return typeof node.value === 'string' ? [node.value] : []
+    case 'TemplateLiteral':
+      return [
+        ...node.quasis.map((part) => part.value.cooked),
+        ...node.expressions.flatMap(shownText),
+      ]
+    case 'JSXExpressionContainer':
+      return shownText(node.expression)
+    case 'ConditionalExpression':
+      return [...shownText(node.consequent), ...shownText(node.alternate)]
+    case 'LogicalExpression':
+      return [...shownText(node.left), ...shownText(node.right)]
+    case 'BinaryExpression':
+      return node.operator === '+'
+        ? [...shownText(node.left), ...shownText(node.right)]
+        : []
+    default:
+      return []
+  }
+}
+
+const noLiteralText = {
+  meta: {
+    messages: {
+      literal:
+        'Text "{{text}}" is written into the JSX. Use t() with a key in all files of src/i18n. A name of a format, unit, code or brand goes into the list in eslint-rules/design.js.',
+    },
+  },
+  create(context) {
+    const check = (node, texts) => {
+      // A template counts as one text: its parts belong together
+      const whole = texts.join(' ').trim()
+      const text = needsTranslation(whole) ? whole : ''
+      if (text) context.report({ node, messageId: 'literal', data: { text } })
+    }
+    return {
+      JSXText: (node) => check(node, [node.value]),
+      JSXExpressionContainer(node) {
+        // As a child. Attributes have their own list.
+        if (node.parent.type !== 'JSXAttribute') check(node, shownText(node))
+      },
+      JSXAttribute(node) {
+        if (SHOWN_ATTRIBUTES.includes(node.name.name)) {
+          check(node, shownText(node.value))
+        }
+      },
+    }
+  },
+}
+
+/**
  * With `{ allowed: n }` a rule accepts exactly n findings in a file. It fails
  * with more, and also with fewer, so that an exception cannot stay behind.
  */
@@ -287,6 +373,7 @@ export default {
       'no-raw-element': noRawElement,
       'no-fixed-overlay': noFixedOverlay,
       'no-static-click': noStaticClick,
+      'no-literal-text': noLiteralText,
     }).map(([name, rule]) => [name, withAllowance(rule)])
   ),
 }

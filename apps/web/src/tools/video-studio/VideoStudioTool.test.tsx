@@ -440,11 +440,11 @@ describe('exporting', () => {
     const progress = screen.getByRole('progressbar', { name: 'Processing: 0:15 / 1:00' });
     expect(progress.getAttribute('aria-valuenow')).toBe('25');
     // Screen readers hear the stages, not every second
-    expect(screen.getByText('Processing...').getAttribute('role')).toBe('status');
+    expect(screen.getByText('Processing…').getAttribute('role')).toBe('status');
     await finish();
     expect(downloads).toHaveLength(1);
     expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByText('Processing...')).toBeNull();
+    expect(screen.queryByText('Processing…')).toBeNull();
   });
 });
 
@@ -718,7 +718,7 @@ describe('extracting a thumbnail', () => {
     const { user, finish } = await openWhileExporting();
     await user.click(button('Extract Thumbnail'));
     await user.click(extract());
-    expect(toast.error).toHaveBeenCalledWith('Video export is in progress. Please wait.');
+    expect(toast.error).toHaveBeenCalledWith('Video export is in progress. Wait for it to finish.');
     expect(fake.exec).toHaveBeenCalledTimes(1);
     await finish();
   });
@@ -732,7 +732,7 @@ describe('extracting a thumbnail', () => {
 
     await user.click(button('Run & Export'));
     expect(toast.error).toHaveBeenCalledWith(
-      'Thumbnail extraction is in progress. Please wait.'
+      'Thumbnail extraction is in progress. Wait for it to finish.'
     );
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(fake.exec).toHaveBeenCalledTimes(1);

@@ -62,6 +62,7 @@ export const LargeTextView: React.FC<LargeTextViewProps> = React.memo(
         role="region"
         aria-label={label}
         tabIndex={0}
+        translate="no"
         className={cn(
           'overflow-auto [overflow-anchor:none] font-mono text-sm text-foreground',
           FOCUS_RING_INSET,

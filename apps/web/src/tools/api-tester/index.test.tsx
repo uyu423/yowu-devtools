@@ -198,7 +198,7 @@ describe('sending a request', () => {
     );
     const { user } = setup({ url: 'https://api.test/slow' });
     await user.click(button('Send'));
-    expect(screen.getByText('Sending request...')).toBeTruthy();
+    expect(screen.getByText('Sending request…')).toBeTruthy();
     expect(urlInput().disabled).toBe(true);
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     expect(fetchMock).toHaveBeenCalledOnce();

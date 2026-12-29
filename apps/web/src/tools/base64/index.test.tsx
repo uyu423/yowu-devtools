@@ -153,7 +153,7 @@ describe('actions', () => {
     expect(screen.getByText('Text Input')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Decode' }));
     expect(screen.getByText('Base64 Input')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Paste Base64 string...')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Paste Base64 string…')).toBeTruthy();
   });
 
   it('round-trips text through two swaps', async () => {

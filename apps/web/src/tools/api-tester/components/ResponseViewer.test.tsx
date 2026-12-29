@@ -49,7 +49,7 @@ describe('without a response', () => {
 
   it('shows progress instead of an older response', () => {
     setup(response(), true);
-    expect(screen.getByText('Sending request...')).toBeTruthy();
+    expect(screen.getByText('Sending request…')).toBeTruthy();
     expect(screen.queryByText('hello')).toBeNull();
   });
 });
@@ -83,12 +83,12 @@ describe('failed requests', () => {
     [
       'PERMISSION_DENIED',
       { origin: 'http://localhost:3000' },
-      'Permission denied for http://localhost:3000. Please grant permission and try again.',
+      'Permission denied for http://localhost:3000. Grant permission and try again.',
     ],
     [
       'PERMISSION_DENIED',
       { origin: 'https://api.example.com:8443' },
-      'Permission denied for https://api.example.com:8443. Please grant permission and try again.',
+      'Permission denied for https://api.example.com:8443. Grant permission and try again.',
     ],
   ])('explains %s with %o', (code, more, shown) => {
     setup(failure(code, 'x', more));

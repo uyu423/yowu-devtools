@@ -516,6 +516,10 @@ Sources:
 - No sentences built from parts. Use placeholders such as `{count}` and translate the whole sentence.
 - No full stop in labels and buttons, full stop in sentences. No exclamation marks, no emoji, no capital letters for emphasis.
 - Format numbers and dates with the locale of the page, not of the browser.
+- `…`, one character, never three dots: placeholders and texts for work in progress.
+- No filler: "please", "simply", "easily", "por favor", "简单地", "簡単に". The polite form that a language uses anyway stays (`~해 주세요`, `してください`, `请`).
+- Code, values of the user and names of brands have `translate="no"`, so that a translation by the browser does not change them. The editor (CodeMirror) has it already.
+- Text for users is never written into JSX or code. Lint checks JSX (see below).
 
 | Language | Style |
 |---|---|
@@ -539,6 +543,9 @@ Spanish and English texts are often much longer than Korean, Japanese and Chines
 | `no-static-click` | `onClick` on `div`, `span`, `li` and `tr`, except on a `fixed inset-0` backdrop | All |
 | `no-raw-element` | `<button>` and `<select>` | Outside `src/components` |
 | `no-fixed-overlay` | `fixed inset-0` | Outside `src/components` |
+| `no-literal-text` | Text in JSX and in `aria-label`, `title`, `placeholder` and `alt`. Names of formats, units, code and brands are in one list with reasons in `design.js` | All `.tsx` files but the page of components (`src/components/dev`) |
+
+`no-console` of ESLint also reports `console.log`, `info` and `debug`; `warn` and `error` are for problems that a developer must see.
 
 `apps/web/eslint-rules/exceptions.js` lists every place where a rule does not apply, with the reason and the exact number of findings. Lint fails with more findings and also with fewer, and `src/lib/designRules.test.ts` fails if the list grows. The rules read strings as written: a class built from parts, such as `text-${colour}-500`, passes.
 

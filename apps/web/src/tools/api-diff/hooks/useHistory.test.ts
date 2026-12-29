@@ -71,7 +71,7 @@ describe('useHistory', () => {
         })
       )
     );
-    const names = [`DELETE /${'x'.repeat(29)}...?a=1&b=2`, 'GET /users'];
+    const names = [`DELETE /${'x'.repeat(29)}…?a=1&b=2`, 'GET /users'];
     expect(result.current.items.map((i) => i.name)).toEqual(names);
     expect(stored().items.map((i: { name: string }) => i.name)).toEqual(names);
   });

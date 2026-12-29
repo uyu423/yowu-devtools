@@ -69,6 +69,18 @@ const WRONG: Record<string, [code: string, findings: number][]> = {
     ['<li onClick={run} />', 1],
     ['<tr className="absolute inset-0" onClick={run} />', 1],
   ],
+  'no-literal-text': [
+    ['<p>Nothing found</p>', 1],
+    ['<p>{count} items</p>', 1],
+    ['<p>결과 없음</p>', 1],
+    ['<p>{isOpen ? "Hide" : "Show"}</p>', 1],
+    ['<p>{name || "Untitled"}</p>', 1],
+    ['<p>{`Raw: ${value}`}</p>', 1],
+    ['<input aria-label="Search" placeholder="Type here" />', 2],
+    ['<img alt={"The logo"} title={isNew && "New"} />', 2],
+    // Known words do not excuse the rest of a text
+    ['<p>JSON file</p>', 1],
+  ],
 };
 
 const RIGHT: Record<string, string[]> = {
@@ -105,6 +117,18 @@ const RIGHT: Record<string, string[]> = {
     '<div className="fixed inset-0 bg-black/50" onClick={close} />',
     '<div className={cn("fixed inset-0", extra)} onClick={close} />',
     '<div onKeyDown={run} />',
+  ],
+  'no-literal-text': [
+    '<p>{t("common.copy")}</p>',
+    '<p>{count} / {total} · 100%</p>',
+    '<p>{formatted} B ({seconds}s) UTC</p>',
+    '<span>JSON</span>',
+    '<input placeholder="https://api.example.com" aria-label={t("a.b")} />',
+    '<input placeholder={`https://api-${side}.example.com`} />',
+    '<input placeholder="/api/v1/example" />',
+    '<textarea placeholder=\'{"key": "value"}\' />',
+    '<div className="flex" data-testid="list" role="status" />',
+    '<p>{kind === "text" && <Text />}</p>',
   ],
 };
 
@@ -186,6 +210,7 @@ describe('eslint.config.js', () => {
   const planted = `export const Planted = () => (
   <div onClick={() => {}}>
     <button className="fixed inset-0 bg-white text-[10px] text-[#000]" />
+    Run it
   </div>
 );
 `;
@@ -205,6 +230,7 @@ describe('eslint.config.js', () => {
     const found = await reported('src/components/ui/Planted.tsx', planted);
     expect(found.map(([rule]) => rule).sort()).toEqual([
       'no-hex-color',
+      'no-literal-text',
       'no-palette-class',
       'no-small-text',
       'no-static-click',

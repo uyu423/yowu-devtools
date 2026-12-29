@@ -59,7 +59,10 @@ export function GeneratedList({
                 {index + 1}
               </span>
             )}
-            <code className="min-w-0 flex-1 font-mono text-sm break-all">
+            <code
+              translate="no"
+              className="min-w-0 flex-1 font-mono text-sm break-all"
+            >
               {value}
             </code>
             {badge && <Badge tone={badge.tone}>{badge.text}</Badge>}

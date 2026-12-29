@@ -86,10 +86,13 @@ export function KeyValueTable({
           {rows.map((row, index) => (
             <tr key={index}>
               <td className="min-w-24 px-3 py-2 align-top font-mono [overflow-wrap:anywhere]">
-                {row.key || empty}
+                <span translate="no">{row.key || empty}</span>
                 {row.note && <Badge className="ml-2 font-sans">{row.note}</Badge>}
               </td>
-              <td className="min-w-32 px-3 py-2 align-top font-mono [overflow-wrap:anywhere]">
+              <td
+                translate="no"
+                className="min-w-32 px-3 py-2 align-top font-mono [overflow-wrap:anywhere]"
+              >
                 {renderValue(row)}
               </td>
               {formatRow && (

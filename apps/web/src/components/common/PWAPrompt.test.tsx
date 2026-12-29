@@ -178,7 +178,7 @@ describe('update prompt', () => {
       type: 'SKIP_WAITING',
     });
     const busy = screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Updating...',
+      name: 'Updating…',
     });
     const later = screen.getByRole<HTMLButtonElement>('button', {
       name: 'Later',

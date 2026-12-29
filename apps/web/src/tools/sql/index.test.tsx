@@ -224,7 +224,7 @@ it('shows progress and a crash of the worker', () => {
     return worker;
   }));
   open({ source: 'select 1' }, '/ko-KR/sql/');
-  expect(screen.getByRole('status').textContent).toBe('처리 중...');
+  expect(screen.getByRole('status').textContent).toBe('처리 중…');
   act(() => void worker.dispatchEvent(new ErrorEvent('error')));
   expect(screen.getByRole('status').textContent).toBe('');
   expect(alert().textContent).toContain('SQL을 처리하지 못했습니다');

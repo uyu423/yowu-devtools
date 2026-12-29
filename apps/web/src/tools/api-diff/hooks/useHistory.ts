@@ -39,7 +39,7 @@ const getName = ({ method, path, params }: ApiDiffState): string => {
     .filter((p) => p.key.trim())
     .map((p) => `${p.key}=${p.value}`)
     .join('&');
-  const shortPath = path.length > 30 ? `${path.slice(0, 30)}...` : path;
+  const shortPath = path.length > 30 ? `${path.slice(0, 30)}…` : path;
   return `${method} ${shortPath}${query && `?${query}`}`;
 };
 
