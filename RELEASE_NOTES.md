@@ -4,6 +4,10 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.20.1 (December 2026) - Readable Examples in Editors
+
+- 🐛 The example text in empty editors is dark enough to read in light mode and light enough in dark mode (#64)
+
 ## v1.20.0 (December 2026) - One Layout for the Studios
 
 ### Image Studio and Video Studio
