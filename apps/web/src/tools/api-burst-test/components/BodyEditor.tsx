@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { Field } from '@/components/ui/Field';
 import { Textarea } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -14,10 +15,18 @@ const EXAMPLES: Partial<Record<BurstBodyMode, string>> = {
 interface BodyEditorProps {
   body: BurstBody;
   onChange: (body: BurstBody) => void;
+  error?: string;
+  textRef?: Ref<HTMLTextAreaElement>;
   disabled?: boolean;
 }
 
-export function BodyEditor({ body, onChange, disabled }: BodyEditorProps) {
+export function BodyEditor({
+  body,
+  onChange,
+  error,
+  textRef,
+  disabled,
+}: BodyEditorProps) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
@@ -35,8 +44,10 @@ export function BodyEditor({ body, onChange, disabled }: BodyEditorProps) {
       <Field
         label={t('tool.apiBurstTest.body.label')}
         hint={t(`tool.apiBurstTest.body.${body.mode}Hint`)}
+        error={error}
       >
         <Textarea
+          ref={textRef}
           value={body.text}
           onChange={(event) => onChange({ ...body, text: event.target.value })}
           placeholder={

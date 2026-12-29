@@ -141,6 +141,7 @@ export const esES = {
       method: 'Método',
       url: 'URL',
       urlMissing: 'Introduce la URL de la solicitud.',
+      urlInvalid: 'Introduce una URL completa que empiece por http:// o https://.',
       stop: 'Detener',
       response: 'Respuesta',
     },
@@ -1995,6 +1996,7 @@ export const esES = {
       },
       error: {
         concurrencyExceedsRequests: 'La concurrencia no puede exceder el total de solicitudes',
+        bodyTooLarge: 'El cuerpo supera 1 MB. Acórtalo para ejecutar la prueba.',
         runFailed: 'No se pudo ejecutar la prueba. Revisa la configuración e inténtalo de nuevo.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: 'Copiar resumen', copyHeyCommand: 'Copiar comando hey CLI' },

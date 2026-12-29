@@ -17,7 +17,7 @@ import type {
   TimeSeriesPoint,
 } from '../types';
 import { HARD_LIMITS, getMaxConcurrency } from '../limits';
-import { buildHeaders, buildUrl, getBodyText } from '../request';
+import { buildHeaders, buildUrl, getBodyText, isBodyTooLarge } from '../request';
 import { createTimeLimit } from '@/lib/http';
 import {
   calculateLatencyMetrics,
@@ -341,6 +341,10 @@ const PROGRESS_THROTTLE_MS = 100;
 export async function runBurstTest(config: BurstEngineConfig): Promise<BurstTestResults> {
   const { state, onProgress, abortController } = config;
   const executor = config.requestExecutor || defaultRequestExecutor;
+
+  if (isBodyTooLarge(state)) {
+    throw new RangeError(`The body is larger than ${HARD_LIMITS.MAX_BODY_SIZE} bytes`);
+  }
 
   const url = buildUrl(state);
   const requestOptions: RequestInit = {

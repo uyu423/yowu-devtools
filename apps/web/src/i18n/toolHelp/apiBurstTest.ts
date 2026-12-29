@@ -36,7 +36,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'What are the limits of a test?',
         answer:
-          'At most 10,000 requests or 60 seconds, and 1,000 requests per second. “Concurrency” goes up to 6, because browsers open no more HTTP/1.1 connections to one server. “HTTP/2 Mode” raises this to 50, but only helps if the server supports HTTP/2.',
+          'At most 10,000 requests or 60 seconds, and 1,000 requests per second. The body may have 1 MB. “Concurrency” goes up to 6, because browsers open no more HTTP/1.1 connections to one server. “HTTP/2 Mode” raises this to 50, but only helps if the server supports HTTP/2.',
       },
       {
         question: 'Why do hey or wrk show better numbers?',
@@ -83,7 +83,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '테스트에 어떤 제한이 있나요?',
         answer:
-          '최대 요청 10,000개 또는 60초이고, 초당 1,000개까지 보낼 수 있습니다. 브라우저가 서버 하나에 HTTP/1.1 연결을 6개까지만 열기 때문에 ‘동시 요청 수’도 6이 최대입니다. ‘HTTP/2 모드’를 켜면 50까지 늘어나지만 서버가 HTTP/2를 지원해야 효과가 있습니다.',
+          '최대 요청 10,000개 또는 60초이고, 초당 1,000개까지 보낼 수 있습니다. 바디는 1MB까지입니다. 브라우저가 서버 하나에 HTTP/1.1 연결을 6개까지만 열기 때문에 ‘동시 요청 수’도 6이 최대입니다. ‘HTTP/2 모드’를 켜면 50까지 늘어나지만 서버가 HTTP/2를 지원해야 효과가 있습니다.',
       },
       {
         question: 'hey나 wrk에서는 왜 더 좋은 수치가 나오나요?',
@@ -130,7 +130,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'テストの上限はどのくらいですか？',
         answer:
-          '最大で10,000リクエストまたは60秒、毎秒1,000リクエストまでです。ブラウザが1つのサーバーに開くHTTP/1.1接続は6本までなので、「同時接続数」も6が上限です。「HTTP/2モード」をオンにすると50まで増やせますが、サーバーがHTTP/2に対応している必要があります。',
+          '最大で10,000リクエストまたは60秒、毎秒1,000リクエストまでです。ボディは1MBまでです。ブラウザが1つのサーバーに開くHTTP/1.1接続は6本までなので、「同時接続数」も6が上限です。「HTTP/2モード」をオンにすると50まで増やせますが、サーバーがHTTP/2に対応している必要があります。',
       },
       {
         question: 'heyやwrkのほうが良い数値になるのはなぜですか？',
@@ -177,7 +177,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '测试有哪些限制？',
         answer:
-          '最多10,000个请求或60秒，每秒最多1,000个请求。浏览器对同一服务器最多打开6个HTTP/1.1连接，所以“并发数”最大为6。打开“HTTP/2模式”后可达50，但只有服务器支持HTTP/2才有效果。',
+          '最多10,000个请求或60秒，每秒最多1,000个请求。请求体最大1MB。浏览器对同一服务器最多打开6个HTTP/1.1连接，所以“并发数”最大为6。打开“HTTP/2模式”后可达50，但只有服务器支持HTTP/2才有效果。',
       },
       {
         question: '为什么hey或wrk的数据更好？',
@@ -224,7 +224,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Qué límites tiene una prueba?',
         answer:
-          'Como máximo 10 000 solicitudes o 60 segundos, y 1000 solicitudes por segundo. La «Concurrencia» llega a 6, porque los navegadores no abren más conexiones HTTP/1.1 con un servidor. «Modo HTTP/2» la sube a 50, pero solo ayuda si el servidor admite HTTP/2.',
+          'Como máximo 10 000 solicitudes o 60 segundos, y 1000 solicitudes por segundo. El cuerpo puede tener 1 MB. La «Concurrencia» llega a 6, porque los navegadores no abren más conexiones HTTP/1.1 con un servidor. «Modo HTTP/2» la sube a 50, pero solo ayuda si el servidor admite HTTP/2.',
       },
       {
         question: '¿Por qué hey o wrk dan cifras más favorables?',

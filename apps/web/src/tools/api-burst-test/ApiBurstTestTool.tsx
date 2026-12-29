@@ -21,7 +21,7 @@ import { WarningBanner } from './components/WarningBanner';
 import { runBurstTest } from './core/engine';
 import { createExtensionExecutor } from './core/extensionExecutor';
 import { toHeyCommand } from './heyCommand';
-import { METHODS } from './request';
+import { isBodyTooLarge, isWebAddress, METHODS } from './request';
 import { DEFAULT_STATE, TOOL_OPTIONS, withRowIds } from './state';
 import type { ApiBurstTestState } from './types';
 
@@ -70,19 +70,22 @@ export function ApiBurstTestTool() {
   const [isAsking, setIsAsking] = useState(false);
   /** Asked again on every visit: do not save it */
   const [hasPermission, setHasPermission] = useState(false);
-  /** The user tried to run a test without a URL */
-  const [needsUrl, setNeedsUrl] = useState(false);
+  /** The user tried to run a test without a usable URL */
+  const [isUrlChecked, setIsUrlChecked] = useState(false);
+  const [isBodyOpen, setIsBodyOpen] = useState(false);
   const urlRef = useRef<HTMLInputElement>(null);
   const concurrencyRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const startedFromRef = useRef<HTMLElement | null>(null);
   /** Of the running test */
   const controllerRef = useRef<AbortController | null>(null);
   useAbortOnLeave(controllerRef);
 
   const isRunning = run.status === 'running';
-  const hasUrl = state.url.trim() !== '';
+  const hasValidUrl = isWebAddress(state.url);
   const hasTooManyWorkers =
     state.loadMode.type === 'requests' && state.concurrency > state.loadMode.n;
+  const hasTooLargeBody = useMemo(() => isBodyTooLarge(state), [state]);
 
   // A field loses the focus while it is disabled during the test
   useLayoutEffect(() => {
@@ -140,13 +143,16 @@ export function ApiBurstTestTool() {
 
   const start = () => {
     startedFromRef.current = document.activeElement as HTMLElement | null;
-    setNeedsUrl(!hasUrl);
-    if (!hasUrl) {
+    setIsUrlChecked(!hasValidUrl);
+    if (!hasValidUrl) {
       urlRef.current?.focus();
     } else if (hasTooManyWorkers) {
       // The field shows the reason
       flushSync(() => setIsLoadOpen(true));
       concurrencyRef.current?.focus();
+    } else if (hasTooLargeBody) {
+      flushSync(() => setIsBodyOpen(true));
+      bodyRef.current?.focus();
     } else if (hasPermission) {
       execute();
     } else {
@@ -166,7 +172,7 @@ export function ApiBurstTestTool() {
     stop();
     controllerRef.current = null;
     setRun({ status: 'idle' });
-    setNeedsUrl(false);
+    setIsUrlChecked(false);
     resetState();
   };
 
@@ -204,7 +210,13 @@ export function ApiBurstTestTool() {
           onChange={(url) => updateState({ url })}
           placeholder={t('tool.apiBurstTest.urlPlaceholder')}
           error={
-            needsUrl && !hasUrl ? t('common.request.urlMissing') : undefined
+            isUrlChecked && !hasValidUrl
+              ? t(
+                  state.url.trim()
+                    ? 'common.request.urlInvalid'
+                    : 'common.request.urlMissing'
+                )
+              : undefined
           }
           disabled={isRunning}
           action={
@@ -256,6 +268,14 @@ export function ApiBurstTestTool() {
                   : undefined
               }
               concurrencyRef={concurrencyRef}
+              isBodyOpen={isBodyOpen}
+              onBodyToggle={setIsBodyOpen}
+              bodyError={
+                hasTooLargeBody
+                  ? t('tool.apiBurstTest.error.bodyTooLarge')
+                  : undefined
+              }
+              bodyRef={bodyRef}
               disabled={isRunning}
             />
           </div>

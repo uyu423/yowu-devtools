@@ -852,6 +852,7 @@ describe('api-burst-test', () => {
       MAX_TOTAL_REQUESTS: 10_000,
       MAX_DURATION_MS: 60_000,
       MAX_QPS: 1000,
+      MAX_BODY_SIZE: 1_048_576,
     });
   });
 });

@@ -85,6 +85,21 @@ describe('request building', () => {
     expect((await sent({ url: '/items?x=1', params })).url).toBe('/items?x=1&a%20b=c%26d&e=f');
   });
 
+  it('sends a body of 1 MB and refuses a larger one', async () => {
+    const post = (text: string) => ({ method: 'POST' as const, body: { mode: 'raw' as const, text } });
+    const largest = 'a'.repeat(1_048_576);
+    expect((await sent(post(largest))).options.body).toBe(largest);
+
+    const { executor } = server();
+    const refused = runBurstTest({
+      state: makeState(post(`${largest}a`)),
+      requestExecutor: executor,
+      abortController: new AbortController(),
+    });
+    await expect(refused).rejects.toThrow(RangeError);
+    expect(executor).not.toHaveBeenCalled();
+  });
+
   it('sends enabled headers', async () => {
     const { options } = await sent({
       headers: [item('X-One', '1'), item('X-Off', '2', false), item('', '3')],

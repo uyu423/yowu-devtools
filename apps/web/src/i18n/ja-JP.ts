@@ -137,6 +137,7 @@ export const jaJP = {
       method: 'メソッド',
       url: 'URL',
       urlMissing: 'リクエストのURLを入力してください。',
+      urlInvalid: 'http://またはhttps://で始まる完全なURLを入力してください。',
       stop: '停止',
       response: 'レスポンス',
     },
@@ -1931,6 +1932,7 @@ export const jaJP = {
       },
       error: {
         concurrencyExceedsRequests: '同時リクエスト数が総リクエスト数を超えることはできません',
+        bodyTooLarge: 'ボディが1MBを超えています。短くしてから実行してください。',
         runFailed: 'テストを実行できませんでした。設定を確認して、もう一度お試しください。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '概要をコピー', copyHeyCommand: 'hey CLIコマンドをコピー' },

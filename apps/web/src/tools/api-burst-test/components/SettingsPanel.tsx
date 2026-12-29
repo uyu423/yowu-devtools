@@ -22,6 +22,10 @@ interface SettingsPanelProps {
   onLoadToggle: (isOpen: boolean) => void;
   concurrencyError?: string;
   concurrencyRef: Ref<HTMLInputElement>;
+  isBodyOpen: boolean;
+  onBodyToggle: (isOpen: boolean) => void;
+  bodyError?: string;
+  bodyRef: Ref<HTMLTextAreaElement>;
   disabled: boolean;
 }
 
@@ -33,8 +37,12 @@ export function SettingsPanel({
   onLoadToggle,
   concurrencyError,
   concurrencyRef,
+  isBodyOpen,
+  onBodyToggle,
+  bodyError,
+  bodyRef,
   disabled,
-}: SettingsPanelProps) {
+}:SettingsPanelProps) {
   const { t } = useI18n();
   const { url, method, params, headers, body } = state;
   const renderCount = (rows: ApiBurstTestState['params']) => {
@@ -101,11 +109,18 @@ export function SettingsPanel({
         />
       </Disclosure>
 
-      <Disclosure title={t('tool.apiBurstTest.body.label')} headingLevel={2}>
+      <Disclosure
+        title={t('tool.apiBurstTest.body.label')}
+        headingLevel={2}
+        isOpen={isBodyOpen}
+        onToggle={onBodyToggle}
+      >
         {canHaveBody(method) ? (
           <BodyEditor
             body={body}
             onChange={(next) => onChange({ body: next })}
+            error={bodyError}
+            textRef={bodyRef}
             disabled={disabled}
           />
         ) : (

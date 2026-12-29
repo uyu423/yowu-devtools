@@ -137,6 +137,7 @@ export const koKR = {
       method: '메서드',
       url: 'URL',
       urlMissing: '요청할 URL을 입력해 주세요.',
+      urlInvalid: 'http:// 또는 https://로 시작하는 전체 URL을 입력해 주세요.',
       stop: '중지',
       response: '응답',
     },
@@ -1928,6 +1929,7 @@ export const koKR = {
       },
       error: {
         concurrencyExceedsRequests: '동시 요청 수가 총 요청 수를 초과할 수 없습니다',
+        bodyTooLarge: '바디가 1MB보다 큽니다. 내용을 줄인 후 실행해 주세요.',
         runFailed: '테스트를 실행하지 못했습니다. 설정을 확인한 후 다시 시도하세요.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '요약 복사', copyHeyCommand: 'hey CLI 명령어 복사' },

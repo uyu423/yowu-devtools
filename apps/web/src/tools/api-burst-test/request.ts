@@ -1,6 +1,7 @@
 /** The request that a test repeats, built from the form */
 
 import type { KeyValueItem } from '@/lib/http/editableRequest';
+import { HARD_LIMITS } from './limits';
 import type { ApiBurstTestState, BurstHttpMethod } from './types';
 
 export const METHODS: readonly BurstHttpMethod[] = [
@@ -25,6 +26,32 @@ export const getBodyText = ({
   body,
 }: Pick<ApiBurstTestState, 'method' | 'body'>): string | undefined =>
   canHaveBody(method) && body.text.trim() ? body.text : undefined;
+
+/** Whether the body that would be sent is above the limit */
+export function isBodyTooLarge(
+  request: Pick<ApiBurstTestState, 'method' | 'body'>
+): boolean {
+  const text = getBodyText(request) ?? '';
+  // One UTF-16 unit becomes 1 to 3 bytes, so most texts need no encoding
+  if (text.length > HARD_LIMITS.MAX_BODY_SIZE) return true;
+  if (text.length * 3 <= HARD_LIMITS.MAX_BODY_SIZE) return false;
+  return new TextEncoder().encode(text).length > HARD_LIMITS.MAX_BODY_SIZE;
+}
+
+/**
+ * Whether the text is a complete web address. `fetch` would complete any other one
+ * with the address of this site, and the test would hit the wrong server.
+ */
+export function isWebAddress(url: string): boolean {
+  if (!/^\s*https?:\/\//i.test(url)) return false;
+  // Safari 16.4 and Chrome 111 have no URL.canParse
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Type that the format of the body stands for, unless a header names another one */
 export const getImpliedContentType = (

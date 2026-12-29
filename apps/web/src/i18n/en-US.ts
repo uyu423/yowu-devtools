@@ -136,6 +136,7 @@ export const enUS = {
       method: 'Method',
       url: 'URL',
       urlMissing: 'Enter the URL of the request.',
+      urlInvalid: 'Enter a complete URL that starts with http:// or https://.',
       stop: 'Stop',
       response: 'Response',
     },
@@ -1977,6 +1978,7 @@ export const enUS = {
       // Validation Errors
       error: {
         concurrencyExceedsRequests: 'Concurrency cannot exceed total requests',
+        bodyTooLarge: 'The body is larger than 1 MB. Shorten it to run the test.',
         runFailed: 'The test could not be run. Check the settings and try again.',
       },
       // Export

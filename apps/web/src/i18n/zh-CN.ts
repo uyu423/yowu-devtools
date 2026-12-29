@@ -135,6 +135,7 @@ export const zhCN = {
       method: '方法',
       url: 'URL',
       urlMissing: '请输入请求的URL。',
+      urlInvalid: '请输入以http://或https://开头的完整URL。',
       stop: '停止',
       response: '响应',
     },
@@ -1812,6 +1813,7 @@ export const zhCN = {
       },
       error: {
         concurrencyExceedsRequests: '并发数不能超过总请求数',
+        bodyTooLarge: '请求体超过1MB。请缩短后再运行测试。',
         runFailed: '无法运行测试。请检查设置后重试。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '复制概要', copyHeyCommand: '复制 hey CLI 命令' },

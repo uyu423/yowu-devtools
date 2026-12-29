@@ -64,6 +64,51 @@ describe('running a test', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
+  it.each(['api.test/items', '/items', 'ftp://api.test/', 'https:api.test', 'https://'])(
+    'does not start with the incomplete URL "%s"',
+    (url) => {
+      const MESSAGE = 'Enter a complete URL that starts with http:// or https://.';
+      store({ url });
+      renderApp(<Tool />);
+      expect(screen.queryByText(MESSAGE)).toBeNull();
+      fireEvent.click(runButton());
+      expect(screen.getByText(MESSAGE)).toBeTruthy();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const field = screen.getByRole('textbox', { name: 'URL' });
+      expect(document.activeElement).toBe(field);
+      fireEvent.change(field, { target: { value: ` ${TARGET}` } });
+      expect(screen.queryByText(MESSAGE)).toBeNull();
+      fireEvent.click(runButton());
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    }
+  );
+
+  // 2 bytes for each character: the limit counts bytes
+  const LARGEST = 'é'.repeat(524_288);
+
+  it('does not start with a body above 1 MB', () => {
+    const MESSAGE = 'The body is larger than 1 MB. Shorten it to run the test.';
+    store({ method: 'POST', body: { mode: 'raw', text: `${LARGEST}a` } });
+    renderApp(<Tool />);
+    fireEvent.click(runButton());
+    // The closed section opens at the field
+    expect(screen.getByText(MESSAGE)).toBeTruthy();
+    const field = screen.getByRole('textbox', { name: 'Body' });
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.change(field, { target: { value: LARGEST } });
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('ignores a large body that is not sent', () => {
+    store({ method: 'GET', body: { mode: 'raw', text: `${LARGEST}a` } });
+    renderApp(<Tool />);
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('does not start with more workers than requests', () => {
     const MESSAGE = 'Concurrency cannot exceed total requests';
     vi.stubGlobal('innerWidth', 390);
