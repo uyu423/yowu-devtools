@@ -330,6 +330,12 @@ body {
   height: 100%;
 }
 
+/* index.html sets color-scheme for the theme. Ads stay light: a frame whose
+   scheme differs from that of the page gets an opaque white background. */
+.adsbygoogle {
+  color-scheme: light;
+}
+
 /* NanumSquareNeo Variable Font */
 @font-face {
   font-family: 'NanumSquareNeo';

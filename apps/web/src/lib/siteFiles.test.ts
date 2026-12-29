@@ -497,6 +497,18 @@ describe('scripts in the page', () => {
     expect(document.documentElement.className).toBe('light');
   });
 
+  it('come with the colour scheme for each theme, also in the app shell', () => {
+    const docs = [...pages.map(({ doc }) => doc), parse(files[APP_SHELL])];
+    for (const doc of docs) {
+      const styles = [...doc.querySelectorAll('head > style')].map((style) =>
+        style.textContent!.replace(/\s+/g, ' ').trim()
+      );
+      expect(styles).toContain(
+        'html { color-scheme: light; } html.dark { color-scheme: dark; }'
+      );
+    }
+  });
+
   it('set the theme before third-party scripts and the app', () => {
     for (const { doc, address } of pages) {
       const scripts = [...doc.querySelectorAll('script')];

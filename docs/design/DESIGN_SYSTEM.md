@@ -52,6 +52,8 @@ Browsers: since v1.14.0 the minimum is Chrome 111, Edge 111, Safari 16.4 and Fir
 
 Values are hex on purpose: the default palette of Tailwind 4 uses other values, so references to it could change the ratios below. `static` keeps tokens that no class uses yet. The variant has `:is()`, not `:where()`: a `dark:` class must win over `hover:` and other states without `dark:`, as in Tailwind 3. For the same reason a `group-hover:` class needs a `dark:group-hover:` class next to a `dark:` class for the same property.
 
+**Colour scheme.** `apps/web/index.html` sets `color-scheme` to `light` or `dark` with the class of the theme, before the stylesheet and React are loaded. The browser then draws scrollbars, the date picker, ranges, the lists of native selects and the background of fields without a class in the colours of the theme. Tokens do not depend on it, so the ratios below stay. Do not colour scrollbars. Ads keep `light` (`.adsbygoogle` in `index.css`): a frame whose scheme differs from that of the page gets an opaque white background.
+
 `src/lib/designTokens.test.ts` fails if the table and `index.css` differ. Change both together.
 
 "Replaces" is the palette class that existing pages have until #63. Do not use it in new code.

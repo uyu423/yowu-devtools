@@ -26,6 +26,7 @@ RELEASE_NOTES.md must be written in English.
 - 🔧 The offer to install the app no longer covers the page. It is in the sidebar, or on the home page of small screens
 - ✨ A link at the start of each page skips the navigation, and the keyboard focus moves to a tool when it is opened
 - 🐛 On phones, the bar of the browser no longer covers the bottom of the page
+- 🐛 In dark mode, scrollbars and browser controls such as the date picker are dark too
 
 ---
 
