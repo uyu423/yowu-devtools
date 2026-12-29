@@ -77,6 +77,32 @@ const generateUlid = (): string => {
   return toBase32(BigInt(Date.now()), 10) + toBase32(random, 16);
 };
 
+/** New ids together with the options they were made with */
+const createIds = (options: UuidToolState) => {
+  const ids: string[] = [];
+  for (let i = 0; i < options.count; i++) {
+    let id: string;
+    switch (options.type) {
+      case 'uuid-v4':
+        id = generateUuidV4();
+        break;
+      case 'uuid-v7':
+        id = generateUuidV7();
+        break;
+      case 'ulid':
+        id = generateUlid();
+        break;
+      default:
+        id = generateUuidV4();
+    }
+
+    ids.push(
+      options.format === 'uppercase' ? id.toUpperCase() : id.toLowerCase()
+    );
+  }
+  return { ...options, ids };
+};
+
 const UuidTool: React.FC = () => {
   const { t } = useI18n();
   const {
@@ -101,37 +127,24 @@ const UuidTool: React.FC = () => {
     toolName: t('tool.uuid.title'),
   });
 
-  const [generatedIds, setGeneratedIds] = React.useState<string[]>([]);
+  const { type, count, format } = state;
+  const [generated, setGenerated] = React.useState(() =>
+    createIds({ type, count, format })
+  );
+  const generatedIds = generated.ids;
 
   const generateIds = React.useCallback(() => {
-    const ids: string[] = [];
-    for (let i = 0; i < state.count; i++) {
-      let id: string;
-      switch (state.type) {
-        case 'uuid-v4':
-          id = generateUuidV4();
-          break;
-        case 'uuid-v7':
-          id = generateUuidV7();
-          break;
-        case 'ulid':
-          id = generateUlid();
-          break;
-        default:
-          id = generateUuidV4();
-      }
+    setGenerated(createIds({ type, count, format }));
+  }, [type, count, format]);
 
-      ids.push(
-        state.format === 'uppercase' ? id.toUpperCase() : id.toLowerCase()
-      );
-    }
-    setGeneratedIds(ids);
-  }, [state.type, state.count, state.format]);
-
-  // Auto-generate on mount and when options change
-  React.useEffect(() => {
+  // The ids on the page always belong to the current options
+  if (
+    generated.type !== type ||
+    generated.count !== count ||
+    generated.format !== format
+  ) {
     generateIds();
-  }, [generateIds]);
+  }
 
   // Keyboard shortcut: Cmd+Enter (Mac) or Ctrl+Enter (Windows) to regenerate
   React.useEffect(() => {

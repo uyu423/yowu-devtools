@@ -90,16 +90,6 @@ const JsonTool: React.FC = () => {
   const isDark = resolvedTheme === 'dark';
   const expandLevel = state.expandLevel ?? Infinity;
 
-  // Request ID for Worker response ordering (v1.2.0)
-  const [requestId, setRequestId] = React.useState<number | undefined>(undefined);
-  
-  // Generate request ID when input changes
-  React.useEffect(() => {
-    if (shouldUseWorker && debouncedInput.trim()) {
-      setRequestId((prev) => (prev ?? 0) + 1);
-    }
-  }, [shouldUseWorker, debouncedInput]);
-
   const workerRequest = useMemo(() => {
     if (!shouldUseWorker || !debouncedInput.trim()) {
       return null;
@@ -119,7 +109,6 @@ const JsonTool: React.FC = () => {
     workerUrl: createJsonWorker,
     shouldUseWorker: shouldUseWorker && !!debouncedInput.trim(),
     request: workerRequest,
-    requestId,
     timeout: 10_000, // 10 seconds timeout
   });
   const workerErrorText = describeWorkerError(workerError, t);

@@ -3,6 +3,7 @@ import { Clock, Scissors } from 'lucide-react';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
 import { formatTime, parseTime } from '../constants';
+import { useTimeText } from '../hooks/useTimeText';
 
 interface TrimPanelProps {
   trimStart: number;
@@ -25,16 +26,8 @@ export const TrimPanel: React.FC<TrimPanelProps> = ({
   t,
   disabled = false,
 }) => {
-  const [startInput, setStartInput] = React.useState(formatTime(trimStart));
-  const [endInput, setEndInput] = React.useState(formatTime(trimEnd));
-
-  React.useEffect(() => {
-    setStartInput(formatTime(trimStart));
-  }, [trimStart]);
-
-  React.useEffect(() => {
-    setEndInput(formatTime(trimEnd));
-  }, [trimEnd]);
+  const [startInput, setStartInput] = useTimeText(trimStart);
+  const [endInput, setEndInput] = useTimeText(trimEnd);
 
   // An unchanged text is skipped: it is less exact than the time it stands for
   const handleStartInputBlur = () => {

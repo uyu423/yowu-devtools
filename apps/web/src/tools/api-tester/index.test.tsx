@@ -3,6 +3,7 @@ import { toast, Toaster } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey, SESSION_KEYS, STORAGE_KEYS } from '@/lib/storageKeys';
+import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { apiBurstTestTool } from '../api-burst-test';
 import { curlParserTool } from '../curl-parser';
@@ -147,6 +148,17 @@ describe('sending a request', () => {
       expect(fetchMock).toHaveBeenCalledOnce();
     }
   );
+
+  it('accepts the shortcut as soon as the Send button is back', async () => {
+    setup({ url: 'https://api.test/ping' });
+    fireEvent.click(button('Send'));
+    await pressOnceShown(() => screen.queryByRole('button', { name: 'Send' }), {
+      key: 'Enter',
+      ctrlKey: true,
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('pong')).toBeTruthy();
+  });
 
   it('locks the form while loading and can be cancelled', async () => {
     fetchMock.mockImplementation(

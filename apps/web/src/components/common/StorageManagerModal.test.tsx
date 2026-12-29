@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS, buildToolStateKey } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
@@ -202,6 +203,37 @@ describe('deleting what is shown', () => {
     expect(window.confirm).toHaveBeenCalledWith(
       expect.stringContaining('"Tool: x$&y"')
     );
+  });
+});
+
+describe('opening again', () => {
+  function Page() {
+    const [isOpen, setIsOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setIsOpen(true)}>open</button>
+        <StorageManagerModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      </>
+    );
+  }
+
+  it('reads the storage again, shows all menus and returns the focus', async () => {
+    const { user } = renderApp(<Page />);
+    const opener = screen.getByRole('button', { name: 'open' });
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'All menus' }));
+    await user.click(screen.getByRole('option', { name: 'Tool: JSON Viewer' }));
+    expect(groupLabels()).toEqual(['Tool: JSON Viewer']);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+
+    localStorage.setItem('added-later', '1');
+    await user.click(opener);
+    expect(screen.getByRole('button', { name: 'All menus' })).toBeTruthy();
+    expect(groupLabels()).toHaveLength(5);
+    expect(screen.getByText('added-later')).toBeTruthy();
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
   });
 });
 

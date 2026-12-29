@@ -19,7 +19,10 @@ const TAGS = 'title, meta, link';
 /** Puts the tags of a generated page into the document */
 function load(address: string) {
   document.head.querySelectorAll(TAGS).forEach((tag) => tag.remove());
-  document.head.append(...parse(fileOf(address)).head.querySelectorAll(TAGS));
+  const { doc } = pages.find((page) => page.address === address)!;
+  doc.head
+    .querySelectorAll(TAGS)
+    .forEach((tag) => document.head.append(tag.cloneNode(true)));
 }
 
 beforeEach(() => {
@@ -53,7 +56,9 @@ it.each(locales)(
       const { unmount } = renderApp(<App />, address);
       expect(seoOf(document), address).toEqual(seoOf(doc));
 
-      const main = screen.getByRole('main');
+      // No role queries here: they check the visibility of every element, which
+      // doubled the time of this test
+      const main = document.querySelector('main')!;
       const root = doc.getElementById('static-content')!;
       if (path === '/') {
         // On the home page each tool is one large link
@@ -78,9 +83,10 @@ it.each(locales)(
         expect(linesOf(document.body)).toContain(homeLink);
         expect(linesOf(main).slice(0, 2), address).toEqual([name, description]);
 
-        const heading = await within(main).findByRole('heading', {
-          name: doc.querySelector('h2')!.textContent!,
-        });
+        const heading = await within(main).findByText(
+          doc.querySelector('h2')!.textContent!,
+          { selector: 'h2' }
+        );
         const section = heading.closest('section')!.parentElement!;
         expect(linesOf(section), address).toEqual(below);
         expect(below.length).toBeGreaterThan(12);

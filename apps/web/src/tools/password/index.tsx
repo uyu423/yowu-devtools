@@ -133,6 +133,35 @@ function generatePassword(state: PasswordToolState): string {
   return password;
 }
 
+/** As many passwords as the options ask for, or the reason why there are none */
+function createPasswords(
+  state: PasswordToolState,
+  t: (key: string) => string
+): { passwords: string[]; error: string | null } {
+  // Validate at least one character type is selected
+  if (!state.includeUppercase && !state.includeLowercase && !state.includeNumbers && !state.includeSymbols) {
+    return { passwords: [], error: t('tool.password.atLeastOneCharType') };
+  }
+
+  // Validate length
+  if (state.length < 4 || state.length > 128) {
+    return { passwords: [], error: t('tool.password.lengthError') };
+  }
+
+  try {
+    const passwords: string[] = [];
+    for (let i = 0; i < state.count; i++) {
+      passwords.push(generatePassword(state));
+    }
+    return { passwords, error: null };
+  } catch (err) {
+    return {
+      passwords: [],
+      error: err instanceof Error ? err.message : t('tool.password.failedToGenerate'),
+    };
+  }
+}
+
 const PasswordTool: React.FC = () => {
   const { t } = useI18n();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } = useToolState<PasswordToolState>(
@@ -159,42 +188,20 @@ const PasswordTool: React.FC = () => {
     toolName: t('tool.password.title'),
   });
 
-  const [passwords, setPasswords] = React.useState<string[]>([]);
-  const [error, setError] = React.useState<string | null>(null);
+  const [generated, setGenerated] = React.useState(() => ({
+    state,
+    t,
+    ...createPasswords(state, t),
+  }));
+  const { passwords, error } = generated;
 
-  const generatePasswords = React.useCallback(() => {
-    try {
-      setError(null);
-      
-      // Validate at least one character type is selected
-      if (!state.includeUppercase && !state.includeLowercase && !state.includeNumbers && !state.includeSymbols) {
-        setError(t('tool.password.atLeastOneCharType'));
-        setPasswords([]);
-        return;
-      }
-      
-      // Validate length
-      if (state.length < 4 || state.length > 128) {
-        setError(t('tool.password.lengthError'));
-        setPasswords([]);
-        return;
-      }
-      
-      const generated: string[] = [];
-      for (let i = 0; i < state.count; i++) {
-        generated.push(generatePassword(state));
-      }
-      setPasswords(generated);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('tool.password.failedToGenerate'));
-      setPasswords([]);
-    }
-  }, [state, t]);
+  const generatePasswords = () =>
+    setGenerated({ state, t, ...createPasswords(state, t) });
 
-  // Auto-generate on mount and when options change
-  React.useEffect(() => {
+  // The passwords on the page always belong to the current options
+  if (generated.state !== state || generated.t !== t) {
     generatePasswords();
-  }, [generatePasswords]);
+  }
 
   const handleCopy = async (password?: string) => {
     const textToCopy = password || passwords.join('\n');

@@ -215,6 +215,7 @@ describe('large input', () => {
     expect(screen.getByText('Converting large file...')).toBeTruthy();
     expect(button('Switch Direction').disabled).toBe(true);
 
+    expect(FakeWorker.requests).toHaveLength(1);
     const request = FakeWorker.requests.at(-1)!;
     expect(request).toMatchObject({ source: large, direction: 'yaml2json', indent: 2 });
 

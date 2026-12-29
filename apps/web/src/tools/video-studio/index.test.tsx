@@ -8,6 +8,7 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { koKR } from '@/i18n/ko-KR';
 import { buildToolStateKey, STORAGE_KEYS } from '@/lib/storageKeys';
 import { decodeSharePayload } from '@/lib/shareUrl';
+import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { videoStudioTool } from '.';
 import { cleanupFFmpeg, resetCancelledState } from './processing';
@@ -735,5 +736,21 @@ describe('keyboard shortcuts', () => {
     await user.keyboard('{Control>}{Enter}{/Control}');
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(fake.exec).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts Ctrl+Enter as soon as the previous export is done', async () => {
+    let finish!: (exitCode: number) => void;
+    fake.exec.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const { user } = await openWithVideo();
+    await user.click(button('Run & Export'));
+    await waitFor(() => expect(fake.exec).toHaveBeenCalledOnce());
+    const pressed = pressOnceShown(
+      () => screen.queryByRole('button', { name: 'Run & Export' }),
+      { key: 'Enter', ctrlKey: true }
+    );
+    finish(0);
+    await pressed;
+    await waitFor(() => expect(downloads).toHaveLength(2));
+    expect(fake.exec).toHaveBeenCalledTimes(2);
   });
 });

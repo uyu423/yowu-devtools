@@ -53,16 +53,6 @@ const YamlTool: React.FC = () => {
     [state.source]
   );
 
-  // Request ID for Worker response ordering (v1.2.0)
-  const [requestId, setRequestId] = React.useState<number | undefined>(undefined);
-  
-  // Generate request ID when source changes
-  React.useEffect(() => {
-    if (shouldUseWorker && state.source.trim()) {
-      setRequestId((prev) => (prev ?? 0) + 1);
-    }
-  }, [shouldUseWorker, state.source]);
-
   const workerRequest = useMemo(() => {
     if (!shouldUseWorker || !state.source.trim()) {
       return null;
@@ -86,7 +76,6 @@ const YamlTool: React.FC = () => {
     workerUrl: createYamlWorker,
     shouldUseWorker: shouldUseWorker && !!state.source.trim(),
     request: workerRequest,
-    requestId,
     timeout: 10_000, // 10 seconds timeout
   });
   const workerErrorText = describeWorkerError(workerError, t);

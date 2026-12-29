@@ -444,6 +444,7 @@ describe('large texts', () => {
     expect(screen.getByText('Calculating diff for large text...')).toBeTruthy();
     expect(identical()).toBeNull();
     const worker = FakeWorker.all.at(-1)!;
+    expect(worker.requests).toHaveLength(1);
     expect(worker.requests.at(-1)).toMatchObject({
       left: large,
       right: 'small',

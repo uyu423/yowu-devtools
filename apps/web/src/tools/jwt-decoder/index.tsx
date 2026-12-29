@@ -38,23 +38,82 @@ interface DecodedJwt {
   };
 }
 
-interface ValidationResult {
-  isValid: boolean;
-  isExpired: boolean;
-  isNotYetValid: boolean;
-  signatureVerified: boolean | null; // null = not attempted, true = verified, false = failed
-  signatureError?: string;
-  expiryTime?: number;
-  issuedAt?: number;
-  notBefore?: number;
-}
-
 /** RFC 7519: header and claims set are JSON objects */
 const isJsonObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const formatTime = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString();
+
+/** Compares the time claims with the time at which the component was mounted */
+const ValidationStatus: React.FC<{ payload: DecodedJwt['payload'] }> = ({ payload }) => {
+  const { t } = useI18n();
+  const [openedAt] = React.useState(() => Date.now() / 1000);
+  const expiryTime = payload.exp as number | undefined;
+  const issuedAt = payload.iat as number | undefined;
+  const notBefore = payload.nbf as number | undefined;
+
+  // RFC 7519: not valid "on or after" the expiration time
+  const isExpired = expiryTime !== undefined && expiryTime <= openedAt;
+  const isNotYetValid = notBefore !== undefined && notBefore > openedAt;
+  const isValid = !isExpired && !isNotYetValid;
+
+  return (
+    <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+      <div className="flex items-center gap-3 mb-3">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            {t('tool.jwtDecoder.validationStatus')}
+          </h2>
+          <Tooltip content={t('tool.jwtDecoder.validationStatusTooltip')} position="bottom" nowrap={false}>
+            <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
+          </Tooltip>
+        </div>
+        {isValid ? (
+          <span className="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
+            {t('tool.jwtDecoder.valid')}
+          </span>
+        ) : (
+          <span className="px-2 py-1 text-xs font-semibold rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+            {t('tool.jwtDecoder.invalid')}
+          </span>
+        )}
+      </div>
+      <div className="space-y-2 text-sm">
+        {isExpired && (
+          <div className="text-red-600 dark:text-red-400">
+            {t('tool.jwtDecoder.tokenExpired')}
+            {expiryTime != null && (
+              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                ({t('tool.jwtDecoder.expiredAt').replace('{time}', formatTime(expiryTime))})
+              </span>
+            )}
+          </div>
+        )}
+        {isNotYetValid && (
+          <div className="text-orange-600 dark:text-orange-400">
+            {t('tool.jwtDecoder.tokenNotYetValid')}
+            {notBefore && (
+              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                ({t('tool.jwtDecoder.validFrom').replace('{time}', formatTime(notBefore))})
+              </span>
+            )}
+          </div>
+        )}
+        {isValid && (
+          <div className="text-emerald-600 dark:text-emerald-400">
+            {t('tool.jwtDecoder.tokenIsValid')}
+          </div>
+        )}
+        {issuedAt != null && (
+          <div className="text-gray-600 dark:text-gray-400">
+            {t('tool.jwtDecoder.issuedAt').replace('{time}', formatTime(issuedAt))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const JwtDecoderTool: React.FC = () => {
   const { t } = useI18n();
@@ -123,59 +182,42 @@ const JwtDecoderTool: React.FC = () => {
     }
   }, [state.token, t]);
 
-  const validation = useMemo((): ValidationResult | null => {
-    if (!decoded) return null;
-
-    const now = Date.now() / 1000;
-    const exp = decoded.payload.exp as number | undefined;
-    const iat = decoded.payload.iat as number | undefined;
-    const nbf = decoded.payload.nbf as number | undefined;
-
-    // RFC 7519: not valid "on or after" the expiration time
-    const isExpired = exp !== undefined && exp <= now;
-    const isNotYetValid = nbf !== undefined && nbf > now;
-
-    return {
-      isValid: !isExpired && !isNotYetValid,
-      isExpired,
-      isNotYetValid,
-      signatureVerified: null,
-      expiryTime: exp,
-      issuedAt: iat,
-      notBefore: nbf,
-    };
-  }, [decoded]);
-
-  const [signatureVerification, setSignatureVerification] = React.useState<{
-    verified: boolean | null;
+  const [lastVerification, setLastVerification] = React.useState<{
+    token: string;
+    verifyKey: string;
+    verified: boolean;
     error?: string;
-  }>({ verified: null });
+  } | null>(null);
+
+  // A result is only shown for the token and key it was made with
+  const signatureVerification: { verified: boolean | null; error?: string } =
+    lastVerification?.token === state.token &&
+    lastVerification.verifyKey === state.verifyKey
+      ? lastVerification
+      : { verified: null };
 
   React.useEffect(() => {
-    if (!decoded || !state.verifyKey) {
-      setSignatureVerification({ verified: null });
-      return;
-    }
+    const { token, verifyKey } = state;
+    if (!decoded || !verifyKey) return;
 
+    let isCurrent = true;
     const verifySignature = async () => {
+      let result: { verified: boolean; error?: string };
       try {
         const alg = decoded.header.alg as string;
-        const verified = await verifyJwtSignature(
-          state.token.trim(),
-          state.verifyKey,
-          alg
-        );
-        setSignatureVerification({ verified });
+        result = { verified: await verifyJwtSignature(token.trim(), verifyKey, alg) };
       } catch (error) {
-        setSignatureVerification({
-          verified: false,
-          error: (error as Error).message,
-        });
+        result = { verified: false, error: (error as Error).message };
       }
+      // A late result must not replace the one for the current token and key
+      if (isCurrent) setLastVerification({ token, verifyKey, ...result });
     };
 
     verifySignature();
-  }, [decoded, state.verifyKey, state.token]);
+    return () => {
+      isCurrent = false;
+    };
+  }, [decoded, state]);
 
   const error = useMemo((): string | null => {
     if (!state.token) {
@@ -260,61 +302,7 @@ const JwtDecoderTool: React.FC = () => {
         {decoded && (
           <div className="flex-1 flex flex-col gap-6">
             {/* Validation Status */}
-            {validation && (
-              <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-                      {t('tool.jwtDecoder.validationStatus')}
-                    </h2>
-                    <Tooltip content={t('tool.jwtDecoder.validationStatusTooltip')} position="bottom" nowrap={false}>
-                      <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
-                    </Tooltip>
-                  </div>
-                  {validation.isValid && !validation.isExpired && !validation.isNotYetValid ? (
-                    <span className="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
-                      {t('tool.jwtDecoder.valid')}
-                    </span>
-                  ) : (
-                    <span className="px-2 py-1 text-xs font-semibold rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-                      {t('tool.jwtDecoder.invalid')}
-                    </span>
-                  )}
-                </div>
-                <div className="space-y-2 text-sm">
-                  {validation.isExpired && (
-                    <div className="text-red-600 dark:text-red-400">
-                      {t('tool.jwtDecoder.tokenExpired')}
-                      {validation.expiryTime != null && (
-                        <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
-                          ({t('tool.jwtDecoder.expiredAt').replace('{time}', formatTime(validation.expiryTime))})
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {validation.isNotYetValid && (
-                    <div className="text-orange-600 dark:text-orange-400">
-                      {t('tool.jwtDecoder.tokenNotYetValid')}
-                      {validation.notBefore && (
-                        <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
-                          ({t('tool.jwtDecoder.validFrom').replace('{time}', formatTime(validation.notBefore))})
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {!validation.isExpired && !validation.isNotYetValid && (
-                    <div className="text-emerald-600 dark:text-emerald-400">
-                      {t('tool.jwtDecoder.tokenIsValid')}
-                    </div>
-                  )}
-                  {validation.issuedAt != null && (
-                    <div className="text-gray-600 dark:text-gray-400">
-                      {t('tool.jwtDecoder.issuedAt').replace('{time}', formatTime(validation.issuedAt))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+            <ValidationStatus key={state.token} payload={decoded.payload} />
 
             {/* Signature Verification */}
             <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
@@ -370,7 +358,7 @@ const JwtDecoderTool: React.FC = () => {
                     {t('common.error')}: {signatureVerification.error}
                   </div>
                 )}
-                {signatureVerification.verified === null && state.verifyKey && (
+                {!state.verifyKey && (
                   <div className="text-sm text-gray-500 dark:text-gray-400">
                     {t('tool.jwtDecoder.enterKeyToVerify')}
                   </div>
