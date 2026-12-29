@@ -413,9 +413,9 @@ const StringLengthTool: React.FC = () => {
 
         {/* Statistics Panel */}
         <div className="rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm">
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
+          <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
             {t('tool.stringLength.statistics')}
-          </h3>
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             <StatCard
               label={t('tool.stringLength.characters')}

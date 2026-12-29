@@ -627,8 +627,6 @@ export const jaJP = {
         '出力形式を選択します。Hexは読みやすく、Base64は簡潔です。',
       keyEncodingTooltip: 'HMAC Keyエンコーディング形式。',
       webCryptoNotSupported: 'ブラウザがWeb Crypto APIをサポートしていません。',
-      processingTimeout:
-        '処理タイムアウト。ファイルが大きすぎる可能性があります。',
       failedToCalculateHash: 'Hash計算失敗',
       failedToCalculateFileHash: 'ファイルHash計算失敗',
     },
@@ -1816,121 +1814,114 @@ export const jaJP = {
   },
   meta: {
     home: {
-      title: "Yowu's DevTools",
+      title: '開発者向けオンラインツール集',
       description:
-        '開発者のためのプライバシー優先ツールボックス。JSON整形、パスワード生成、ハッシュ計算、UUID作成など。すべての処理はブラウザ内で行われます。',
+        'JSON整形、UNIXタイムスタンプやBase64の変換、正規表現とAPIのテスト、JWTのデコードに。入力内容はブラウザ内で処理します。',
     },
     json: {
-      title: 'JSON Viewer',
+      title: 'JSON整形・検証・ビューア',
       description:
-        '無料オンラインJSONビューア、フォーマッタ、バリデータ。シンタックスハイライト、折りたたみツリービュー、検索、ワンクリックコピー機能でJSONを整形します。',
+        'JSONを見やすく整形し、構文エラーをチェックします。ツリー表示、検索、キーの並べ替え、圧縮に対応。結果はコピーやダウンロードができます。',
     },
     url: {
-      title: 'URL Encoder',
+      title: 'URLエンコード・デコード',
       description:
-        '無料オンラインURLエンコーダ・デコーダ。完全なUnicodeとUTF-8サポートで特殊文字をパーセントエンコード、またはURLをデコードします。',
+        '日本語や記号を含む文字列をURLエンコードし、%E3のような文字列は元の文字にデコードします。スペースを+に変換する設定もあります。',
     },
     base64: {
-      title: 'Base64 Converter',
+      title: 'Base64エンコード・デコード',
       description:
-        '無料オンラインBase64エンコーダ・デコーダ。UTF-8およびURLセーフバリアントサポートでテキストをBase64にエンコード、またはデコードします。',
+        'テキストをBase64にエンコード、Base64をテキストにデコードします。日本語や絵文字（UTF-8）とURLセーフ形式に対応しています。',
     },
     time: {
-      title: 'Time Converter',
+      title: 'UNIXタイムスタンプ変換',
       description:
-        '無料オンラインEpoch Timestamp変換器。タイムゾーンサポート付きでUnix Timestamp（秒/ミリ秒）をISO 8601日付に、またはその逆に変換します。',
+        '秒・ミリ秒のUNIX時間（エポック秒）を日時に、ISO 8601の日時をUNIX時間に変換します。日本時間やUTCなどをまとめて表示します。',
     },
     yaml: {
-      title: 'YAML Converter',
+      title: 'YAML・JSON相互変換',
       description:
-        '無料オンラインYAML-JSON変換器。シンタックス検証とエラー表示付きでYAMLとJSON形式を双方向に変換します。',
+        'YAMLからJSON、JSONからYAMLへ変換します。YAMLの構文エラーは行番号付きで表示。ファイルの読み込みと結果のダウンロードもできます。',
     },
     diff: {
-      title: 'Text Diff',
+      title: 'テキスト比較・差分チェック',
       description:
-        '無料オンラインテキストDiffツール。2つのテキストブロックを並列または統合ビューで比較し、行単位および文字単位でハイライトします。',
+        '2つのテキストを比較し、追加・削除・変更された箇所を文字単位で表示します。左右に並べた表示と統合表示、空白や大文字小文字の無視に対応。',
     },
     cron: {
-      title: 'Cron Parser',
+      title: 'cron式の解析・次回実行日時',
       description:
-        '無料オンラインCron式パーサ。複数の方言をサポートしてCronスケジュールをわかりやすい言葉で説明し、次の実行時間をプレビューします。',
+        'cron式の意味を日本語で説明し、次回以降の実行日時を一覧表示します。UNIX、Quartz、AWS、Kubernetes、Jenkinsの書式に対応。',
     },
     hash: {
-      title: 'Hash Generator',
+      title: 'SHA256・MD5ハッシュ生成',
       description:
-        '無料オンラインHash生成器。テキストまたはファイルのMD5、SHA-1、SHA-256、SHA-512 Hashと、キーサポート付きHMAC署名を計算します。',
+        'テキストや100MBまでのファイルのMD5、SHA-1、SHA-256、SHA-512を計算します。HMAC署名の生成と検証もできます。',
     },
     uuid: {
-      title: 'UUID Generator',
+      title: 'UUID・ULID生成ツール',
       description:
-        '無料オンラインUUIDおよびULID生成器。暗号学的に安全なUUID v4、タイムスタンプベースのUUID v7、ソート可能なULID識別子を生成します。',
+        'ランダムなUUID v4、時刻順に並ぶUUID v7、ULIDを生成します。一度に100個まで作成でき、大文字・小文字を選んでまとめてコピーできます。',
     },
     password: {
-      title: 'Password Generator',
+      title: 'ランダムパスワード生成',
       description:
-        '無料オンラインパスワード生成器。カスタム長さ、文字タイプ、除外ルールで暗号学的に安全なパスワードを作成します。',
+        '4〜128文字のパスワードをランダムに生成します。英大文字・小文字、数字、記号を選び、紛らわしい文字を除外できます。強度も表示します。',
     },
     urlParser: {
-      title: 'URL Parser',
+      title: 'URL解析・クエリパラメータ分解',
       description:
-        '無料オンラインURLパーサ。デコードされた値の表示付きでURLをプロトコル、ホスト、パス、クエリパラメータ、フラグメントに分解します。',
+        'URLをプロトコル、ホスト、パス、クエリパラメータ、フラグメントに分解します。デコード後の値と元の値を確認し、項目ごとにコピーできます。',
     },
     regex: {
-      title: 'Regex Tester',
+      title: '正規表現テスト・チェッカー',
       description:
-        '無料オンライン正規表現テスター。ライブマッチハイライト、キャプチャグループ、置換プレビューで正規表現パターンをテストします。',
+        'JavaScriptの正規表現を入力すると、一致した箇所をすぐに強調表示します。キャプチャグループや名前付きグループ、置換結果も確認できます。',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
+      title: 'JWTデコード・署名検証',
       description:
-        '無料オンラインJWTデコーダ。JSON Web Tokenをデコードしてヘッダー、ペイロード、有効期限を確認し、オプションでHMAC/RSA署名を検証します。',
+        'JWTのヘッダーとペイロードをデコードし、有効期限を確認します。HMACの秘密鍵、またはRSA・ECDSAの公開鍵で署名も検証できます。',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
+      title: 'JWT生成・エンコード',
       description:
-        '無料オンラインJWTエンコーダ。カスタムヘッダー、ペイロード、HS256/HS384/HS512 HMACアルゴリズムで署名付きJSON Web Tokenを作成します。',
+        'ヘッダーとペイロードを入力し、HS256、HS384、HS512で署名したJWTを作成します。トークンはブラウザ内で生成されます。',
     },
     stringLength: {
-      title: 'String Length',
+      title: '文字数カウント・バイト数計算',
       description:
-        '無料オンライン文字列長計算機。ファイルアップロードサポート付きでテキストの文字数、単語数、行数、UTF-8バイト数を計算します。',
+        'スペースを含む文字数と除いた文字数、単語数、行数、UTF-8のバイト数を数えます。貼り付けのほか、ファイルやURLからも読み込めます。',
     },
     curl: {
-      title: 'cURL Parser',
+      title: 'curlコマンド解析',
       description:
-        '無料オンラインcURLコマンドパーサ。cURLをメソッド、URL、ヘッダー、クッキー、ボディコンポーネントに解析し、ワンクリックでAPI Testerにインポートします。',
+        'curlコマンドを貼り付けると、メソッド、URL、ヘッダー、Cookie、ボディに分けて表示します。機密情報を隠したり、API Testerで開いたりできます。',
     },
     apiTester: {
-      title: 'API Tester',
+      title: 'APIテスト・HTTPクライアント',
       description:
-        '無料オンラインAPIテスター。すべてのHTTPメソッド、ヘッダー、ボディタイプでリクエストをビルドし、ブラウザ拡張機能でCORS制限をバイパスします。',
-      curlPaste: {
-        applied: 'cURLが解析されて適用されました',
-        failed: 'cURL解析に失敗しました',
-        pasteAsUrl: 'URLとして貼り付け',
-        undo: '元に戻す',
-      },
+        'ブラウザからGET、POST、PUT、PATCH、DELETEリクエストを送信し、JSONレスポンスを確認できます。curlの貼り付けと履歴に対応。',
     },
     apiDiff: {
-      title: 'API Response Diff',
+      title: 'APIレスポンス比較・差分',
       description:
-        '無料オンラインAPIレスポンス比較ツール。2つのエンドポイントを同時に呼び出し、JSONレスポンスの差異を並列でハイライトします。',
+        '同じリクエストを2つのドメインに送り、JSONレスポンスを並べて比較します。値の違いや片方にしかない項目を強調表示します。',
     },
-    // TODO: Translate to Japanese
     imageStudio: {
-      title: 'Image Studio',
+      title: '画像リサイズ・切り抜き・変換',
       description:
-        '無料オンライン画像エディタ。PNG、JPEG、WebPへの切り抜き、サイズ変更、回転、変換。すべてブラウザ内で処理。',
+        '画像の切り抜き、リサイズ、回転をして、PNG、JPEG、WebPで保存できます。画像はアップロードされず、ブラウザ内で処理されます。',
     },
     videoStudio: {
-      title: 'Video Studio',
+      title: '動画トリミング・変換',
       description:
-        '無料オンライン動画エディタ。トリミング、カット、切り抜き、サイズ変更、変換。サムネイル抽出。ブラウザベース処理。',
+        '動画の必要な部分だけを切り出し、画面の切り抜きやサイズ変更をしてMP4やWebMで保存します。アップロード不要でブラウザ内で処理します。',
     },
     apiBurstTest: {
-      title: 'API Burst Test',
+      title: 'API負荷テストツール',
       description:
-        '無料オンラインHTTP負荷テストツール。レイテンシ分布、RPSメトリクス、ステータスコード分析でAPIパフォーマンスを測定。ブラウザベーステスト。',
+        '自分のAPIに対して、ブラウザから簡単な負荷テストを実行します。秒間リクエスト数、p50〜p99の応答時間、ステータスコード、エラーを表示。',
     },
   },
   ads: {

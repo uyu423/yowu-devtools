@@ -35,14 +35,6 @@ afterEach(() => {
 });
 
 describe('useToolSetup', () => {
-  it('sets the translated page title and restores it on unmount', () => {
-    document.title = 'before';
-    const { unmount } = setup();
-    expect(document.title).toBe(`${koKR.tool.json.title} | Yowu's DevTools`);
-    unmount();
-    expect(document.title).toBe('before');
-  });
-
   it('describes what will be shared, following state changes', () => {
     const { result } = setup({
       isSensitive: true,

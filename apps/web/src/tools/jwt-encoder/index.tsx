@@ -8,7 +8,6 @@ import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -87,8 +86,6 @@ const JwtEncoderTool: React.FC = () => {
     toolName: t('tool.jwtEncoder.title'),
     isSensitive: true,
   });
-  
-  useTitle(t('tool.jwtEncoder.title'));
 
   const header = useMemo(() => parseHeader(state.headerJson), [state.headerJson]);
   const payload = useMemo(() => parseJson(state.payloadJson), [state.payloadJson]);

@@ -18,10 +18,10 @@ export const ToolHeader: React.FC<ToolHeaderProps> = ({ title, description, onRe
     <div className="mb-6 pb-4 border-b dark:border-gray-800">
       <div className="flex justify-between items-start">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            {title}
+          <div className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <h1>{title}</h1>
             {beta && <BetaBadge size="md" showTooltip />}
-          </h2>
+          </div>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{description}</p>
         </div>
         <div className="flex space-x-2">

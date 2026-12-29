@@ -4,6 +4,26 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.9.0 (December 2026) - Titles in Five Languages, Features Below Every Tool
+
+### App
+
+- ✨ Every tool page lists the features of the tool and related tools below it, also offline
+- 🌐 Titles and descriptions of all tools and the home page are rewritten in all five languages. The browser tab, search results and link previews show the same title
+- 🔧 Pages contain their description, features and links before the app starts, and can be read without JavaScript
+- 🔧 The tool name is the main heading of its page, and the headings below it are in order for screen readers
+- 🔧 Another tool opens at its top, and the keyboard focus moves there with it
+- 🐛 Offline tool pages start from a neutral page instead of the home page
+
+### Hash / HMAC
+
+- 🐛 A digest is only shown, and compared with the expected MAC, for the current input and settings. The previous one stayed until the new one was ready
+- 🔧 Files are read and hashed 1 MB at a time, so large files no longer block the page or have to fit in memory
+- 🔧 The time limit of 10 seconds is gone, and a new input stops the calculation in progress
+- 🔧 The hash library `crypto-js`, which is no longer maintained, is replaced by `@noble/hashes`
+
+---
+
 ## v1.8.1 (December 2026) - Complete Timeouts, Narrow Layouts
 
 - 🐛 **API Tester**: the timeout of a direct request covers the response body. A body that stalled kept the request running until it was cancelled

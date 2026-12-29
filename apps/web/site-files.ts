@@ -1,0 +1,570 @@
+// Contents of the HTML pages, tool-info/, sitemap.xml, robots.txt and 404.html.
+// vite-plugin-generate-routes.ts writes them to dist/ after the build.
+// No Node APIs and no `@/` alias here: vite.config.ts and the tests both load it.
+import { I18N } from './src/i18n';
+import { STATIC_PAGES, type ToolKey } from './src/i18n/staticPages';
+import {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  type LocaleCode,
+} from './src/lib/constants';
+import { getPageSeo, SITE_NAME } from './src/lib/seo';
+import { getToolInfoFile, type ToolInfo } from './src/lib/toolInfo';
+
+export const SITE_URL = 'https://tools.yowu.dev';
+
+/** Page for the service worker: the app without the content of any page. */
+export const APP_SHELL = 'app-shell.html';
+
+export interface ToolPage {
+  id: string;
+  path: string;
+  /** Name in the sidebar and on the home page */
+  title: string;
+  i18nKey: ToolKey;
+  keywords: string;
+  related: readonly ToolKey[];
+}
+
+const HOME_KEYWORDS =
+  'developer tools, json viewer, cron parser, base64 converter, url encode, time converter, yaml json, diff tool, client-only';
+
+// The tools themselves import React and browser code, so the build cannot load
+// them. siteFiles.test.tsx checks that this list matches src/tools.
+export const TOOL_PAGES: readonly ToolPage[] = [
+  {
+    id: 'json',
+    path: '/json',
+    title: 'JSON Viewer',
+    i18nKey: 'json',
+    keywords:
+      'json viewer, json formatter, json prettifier, json validator, json parser, json tree, json beautifier, online json tool',
+    related: ['yaml', 'diff', 'apiDiff', 'jwtDecoder'],
+  },
+  {
+    id: 'url',
+    path: '/url',
+    title: 'URL Encoder',
+    i18nKey: 'url',
+    keywords:
+      'url encoder, url decoder, url encode, url decode, percent encoding, url encoding tool, query string encoder',
+    related: ['urlParser', 'base64', 'curl'],
+  },
+  {
+    id: 'base64',
+    path: '/base64',
+    title: 'Base64 Converter',
+    i18nKey: 'base64',
+    keywords:
+      'base64 encoder, base64 decoder, base64 encode, base64 decode, base64url, base64 converter, text to base64',
+    related: ['url', 'jwtDecoder', 'hash'],
+  },
+  {
+    id: 'time',
+    path: '/time',
+    title: 'Time Converter',
+    i18nKey: 'time',
+    keywords:
+      'epoch converter, unix timestamp, timestamp converter, epoch to date, date to epoch, unix time converter, iso 8601 converter',
+    related: ['cron', 'uuid', 'jwtDecoder'],
+  },
+  {
+    id: 'yaml',
+    path: '/yaml',
+    title: 'YAML Converter',
+    i18nKey: 'yaml',
+    keywords:
+      'yaml to json, json to yaml, yaml converter, yaml parser, yaml formatter, yaml json converter, yaml validator',
+    related: ['json', 'diff', 'cron'],
+  },
+  {
+    id: 'diff',
+    path: '/diff',
+    title: 'Text Diff',
+    i18nKey: 'diff',
+    keywords:
+      'text diff, diff tool, text compare, diff checker, text difference, unified diff, side by side diff',
+    related: ['apiDiff', 'json', 'stringLength'],
+  },
+  {
+    id: 'cron',
+    path: '/cron',
+    title: 'Cron Parser',
+    i18nKey: 'cron',
+    keywords:
+      'cron parser, cron expression, cron validator, cron generator, cron schedule, cron explainer, cron calculator',
+    related: ['time', 'yaml', 'regex'],
+  },
+  {
+    id: 'jwt-decoder',
+    path: '/jwt-decoder',
+    title: 'JWT Decoder',
+    i18nKey: 'jwtDecoder',
+    keywords:
+      'jwt decoder, jwt parser, jwt token, json web token, jwt decode, jwt validator, jwt signature verification, jwt viewer, decode jwt',
+    related: ['jwtEncoder', 'base64', 'time', 'json'],
+  },
+  {
+    id: 'jwt-encoder',
+    path: '/jwt-encoder',
+    title: 'JWT Encoder',
+    i18nKey: 'jwtEncoder',
+    keywords:
+      'jwt encoder, jwt token, json web token, jwt encode, jwt generator, jwt signing, hmac jwt, encode jwt, create jwt',
+    related: ['jwtDecoder', 'hash', 'apiTester'],
+  },
+  {
+    id: 'hash',
+    path: '/hash',
+    title: 'Hash Generator',
+    i18nKey: 'hash',
+    keywords:
+      'hash generator, checksum calculator, md5, sha1, sha256, sha512, hmac, file hash, cryptographic hash, digest calculator, hash tool, checksum tool, fingerprint generator, hmac generator, hmac calculator, md5 calculator, sha1 calculator',
+    related: ['password', 'uuid', 'base64', 'jwtEncoder'],
+  },
+  {
+    id: 'uuid',
+    path: '/uuid',
+    title: 'UUID Generator',
+    i18nKey: 'uuid',
+    keywords:
+      'uuid generator, ulid generator, uuid v4, uuid v7, ulid, unique identifier, guid generator, random id, timestamp id, uuid tool, ulid tool',
+    related: ['password', 'hash', 'time'],
+  },
+  {
+    id: 'password',
+    path: '/password',
+    title: 'Password Generator',
+    i18nKey: 'password',
+    keywords:
+      'password generator, secure password, random password, password creator, strong password, password maker, password tool, password strength, password checker, online password generator, password builder',
+    related: ['uuid', 'hash', 'stringLength'],
+  },
+  {
+    id: 'url-parser',
+    path: '/url-parser',
+    title: 'URL Parser',
+    i18nKey: 'urlParser',
+    keywords:
+      'url parser, url analyzer, url decoder, url components, query string parser, query params, url parameters, url query parser, query string analyzer, url query string, query parameter parser, url query decoder',
+    related: ['url', 'curl', 'apiTester'],
+  },
+  {
+    id: 'regex',
+    path: '/regex',
+    title: 'Regex Tester',
+    i18nKey: 'regex',
+    keywords:
+      'regex tester, regular expression tester, regex tester online, regex debugger, pattern matcher, regex validator, regex visualizer, regex tool, regexp tester, pattern test, regex checker, regex builder',
+    related: ['diff', 'stringLength', 'cron'],
+  },
+  {
+    id: 'string-length',
+    path: '/string-length',
+    title: 'String Length',
+    i18nKey: 'stringLength',
+    keywords:
+      'string length, character count, word count, line count, byte count, text counter, string counter, character counter, utf8 bytes, text analyzer, text statistics',
+    related: ['diff', 'regex', 'password'],
+  },
+  {
+    id: 'api-tester',
+    path: '/api-tester',
+    title: 'API Tester',
+    i18nKey: 'apiTester',
+    keywords:
+      'api tester, http client, rest api tester, api test tool, postman alternative, http request builder, api debugger, cors bypass, api testing, rest client, http tester, api request tool',
+    related: ['curl', 'apiDiff', 'apiBurstTest', 'json'],
+  },
+  {
+    id: 'curl-parser',
+    path: '/curl',
+    title: 'cURL Parser',
+    i18nKey: 'curl',
+    keywords:
+      'curl parser, curl command parser, curl visualizer, parse curl, curl to api, curl converter, curl command analyzer, http request parser, curl command viewer',
+    related: ['apiTester', 'urlParser', 'json'],
+  },
+  {
+    id: 'api-diff',
+    path: '/api-diff',
+    title: 'API Response Diff',
+    i18nKey: 'apiDiff',
+    keywords:
+      'api diff, api comparison, json diff, api response compare, response comparison, api testing, json comparison tool, api differ, endpoint comparison, api response diff',
+    related: ['apiTester', 'diff', 'json', 'apiBurstTest'],
+  },
+  {
+    id: 'image-studio',
+    path: '/image-studio',
+    title: 'Image Studio',
+    i18nKey: 'imageStudio',
+    keywords:
+      'image editor, image resizer, image cropper, image converter, image compressor, online image editor, png to jpeg, webp converter, photo editor, image optimizer, resize image, crop image',
+    related: ['videoStudio', 'base64', 'hash'],
+  },
+  {
+    id: 'video-studio',
+    path: '/video-studio',
+    title: 'Video Studio',
+    i18nKey: 'videoStudio',
+    keywords:
+      'video editor, video trimmer, video cutter, video cropper, video resizer, video converter, online video editor, mp4 converter, webm converter, video compressor, extract thumbnail, ffmpeg wasm',
+    related: ['imageStudio', 'hash', 'time'],
+  },
+  {
+    id: 'api-burst-test',
+    path: '/api-burst-test',
+    title: 'API Burst Test',
+    i18nKey: 'apiBurstTest',
+    keywords:
+      'api load test, http load test, api performance test, api benchmark, http benchmark, latency test, rps test, stress test, burst test, hey alternative, ab alternative, load testing tool',
+    related: ['apiTester', 'apiDiff', 'curl'],
+  },
+];
+
+/** Same addresses as buildLocalePath() in src/lib/i18nUtils.ts (tested). */
+export function getPagePath(locale: LocaleCode, toolPath = '/'): string {
+  const prefix = locale === DEFAULT_LOCALE ? '' : `/${locale}`;
+  return `${prefix}${toolPath === '/' ? '/' : `${toolPath}/`}`;
+}
+
+/**
+ * Final address of a page. GitHub Pages answers /json with a 301 to /json/, so
+ * canonical, hreflang and the sitemap need the trailing slash.
+ */
+export const getPageUrl = (locale: LocaleCode, toolPath = '/') =>
+  `${SITE_URL}${getPagePath(locale, toolPath)}`;
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+export const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char]);
+
+// "</script>" inside a string would end the block
+const jsonLd = (data: object) =>
+  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+
+const alternates = (toolPath: string) => [
+  ...SUPPORTED_LOCALES.map(({ code }) => ({
+    hreflang: code.split('-')[0],
+    href: getPageUrl(code, toolPath),
+  })),
+  { hreflang: 'x-default', href: getPageUrl(DEFAULT_LOCALE, toolPath) },
+];
+
+// The static content is for clients that do not run the app. With scripts it
+// stays hidden until React replaces it, so nothing jumps. If the app itself
+// fails to load, it is shown.
+const STATIC_CONTENT_HEAD = `<script>
+      document.documentElement.setAttribute('data-js', '');
+      addEventListener('error', function (event) {
+        if (event.target.type === 'module') {
+          document.documentElement.removeAttribute('data-js');
+        }
+      }, true);
+    </script>
+    <style>
+      html[data-js] #static-content { display: none; }
+      #static-content { max-width: 48rem; margin: 0 auto; padding: 1.5rem; font: 16px/1.6 system-ui, sans-serif; color: #1f2937; background: #fff; }
+      #static-content h1 { font-size: 1.75rem; font-weight: 700; margin: 1rem 0; }
+      #static-content h2 { font-size: 1.25rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+      #static-content ul { list-style: disc; padding-left: 1.5rem; }
+      #static-content a { color: #1d4ed8; text-decoration: underline; }
+    </style>`;
+
+// /json/index.html -> /json/, so that the router knows the address. Runs before
+// the share script of index.html, which stores the shared input in the history
+// state that this replaceState() would clear.
+const NORMALIZE_SCRIPT = `<script>
+      if (location.pathname.endsWith('/index.html')) {
+        history.replaceState(null, '', location.pathname.replace(/index\\.html$/, '') + location.search + location.hash);
+      }
+    </script>`;
+
+function headTags(locale: LocaleCode, tool?: ToolPage): string {
+  const { title, description } = getPageSeo(I18N[locale].meta, tool?.i18nKey);
+  const url = getPageUrl(locale, tool?.path);
+  const image = `${SITE_URL}/opengraph.png`;
+  const meta = (attribute: 'name' | 'property', key: string, value: string) =>
+    `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
+  const app = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: tool ? title : SITE_NAME,
+    url,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    description,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    ...(tool && {
+      featureList: STATIC_PAGES[locale].toolFeatures[tool.i18nKey],
+    }),
+    creator: { '@type': 'Person', name: 'yowu' },
+    inLanguage: locale,
+  };
+  const breadcrumb = tool && {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: SITE_NAME,
+        item: getPageUrl(locale),
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: I18N[locale].tool[tool.i18nKey].title,
+        item: url,
+      },
+    ],
+  };
+
+  return [
+    `<title>${escapeHtml(title)}</title>`,
+    meta('name', 'description', description),
+    meta('name', 'keywords', tool?.keywords ?? HOME_KEYWORDS),
+    `<link rel="canonical" href="${url}" />`,
+    ...alternates(tool?.path ?? '/').map(
+      ({ hreflang, href }) =>
+        `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`
+    ),
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:url', url),
+    meta('property', 'og:title', title),
+    meta('property', 'og:description', description),
+    meta('property', 'og:image', image),
+    meta('property', 'og:image:alt', SITE_NAME),
+    meta('property', 'og:site_name', SITE_NAME),
+    meta('property', 'og:locale', locale),
+    meta('name', 'twitter:card', 'summary_large_image'),
+    meta('name', 'twitter:title', title),
+    meta('name', 'twitter:description', description),
+    meta('name', 'twitter:image', image),
+    meta('name', 'twitter:image:alt', SITE_NAME),
+    jsonLd(app),
+    ...(breadcrumb ? [jsonLd(breadcrumb), NORMALIZE_SCRIPT] : []),
+    STATIC_CONTENT_HEAD,
+  ].join('\n    ');
+}
+
+const list = (items: string[]) =>
+  `<ul>\n${items.map((item) => `<li>${item}</li>`).join('\n')}\n</ul>`;
+
+/** Name and description of each tool, as on the home page of the app. */
+const toolItems = (locale: LocaleCode, tools: readonly ToolPage[]) =>
+  tools.map(({ path, title, i18nKey }) => ({
+    path,
+    title,
+    description: I18N[locale].tool[i18nKey].description,
+  }));
+
+const toolList = (
+  locale: LocaleCode,
+  items: ToolInfo['relatedTools']['items']
+) =>
+  list(
+    items.map(
+      ({ path, title, description }) =>
+        `<a href="${getPagePath(locale, path)}">${escapeHtml(title)}</a><p>${escapeHtml(description)}</p>`
+    )
+  );
+
+/** What the page says below the tool, in the HTML and in the running app. */
+function getToolInfo(locale: LocaleCode, tool: ToolPage): ToolInfo {
+  const texts = STATIC_PAGES[locale];
+  return {
+    features: {
+      title: texts.features,
+      items: texts.toolFeatures[tool.i18nKey],
+    },
+    relatedTools: {
+      title: texts.relatedTools,
+      items: toolItems(
+        locale,
+        tool.related.map((key) => TOOL_PAGES.find((t) => t.i18nKey === key)!)
+      ),
+    },
+  };
+}
+
+/** One file per tool and language, so that the app loads only what it shows. */
+export const generateToolInfoFiles = (): Record<string, string> =>
+  Object.fromEntries(
+    SUPPORTED_LOCALES.flatMap(({ code }) =>
+      TOOL_PAGES.map((tool) => [
+        getToolInfoFile(code, tool.id),
+        JSON.stringify(getToolInfo(code, tool)),
+      ])
+    )
+  );
+
+function toolContent(locale: LocaleCode, tool: ToolPage): string[] {
+  const { title, description } = I18N[locale].tool[tool.i18nKey];
+  const { features, relatedTools } = getToolInfo(locale, tool);
+  return [
+    `<p><a href="${getPagePath(locale)}">${escapeHtml(SITE_NAME)}</a></p>`,
+    `<h1>${escapeHtml(title)}</h1>`,
+    `<p>${escapeHtml(description)}</p>`,
+    `<h2>${escapeHtml(features.title)}</h2>`,
+    list(features.items.map(escapeHtml)),
+    `<h2>${escapeHtml(relatedTools.title)}</h2>`,
+    toolList(locale, relatedTools.items),
+  ];
+}
+
+function homeContent(locale: LocaleCode): string[] {
+  const { homepage } = I18N[locale];
+  const reasons = [
+    [homepage.privacyFirst, homepage.privacyFirstDescription],
+    [homepage.fastEfficient, homepage.fastEfficientDescription],
+    [homepage.installablePwa, homepage.installablePwaDescription],
+    [homepage.openAuditable, homepage.openAuditableDescription],
+  ];
+  return [
+    `<h1>${escapeHtml(homepage.title)}</h1>`,
+    `<p>${escapeHtml(homepage.heroDescription)}</p>`,
+    `<h2>${escapeHtml(homepage.whyItExists)}</h2>`,
+    list(
+      reasons.map(
+        ([name, text]) =>
+          `<strong>${escapeHtml(name)}</strong> – ${escapeHtml(text)}`
+      )
+    ),
+    `<h2>${escapeHtml(homepage.availableTools)}</h2>`,
+    // Same order as on the home page of the app
+    toolList(locale, toolItems(locale, [...TOOL_PAGES].reverse())),
+  ];
+}
+
+const TITLE = /<title>[^<]*<\/title>/;
+const EMPTY_ROOT = '<div id="root"></div>';
+
+function replaceOnce(html: string, marker: string | RegExp, text: string) {
+  const parts = html.split(marker);
+  if (parts.length !== 2) {
+    throw new Error(`index.html must contain ${marker} exactly once`);
+  }
+  return parts.join(text);
+}
+
+function pageHtml(template: string, locale: LocaleCode, tool?: ToolPage) {
+  const content = tool ? toolContent(locale, tool) : homeContent(locale);
+  let html = replaceOnce(template, /<html[^>]*>/, `<html lang="${locale}">`);
+  html = replaceOnce(html, TITLE, headTags(locale, tool));
+  return replaceOnce(
+    html,
+    EMPTY_ROOT,
+    `<div id="root"><main id="static-content">\n${content.join('\n')}\n</main></div>`
+  );
+}
+
+// Every address renders from this file when the service worker answers, so it
+// must not contain anything about a single page.
+const appShellHtml = (template: string) =>
+  replaceOnce(
+    template,
+    TITLE,
+    `<title>${escapeHtml(SITE_NAME)}</title>\n    <meta name="robots" content="noindex" />`
+  );
+
+function sitemapXml(lastmod: string): string {
+  // Developers search for single tools ("json formatter"), so tools rank
+  // above the home page
+  const pages = [
+    { path: '/', changefreq: 'weekly', priority: '0.8', localized: '0.8' },
+    ...TOOL_PAGES.map(({ path }) => ({
+      path,
+      changefreq: 'monthly',
+      priority: '1.0',
+      localized: '0.9',
+    })),
+  ];
+  const urls = pages.flatMap(({ path, changefreq, priority, localized }) =>
+    SUPPORTED_LOCALES.map(
+      ({ code }) => `  <url>
+    <loc>${getPageUrl(code, path)}</loc>
+${alternates(path)
+  .map(
+    ({ hreflang, href }) =>
+      `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`
+  )
+  .join('\n')}
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>${changefreq}</changefreq>
+    <priority>${code === DEFAULT_LOCALE ? priority : localized}</priority>
+  </url>`
+    )
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join('\n')}
+</urlset>`;
+}
+
+/**
+ * GitHub Pages answers unknown addresses with 404.html. Known pages are sent
+ * to their index.html, everything else to the home page.
+ */
+function notFoundHtml(): string {
+  const knownPaths = SUPPORTED_LOCALES.flatMap(({ code }) =>
+    ['/', ...TOOL_PAGES.map(({ path }) => path)].map(
+      (path) => getPagePath(code, path).replace(/\/$/, '') || '/'
+    )
+  );
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Redirecting...</title>
+  <script>
+    (function() {
+      var knownPaths = ${JSON.stringify(knownPaths)};
+      var path = window.location.pathname.replace(/\\/+$/, '') || '/';
+      var target = path !== '/' && knownPaths.includes(path) ? path : '';
+      window.location.replace(target + '/index.html' + window.location.search + window.location.hash);
+    })();
+  </script>
+</head>
+<body>
+  <p>Redirecting...</p>
+</body>
+</html>`;
+}
+
+/**
+ * All generated files, by path inside dist/.
+ * @param template - index.html as built by Vite
+ * @param lastmod - date for the sitemap (YYYY-MM-DD)
+ */
+export function generateSiteFiles(
+  template: string,
+  lastmod: string
+): Record<string, string> {
+  const files: Record<string, string> = {};
+  for (const { code } of SUPPORTED_LOCALES) {
+    for (const tool of [undefined, ...TOOL_PAGES]) {
+      files[`${getPagePath(code, tool?.path).slice(1)}index.html`] = pageHtml(
+        template,
+        code,
+        tool
+      );
+    }
+  }
+  return {
+    ...files,
+    ...generateToolInfoFiles(),
+    [APP_SHELL]: appShellHtml(template),
+    '404.html': notFoundHtml(),
+    'sitemap.xml': sitemapXml(lastmod),
+    'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml`,
+  };
+}

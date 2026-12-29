@@ -1,6 +1,7 @@
+import { APP_SHELL } from './site-files';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
-import { generateRoutes } from './vite-plugin-generate-routes';
+import { generateRoutes, serveToolInfo } from './vite-plugin-generate-routes';
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'fs';
@@ -31,6 +32,7 @@ export default defineConfig({
   plugins: [
     react(),
     generateRoutes(),
+    serveToolInfo(),
     VitePWA({
       registerType: 'prompt',
       // src/lib/pwa registers the worker
@@ -206,15 +208,18 @@ export default defineConfig({
         // Allow larger files to be precached (default is 2MB)
         // Our main bundle is slightly over 2MB due to i18n and multiple tool implementations
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3MB
-        // App shell only: every route renders from index.html, so the per-route
-        // HTML files (needed for SEO) are not cached
+        // Every route renders from the app shell, so the per-route HTML files
+        // (needed for SEO) are not cached. index.html is one of them: it has
+        // the content of the home page.
         globPatterns: [
-          'index.html',
+          APP_SHELL,
           'assets/**/*.{js,css,jpeg}',
+          // Texts below the tools, about 1 kB per tool and language
+          'tool-info/**/*.json',
           'favicon.{ico,svg}',
           'icon-192.png',
         ],
-        navigateFallback: '/index.html',
+        navigateFallback: `/${APP_SHELL}`,
         navigateFallbackDenylist: [/\/[^/?]+\.[^/]+$/],
         cleanupOutdatedCaches: true,
         // skipWaiting stays off: the page decides when to switch versions

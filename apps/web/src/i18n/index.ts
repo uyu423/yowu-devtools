@@ -1,5 +1,6 @@
 // i18n resources index
-import type { LocaleCode } from '@/lib/constants';
+// Relative, because the build (vite.config.ts) reads the locale files too
+import type { LocaleCode } from '../lib/constants';
 import { enUS, type I18nResource } from './en-US';
 import { koKR } from './ko-KR';
 import { jaJP } from './ja-JP';

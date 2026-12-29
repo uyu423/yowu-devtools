@@ -326,9 +326,9 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-gray-500" />
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100">
+            <h2 className="font-semibold text-gray-900 dark:text-gray-100">
               {t('tool.apiTester.history')}
-            </h3>
+            </h2>
             {history.length > 0 && (
               <span className="px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded">
                 {history.length}

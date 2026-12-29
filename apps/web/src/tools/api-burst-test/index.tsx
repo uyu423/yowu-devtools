@@ -54,7 +54,6 @@ import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 import { useExtension } from '@/hooks/useExtension';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useToolState } from '@/hooks/useToolState';
 
 // Detect OS for keyboard shortcut
@@ -67,7 +66,6 @@ const NULL_BODY_STATUSES = [204, 205, 304];
 
 const ApiBurstTestTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.apiBurstTest.title'));
 
   // Tool state (persisted)
   const {
@@ -511,9 +509,9 @@ const ApiBurstTestTool: React.FC = () => {
               'border border-gray-200 dark:border-gray-700'
             )}
           >
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
               {t('tool.apiBurstTest.target')}
-            </h3>
+            </h2>
             <UrlMethodInput
               url={state.url}
               method={state.method}
@@ -535,9 +533,9 @@ const ApiBurstTestTool: React.FC = () => {
               onClick={() => setLoadConfigExpanded(!loadConfigExpanded)}
               className="w-full flex items-center justify-between p-4 text-left"
             >
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                 {t('tool.apiBurstTest.loadConfig')}
-              </h3>
+              </h2>
               {loadConfigExpanded ? (
                 <ChevronUp className="w-4 h-4 text-gray-400" />
               ) : (
@@ -582,9 +580,9 @@ const ApiBurstTestTool: React.FC = () => {
               className="w-full flex items-center justify-between p-4 text-left"
             >
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                   {t('tool.apiBurstTest.params')}
-                </h3>
+                </h2>
                 {state.params.filter((p) => p.enabled && p.key).length > 0 && (
                   <span className="px-2 py-0.5 text-xs rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
                     {state.params.filter((p) => p.enabled && p.key).length}
@@ -621,9 +619,9 @@ const ApiBurstTestTool: React.FC = () => {
               className="w-full flex items-center justify-between p-4 text-left"
             >
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                   {t('tool.apiBurstTest.headers')}
-                </h3>
+                </h2>
                 {state.headers.filter((h) => h.enabled && h.key).length > 0 && (
                   <span className="px-2 py-0.5 text-xs rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
                     {state.headers.filter((h) => h.enabled && h.key).length}
@@ -660,9 +658,9 @@ const ApiBurstTestTool: React.FC = () => {
               className="w-full flex items-center justify-between p-4 text-left"
             >
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
                   {t('tool.apiBurstTest.body.label')}
-                </h3>
+                </h2>
                 {!methodSupportsBody && (
                   <Tooltip content={t('tool.apiBurstTest.body.notSupported')}>
                     <Info className="w-4 h-4 text-gray-400" />

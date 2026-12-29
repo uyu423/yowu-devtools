@@ -8,7 +8,6 @@ import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -70,8 +69,6 @@ const JwtDecoderTool: React.FC = () => {
     toolName: t('tool.jwtDecoder.title'),
     isSensitive: true,
   });
-  
-  useTitle(t('tool.jwtDecoder.title'));
 
   const isDark = resolvedTheme === 'dark';
 
@@ -267,9 +264,9 @@ const JwtDecoderTool: React.FC = () => {
               <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                       {t('tool.jwtDecoder.validationStatus')}
-                    </h3>
+                    </h2>
                     <Tooltip content={t('tool.jwtDecoder.validationStatusTooltip')} position="bottom" nowrap={false}>
                       <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
                     </Tooltip>
@@ -323,9 +320,9 @@ const JwtDecoderTool: React.FC = () => {
             <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
               <div className="flex items-center gap-3 mb-3">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {t('tool.jwtDecoder.signatureVerification')}
-                  </h3>
+                  </h2>
                   <Tooltip content={t('tool.jwtDecoder.signatureVerificationTooltip')} position="bottom" nowrap={false}>
                     <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
                   </Tooltip>
@@ -394,9 +391,9 @@ const JwtDecoderTool: React.FC = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {t('tool.jwtDecoder.header')}
-                  </h3>
+                  </h2>
                   <Tooltip content={t('tool.jwtDecoder.headerTooltip')} position="bottom" nowrap={false}>
                     <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
                   </Tooltip>
@@ -426,9 +423,9 @@ const JwtDecoderTool: React.FC = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {t('tool.jwtDecoder.payload')}
-                  </h3>
+                  </h2>
                   <Tooltip content={t('tool.jwtDecoder.payloadTooltip')} position="bottom" nowrap={false}>
                     <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
                   </Tooltip>
@@ -458,9 +455,9 @@ const JwtDecoderTool: React.FC = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     {t('tool.jwtDecoder.signature')}
-                  </h3>
+                  </h2>
                   <Tooltip content={t('tool.jwtDecoder.signatureTooltip')} position="bottom" nowrap={false}>
                     <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
                   </Tooltip>

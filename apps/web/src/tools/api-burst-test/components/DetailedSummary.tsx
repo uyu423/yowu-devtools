@@ -83,9 +83,9 @@ export const DetailedSummary: React.FC<DetailedSummaryProps> = ({ results }) => 
       'bg-white dark:bg-gray-800',
       'border border-gray-200 dark:border-gray-700'
     )}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+      <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
         {t('tool.apiBurstTest.results.detailedSummary')}
-      </h3>
+      </h2>
 
       {/* Time info row */}
       <div className="flex flex-wrap gap-4 mb-4 pb-3 border-b border-gray-100 dark:border-gray-700">

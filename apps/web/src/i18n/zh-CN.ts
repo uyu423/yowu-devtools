@@ -600,7 +600,6 @@ export const zhCN = {
       outputEncodingTooltip: '选择输出格式。Hex易读，Base64更紧凑。',
       keyEncodingTooltip: 'HMAC Key编码格式。',
       webCryptoNotSupported: '浏览器不支持Web Crypto API。',
-      processingTimeout: '处理超时。文件可能太大。',
       failedToCalculateHash: 'Hash计算失败',
       failedToCalculateFileHash: '文件Hash计算失败',
     },
@@ -1715,115 +1714,114 @@ export const zhCN = {
   },
   meta: {
     home: {
-      title: "Yowu's DevTools",
+      title: '在线开发者工具箱',
       description:
-        '隐私优先的开发者工具箱。JSON格式化、密码生成、哈希计算、UUID生成等。所有处理都在浏览器内完成。',
+        'JSON格式化、时间戳与Base64转换、正则和API测试、JWT解码等常用开发工具，打开网页即可使用，输入内容在浏览器中处理。',
     },
     json: {
-      title: 'JSON Viewer',
+      title: 'JSON在线格式化与校验',
       description:
-        '免费在线JSON查看器、格式化工具和验证器。语法高亮、树形视图、搜索和复制功能，美化JSON。',
+        '在线格式化、校验和查看JSON。支持树形折叠、搜索、按键名排序和压缩，结果可复制或下载。',
     },
     url: {
-      title: 'URL Encoder',
+      title: 'URL在线编码解码',
       description:
-        '免费在线URL编码器和解码器。支持特殊字符和Unicode，编码和解码URL字符串。',
+        '对中文和特殊字符进行URL编码，或将%E4这类编码还原为可读文本。按UTF-8处理，可选择用+表示空格。',
     },
     base64: {
-      title: 'Base64 Converter',
+      title: 'Base64在线编码解码',
       description:
-        '免费在线Base64编码器和解码器。支持URL安全变体，将文本转换为Base64或还原。',
+        '将文本编码为Base64，或将Base64解码为文本。支持中文、表情符号（UTF-8）以及URL安全的Base64格式。',
     },
     time: {
-      title: 'Time Converter',
+      title: 'Unix时间戳转换工具',
       description:
-        '免费在线Epoch时间戳转换器。支持时区，在Unix时间戳和ISO 8601日期之间转换。',
+        '将秒或毫秒级Unix时间戳转换为日期时间，也可将ISO 8601日期转换为时间戳。同时显示本地时间、UTC、北京时间等时区。',
     },
     yaml: {
-      title: 'YAML Converter',
+      title: 'YAML与JSON互转',
       description:
-        '免费在线YAML-JSON转换器。语法验证，在YAML和JSON格式之间转换。',
+        '在线将YAML转换为JSON，或将JSON转换为YAML。YAML语法错误会标明行号，支持打开文件、设置缩进和下载结果。',
     },
     diff: {
-      title: 'Text Diff',
+      title: '文本对比与差异比较',
       description:
-        '免费在线文本差异工具。比较两段文本，以分割或统一视图可视化差异。',
+        '在线对比两段文本，逐字符标出新增、删除和修改的内容。支持并排视图和统一视图，可忽略空白和大小写。',
     },
     cron: {
-      title: 'Cron Parser',
-      description: '免费在线Cron表达式解析器。解释Cron调度并预览下次执行时间。',
+      title: 'Cron表达式在线解析',
+      description:
+        '用中文解释Cron表达式的含义，并列出接下来的执行时间。支持UNIX、Quartz、AWS、Kubernetes和Jenkins语法。',
     },
     hash: {
-      title: 'Hash Generator',
+      title: 'SHA256、MD5哈希计算',
       description:
-        '免费在线Hash生成器。计算MD5、SHA-1、SHA-256、SHA-512哈希和HMAC签名。',
+        '计算文本或100MB以内文件的MD5、SHA-1、SHA-256和SHA-512哈希值，还可以生成并验证HMAC签名。',
     },
     uuid: {
-      title: 'UUID Generator',
+      title: 'UUID与ULID生成器',
       description:
-        '免费在线UUID和ULID生成器。生成UUID v4、UUID v7和ULID标识符。',
+        '在线生成随机的UUID v4、按时间排序的UUID v7和ULID。一次最多生成100个，可选大小写并一键全部复制。',
     },
     password: {
-      title: 'Password Generator',
-      description: '免费在线密码生成器。可自定义长度和字符选项，创建安全密码。',
+      title: '随机密码生成器',
+      description:
+        '随机生成4到128位密码。可选择大小写字母、数字和符号，排除容易混淆的字符，并显示密码强度。',
     },
     urlParser: {
-      title: 'URL Parser',
+      title: 'URL参数解析工具',
       description:
-        '免费在线URL解析器。解析URL组件，包括Protocol、Host、Path和Query参数。',
+        '将URL拆分为协议、主机、路径、查询参数和片段。可查看参数解码后的值和原始值，并逐项复制。',
     },
     regex: {
-      title: 'Regex Tester',
-      description: '免费在线正则表达式测试器。匹配高亮测试并可视化正则表达式。',
+      title: '正则表达式在线测试',
+      description:
+        '在线测试JavaScript正则表达式，输入时即时高亮匹配内容。可查看捕获组和命名组，并预览替换结果。',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
-      description: '免费在线JWT解码器。签名验证，解码并检查JSON Web Token。',
+      title: 'JWT在线解码与验签',
+      description:
+        '解码JWT，查看Header和Payload并检查是否过期。可使用HMAC密钥或RSA、ECDSA公钥验证签名。',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
+      title: 'JWT在线生成工具',
       description:
-        '免费在线JWT编码器。使用自定义Header和Payload创建JSON Web Token。',
+        '填写Header和Payload，使用HS256、HS384或HS512签名生成JWT。令牌在浏览器中生成。',
     },
     stringLength: {
-      title: 'String Length',
+      title: '在线字数统计与字节计算',
       description:
-        '免费在线字符串长度计算器。计算文本或文件的字符、单词、行和字节（UTF-8）数。支持文件上传和URL加载。',
+        '统计含空格和不含空格的字符数、单词数、行数以及UTF-8字节数。可粘贴文本、打开文件或从URL加载。',
     },
     curl: {
-      title: 'cURL Parser',
-      description: '解析和可视化cURL命令',
+      title: 'curl命令在线解析',
+      description:
+        '粘贴curl命令，查看请求方法、URL、查询参数、请求头、Cookie和请求体。可隐藏敏感信息，或在API Tester中打开。',
     },
     apiTester: {
-      title: 'API Tester',
+      title: 'API接口在线测试',
       description:
-        '免费在线API测试工具。支持所有HTTP方法、请求头、请求体，通过扩展实现CORS绕过。',
-      curlPaste: {
-        applied: 'cURL已解析并应用',
-        failed: 'cURL解析失败',
-        pasteAsUrl: '作为URL粘贴',
-        undo: '撤销',
-      },
+        '在浏览器中发送GET、POST、PUT、PATCH和DELETE请求，查看JSON响应。支持粘贴curl命令并保存请求历史。',
     },
     apiDiff: {
-      title: 'API Response Diff',
-      description: '并排比较两个域名的 API 响应，高亮显示差异。',
-    },
-    // TODO: Translate to Chinese
-    imageStudio: {
-      title: 'Image Studio',
+      title: 'API响应对比与JSON差异',
       description:
-        '免费在线图片编辑器。裁剪、调整大小、旋转图片并转换为PNG、JPEG或WebP格式。所有处理都在浏览器中进行。',
+        '向两个域名发送相同的请求，并排对比返回的JSON。高亮显示不同的值和缺少的字段。',
+    },
+    imageStudio: {
+      title: '图片裁剪、缩放与格式转换',
+      description:
+        '在线裁剪、缩放、旋转和翻转图片，并导出为PNG、JPEG或WebP。图片在浏览器中处理，不会上传。',
     },
     videoStudio: {
-      title: 'Video Studio',
+      title: '视频裁剪与格式转换',
       description:
-        '免费在线视频编辑器。裁剪、剪切、调整大小并转换视频。提取缩略图。基于浏览器处理。',
+        '截取视频片段、裁剪画面、调整尺寸，并导出为MP4或WebM。视频在浏览器中处理，不会上传。',
     },
     apiBurstTest: {
-      title: 'API Burst Test',
+      title: 'API接口压力测试',
       description:
-        '免费在线HTTP负载测试工具。通过延迟分布、RPS指标和状态码分析测量API性能。基于浏览器测试。',
+        '在浏览器中对自己的API进行简单的压力测试，查看每秒请求数、p50至p99延迟、状态码和错误。',
     },
   },
   ads: {

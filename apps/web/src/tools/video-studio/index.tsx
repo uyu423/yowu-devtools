@@ -7,7 +7,6 @@ import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -75,7 +74,6 @@ const MIN_OUTPUT_SECONDS = 0.05;
 
 const VideoStudioTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.videoStudio.title'));
 
   const {
     state,

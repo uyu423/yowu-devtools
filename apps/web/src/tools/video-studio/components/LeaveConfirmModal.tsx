@@ -61,9 +61,9 @@ export const LeaveConfirmModal: React.FC<LeaveConfirmModalProps> = ({
         </div>
 
         {/* Title */}
-        <h3 className="text-lg font-semibold text-center text-gray-900 dark:text-white mb-2">
+        <h2 className="text-lg font-semibold text-center text-gray-900 dark:text-white mb-2">
           {t('tool.videoStudio.leavePageTitle')}
-        </h3>
+        </h2>
 
         {/* Message */}
         <p className="text-sm text-center text-gray-600 dark:text-gray-400 mb-6">

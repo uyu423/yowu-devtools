@@ -41,9 +41,9 @@ export const LatencyHistogram: React.FC<LatencyHistogramProps> = ({
       'bg-white dark:bg-gray-800',
       'border border-gray-200 dark:border-gray-700'
     )}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
+      <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
         {t('tool.apiBurstTest.results.histogram')}
-      </h3>
+      </h2>
 
       {/* hey-style histogram */}
       <div className="font-mono text-xs space-y-1">
