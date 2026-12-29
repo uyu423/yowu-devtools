@@ -4,6 +4,17 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.17.2 (December 2026) - Works Without Browser Storage
+
+- 🐛 All pages open when the browser blocks its storage or the storage is full (#76). Before, they could stay blank
+- ✨ Changes that cannot be saved are kept until you reload or close the page, and a message tells you once
+- 🐛 History, favorites and presets that are damaged or come from a newer version are no longer overwritten
+- 🐛 **API Tester, API Diff, Image Studio and Video Studio**: opening a tool in a second tab no longer overwrites history or presets changed in the first
+- 🐛 **API Diff**: a history entry that you delete while a request is running stays deleted
+- 🐛 Choosing English in a browser set to another language works at once. Before, it could need a reload
+
+---
+
 ## v1.17.1 (December 2026) - Share Links Without Secrets
 
 - 🔒 **API Tester, API Diff, API Burst Test and cURL Parser**: before a link with passwords, tokens or cookies is shared, the dialog names them (#74). By default, the link keeps the names and leaves the values empty. Including them is a choice of its own. Before, they were in the link without a warning
