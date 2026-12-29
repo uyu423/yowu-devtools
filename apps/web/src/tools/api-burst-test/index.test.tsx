@@ -77,6 +77,23 @@ describe('running a test', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('accepts the shortcut as soon as the Run button is back', async () => {
+    store({});
+    renderApp(<Tool />);
+    startRun();
+    // Reacts right after React has changed the page, before anything else can run
+    await new Promise<void>((resolve) => {
+      new MutationObserver((_changes, observer) => {
+        if (!screen.queryByRole('button', { name: 'Run' })) return;
+        observer.disconnect();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+        resolve();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(runButton().disabled).toBe(false));
+  });
+
   it('runs with fractional concurrency and non-Latin credentials from saved settings', async () => {
     store({ concurrency: 2.5, auth: { username: '사용자', password: 'pw' } });
     renderApp(<Tool />);

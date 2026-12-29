@@ -40,7 +40,7 @@ import type {
 } from './types';
 import { ChevronDown, ChevronUp, Flame, Info } from 'lucide-react';
 import { DEFAULT_BURST_STATE, NO_BODY_METHODS, withItemIds } from './types';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { runBurstTest, type RequestExecutor } from './core';
 
 import { ShareModal } from '@/components/common/ShareModal';
@@ -421,7 +421,9 @@ const ApiBurstTestTool: React.FC = () => {
   }, [executeTest]);
 
   // Keyboard shortcut: Cmd/Ctrl + Enter to run
-  useEffect(() => {
+  // A normal effect runs some time after the Run button is back, and until then
+  // the previous listener would ignore the shortcut
+  useLayoutEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
