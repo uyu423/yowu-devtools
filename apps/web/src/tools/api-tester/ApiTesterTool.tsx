@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GitCompare, Send } from 'lucide-react';
 import { toast } from 'sonner';
+import { AllowedOrigins } from '@/components/common/AllowedOrigins';
 import { CorsModal } from '@/components/common/CorsModal';
 import { ExtensionStatus } from '@/components/common/ExtensionStatus';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -85,7 +86,7 @@ export function ApiTesterTool() {
     checkExtension,
   } = useRequestExecutor();
   const history = useApiHistory();
-  const { isAllowed, addOrigins } = useCorsAllowlist();
+  const allowlist = useCorsAllowlist();
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isCorsModalOpen, setIsCorsModalOpen] = useState(false);
@@ -142,13 +143,13 @@ export function ApiTesterTool() {
       updateState({ url: request.url, queryParams: request.queryParams });
     }
     const usesExtension =
-      extensionStatus === 'connected' && isAllowed(request.url);
+      extensionStatus === 'connected' && allowlist.isAllowed(request.url);
     execute(request, usesExtension ? 'extension' : 'direct');
   };
 
   const retryWithExtension = (isRemembered: boolean) => {
     setIsCorsModalOpen(false);
-    if (isRemembered) addOrigins([state.url]);
+    if (isRemembered) allowlist.addOrigins([state.url]);
     execute(state, 'extension');
   };
 
@@ -251,6 +252,7 @@ export function ApiTesterTool() {
               status={extensionStatus}
               onRetry={checkExtension}
             />
+            <AllowedOrigins allowlist={allowlist} />
             {extensionStatus === 'connected' && (
               <CheckboxWithLabel
                 label={t('tool.apiTester.includeCookies')}
@@ -343,7 +345,7 @@ export function ApiTesterTool() {
           onClose={() => setIsCorsModalOpen(false)}
           onRetryWithExtension={retryWithExtension}
           extensionStatus={extensionStatus}
-          targetUrl={state.url}
+          targetUrls={[state.url]}
         />
       )}
     </div>

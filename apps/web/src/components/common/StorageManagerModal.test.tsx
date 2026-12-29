@@ -8,7 +8,8 @@ import { StorageManagerModal } from './StorageManagerModal';
 const JSON_KEY = buildToolStateKey('json');
 const JSON_UI_KEY = 'yowu-devtools:json:ui:split';
 const YAML_KEY = buildToolStateKey('yaml');
-const SHARE_KEY = STORAGE_KEYS.share.extensionGrantedOrigins;
+/** Written until v1.18.0; browsers of users still have it */
+const SHARE_KEY = 'yowu-devtools:share:extension:granted-origins';
 
 function renderModal(isOpen = true) {
   const onClose = vi.fn();

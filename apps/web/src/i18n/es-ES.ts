@@ -1375,11 +1375,12 @@ export const esES = {
         'Se omitió el body multipart porque la herramienta de destino no lo admite.',
       learnMoreCors: 'Más información sobre CORS',
       corsAllowedOrigins: 'Dominios permitidos',
-      corsManageAllowlist: 'Gestionar',
-      corsClearAllowlist: 'Borrar todo',
-      corsNoAllowedOrigins: 'No hay dominios en la lista permitida',
-      corsOriginAdded: 'Dominio añadido a la lista de bypass CORS',
-      corsOriginRemoved: 'Dominio eliminado de la lista de bypass CORS',
+      corsAllowedOriginsDesc:
+        'API Tester y API Diff envían las solicitudes a estos dominios a través de la extensión. Quitar uno no cambia los permisos de la extensión en Chrome.',
+      corsClearAllowlist: 'Quitar todos',
+      corsRemoveOrigin: 'Quitar {origin}',
+      corsNoAllowedOrigins:
+        'Aún no hay dominios. Cuando el navegador bloquee una solicitud, podrá permitir su dominio.',
       bodyNone: 'ninguno',
       bodyRaw: 'raw',
       bodyJson: 'JSON',

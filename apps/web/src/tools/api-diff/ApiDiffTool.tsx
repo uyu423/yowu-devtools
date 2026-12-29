@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { AllowedOrigins } from '@/components/common/AllowedOrigins';
 import { CorsModal } from '@/components/common/CorsModal';
 import { ExtensionStatus } from '@/components/common/ExtensionStatus';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -35,7 +36,7 @@ export function ApiDiffTool() {
   } = useApiDiffExecutor();
   const comparisonState = useComparison(responses);
   const history = useHistory();
-  const { addOrigins } = useCorsAllowlist();
+  const allowlist = useCorsAllowlist();
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   /** Domains whose requests the browser has blocked in the last run */
@@ -45,7 +46,8 @@ export function ApiDiffTool() {
   const domainBRef = useRef<HTMLInputElement>(null);
   const pathRef = useRef<HTMLInputElement>(null);
 
-  const run = async () => {
+  /** `retriedDomains` go through the extension, whether they are remembered or not */
+  const run = async (retriedDomains: string[] = []) => {
     const missing = [
       { value: state.domainA, ref: domainARef },
       { value: state.domainB, ref: domainBRef },
@@ -65,7 +67,9 @@ export function ApiDiffTool() {
 
     const result = await executeRequests(
       request,
-      () => extensionStatus === 'connected'
+      (domain) =>
+        extensionStatus === 'connected' &&
+        (retriedDomains.includes(domain) || allowlist.isAllowed(domain))
     );
     if (!result) return;
     history.addItem(request);
@@ -85,8 +89,8 @@ export function ApiDiffTool() {
 
   const retryWithExtension = (isRemembered: boolean) => {
     setBlockedDomains([]);
-    if (isRemembered) addOrigins([state.domainA, state.domainB]);
-    run();
+    if (isRemembered) allowlist.addOrigins(blockedDomains);
+    run(blockedDomains);
   };
 
   const reset = () => {
@@ -135,7 +139,7 @@ export function ApiDiffTool() {
           onChange={updateState}
           showsMissing={showsMissing}
           isRunning={isLoading}
-          onRun={run}
+          onRun={() => run()}
           onStop={cancelRequests}
           domainARef={domainARef}
           domainBRef={domainBRef}
@@ -143,6 +147,7 @@ export function ApiDiffTool() {
         >
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <ExtensionStatus status={extensionStatus} onRetry={checkExtension} />
+            <AllowedOrigins allowlist={allowlist} />
             {extensionStatus === 'connected' && (
               <CheckboxWithLabel
                 label={t('tool.apiDiff.includeCookies')}
@@ -202,7 +207,7 @@ export function ApiDiffTool() {
           onClose={() => setBlockedDomains([])}
           onRetryWithExtension={retryWithExtension}
           extensionStatus={extensionStatus}
-          targetUrl={blockedDomains[0]}
+          targetUrls={blockedDomains}
         />
       )}
     </div>

@@ -20,7 +20,8 @@ interface CorsModalProps {
   onClose: () => void;
   onRetryWithExtension: (rememberChoice: boolean) => void;
   extensionStatus: ExtensionStatus;
-  targetUrl?: string;
+  /** What the browser has blocked. API Diff sends to two servers at once. */
+  targetUrls: string[];
 }
 
 /** Offers the extension after the browser blocked a request */
@@ -29,7 +30,7 @@ export function CorsModal({
   onClose,
   onRetryWithExtension,
   extensionStatus,
-  targetUrl,
+  targetUrls,
 }: CorsModalProps) {
   const { t } = useI18n();
   const [rememberChoice, setRememberChoice] = useState(true);
@@ -38,7 +39,9 @@ export function CorsModal({
   const isExtensionAvailable =
     extensionStatus === 'connected' ||
     extensionStatus === 'permission-required';
-  const origin = getOrigin(targetUrl ?? '');
+  const origins = [
+    ...new Set(targetUrls.map(getOrigin).filter((origin) => origin !== null)),
+  ];
 
   return (
     <Dialog
@@ -88,7 +91,7 @@ export function CorsModal({
           </Notice>
         )}
 
-        {!isMobile && isExtensionAvailable && origin && (
+        {!isMobile && isExtensionAvailable && origins.length > 0 && (
           <div>
             <CheckboxWithLabel
               label={t('tool.apiTester.corsRememberChoice')}
@@ -98,7 +101,7 @@ export function CorsModal({
             <p className="ml-6 text-xs [overflow-wrap:anywhere] text-muted">
               {t('tool.apiTester.corsRememberChoiceDesc').replace(
                 '{origin}',
-                origin
+                () => origins.join(', ')
               )}
             </p>
           </div>

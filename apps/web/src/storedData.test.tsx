@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ResizablePanels } from '@/components/common/ResizablePanels';
 import { useCorsAllowlist } from '@/hooks/useCorsAllowlist';
-import { useExtension } from '@/hooks/useExtension';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useToolOrder } from '@/hooks/useToolOrder';
@@ -76,13 +75,6 @@ describe('settings', () => {
   it('dismissed offer to install the app', () => {
     store('common:pwa:install-dismissed-until', '4102444800000'); // 2100
     expect(createInstallController().getState().dismissed).toBe(true);
-  });
-
-  it('servers the extension may use', async () => {
-    store('share:extension:granted-origins', ['https://api.test']);
-    const extension = hook(() => useExtension({ autoCheck: false }));
-    // Without this entry it would ask the extension, which is not there
-    expect(await extension.checkPermission('https://api.test')).toBe(true);
   });
 });
 

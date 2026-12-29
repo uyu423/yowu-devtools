@@ -1320,11 +1320,12 @@ export const koKR = {
         '받는 도구가 multipart Body를 지원하지 않아 Body를 제외했습니다.',
       learnMoreCors: 'CORS에 대해 자세히 알아보기',
       corsAllowedOrigins: '허용된 도메인',
-      corsManageAllowlist: '관리',
-      corsClearAllowlist: '전체 삭제',
-      corsNoAllowedOrigins: '허용 목록에 도메인이 없습니다',
-      corsOriginAdded: 'CORS 우회 목록에 도메인이 추가되었습니다',
-      corsOriginRemoved: 'CORS 우회 목록에서 도메인이 제거되었습니다',
+      corsAllowedOriginsDesc:
+        'API Tester와 API Diff는 이 도메인으로 보내는 요청에 확장 프로그램을 사용합니다. 목록에서 제거해도 Chrome에서 확장 프로그램에 준 권한은 바뀌지 않습니다.',
+      corsClearAllowlist: '모두 제거',
+      corsRemoveOrigin: '{origin} 제거',
+      corsNoAllowedOrigins:
+        '허용된 도메인이 없습니다. 브라우저가 요청을 차단하면 해당 도메인을 허용할 수 있습니다.',
       bodyNone: '없음',
       bodyRaw: 'raw',
       bodyJson: 'JSON',

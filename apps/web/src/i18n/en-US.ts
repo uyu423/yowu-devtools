@@ -1351,11 +1351,12 @@ export const enUS = {
         'The multipart body was left out, because the receiving tool does not support it.',
       learnMoreCors: 'Learn more about CORS',
       corsAllowedOrigins: 'Allowed Origins',
-      corsManageAllowlist: 'Manage',
-      corsClearAllowlist: 'Clear All',
-      corsNoAllowedOrigins: 'No origins in allowlist',
-      corsOriginAdded: 'Origin added to CORS bypass list',
-      corsOriginRemoved: 'Origin removed from CORS bypass list',
+      corsAllowedOriginsDesc:
+        'API Tester and API Diff send requests to these origins through the extension. Removing one does not change the permissions of the extension in Chrome.',
+      corsClearAllowlist: 'Remove all',
+      corsRemoveOrigin: 'Remove {origin}',
+      corsNoAllowedOrigins:
+        'No origins yet. When the browser blocks a request, you can allow its origin.',
       bodyNone: 'none',
       bodyRaw: 'raw',
       bodyJson: 'JSON',

@@ -1328,11 +1328,12 @@ export const jaJP = {
         '送信先のツールがmultipartに対応していないため、Bodyは除外されました。',
       learnMoreCors: 'CORSについて詳しく',
       corsAllowedOrigins: '許可されたドメイン',
-      corsManageAllowlist: '管理',
-      corsClearAllowlist: 'すべてクリア',
-      corsNoAllowedOrigins: '許可リストにドメインがありません',
-      corsOriginAdded: 'CORSバイパスリストにドメインが追加されました',
-      corsOriginRemoved: 'CORSバイパスリストからドメインが削除されました',
+      corsAllowedOriginsDesc:
+        'API TesterとAPI Diffは、これらのドメインへのリクエストを拡張機能経由で送信します。リストから削除しても、Chromeで拡張機能に与えた権限は変わりません。',
+      corsClearAllowlist: 'すべて削除',
+      corsRemoveOrigin: '{origin}を削除',
+      corsNoAllowedOrigins:
+        '許可されたドメインはありません。ブラウザがリクエストをブロックしたときに、そのドメインを許可できます。',
       bodyNone: 'なし',
       bodyRaw: 'raw',
       bodyJson: 'JSON',

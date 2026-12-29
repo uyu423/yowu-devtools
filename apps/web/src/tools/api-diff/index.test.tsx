@@ -77,6 +77,11 @@ function installExtension(answer: unknown) {
   });
   return specs;
 }
+/** The user has allowed these origins on an earlier visit */
+const allow = (...origins: string[]) =>
+  localStorage.setItem(STORAGE_KEYS.apiTester.corsAllowlist, JSON.stringify(origins));
+const allowed = () =>
+  JSON.parse(localStorage.getItem(STORAGE_KEYS.apiTester.corsAllowlist) ?? '[]');
 const execute = () => screen.getByRole('button', { name: 'Execute' });
 
 beforeEach(() => {
@@ -243,6 +248,7 @@ describe('cancelling', () => {
   });
 
   it('ignores answers of the extension that arrive after cancelling', async () => {
+    allow('https://a.dev', 'https://b.dev');
     const answers: (() => void)[] = [];
     vi.stubGlobal('chrome', {
       runtime: {
@@ -345,7 +351,7 @@ describe('CORS errors', () => {
     expect(document.activeElement).toBe(execute());
   });
 
-  it('retries through the extension and remembers both origins', async () => {
+  it('retries through the extension and remembers the blocked origin only', async () => {
     const fetchMock = mockFetch(new TypeError('Failed to fetch'), {});
     const { user } = setup();
     await screen.findByRole('button', { name: 'Not Connected' }, WAIT);
@@ -353,24 +359,89 @@ describe('CORS errors', () => {
     await screen.findByText('CORS Error Detected', {}, WAIT);
 
     // The user installs the extension and lets the page look for it again
-    const specs = installExtension({ via: 'extension' });
+    const specs = installExtension({});
     await user.click(screen.getByRole('button', { name: 'Not Connected' }));
     await user.click(
       await screen.findByRole('button', { name: 'Retry with Extension' }, WAIT)
     );
     expect(await screen.findByText('Responses are identical', {}, WAIT)).toBeTruthy();
-    expect(screen.getAllByText('via Extension')).toHaveLength(2);
-    expect(specs.map((s) => s.url)).toEqual(['https://a.dev/users', 'https://b.dev/users']);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.apiTester.corsAllowlist)!)).toEqual([
-      'https://a.dev',
-      'https://b.dev',
+    expect(screen.getAllByText('via Extension')).toHaveLength(1);
+    expect(specs.map((s) => s.url)).toEqual(['https://a.dev/users']);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://a.dev/users',
+      'https://b.dev/users',
+      'https://b.dev/users',
     ]);
+    expect(allowed()).toEqual(['https://a.dev']);
+  });
+
+  it('asks once for two blocked servers and not again after they are remembered', async () => {
+    const fetchMock = mockFetch(new TypeError('Failed to fetch'), new TypeError('Failed to fetch'));
+    const specs = installExtension({});
+    const { user } = setup();
+    await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT);
+    await user.click(execute());
+    await user.click(
+      await screen.findByRole('button', { name: 'Retry with Extension' }, WAIT)
+    );
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(allowed()).toEqual(['https://a.dev', 'https://b.dev']);
+
+    await user.click(execute());
+    await waitFor(() => expect(specs).toHaveLength(4));
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('uses the extension for one retry when the choice is not remembered', async () => {
+    mockFetch(new TypeError('Failed to fetch'), {});
+    const specs = installExtension({});
+    const { user } = setup();
+    await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT);
+    await user.click(execute());
+    const dialog = await screen.findByRole('dialog', {}, WAIT);
+    await user.click(within(dialog).getByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: 'Retry with Extension' }));
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(specs).toHaveLength(1);
+    expect(allowed()).toEqual([]);
+    await user.click(execute());
+    expect(await screen.findByRole('dialog', {}, WAIT)).toBeTruthy();
+    expect(specs).toHaveLength(1);
   });
 });
 
 describe('extension', () => {
+  it('sends directly to origins that are not allowed, although it is installed', async () => {
+    const fetchMock = mockFetch({}, {});
+    const specs = installExtension({});
+    const { user } = setup();
+    await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT);
+    await user.click(execute());
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(specs).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends directly again after an origin was removed from the list', async () => {
+    allow('https://b.dev');
+    const fetchMock = mockFetch({}, {});
+    const specs = installExtension({});
+    const { user } = setup();
+    await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT);
+    await user.click(screen.getByRole('button', { name: 'Allowed Origins' }));
+    await user.click(screen.getByRole('button', { name: 'Remove https://b.dev' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(execute());
+    await screen.findByText('Responses are identical', {}, WAIT);
+    expect(specs).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('sends cookies only when the box is ticked', async () => {
+    allow('https://a.dev', 'https://b.dev');
     const specs = installExtension({});
     const { user } = setup();
     await user.click(await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT));
@@ -502,16 +573,14 @@ describe('form, history and sharing', () => {
   });
 
   it('uses the extension for remembered origins on the next visit', async () => {
-    localStorage.setItem(
-      STORAGE_KEYS.apiTester.corsAllowlist,
-      JSON.stringify(['https://b.dev'])
-    );
+    allow('https://b.dev');
     const fetchMock = mockFetch({}, {});
-    installExtension({});
+    const specs = installExtension({});
     setup();
     await screen.findByRole('checkbox', { name: 'Include Cookies' }, WAIT);
     await act(async () => void fireEvent.click(execute()));
     await screen.findByText('Responses are identical', {}, WAIT);
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['https://a.dev/users']);
+    expect(specs.map((s) => s.url)).toEqual(['https://b.dev/users']);
   });
 });

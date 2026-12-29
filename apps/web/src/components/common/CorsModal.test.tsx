@@ -13,7 +13,7 @@ function setup(props: Partial<Parameters<typeof CorsModal>[0]> = {}) {
       onClose={onClose}
       onRetryWithExtension={onRetryWithExtension}
       extensionStatus="connected"
-      targetUrl="https://api.test/users"
+      targetUrls={['https://api.test/users']}
       {...props}
     />
   );
@@ -59,10 +59,21 @@ describe('CorsModal', () => {
     expect(remember().getAttribute('aria-checked')).toBe('true');
   });
 
-  it.each([undefined, 'not a url'])(
-    'has nothing to remember for the address %s',
-    (targetUrl) => {
-      setup({ targetUrl });
+  it('names every blocked origin once', () => {
+    setup({
+      targetUrls: ['https://a.test/1', 'https://b.test', 'https://a.test/2'],
+    });
+    expect(
+      screen.getByText(
+        'Automatically use extension for https://a.test, https://b.test'
+      )
+    ).toBeTruthy();
+  });
+
+  it.each([[[]], [['not a url']]])(
+    'has nothing to remember for the addresses %j',
+    (targetUrls) => {
+      setup({ targetUrls });
       expect(screen.queryByRole('checkbox')).toBeNull();
       expect(retry()).toBeTruthy();
     }
@@ -101,7 +112,7 @@ describe('CorsModal', () => {
 
   it('keeps Tab inside', async () => {
     // Without a checkbox: inside an element, jsdom finds tabindex after all buttons
-    const { user } = setup({ targetUrl: undefined });
+    const { user } = setup({ targetUrls: [] });
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(retry());
     await user.tab();
