@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createKeyValueItem } from '@/lib/http/editableRequest';
+import { canHaveBody, createKeyValueItem } from '@/lib/http/editableRequest';
 import type { ApiTesterState, KeyValueItem, RequestBody } from '../types';
 import {
   buildUrlWithParams,
@@ -7,7 +7,6 @@ import {
   getBaseUrl,
   getContentTypeForBody,
   headersForBody,
-  methodSupportsBody,
   minifyJson,
   parseResponseBody,
   parseUrlParams,
@@ -310,7 +309,7 @@ describe('request body rules', () => {
   it('allows a body only for POST, PUT, PATCH and DELETE', () => {
     expect(
       (['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const).filter(
-        methodSupportsBody
+        canHaveBody
       )
     ).toEqual(['POST', 'PUT', 'PATCH', 'DELETE']);
   });

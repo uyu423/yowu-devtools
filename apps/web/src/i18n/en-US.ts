@@ -130,6 +130,15 @@ export const enUS = {
       empty: '(empty)',
       disabled: 'disabled',
     },
+    // Request tools
+    request: {
+      method: 'Method',
+      url: 'URL',
+      urlMissing: 'Enter the URL of the request.',
+      stop: 'Stop',
+      response: 'Response',
+    },
+    undo: 'Undo',
     // Pipeline/Processing
     enable: 'Enable',
     disable: 'Disable',
@@ -1388,6 +1397,8 @@ export const enUS = {
       noBody: 'This request does not have a body',
       fieldText: 'Text',
       fieldFile: 'File',
+      noFile: 'No file chosen',
+      bodyType: 'Type',
       justNow: 'just now',
       minutesAgo: '{n}m ago',
       hoursAgo: '{n}h ago',

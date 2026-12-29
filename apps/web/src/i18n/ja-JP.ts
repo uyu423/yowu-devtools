@@ -131,6 +131,15 @@ export const jaJP = {
       empty: '(空)',
       disabled: '無効',
     },
+    // Request tools
+    request: {
+      method: 'メソッド',
+      url: 'URL',
+      urlMissing: 'リクエストのURLを入力してください。',
+      stop: '停止',
+      response: 'レスポンス',
+    },
+    undo: '元に戻す',
     // Pipeline/Processing
     enable: '有効',
     disable: '無効',
@@ -1365,6 +1374,8 @@ export const jaJP = {
       noBody: 'このリクエストにはボディがありません',
       fieldText: 'テキスト',
       fieldFile: 'ファイル',
+      noFile: 'ファイル未選択',
+      bodyType: '形式',
       justNow: 'たった今',
       minutesAgo: '{n}分前',
       hoursAgo: '{n}時間前',

@@ -135,6 +135,15 @@ export const esES = {
       empty: '(vacío)',
       disabled: 'desactivado',
     },
+    // Request tools
+    request: {
+      method: 'Método',
+      url: 'URL',
+      urlMissing: 'Introduce la URL de la solicitud.',
+      stop: 'Detener',
+      response: 'Respuesta',
+    },
+    undo: 'Deshacer',
     // Pipeline/Processing
     enable: 'Habilitar',
     disable: 'Deshabilitar',
@@ -1412,6 +1421,8 @@ export const esES = {
       noBody: 'Esta solicitud no tiene cuerpo',
       fieldText: 'Texto',
       fieldFile: 'Archivo',
+      noFile: 'Ningún archivo elegido',
+      bodyType: 'Tipo',
       justNow: 'ahora mismo',
       minutesAgo: 'hace {n} min',
       hoursAgo: 'hace {n} h',

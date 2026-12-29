@@ -26,7 +26,9 @@ import { Notice } from '@/components/common/Notice';
 import { Panel } from '@/components/common/Panel';
 import { PipelineStep } from '@/components/common/PipelineStep';
 import { PresetDialog } from '@/components/common/PresetDialog';
+import { RequestBar } from '@/components/common/RequestBar';
 import { ResultPanel } from '@/components/common/ResultPanel';
+import { RunButton } from '@/components/common/RunButton';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Badge } from '@/components/ui/Badge';
@@ -55,7 +57,11 @@ import { Switch } from '@/components/ui/Switch';
 import { Tabs } from '@/components/ui/Tabs';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { COMMON_HEADERS, createKeyValueItem } from '@/lib/http/editableRequest';
+import {
+  COMMON_HEADERS,
+  createKeyValueItem,
+  HTTP_METHODS,
+} from '@/lib/http/editableRequest';
 
 /*
  * Shows the shared components in all states, for review and screenshots. Only
@@ -452,6 +458,26 @@ export function ComponentsPage() {
           isProcessing
           disabled
           className="h-24"
+        />
+      </Section>
+
+      <Section title="RequestBar, RunButton">
+        <RequestBar
+          methods={HTTP_METHODS}
+          method="GET"
+          onMethodChange={(method) => toast.success(method)}
+          value={text}
+          onChange={setText}
+          error={isChecked ? 'The address is not valid.' : undefined}
+          action={
+            <RunButton
+              label="Send"
+              icon={Play}
+              isRunning={!isChecked}
+              onRun={() => setIsChecked(false)}
+              onStop={() => setIsChecked(true)}
+            />
+          }
         />
       </Section>
 

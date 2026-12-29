@@ -30,7 +30,11 @@ function setup(initial: RequestBody, disabled = false) {
   }
   const { user } = renderApp(<Host />);
   const click = (name: string) => user.click(screen.getByRole('button', { name }));
-  return { user, click, onChange, body: () => current };
+  const chooseType = async (name: string) => {
+    await user.click(screen.getByRole('button', { name: /^Type / }));
+    await user.click(screen.getByRole('option', { name }));
+  };
+  return { user, click, chooseType, onChange, body: () => current };
 }
 
 const editor = () =>
@@ -51,20 +55,20 @@ describe('body types', () => {
   });
 
   it('starts each type with an empty value', async () => {
-    const { click, body } = setup({ kind: 'none' });
-    await click('raw');
+    const { chooseType, body } = setup({ kind: 'none' });
+    await chooseType('raw');
     expect(body()).toEqual({ kind: 'text', text: '' });
-    await click('none');
+    await chooseType('none');
     expect(body()).toEqual({ kind: 'none' });
-    await click('JSON');
+    await chooseType('JSON');
     expect(body()).toMatchObject({ kind: 'json' });
     expect(JSON.parse((body() as { text: string }).text)).toEqual({});
-    await click('x-www-form-urlencoded');
+    await chooseType('x-www-form-urlencoded');
     expect(body()).toMatchObject({
       kind: 'urlencoded',
       items: [{ key: '', value: '', enabled: true }],
     });
-    await click('form-data');
+    await chooseType('form-data');
     expect(body()).toMatchObject({
       kind: 'multipart',
       items: [{ key: '', type: 'text', textValue: '' }],
@@ -72,10 +76,10 @@ describe('body types', () => {
   });
 
   it('keeps the text when switching between raw and JSON', async () => {
-    const { click, body } = setup({ kind: 'text', text: '[1]' });
-    await click('JSON');
+    const { chooseType, body } = setup({ kind: 'text', text: '[1]' });
+    await chooseType('JSON');
     expect(body()).toEqual({ kind: 'json', text: '[1]' });
-    await click('raw');
+    await chooseType('raw');
     expect(body()).toEqual({ kind: 'text', text: '[1]' });
   });
 
@@ -86,14 +90,17 @@ describe('body types', () => {
     ],
     ['form-data', { kind: 'multipart', items: [row({})] }],
   ])('keeps the fields when %s is chosen again', async (name, initial) => {
-    const { click, body } = setup(initial);
-    await click(name);
+    const { user, body } = setup(initial);
+    // The first one is the type of the body, not of a field
+    await user.click(screen.getAllByRole('button', { name: /^Type / })[0]);
+    await user.click(screen.getByRole('option', { name }));
     expect(body()).toEqual(initial);
   });
 
   it('cannot be changed while disabled', async () => {
     const { click, onChange } = setup({ kind: 'json', text: '{"a":1}' }, true);
-    await click('raw');
+    await click('Type JSON');
+    expect(screen.queryByRole('option')).toBeNull();
     await click('Minify');
     expect(onChange).not.toHaveBeenCalled();
     expect(editor().contentDOM.getAttribute('contenteditable')).toBe('false');
@@ -171,7 +178,7 @@ describe('form fields', () => {
     setup({ kind: 'multipart', items: [row({})] });
     for (const field of screen.getAllByRole('textbox')) {
       const line = field.parentElement!;
-      expect(line.className).toContain('grid-cols-[minmax(0,1fr)_1.75rem]');
+      expect(line.className).toContain('grid-cols-[minmax(0,1fr)_2rem]');
       expect(line.parentElement!.className).toContain('[container-type:inline-size]');
       expect(field.className).toContain('w-full');
     }
@@ -190,7 +197,9 @@ describe('form fields', () => {
 
   it('attaches the chosen file as base64', async () => {
     const { user, body } = setup({ kind: 'multipart', items: [row({})] });
-    await user.selectOptions(screen.getByRole('combobox'), 'File');
+    await user.click(screen.getByRole('button', { name: 'Type Text' }));
+    await user.click(screen.getByRole('option', { name: 'File' }));
+    expect(screen.getByText('No file chosen')).toBeTruthy();
     const file = new File([new Uint8Array([0, 255, 16])], 'a.png', {
       type: 'image/png',
     });

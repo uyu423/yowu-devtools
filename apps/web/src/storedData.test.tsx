@@ -102,9 +102,9 @@ describe('API Tester', () => {
     };
     store('api-tester:history', [item]);
     store('api-tester:favorites', ['abc']);
-    const { history, isFavorite } = hook(useApiHistory);
+    const { history, favorites } = hook(useApiHistory);
     expect(history).toEqual([item]);
-    expect(isFavorite('abc')).toBe(true);
+    expect([...favorites]).toEqual(['abc']);
   });
 
   it('servers that need the extension', () => {

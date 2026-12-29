@@ -129,6 +129,15 @@ export const zhCN = {
       empty: '(空)',
       disabled: '已禁用',
     },
+    // Request tools
+    request: {
+      method: '方法',
+      url: 'URL',
+      urlMissing: '请输入请求的URL。',
+      stop: '停止',
+      response: '响应',
+    },
+    undo: '撤销',
     // Pipeline/Processing
     enable: '启用',
     disable: '禁用',
@@ -1271,6 +1280,8 @@ export const zhCN = {
       noBody: '此请求没有请求体',
       fieldText: '文本',
       fieldFile: '文件',
+      noFile: '未选择文件',
+      bodyType: '类型',
       justNow: '刚刚',
       minutesAgo: '{n}分钟前',
       hoursAgo: '{n}小时前',

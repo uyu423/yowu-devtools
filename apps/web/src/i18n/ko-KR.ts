@@ -131,6 +131,15 @@ export const koKR = {
       empty: '(비어 있음)',
       disabled: '사용 안 함',
     },
+    // Request tools
+    request: {
+      method: '메서드',
+      url: 'URL',
+      urlMissing: '요청할 URL을 입력해 주세요.',
+      stop: '중지',
+      response: '응답',
+    },
+    undo: '실행 취소',
     // Pipeline/Processing
     enable: '활성화',
     disable: '비활성화',
@@ -1357,6 +1366,8 @@ export const koKR = {
       noBody: '이 요청에는 바디가 없습니다',
       fieldText: '텍스트',
       fieldFile: '파일',
+      noFile: '선택한 파일 없음',
+      bodyType: '형식',
       justNow: '방금 전',
       minutesAgo: '{n}분 전',
       hoursAgo: '{n}시간 전',

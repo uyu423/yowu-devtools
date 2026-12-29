@@ -110,18 +110,18 @@ describe('request list', () => {
         sent('f', 8 * DAY),
       ],
     });
-    expect(row('/a').textContent).toContain('just now');
-    expect(row('/b').textContent).toContain('1m ago');
-    expect(row('/c').textContent).toContain('2h ago');
-    expect(row('/d').textContent).toContain('3h ago');
-    expect(row('/e').textContent).toContain('6d ago');
+    expect(row('/a').textContent).toMatch(/now$/);
+    expect(row('/b').textContent).toContain('1 min. ago');
+    expect(row('/c').textContent).toContain('2 hr. ago');
+    expect(row('/d').textContent).toContain('3 hr. ago');
+    expect(row('/e').textContent).toContain('6 days ago');
     expect(row('/f').textContent).toContain('2026');
     expect(row('/f').textContent).not.toContain('ago');
   });
 
   it.each([
-    ['/ko-KR/', ['방금 전', '5분 전', '2시간 전', '6일 전', '2026. 3. 2.']],
-    ['/es-ES/', ['ahora mismo', 'hace 5 min', 'hace 2 h', 'hace 6 d', '2/3/2026']],
+    ['/ko-KR/', ['지금', '5분 전', '2시간 전', '6일 전', '2026. 3. 2.']],
+    ['/es-ES/', ['ahora', 'hace 5 min', 'hace 2 h', 'hace 6 d', '2/3/2026']],
   ])('writes the times of %s in its language', (path, times) => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW);
     const ages = [0, 5 * MINUTE, 2 * HOUR, 6 * DAY, 8 * DAY];
@@ -328,6 +328,6 @@ describe('zero values', () => {
   it('shows a duration of 0 ms and leaves out a missing status', () => {
     const response = { status: 0, timingMs: 0 };
     setup({ history: [item('fast', { timestamp: Date.now(), response })] });
-    expect(row('/fast').textContent).toBe('GET/fast0msjust now');
+    expect(row('/fast').textContent).toBe('GET/fast0msnow');
   });
 });

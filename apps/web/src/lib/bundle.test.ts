@@ -101,7 +101,7 @@ describe('first load of the source code', () => {
       'components/common/JsonTreeView.tsx',
       ['json', 'jwt-decoder', 'api-tester'],
     ],
-    ['components/common/LargeTextView.tsx', ['json']],
+    ['components/common/LargeTextView.tsx', ['json', 'api-tester']],
     ['tools/json/SearchBar.tsx', ['json']],
   ])('loads %s only for %j', (path, expected) => {
     const users = tools

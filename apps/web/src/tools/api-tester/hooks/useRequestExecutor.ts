@@ -3,8 +3,9 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
-import { BODY_SUPPORTED_METHODS, type ApiTesterState, type ResponseData } from '../types';
-import { buildUrlWithParams, getBaseUrl, generateId, headersWithContentType } from '../utils';
+import type { ApiTesterState, ResponseData } from '../types';
+import { buildUrlWithParams, getBaseUrl, headersWithContentType } from '../utils';
+import { canHaveBody } from '@/lib/http/editableRequest';
 import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 import { useExtension } from '@/hooks/useExtension';
 import {
@@ -36,7 +37,7 @@ const toHttpRequest = (state: ApiTesterState): HttpRequest => ({
   method: state.method,
   url: buildUrlWithParams(getBaseUrl(state.url), state.queryParams),
   headers: headersWithContentType(state.headers, state.body),
-  body: BODY_SUPPORTED_METHODS.includes(state.method) ? state.body : { kind: 'none' },
+  body: canHaveBody(state.method) ? state.body : { kind: 'none' },
   timeoutMs: state.timeoutMs,
   redirect: state.followRedirects ? 'follow' : 'manual',
   credentials: state.credentials,
@@ -74,7 +75,7 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
 
   const send = useCallback(
     async (state: ApiTesterState, signal: AbortSignal): Promise<ResponseData> => {
-      const id = generateId();
+      const id = crypto.randomUUID();
       const request = toHttpRequest(state);
       if (state.selectedMode !== 'extension') {
         return { id, ...(await sendDirectly(request, signal)), method: 'cors' };

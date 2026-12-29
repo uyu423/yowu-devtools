@@ -4,14 +4,7 @@
 
 import { formatJson as formatExactJson } from '@/lib/formatJson';
 import { createKeyValueItem } from '@/lib/http/editableRequest';
-import type { ApiTesterState, KeyValueItem, RequestBody, HttpMethod } from '../types';
-
-/**
- * Generate a unique ID
- */
-export const generateId = (): string => {
-  return crypto.randomUUID();
-};
+import type { ApiTesterState, KeyValueItem, RequestBody } from '../types';
 
 /**
  * Read `localhost:3000/api` as host and port. The URL parser would take
@@ -218,13 +211,6 @@ export const toCurlCommand = (state: ApiTesterState, platform: 'unix' | 'windows
   
   const separator = platform === 'windows' ? ' ^\n' : ' \\\n';
   return lines.join(separator);
-};
-
-/**
- * Check if method supports body
- */
-export const methodSupportsBody = (method: HttpMethod): boolean => {
-  return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
 };
 
 /**

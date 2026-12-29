@@ -2,6 +2,19 @@
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 
+export const HTTP_METHODS: readonly HttpMethod[] = [
+  'GET',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+  'HEAD',
+  'OPTIONS',
+];
+
+export const canHaveBody = (method: HttpMethod): boolean =>
+  ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+
 export interface KeyValueItem {
   id: string;
   key: string;

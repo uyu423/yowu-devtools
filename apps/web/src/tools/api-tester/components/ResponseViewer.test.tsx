@@ -163,9 +163,12 @@ describe('response summary', () => {
     await user.click(screen.getByRole('tab', { name: 'Headers 2' }));
     expect(
       screen.getAllByRole('row').map((line) =>
-        [...line.querySelectorAll('td')].map((cell) => cell.textContent)
+        [...line.querySelectorAll('th, td')]
+          .slice(0, 2)
+          .map((cell) => cell.textContent)
       )
     ).toEqual([
+      ['Header', 'Value'],
       ['content-type', 'text/plain'],
       ['x-trace', 't1'],
     ]);
