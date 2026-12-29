@@ -242,6 +242,7 @@ export const enUS = {
     lightMode: 'Light Mode',
     systemMode: 'System Mode',
     darkMode: 'Dark Mode',
+    language: 'Language',
     selectLanguage: 'Select Language',
     settings: 'Settings',
     storageManager: 'Local storage manager',

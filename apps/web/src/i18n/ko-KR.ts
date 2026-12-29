@@ -243,6 +243,7 @@ export const koKR = {
     lightMode: '라이트 모드',
     systemMode: '시스템 모드',
     darkMode: '다크 모드',
+    language: '언어',
     selectLanguage: '언어 선택',
     settings: '설정',
     storageManager: '로컬 스토리지 관리',

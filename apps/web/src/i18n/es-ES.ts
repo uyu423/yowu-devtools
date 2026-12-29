@@ -249,6 +249,7 @@ export const esES = {
     lightMode: 'Modo claro',
     systemMode: 'Modo sistema',
     darkMode: 'Modo oscuro',
+    language: 'Idioma',
     selectLanguage: 'Seleccionar idioma',
     settings: 'Configuración',
     storageManager: 'Gestor de almacenamiento local',

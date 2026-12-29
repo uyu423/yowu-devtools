@@ -1,4 +1,5 @@
 import { Globe } from 'lucide-react';
+import { useField } from '@/components/ui/fieldContext';
 import { Select } from '@/components/ui/Select';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/lib/constants';
@@ -16,13 +17,15 @@ interface LanguageSelectorProps {
 
 export function LanguageSelector({ direction = 'up' }: LanguageSelectorProps) {
   const { locale, setLocale, t } = useI18n();
+  const { labelId } = useField();
   return (
     <Select
       className="w-full"
       size="md"
       direction={direction}
       icon={Globe}
-      label={t('sidebar.selectLanguage')}
+      // A `Field` around it has a visible label
+      label={labelId ? undefined : t('sidebar.selectLanguage')}
       value={locale}
       onChange={setLocale}
       onHighlight={(code) => textLoader.preload(code)}

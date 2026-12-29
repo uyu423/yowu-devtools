@@ -416,9 +416,9 @@ describe('collapsed mode', () => {
     const dialog = within(screen.getByRole('dialog', { name: 'Settings' }));
     await user.click(dialog.getByRole('button', { name: 'Dark Mode' }));
     expect(localStorage.getItem(STORAGE_KEYS.common.theme)).toBe('dark');
-    await user.click(
-      dialog.getByRole('button', { name: 'Select Language English' })
-    );
+    // The name starts with the visible label
+    expect(dialog.getByText('Language').tagName).toBe('LABEL');
+    await user.click(dialog.getByRole('button', { name: 'Language English' }));
     await user.click(dialog.getByRole('option', { name: '한국어' }));
     await waitFor(() => expect(location().pathname).toBe('/ko-KR/json/'));
   });

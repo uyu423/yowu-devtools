@@ -240,6 +240,7 @@ export const zhCN = {
     lightMode: '浅色模式',
     systemMode: '跟随系统',
     darkMode: '深色模式',
+    language: '语言',
     selectLanguage: '选择语言',
     settings: '设置',
     storageManager: '本地存储管理',

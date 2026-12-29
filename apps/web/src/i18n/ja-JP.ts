@@ -244,6 +244,7 @@ export const jaJP = {
     lightMode: 'ライトモード',
     systemMode: 'システムモード',
     darkMode: 'ダークモード',
+    language: '言語',
     selectLanguage: '言語を選択',
     settings: '設定',
     storageManager: 'ローカルストレージ管理',

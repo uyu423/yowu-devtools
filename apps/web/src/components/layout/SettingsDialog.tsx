@@ -40,7 +40,9 @@ export function SettingsDialog({
   return (
     <Dialog isOpen={isOpen} onClose={onClose} title={t('sidebar.settings')}>
       <div className="space-y-4">
-        <LanguageSelector direction="down" />
+        <Field label={t('sidebar.language')}>
+          <LanguageSelector direction="down" />
+        </Field>
         <div className="space-y-1">
           <p className="text-sm font-medium">{t('sidebar.theme')}</p>
           <SegmentedControl
