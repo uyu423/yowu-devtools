@@ -50,7 +50,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} Your browser or the extension sends the requests directly to the server you enter. The settings are saved in this browser until you press “Reset Tool”. A link made with “Share State” contains the address, parameters and body, but not the headers. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} Your browser or the extension sends the requests directly to the server you enter. The settings are saved in this browser until you press “Reset Tool”. A link made with “Share State” contains the address, parameters and body, but not the headers. ${PRIVACY['en-US'].secrets} ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -97,7 +97,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 요청은 브라우저나 확장 프로그램이 입력한 서버로 직접 보냅니다. 설정은 ‘도구 초기화’를 누를 때까지 이 브라우저에 저장됩니다. ‘상태 공유’로 만든 링크에는 주소, 파라미터, 바디가 들어 있고 헤더는 들어 있지 않습니다. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 요청은 브라우저나 확장 프로그램이 입력한 서버로 직접 보냅니다. 설정은 ‘도구 초기화’를 누를 때까지 이 브라우저에 저장됩니다. ‘상태 공유’로 만든 링크에는 주소, 파라미터, 바디가 들어 있고 헤더는 들어 있지 않습니다. ${PRIVACY['ko-KR'].secrets} ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -144,7 +144,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}リクエストは、ブラウザまたは拡張機能が入力先のサーバーに直接送ります。設定は「ツールをリセット」を押すまでこのブラウザに保存されます。「状態を共有」で作ったリンクにはアドレス、パラメータ、ボディが含まれ、ヘッダーは含まれません。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}リクエストは、ブラウザまたは拡張機能が入力先のサーバーに直接送ります。設定は「ツールをリセット」を押すまでこのブラウザに保存されます。「状態を共有」で作ったリンクにはアドレス、パラメータ、ボディが含まれ、ヘッダーは含まれません。${PRIVACY['ja-JP'].secrets}${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -191,7 +191,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}请求由浏览器或扩展程序直接发送到您输入的服务器。设置会保存在此浏览器中，直到您点击“重置工具”。用“分享状态”生成的链接包含地址、参数和请求体，但不包含请求头。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}请求由浏览器或扩展程序直接发送到您输入的服务器。设置会保存在此浏览器中，直到您点击“重置工具”。用“分享状态”生成的链接包含地址、参数和请求体，但不包含请求头。${PRIVACY['zh-CN'].secrets}${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -238,7 +238,7 @@ export const apiBurstTestHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía las solicitudes directamente al servidor que indiques. La configuración queda guardada en este navegador hasta que pulses «Restablecer herramienta». Un enlace creado con «Compartir estado» contiene la dirección, los parámetros y el cuerpo, pero no los encabezados. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía las solicitudes directamente al servidor que indiques. La configuración queda guardada en este navegador hasta que pulses «Restablecer herramienta». Un enlace creado con «Compartir estado» contiene la dirección, los parámetros y el cuerpo, pero no los encabezados. ${PRIVACY['es-ES'].secrets} ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

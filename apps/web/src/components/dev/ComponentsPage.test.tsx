@@ -35,6 +35,7 @@ describe('ComponentsPage', () => {
     ['presets', 'Presets'],
     ['no-presets', 'Presets'],
     ['history', 'History (2)'],
+    ['share-secrets', 'Share API Tester'],
   ])('opens %s by its address and returns the focus to its button', async (id, name) => {
     const { user } = renderApp(<ComponentsPage />, `${PATH}?open=${id}`);
     const dialog = screen.getByRole('dialog', { name });

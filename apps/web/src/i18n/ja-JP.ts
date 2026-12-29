@@ -210,6 +210,24 @@ export const jaJP = {
     urlTooLongTitle: '共有リンクが長すぎます',
     urlTooLongDescription:
       '共有リンクが長すぎます（{length}文字、最大{maxLength}文字）。共有可能なリンクを作成するには、入力データを減らしてください。',
+    secretsFound: '入力内容にパスワード、トークン、クッキーが含まれているようです。',
+    secretsTitle: '見つかった機密情報',
+    secretsDescription:
+      '機密情報を除くと、リンクには名前だけが残り、値は空になります。自分の入力内容は変わりません。機密情報を含めると、リンクを受け取った人は誰でも値を読めます。',
+    tooLongWithSecrets: '機密情報を含めると、リンクが長くなりすぎます。',
+    copyWithoutSecrets: '機密情報を除いてコピー',
+    copyWithSecrets: '機密情報を含めてコピー',
+    shareWithoutSecrets: '機密情報を除いて共有',
+    shareWithSecrets: '機密情報を含めて共有',
+    secretKind: {
+      header: 'ヘッダー',
+      parameter: 'パラメータ',
+      path: 'URLのパス',
+      cookie: 'クッキー',
+      credentials: 'ユーザー名とパスワード',
+      body: 'ボディ',
+      option: 'cURLオプション',
+    },
   },
   pwa: {
     appReadyOffline: 'アプリがオフラインで使用可能になりました',

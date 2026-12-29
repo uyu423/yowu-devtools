@@ -303,6 +303,7 @@ Built on `useDialog`: `role="dialog"`, `aria-modal`, name from its title, focus 
 - Widths: `max-w-md` for questions, `max-w-2xl` for lists and forms.
 - `ConfirmDialog` for deleting several things or losing work: names what is lost, focus starts on cancel, the danger button repeats the verb. No `window.confirm` and no button that has to be clicked twice.
 - `Drawer` from the right for history, from the left for navigation.
+- `ShareModal` names secrets in the data, never their values. "Copy without secrets" is then the primary action, "Copy with secrets" is `secondary`, and the focus starts on the dialog, so that Enter shares nothing.
 - Deleting one item needs no question if the toast offers undo.
 - Saved presets use `PresetDialog`, lists of earlier requests `HistoryDrawer` with `HistoryRow`. Both ask before they delete everything.
 

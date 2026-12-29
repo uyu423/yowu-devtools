@@ -55,6 +55,42 @@ describe('ShareModal', () => {
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
+  it('makes sharing without secrets the main of two choices', async () => {
+    const { user, onConfirm } = renderModal({
+      secrets: [
+        { name: 'Authorization', kind: 'header' },
+        { name: 'token', kind: 'parameter' },
+        { name: 'token', kind: 'body' },
+      ],
+    });
+    const dialog = screen.getByRole('dialog', { name: 'Share JSON Viewer' });
+    // Read with the title; Enter shares nothing before the user moves on
+    const description = document.getElementById(
+      dialog.getAttribute('aria-describedby')!
+    );
+    expect(description?.textContent).toMatch(/passwords, tokens or cookies/);
+    expect(document.activeElement).toBe(dialog);
+    await user.keyboard('{Enter}');
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items.slice(0, 3)).toEqual([
+      'Authorization (header)',
+      'token (parameter)',
+      'token (body)',
+    ]);
+    const without = screen.getByRole('button', { name: 'Copy without secrets' });
+    const included = screen.getByRole('button', { name: 'Copy with secrets' });
+    expect(without.className).toContain('bg-primary');
+    expect(included.className).not.toContain('bg-primary');
+    expect(screen.queryByRole('button', { name: 'Copy Link' })).toBeNull();
+
+    await user.click(without);
+    expect(onConfirm).toHaveBeenLastCalledWith(false);
+    await user.click(included);
+    expect(onConfirm).toHaveBeenLastCalledWith(true);
+  });
+
   it('offers to generate a link on mobile', async () => {
     const { user, onConfirm } = renderModal({ isMobile: true });
     expect(screen.queryByRole('button', { name: 'Copy Link' })).toBeNull();

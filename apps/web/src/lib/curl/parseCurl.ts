@@ -14,6 +14,7 @@ import type {
   CurlWarning,
   BodyKind,
 } from './types';
+import { isSecretName } from '../secrets';
 import {
   extractCurlCommand,
   normalizeLineContinuations,
@@ -65,26 +66,6 @@ export function decodeCookie(cookie: string): string {
   } catch {
     return cookie;
   }
-}
-
-/**
- * Sensitive header names (case-insensitive)
- */
-const SENSITIVE_HEADERS = new Set([
-  'authorization',
-  'cookie',
-  'x-api-key',
-  'x-auth-token',
-  'api-key',
-  'access-token',
-  'bearer',
-]);
-
-/**
- * Check if a header is sensitive
- */
-function isSensitiveHeader(key: string): boolean {
-  return SENSITIVE_HEADERS.has(key.toLowerCase());
 }
 
 /**
@@ -323,18 +304,21 @@ const LONG_OPTIONS_WITH_VALUE = new Set(
 
 const LONG_NAMES: Record<string, string> = {
   A: 'user-agent',
+  E: 'cert',
   F: 'form',
   G: 'get',
   H: 'header',
   I: 'head',
   K: 'config',
   L: 'location',
+  U: 'proxy-user',
   X: 'request',
   b: 'cookie',
   d: 'data',
   e: 'referer',
   k: 'insecure',
   u: 'user',
+  x: 'proxy',
   ':': 'next',
 };
 
@@ -342,6 +326,8 @@ interface CurlArgument {
   option: string | null; // long name without dashes, or null for a URL
   value: string;
   expands?: boolean;
+  word: number; // index of the word that has the value
+  offset: number; // where the value starts in this word
 }
 
 /** Shell operators, or a second curl, that end the command */
@@ -350,8 +336,13 @@ const COMMAND_END = /^(?:[|&;]+|curl(?:\.exe)?)$/;
 /**
  * Read the words after "curl" as options and URLs, the way curl does:
  * -sLd x is -s -L -d x, and -XPUT is -X PUT.
+ *
+ * @param allCommands - Go on after the end of the first command
  */
-function readArguments(tokens: Token[]): CurlArgument[] {
+export function readArguments(
+  tokens: Token[],
+  allCommands = false
+): CurlArgument[] {
   const args: CurlArgument[] = [];
   let optionsEnded = false;
 
@@ -361,29 +352,35 @@ function readArguments(tokens: Token[]): CurlArgument[] {
     const pushWithNext = (option: string) => {
       const next = tokens[++i];
       if (next) {
-        args.push({ option, value: next.value, expands: next.expands });
+        const { value, expands } = next;
+        args.push({ option, value, expands, word: i, offset: 0 });
       }
     };
 
     if (optionsEnded || !word.startsWith('-') || word === '-') {
-      if (!quoted && COMMAND_END.test(word)) break;
-      args.push({ option: null, value: word, expands });
+      if (!quoted && COMMAND_END.test(word)) {
+        if (!allCommands) break;
+        optionsEnded = false;
+        continue;
+      }
+      args.push({ option: null, value: word, expands, word: i, offset: 0 });
     } else if (word === '--') {
       optionsEnded = true;
     } else if (word.startsWith('--')) {
       const option = word.slice(2);
       if (LONG_OPTIONS_WITH_VALUE.has(option)) pushWithNext(option);
-      else args.push({ option, value: '' });
+      else args.push({ option, value: '', word: i, offset: word.length });
     } else {
       for (let j = 1; j < word.length; j++) {
         const option = LONG_NAMES[word[j]] ?? word[j];
         if (SHORT_OPTIONS_WITH_VALUE.includes(word[j])) {
-          const attached = word.slice(j + 1);
-          if (attached) args.push({ option, value: attached, expands });
+          const offset = j + 1;
+          const value = word.slice(offset);
+          if (value) args.push({ option, value, expands, word: i, offset });
           else pushWithNext(option);
           break;
         }
-        args.push({ option, value: '' });
+        args.push({ option, value: '', word: i, offset: word.length });
       }
     }
   }
@@ -429,7 +426,7 @@ export function parseCurl(input: string): CurlParseResult {
   const optionHeaders: CurlHeader[] = [];
 
   const addHeader = (list: CurlHeader[], key: string, value: string) =>
-    list.push({ key, value, enabled: true, sensitive: isSensitiveHeader(key) });
+    list.push({ key, value, enabled: true, sensitive: isSecretName(key, 'header') });
   // curl joins all data options with "&", except --json
   const addData = (data: string, separator = '&') => {
     bodyContent =

@@ -57,7 +57,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} Your browser or the extension sends the requests directly to the two servers you enter. The last 30 requests, with headers, stay in this browser until you press “Clear All” in the history. A link made with “Share State” contains the servers, headers and body, but no responses. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} Your browser or the extension sends the requests directly to the two servers you enter. The last 30 requests, with headers, stay in this browser until you press “Clear All” in the history. A link made with “Share State” contains the servers, headers and body, but no responses. ${PRIVACY['en-US'].secrets} ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -105,7 +105,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 요청은 브라우저나 확장 프로그램이 입력한 두 서버로 직접 보냅니다. 최근 요청 30개는 헤더까지 이 브라우저에 저장되며, 히스토리에서 ‘전체 삭제’를 눌러야 지워집니다. ‘상태 공유’로 만든 링크에는 서버, 헤더, 바디가 들어 있고 응답은 들어 있지 않습니다. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 요청은 브라우저나 확장 프로그램이 입력한 두 서버로 직접 보냅니다. 최근 요청 30개는 헤더까지 이 브라우저에 저장되며, 히스토리에서 ‘전체 삭제’를 눌러야 지워집니다. ‘상태 공유’로 만든 링크에는 서버, 헤더, 바디가 들어 있고 응답은 들어 있지 않습니다. ${PRIVACY['ko-KR'].secrets} ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -153,7 +153,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}リクエストは、ブラウザまたは拡張機能が入力した2つのサーバーに直接送ります。最近の30件はヘッダーも含めてこのブラウザに保存され、履歴の「すべて削除」を押すまで残ります。「状態を共有」で作ったリンクにはサーバー、ヘッダー、ボディが含まれ、レスポンスは含まれません。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}リクエストは、ブラウザまたは拡張機能が入力した2つのサーバーに直接送ります。最近の30件はヘッダーも含めてこのブラウザに保存され、履歴の「すべて削除」を押すまで残ります。「状態を共有」で作ったリンクにはサーバー、ヘッダー、ボディが含まれ、レスポンスは含まれません。${PRIVACY['ja-JP'].secrets}${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -201,7 +201,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}请求由浏览器或扩展程序直接发送到您输入的两个服务器。最近30个请求连同请求头保存在此浏览器中，直到您在历史记录中点击“全部清除”。用“分享状态”生成的链接包含服务器、请求头和请求体，但不包含响应。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}请求由浏览器或扩展程序直接发送到您输入的两个服务器。最近30个请求连同请求头保存在此浏览器中，直到您在历史记录中点击“全部清除”。用“分享状态”生成的链接包含服务器、请求头和请求体，但不包含响应。${PRIVACY['zh-CN'].secrets}${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -249,7 +249,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía las solicitudes directamente a los dos servidores que indiques. Las últimas 30, con encabezados, quedan en este navegador hasta que pulses «Borrar todo» en el historial. Un enlace creado con «Compartir estado» contiene los servidores, los encabezados y el cuerpo, pero no las respuestas. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía las solicitudes directamente a los dos servidores que indiques. Las últimas 30, con encabezados, quedan en este navegador hasta que pulses «Borrar todo» en el historial. Un enlace creado con «Compartir estado» contiene los servidores, los encabezados y el cuerpo, pero no las respuestas. ${PRIVACY['es-ES'].secrets} ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

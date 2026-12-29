@@ -50,7 +50,7 @@ export const curlHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} ${PRIVACY['en-US'].saved} Remove passwords and tokens before you share it. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} ${PRIVACY['en-US'].saved} ${PRIVACY['en-US'].secrets} ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -92,7 +92,7 @@ export const curlHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} ${PRIVACY['ko-KR'].saved} 공유하기 전에 비밀번호와 토큰을 지우세요. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} ${PRIVACY['ko-KR'].saved} ${PRIVACY['ko-KR'].secrets} ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -134,7 +134,7 @@ export const curlHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}${PRIVACY['ja-JP'].saved}共有する前にパスワードとトークンを消してください。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}${PRIVACY['ja-JP'].saved}${PRIVACY['ja-JP'].secrets}${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -176,7 +176,7 @@ export const curlHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}${PRIVACY['zh-CN'].saved}分享前请删除密码和令牌。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}${PRIVACY['zh-CN'].saved}${PRIVACY['zh-CN'].secrets}${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -218,7 +218,7 @@ export const curlHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} ${PRIVACY['es-ES'].saved} Quita las contraseñas y los tokens antes de compartirlo. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} ${PRIVACY['es-ES'].saved} ${PRIVACY['es-ES'].secrets} ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

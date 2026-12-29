@@ -57,6 +57,7 @@ import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { Menu } from '@/components/ui/Menu';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { copyToClipboard } from '@/lib/clipboard';
+import { removeSecrets, type SecretFilter } from '@/lib/secrets';
 import { isCurlCommand } from '@/lib/curl/detectCurl';
 import { parseCurl } from '@/lib/curl/parseCurl';
 import { toast } from 'sonner';
@@ -113,6 +114,39 @@ const withRowIds = (state: ApiTesterState): ApiTesterState => ({
   headers: state.headers.map(withId),
   body: withBodyIds(state.body),
 });
+
+const removeBodySecrets = (
+  body: RequestBody,
+  filter: SecretFilter
+): RequestBody => {
+  switch (body.kind) {
+    case 'text':
+    case 'json':
+      return { ...body, text: filter.body(body.text) };
+    case 'urlencoded':
+      return { ...body, items: filter.pairs(body.items, 'body') };
+    case 'multipart':
+      return {
+        ...body,
+        items: body.items.map((item) => ({
+          ...item,
+          textValue: filter.pair(item.key, item.textValue ?? '', 'body'),
+        })),
+      };
+    default:
+      return body;
+  }
+};
+
+const removeSharedSecrets = (shared: Partial<ApiTesterState>) =>
+  removeSecrets((filter) => ({
+    ...shared,
+    url: filter.url(shared.url ?? ''),
+    queryParams:
+      shared.queryParams && filter.pairs(shared.queryParams, 'parameter'),
+    headers: shared.headers && filter.pairs(shared.headers, 'header'),
+    body: shared.body && removeBodySecrets(shared.body, filter),
+  }));
 
 const ApiTesterTool: React.FC = () => {
   const { t, locale } = useI18n();
@@ -220,6 +254,7 @@ const ApiTesterTool: React.FC = () => {
 
       return shareState;
     },
+    removeSecrets: removeSharedSecrets,
   });
   // Not stored: opening a shared link must not replace the saved request
   const state = React.useMemo(() => withRowIds(storedState), [storedState]);

@@ -208,6 +208,24 @@ export const enUS = {
     urlTooLongTitle: 'Share Link Too Long',
     urlTooLongDescription:
       'The share link is too long ({length} characters, max {maxLength}). Please reduce the input data to create a shareable link.',
+    secretsFound: 'Your input seems to contain passwords, tokens or cookies.',
+    secretsTitle: 'Secrets found',
+    secretsDescription:
+      'Without secrets, the link keeps these names and leaves their values empty. Your own input does not change. With secrets, everyone who has the link can read them.',
+    tooLongWithSecrets: 'With secrets, the link would be too long.',
+    copyWithoutSecrets: 'Copy without secrets',
+    copyWithSecrets: 'Copy with secrets',
+    shareWithoutSecrets: 'Share without secrets',
+    shareWithSecrets: 'Share with secrets',
+    secretKind: {
+      header: 'header',
+      parameter: 'parameter',
+      path: 'URL path',
+      cookie: 'cookies',
+      credentials: 'user name and password',
+      body: 'body',
+      option: 'cURL option',
+    },
   },
   pwa: {
     appReadyOffline: 'App is ready to work offline',
