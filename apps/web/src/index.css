@@ -139,6 +139,32 @@ body {
   height: 100%;
 }
 
+/* No double-tap zoom on controls, so that a second tap is not held back. In the
+   base layer: a class such as touch-none wins. */
+@layer base {
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role='button'],
+  [role='menuitem'],
+  [role='option'],
+  [role='tab'] {
+    touch-action: manipulation;
+  }
+}
+
+/* 1rem, or more where the screen is cut off (notch, home indicator) */
+@utility p-safe-4 {
+  padding: max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
 /* index.html sets color-scheme for the theme. Ads stay light: a frame whose
    scheme differs from that of the page gets an opaque white background. */
 .adsbygoogle {

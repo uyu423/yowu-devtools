@@ -56,7 +56,7 @@ export function HistoryDrawer({
         onClick={onToggle}
         title={showLabel}
         className={cn(
-          'fixed top-1/2 right-0 z-10 flex -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-l-lg',
+          'fixed top-1/2 right-[env(safe-area-inset-right)] z-10 flex -translate-y-1/2 cursor-pointer items-center gap-1.5 rounded-l-lg',
           'border border-r-0 border-control bg-surface px-1.5 py-2 text-xs font-medium text-muted shadow-lg sm:px-2 sm:py-3',
           'transition-colors duration-150 hover:bg-surface-hover hover:text-foreground',
           FOCUS_RING

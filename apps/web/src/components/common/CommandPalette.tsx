@@ -104,7 +104,7 @@ function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 md:pt-[10dvh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-safe-4 md:pt-[10dvh]"
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
       <div
@@ -140,7 +140,10 @@ function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
           <IconButton icon={X} label={t('common.close')} onClick={onClose} />
         </div>
 
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div
+          ref={listRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           <div role="status">
             {options.length === 0 && (
               <EmptyState>

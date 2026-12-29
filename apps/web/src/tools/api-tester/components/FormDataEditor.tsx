@@ -181,7 +181,7 @@ function FileField({ fileName, onChange, disabled }: FileFieldProps) {
       >
         {t('tool.apiTester.chooseFile')}
       </label>
-      <span className="max-w-full truncate text-sm text-muted">
+      <span className="max-w-full truncate text-sm text-muted" title={fileName}>
         {fileName ?? t('tool.apiTester.noFile')}
       </span>
     </div>

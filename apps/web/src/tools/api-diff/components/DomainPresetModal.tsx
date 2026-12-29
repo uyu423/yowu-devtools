@@ -63,8 +63,13 @@ export function DomainPresetModal({
       }}
       renderPreset={(preset) => (
         <>
-          <span className="block truncate font-medium">{preset.title}</span>
-          <span className="block truncate font-mono text-xs text-muted">
+          <span className="block truncate font-medium" title={preset.title}>
+            {preset.title}
+          </span>
+          <span
+            className="block truncate font-mono text-xs text-muted"
+            title={preset.domain}
+          >
             {preset.domain}
           </span>
         </>

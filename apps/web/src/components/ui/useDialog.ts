@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, type RefObject } from 'react';
+import { isTouchDevice } from '@/lib/touch';
 import { getTabStops } from './focusable';
 
 /** Open dialogs, topmost last. Only the topmost one reacts to the keyboard. */
@@ -57,7 +58,11 @@ export function useDialog(
     openDialogs.push(dialog);
     document.addEventListener('keydown', listener);
     // Not with `autoFocus`: that would come before the opener is known
-    (initialFocusRef?.current ?? dialog).focus();
+    const wanted = initialFocusRef?.current;
+    // On a touch device a field would open the keyboard over the dialog
+    const opensKeyboard =
+      wanted?.matches('input, textarea') === true && isTouchDevice();
+    (wanted && !opensKeyboard ? wanted : dialog).focus();
 
     return () => {
       openDialogs.splice(openDialogs.indexOf(dialog), 1);

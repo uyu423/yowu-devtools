@@ -73,13 +73,18 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
       renderPreset={(preset) => (
         <>
           <span className="flex items-baseline gap-2">
-            <span className="truncate font-medium">{preset.name}</span>
+            <span className="truncate font-medium" title={preset.name}>
+              {preset.name}
+            </span>
             <span className="shrink-0 text-xs text-muted">
               {formatDate(preset.createdAt, locale, DAY_WITH_MONTH_NAME)}
             </span>
           </span>
           {preset.description && (
-            <span className="block truncate text-xs text-muted">
+            <span
+              className="block truncate text-xs text-muted"
+              title={preset.description}
+            >
               {preset.description}
             </span>
           )}

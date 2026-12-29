@@ -132,6 +132,9 @@ function App() {
       </AppLayout>
       <Toaster
         position="bottom-center"
+        // Above the home indicator
+        offset={{ bottom: 'max(24px, env(safe-area-inset-bottom))' }}
+        mobileOffset={{ bottom: 'max(16px, env(safe-area-inset-bottom))' }}
         theme={resolvedTheme}
         toastOptions={{
           classNames: { toast: 'bg-surface border border-line text-foreground' },

@@ -205,7 +205,11 @@ export function Select<T extends string = string>({
         aria-expanded={isOpen}
       >
         {Icon && <Icon aria-hidden className="size-4 shrink-0 text-muted" />}
-        <span id={valueId} className="flex-1 truncate text-left">
+        <span
+          id={valueId}
+          title={selectedOption?.label}
+          className="min-w-0 flex-1 truncate text-left"
+        >
           {selectedOption?.label ||
             (placeholder ?? t('common.selectPlaceholder'))}
         </span>
@@ -221,7 +225,7 @@ export function Select<T extends string = string>({
           ref={listRef}
           onKeyDown={handleKeyDown}
           className={cn(
-            'absolute right-0 left-0 z-60 max-h-60 overflow-y-auto',
+            'absolute right-0 left-0 z-60 max-h-60 overflow-y-auto overscroll-contain',
             'rounded-md border border-line bg-surface py-1 shadow-lg',
             direction === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'
           )}

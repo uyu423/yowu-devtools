@@ -488,8 +488,18 @@ Sources:
 - `tabular-nums` where numbers change (progress, counters, time) or stand in columns.
 - Values that the user types back, such as time codes of a video, keep their fixed form.
 
+### Long content
+
+- Design each place for no value, a normal one and a very long one: a URL without spaces, a file name of 200 characters, a list of thousands.
+- A flex or grid child with text has `min-w-0`, else its longest word sets the width of the page.
+- Text that the user reads in full wraps (`break-all` for URLs, paths and hashes). A name in a list may be cut with `truncate`; the full value is in `title`, and choosing the entry shows it in full.
+
 ## Mobile and touch
 
+- Controls have `touch-action: manipulation` (the base layer of `src/index.css`), so a second tap does not zoom. An area that is dragged has `touch-none`.
+- A list or content that scrolls in a dialog, drawer or menu has `overscroll-contain`: the page behind it does not move.
+- The viewport has `viewport-fit=cover`. What stands at an edge of the screen keeps `env(safe-area-inset-*)` free: the app frame, dialogs (`p-safe-4`), drawers, toasts and other `fixed` elements.
+- On a touch device (`isTouchDevice` in `src/lib/touch.ts`) no field takes the focus by itself, because the keyboard would cover the page: `Dialog` focuses itself instead. A field that the user asked for, such as a new row or "Rename", may take it.
 - No horizontal scrolling of the page at 320px. Tables, code and diffs scroll in their own area.
 - A row with a label and a control wraps (`flex flex-wrap`), and a text field in a row can shrink (`flex-1 min-w-0`). `Select` shrinks by itself and cuts its value.
 - Order on small screens: input, options, primary action, error, result.
