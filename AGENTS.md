@@ -142,7 +142,7 @@ Tests or the build fail if a step marked with * is missing.
 
 ### Storage keys
 - Define them in `src/lib/storageKeys.ts` with the prefix **`yowu-devtools:`**, for localStorage and sessionStorage: `common:<name>` for settings, `<toolId>:state` for the state of a tool, `<toolId>:remember-key` for the choice to store its key, `<toolId>:<category>` for its other values (history, presets, `ui:<slot>`), `share:<name>` for what several tools use.
-- The browser can block the storage or run out of space, and stored data can be damaged or newer than the code. Use `src/lib/safeStorage.ts` (enforced by ESLint), for lists `useStoredValue`. They keep in memory what cannot be stored and never replace data they cannot read. Save only when the user changes something, never on mount. The one exception is `removeLegacyKey()`, which takes a secret key out of the storage.
+- The browser can block the storage or run out of space, and stored data can be damaged or newer than the code. Use `src/lib/safeStorage.ts` (enforced by ESLint), for lists `useStoredValue`, for one text `safeLocalStorage.subscribe` with `useSyncExternalStore`; both follow other tabs. They keep in memory what cannot be stored and never replace data they cannot read. Save only when the user changes something, never on mount. The one exception is `removeLegacyKey()`, which takes a secret key out of the storage.
 - `src/storedData.test.tsx` has an example of the data of every key as users have it. Add one for a new key, and convert old data instead of changing its example.
 
 ### API Burst Test and extension

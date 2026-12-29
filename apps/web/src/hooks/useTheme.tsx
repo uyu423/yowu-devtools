@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { ThemeContext } from './themeContext';
 import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
@@ -12,81 +12,44 @@ export interface ThemeContextValue {
   setTheme: (nextTheme: Theme) => void;
 }
 
-const THEME_STORAGE_KEY = STORAGE_KEYS.common.theme;
+const THEME_KEY = STORAGE_KEYS.common.theme;
 const THEME_CLASSES: ResolvedTheme[] = ['light', 'dark'];
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-
-const getStoredTheme = (): Theme => {
-  const saved = safeLocalStorage.read(THEME_STORAGE_KEY);
-  if (saved === 'light' || saved === 'dark' || saved === 'system') {
-    return saved;
-  }
-  return 'system';
+// The choice of the user, also when it is made in another tab or deleted
+const subscribeToChoice = (onChange: () => void) =>
+  safeLocalStorage.subscribe(THEME_KEY, onChange);
+const getChoice = (): Theme => {
+  const saved = safeLocalStorage.read(THEME_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
+};
+const setTheme = (nextTheme: Theme) => {
+  safeLocalStorage.write(THEME_KEY, nextTheme);
 };
 
-const getSystemPreference = (): ResolvedTheme => {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return 'light';
-  }
-
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
+const subscribeToSystem = (onChange: () => void) => {
+  const mediaQuery = window.matchMedia(DARK_QUERY);
+  mediaQuery.addEventListener('change', onChange);
+  return () => mediaQuery.removeEventListener('change', onChange);
 };
-
-const applyThemeClass = (resolvedTheme: ResolvedTheme) => {
-  if (typeof document === 'undefined') return;
-
-  const root = document.documentElement;
-  THEME_CLASSES.forEach((cls) => root.classList.remove(cls));
-  root.classList.add(resolvedTheme);
-};
+const isSystemDark = () => window.matchMedia(DARK_QUERY).matches;
 
 function useProvideTheme(): ThemeContextValue {
-  const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
-  // Track system preference changes to trigger useMemo recalculation
-  const [systemPreferenceCounter, setSystemPreferenceCounter] = useState(0);
-  
-  // Calculate resolved theme using useMemo to avoid setState in effect
-  const resolvedTheme = useMemo<ResolvedTheme>(() => {
-    return theme === 'system' ? getSystemPreference() : theme;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, systemPreferenceCounter]);
+  const theme = useSyncExternalStore(subscribeToChoice, getChoice);
+  const systemTheme = useSyncExternalStore(subscribeToSystem, isSystemDark)
+    ? 'dark'
+    : 'light';
+  const resolvedTheme = theme === 'system' ? systemTheme : theme;
 
   useEffect(() => {
-    applyThemeClass(resolvedTheme);
+    const { classList } = document.documentElement;
+    classList.remove(...THEME_CLASSES);
+    classList.add(resolvedTheme);
   }, [resolvedTheme]);
 
-  // Subscribe to system preference only when theme === 'system'
-  // Update counter state in event handler (acceptable, not in effect body)
-  useEffect(() => {
-    if (theme !== 'system' || typeof window === 'undefined') {
-      return;
-    }
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      // Update counter to trigger useMemo recalculation
-      // This is in an event handler callback, not directly in effect body
-      setSystemPreferenceCounter((prev) => prev + 1);
-    };
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [theme]);
-
-  const setThemeValue = useCallback((nextTheme: Theme) => {
-    setTheme(nextTheme);
-    safeLocalStorage.write(THEME_STORAGE_KEY, nextTheme);
-  }, []);
-
   return useMemo(
-    () => ({
-      theme,
-      resolvedTheme,
-      setTheme: setThemeValue,
-    }),
-    [theme, resolvedTheme, setThemeValue]
+    () => ({ theme, resolvedTheme, setTheme }),
+    [theme, resolvedTheme]
   );
 }
 

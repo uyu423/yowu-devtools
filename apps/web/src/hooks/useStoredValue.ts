@@ -1,29 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { safeLocalStorage } from '@/lib/safeStorage';
-import { changeStored, loadStored, type StoredFormat } from '@/lib/storedValue';
+import {
+  changeStored,
+  getStoredSource,
+  type StoredFormat,
+} from '@/lib/storedValue';
 
 /**
- * A stored value and a function to change it. Call the function from handlers
- * only: it saves at once. It starts from what is stored now, so it can also be
- * called after a request, and changes of other tabs are kept.
+ * A stored value and a function to change it. Every component on the page and
+ * every tab shows the same value. Call the function from handlers only: it saves
+ * at once. It starts from what is stored now, so it can also be called after a
+ * request, and changes of other tabs are kept.
  */
 export function useStoredValue<T>(format: StoredFormat<T>) {
-  const [value, setValue] = useState(() => loadStored(format));
-
-  // Another tab changed the value. A cleared storage has no key.
-  useEffect(() => {
-    const onStorage = ({ key }: StorageEvent) => {
-      if (key === format.key || key === null) setValue(loadStored(format));
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, [format]);
-
+  const { subscribe, getValue } = getStoredSource(format);
+  const value = useSyncExternalStore(subscribe, getValue);
   const change = useCallback(
-    (update: (current: T) => T) => setValue(changeStored(format, update)),
+    (update: (current: T) => T) => changeStored(format, update),
     [format]
   );
-
   return [value, change] as const;
 }
 

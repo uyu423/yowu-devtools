@@ -350,9 +350,11 @@ describe('collapsed mode', () => {
     const { container } = renderSidebar({ isCollapsed: true });
     const link = container.querySelector<HTMLAnchorElement>('a[href="/hash/"]')!;
     act(() => link.focus());
+    // In another tab
+    seedFavorites('json');
     act(() => {
       window.dispatchEvent(
-        new CustomEvent('favorites-changed', { detail: ['json'] })
+        new StorageEvent('storage', { key: STORAGE_KEYS.common.favorites })
       );
     });
     expect(container.querySelectorAll('a[href="/json/"]')).toHaveLength(2);
