@@ -1875,11 +1875,6 @@ export const koKR = {
         jsonHint: 'JSON 형식 (자동으로 Content-Type 설정)',
         formHint: 'URL 인코딩 폼 데이터 (key=value&...)',
       },
-      auth: { basic: 'Basic Auth' },
-      privacy: {
-        shareIncludeHeaders: '공유 링크에 헤더 포함',
-        shareIncludeAuth: '공유 링크에 인증 정보 포함',
-      },
       results: {
         summary: '요약',
         details: '상세',

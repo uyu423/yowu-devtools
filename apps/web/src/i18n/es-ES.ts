@@ -1942,8 +1942,6 @@ export const esES = {
         jsonHint: 'Formato JSON (establece Content-Type automáticamente)',
         formHint: 'Datos de formulario URL-encoded (key=value&...)',
       },
-      auth: { basic: 'Basic Auth' },
-      privacy: { shareIncludeHeaders: 'Incluir encabezados en enlace', shareIncludeAuth: 'Incluir auth en enlace' },
       results: {
         summary: 'Resumen',
         details: 'Detalles',

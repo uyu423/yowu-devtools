@@ -1878,8 +1878,6 @@ export const jaJP = {
         jsonHint: 'JSON形式（Content-Typeを自動設定）',
         formHint: 'URLエンコードフォームデータ（key=value&...）',
       },
-      auth: { basic: 'Basic Auth' },
-      privacy: { shareIncludeHeaders: '共有リンクにヘッダーを含める', shareIncludeAuth: '共有リンクに認証情報を含める' },
       results: {
         summary: '概要',
         details: '詳細',

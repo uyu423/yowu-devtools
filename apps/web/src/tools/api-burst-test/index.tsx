@@ -37,6 +37,7 @@ import type {
   RateLimit,
 } from './types';
 import { Flame } from 'lucide-react';
+import { TOOL_OPTIONS } from './state';
 import {
   createBurstHeaderItem,
   createBurstParamItem,
@@ -57,7 +58,6 @@ import { ToolHeader } from '@/components/common/ToolHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
-import { removeSecrets } from '@/lib/secrets';
 import { cn } from '@/lib/utils';
 import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 // Import extension hook from shared hooks
@@ -71,18 +71,6 @@ import { useToolState } from '@/hooks/useToolState';
 const isMac =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-
-const removeSharedSecrets = (shared: Partial<ApiBurstTestState>) =>
-  removeSecrets((filter) => ({
-    ...shared,
-    url: filter.url(shared.url ?? ''),
-    params: shared.params && filter.pairs(shared.params, 'parameter'),
-    headers: shared.headers && filter.pairs(shared.headers, 'header'),
-    body: shared.body && {
-      ...shared.body,
-      text: filter.body(shared.body.text),
-    },
-  }));
 
 /** Number of parameters or headers that are sent */
 const renderCount = (items: { key: string; enabled: boolean }[]) => {
@@ -101,55 +89,11 @@ const ApiBurstTestTool: React.FC = () => {
     copyShareLink,
     shareViaWebShare,
     getShareStateInfo,
-  } = useToolState<ApiBurstTestState>('api-burst-test', DEFAULT_BURST_STATE, {
-    shareStateFilter: ({
-      url,
-      method,
-      params,
-      headers,
-      body,
-      concurrency,
-      loadMode,
-      rateLimit,
-      timeoutMs,
-      useHttp2,
-      bodyHandling,
-      sharePrivacy,
-    }) => {
-      const shareState: Record<string, unknown> = {
-        url,
-        method,
-        concurrency,
-        loadMode,
-        rateLimit,
-        timeoutMs,
-        useHttp2,
-        bodyHandling,
-      };
-
-      // Include params if any
-        if (params.length > 0) {
-          shareState.params = params
-            .filter((p) => p.enabled && p.key)
-            .map(({ key, value, enabled }) => ({ key, value, enabled }));
-        }
-
-        // Include headers only if privacy allows
-        if (sharePrivacy.includeHeaders && headers.length > 0) {
-          shareState.headers = headers
-            .filter((h) => h.enabled && h.key)
-            .map(({ key, value, enabled }) => ({ key, value, enabled }));
-        }
-
-      // Include body if not empty
-      if (body.text.trim()) {
-        shareState.body = body;
-      }
-
-      return shareState;
-    },
-    removeSecrets: removeSharedSecrets,
-  });
+  } = useToolState<ApiBurstTestState>(
+    'api-burst-test',
+    DEFAULT_BURST_STATE,
+    TOOL_OPTIONS
+  );
 
   const params = React.useMemo(() => withItemIds(state.params), [state.params]);
   const headers = React.useMemo(() => withItemIds(state.headers), [state.headers]);

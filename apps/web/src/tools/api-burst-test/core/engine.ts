@@ -170,13 +170,6 @@ function buildHeaders(state: ApiBurstTestState): Record<string, string> {
     }
   }
 
-  // Add Basic Auth
-  if (state.auth) {
-    // btoa only accepts characters up to U+00FF, so encode the UTF-8 bytes
-    const credentials = new TextEncoder().encode(`${state.auth.username}:${state.auth.password}`);
-    headers['Authorization'] = `Basic ${btoa(String.fromCharCode(...credentials))}`;
-  }
-
   return headers;
 }
 

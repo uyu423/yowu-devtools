@@ -39,12 +39,6 @@ export interface BurstParamItem {
   enabled: boolean;
 }
 
-// Basic authentication
-export interface BasicAuth {
-  username: string;
-  password: string;
-}
-
 // Request body configuration
 export interface BurstBody {
   mode: BurstBodyMode;
@@ -64,12 +58,6 @@ export interface RateLimit {
   qps: number;  // Queries per second
 }
 
-// Share link privacy settings
-export interface SharePrivacy {
-  includeHeaders: boolean;
-  includeAuth: boolean;
-}
-
 // Main state for API Burst Test tool
 export interface ApiBurstTestState {
   // Request configuration
@@ -78,7 +66,6 @@ export interface ApiBurstTestState {
   params: BurstParamItem[];
   headers: BurstHeaderItem[];
   body: BurstBody;
-  auth: BasicAuth | null;
   includeCookies: boolean;  // Include cookies in requests (requires extension)
   
   // Load configuration
@@ -88,12 +75,6 @@ export interface ApiBurstTestState {
   rateLimit: RateLimit;
   timeoutMs: number;
   bodyHandling: BodyHandlingMode;  // How to handle response body (performance optimization)
-  
-  // Privacy settings
-  sharePrivacy: SharePrivacy;
-  
-  // UI state (excluded from share)
-  acknowledged: boolean;  // User acknowledged responsible use
 }
 
 // Latency metrics
@@ -257,7 +238,6 @@ export const DEFAULT_BURST_STATE: ApiBurstTestState = {
   params: [],
   headers: [],
   body: { mode: 'raw', text: '' },
-  auth: null,
   includeCookies: false,
   concurrency: 5,  // Default concurrency
   useHttp2: false, // Default to HTTP/1.1 mode
@@ -265,8 +245,6 @@ export const DEFAULT_BURST_STATE: ApiBurstTestState = {
   rateLimit: { type: 'none', qps: 100 },
   timeoutMs: 10000,
   bodyHandling: 'cancel',  // Default to cancel for best performance
-  sharePrivacy: { includeHeaders: false, includeAuth: false },
-  acknowledged: false,
 };
 
 // Methods that don't support body

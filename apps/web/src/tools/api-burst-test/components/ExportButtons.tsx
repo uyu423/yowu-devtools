@@ -98,14 +98,6 @@ export const ExportButtons: React.FC<ExportButtonsProps> = ({
       }
     }
     
-    // Basic auth: -a (username:password)
-    // Note: If username or password contains special chars, they should be escaped
-    if (state.auth?.username) {
-      const escapedUser = escapeShellArg(state.auth.username);
-      const escapedPass = escapeShellArg(state.auth.password || '');
-      parts.push(`-a "${escapedUser}:${escapedPass}"`);
-    }
-    
     // URL (with query params) - must be last
     const enabledParams = state.params.filter(p => p.enabled && p.key);
     const url = enabledParams.length > 0 ? appendQueryParams(state.url, enabledParams) : state.url;

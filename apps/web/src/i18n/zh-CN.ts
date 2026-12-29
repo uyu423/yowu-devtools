@@ -1759,8 +1759,6 @@ export const zhCN = {
         jsonHint: 'JSON格式（自动设置Content-Type）',
         formHint: 'URL编码表单数据（key=value&...）',
       },
-      auth: { basic: 'Basic Auth' },
-      privacy: { shareIncludeHeaders: '分享链接包含请求头', shareIncludeAuth: '分享链接包含认证信息' },
       results: {
         summary: '概要',
         details: '详情',

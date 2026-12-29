@@ -371,10 +371,9 @@ describe('ExportButtons', () => {
       headers: [createBurstHeaderItem('X-A', 'say "hi"'), { ...createBurstHeaderItem('X-Off', '1'), enabled: false }],
       params: [createBurstParamItem('q', 'a b')],
       body: { mode: 'json', text: '{"a":"\\n"}' },
-      auth: { username: 'me', password: 'p"w' },
     })).toBe(
       'hey -z 15s -c 4 -q 25 -h2 -m POST -H "X-A: say \\"hi\\"" ' +
-      '-d "{\\"a\\":\\"\\\\n\\"}" -T "application/json" -a "me:p\\"w" "https://a.test/x?v=1&q=a%20b"'
+      '-d "{\\"a\\":\\"\\\\n\\"}" -T "application/json" "https://a.test/x?v=1&q=a%20b"'
     );
   });
 
@@ -391,10 +390,8 @@ describe('ExportButtons', () => {
     expect(await heyCommand({ ...form, body: { mode: 'raw', text: 'a=1' } })).not.toContain('-T');
   });
 
-  it('leaves out the body for GET and accepts an empty password', async () => {
-    const command = await heyCommand({ body: { mode: 'raw', text: 'x' }, auth: { username: 'me', password: '' } });
-    expect(command).not.toContain('-d');
-    expect(command).toContain('-a "me:"');
+  it('leaves out the body for GET', async () => {
+    expect(await heyCommand({ body: { mode: 'raw', text: 'x' } })).not.toContain('-d');
   });
 
   it('protects special characters from the shell', async () => {

@@ -1921,15 +1921,6 @@ export const enUS = {
         jsonHint: 'JSON format (auto sets Content-Type)',
         formHint: 'URL-encoded form data (key=value&...)',
       },
-      // Auth
-      auth: {
-        basic: 'Basic Auth',
-      },
-      // Privacy
-      privacy: {
-        shareIncludeHeaders: 'Include headers in share link',
-        shareIncludeAuth: 'Include auth in share link',
-      },
       // Results
       results: {
         summary: 'Summary',

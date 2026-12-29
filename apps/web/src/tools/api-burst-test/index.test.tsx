@@ -90,8 +90,8 @@ describe('running a test', () => {
     await waitFor(() => expect(runButton().disabled).toBe(false));
   });
 
-  it('runs with fractional concurrency and non-Latin credentials from saved settings', async () => {
-    store({ concurrency: 2.5, auth: { username: '사용자', password: 'pw' } });
+  it('runs with fractional concurrency from saved settings', async () => {
+    store({ concurrency: 2.5 });
     renderApp(<Tool />);
     startRun();
     expect(await screen.findByText('Status code distribution')).toBeTruthy();
@@ -352,24 +352,41 @@ describe('share link', () => {
   };
   const headers = [createBurstHeaderItem('Authorization', 'secret'), { ...createBurstHeaderItem('X-Off', '1'), enabled: false }];
 
-  it('leaves out headers, credentials and empty fields', async () => {
-    const shared = await share({ headers, auth: { username: 'u', password: 'secret' } });
+  it('leaves out headers and empty fields', async () => {
+    const shared = await share({ headers });
     expect(shared).toMatchObject({ url: TARGET, method: 'GET', concurrency: 1 });
     expect(JSON.stringify(shared)).not.toContain('secret');
     expect(shared).not.toHaveProperty('body');
     expect(shared).not.toHaveProperty('params');
   });
 
-  it('includes active parameters, the body and headers that may be shared', async () => {
+  it('includes active parameters and the body', async () => {
     const shared = await share({
-      headers,
-      sharePrivacy: { includeHeaders: true, includeAuth: false },
       params: [createBurstParamItem('q', '1'), createBurstParamItem('', 'nameless')],
       body: { mode: 'json', text: '{}' },
-    }, 'Copy with secrets');
+    });
     expect(shared.params).toMatchObject([{ key: 'q', value: '1', enabled: true }]);
-    expect(shared.headers).toMatchObject([{ key: 'Authorization', value: 'secret', enabled: true }]);
     expect(shared.body).toEqual({ mode: 'json', text: '{}' });
+  });
+
+  it('opens a link of an old version and forgets its credentials', async () => {
+    const hash = buildShareHash({
+      v: 1, tool: 'api-burst-test',
+      state: {
+        url: TARGET, concurrency: 1, loadMode: { type: 'requests', n: 1, durationMs: 1000 },
+        auth: { username: 'u', password: 'old secret' },
+        sharePrivacy: { includeHeaders: true, includeAuth: true },
+        acknowledged: true,
+      },
+    });
+    const { user } = renderApp(<Tool />, `/api-burst-test/${hash}`);
+    await user.type(screen.getByDisplayValue(TARGET), '/1');
+    expect(stored().url).toBe(`${TARGET}/1`);
+    for (const field of ['auth', 'sharePrivacy', 'acknowledged']) expect(stored()).not.toHaveProperty(field);
+    // The link cannot answer the question whether the server may be tested
+    startRun();
+    expect(await screen.findByText('Status code distribution')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`${TARGET}/1`, expect.objectContaining({ headers: {} }));
   });
 });
 
