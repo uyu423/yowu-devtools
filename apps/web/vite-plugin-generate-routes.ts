@@ -1,7 +1,24 @@
 import fs from 'fs';
 import path from 'path';
 import type { Plugin } from 'vite';
-import { generateSiteFiles } from './site-files';
+import { generateSiteFiles, generateToolInfoFiles } from './site-files';
+
+/** Serves the texts below the tools in development, where dist/ is not used. */
+export function serveToolInfo(): Plugin {
+  return {
+    name: 'serve-tool-info',
+    apply: 'serve',
+    configureServer(server) {
+      const files = generateToolInfoFiles();
+      server.middlewares.use((req, res, next) => {
+        const content = files[(req.url ?? '').split('?')[0].slice(1)];
+        if (!content) return next();
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(content);
+      });
+    },
+  };
+}
 
 /** Writes the per-page HTML and the other site files to dist/ after the build. */
 export function generateRoutes(): Plugin {

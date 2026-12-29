@@ -128,12 +128,11 @@ describe('language', () => {
       expect(
         [...doc.querySelectorAll('h2')].map((h2) => h2.textContent),
         address
-      ).toEqual([
-        ...(path === '/'
+      ).toEqual(
+        path === '/'
           ? [whyItExists, availableTools]
-          : [texts.features, texts.relatedTools]),
-        texts.otherLanguages,
-      ]);
+          : [texts.features, texts.relatedTools]
+      );
     }
   });
 
@@ -193,30 +192,20 @@ describe('content', () => {
     }
   });
 
-  it('links to existing pages in its language and to the other languages', () => {
+  it('links to other existing pages in its language', () => {
     for (const { doc, locale, path, address } of pages) {
-      const links = [...doc.querySelectorAll('#static-content a')];
-      const href = (link: Element) => link.getAttribute('href')!;
-      for (const link of links) {
-        expect(href(link), address).toMatch(/^\/(.*\/)?$/);
-        expect(fileOf(href(link)), `${address} -> ${href(link)}`).toBeTruthy();
-      }
-      const isLanguage = (link: Element) => link.hasAttribute('hreflang');
-      expect(
-        links
-          .filter(isLanguage)
-          .map((link) => [link.getAttribute('hreflang'), href(link)])
-      ).toEqual(
-        locales
-          .filter((code) => code !== locale)
-          .map((code) => [code, buildLocalePath(code, path)])
+      const hrefs = [...doc.querySelectorAll('#static-content a')].map(
+        (link) => link.getAttribute('href')!
       );
-
-      const others = links.filter((link) => !isLanguage(link)).map(href);
       const own = toolPaths.map((tool) => buildLocalePath(locale, tool));
-      expect(others.filter((other) => !own.includes(other)), address).toEqual([]);
-      expect(others).not.toContain(address);
-      if (path === '/') expect(new Set(others).size).toBe(21);
+      for (const href of hrefs) {
+        expect(own, address).toContain(href);
+        expect(href).toMatch(/^\/(.*\/)?$/);
+        expect(fileOf(href), `${address} -> ${href}`).toBeTruthy();
+      }
+      expect(hrefs).not.toContain(address);
+      // Home page: all tools. Tools: home page and at least three tools
+      expect(new Set(hrefs).size).toBeGreaterThanOrEqual(path === '/' ? 21 : 4);
     }
   });
 });
@@ -380,6 +369,22 @@ describe('scripts in the page', () => {
     fail('module');
     expect(root.hasAttribute('data-js')).toBe(false);
   });
+});
+
+it('has one small file per tool and language for the running app', () => {
+  const names = Object.keys(files).filter((name) =>
+    name.startsWith('tool-info/')
+  );
+  expect(names.sort()).toEqual(
+    locales
+      .flatMap((locale) =>
+        tools.map(({ id }) => `tool-info/${locale}/${id}.json`)
+      )
+      .sort()
+  );
+  for (const name of names) {
+    expect(new Blob([files[name]]).size, name).toBeLessThan(2500);
+  }
 });
 
 it('gives the service worker a page without content', () => {

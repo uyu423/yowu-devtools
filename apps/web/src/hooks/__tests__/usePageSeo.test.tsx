@@ -1,10 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '@/App';
+import { buildLocalePath } from '@/lib/i18nUtils';
 import { renderApp } from '@/test/renderApp';
 import {
   expectHeadingOrder,
+  fetchSiteFile,
   fileOf,
+  linesOf,
   locales,
   pages,
   parse,
@@ -20,6 +23,7 @@ function load(address: string) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(fetchSiteFile));
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
   // jsdom has no canvas; Image Studio asks it for the supported formats
@@ -31,10 +35,16 @@ afterEach(() =>
   document.head.querySelectorAll(TAGS).forEach((tag) => tag.remove())
 );
 
+const textAndLink = (element: Element) => [
+  element.textContent,
+  element.querySelector('a')?.getAttribute('href') ??
+    element.getAttribute('href'),
+];
+
 it.each(locales)(
-  'has the titles, heading and description of the HTML in %s',
+  'shows what the HTML of each page says in %s',
   { timeout: 180_000 },
-  (locale) => {
+  async (locale) => {
     for (const { doc, address, path } of pages.filter(
       (page) => page.locale === locale
     )) {
@@ -44,15 +54,38 @@ it.each(locales)(
       expect(seoOf(document), address).toEqual(seoOf(doc));
 
       const main = screen.getByRole('main');
+      const root = doc.getElementById('static-content')!;
+      if (path === '/') {
+        // On the home page each tool is one large link
+        const list = root.querySelector('ul:last-of-type')!;
+        const cards = [...main.querySelectorAll('a.group')];
+        expect(cards.map(textAndLink)).toEqual(
+          [...list.children].map(textAndLink)
+        );
+        list.remove();
+        // The app shows more, for example shortcuts, but nothing is missing
+        const shown = linesOf(main);
+        let position = -1;
+        for (const line of linesOf(root)) {
+          const next = shown.indexOf(line, position + 1);
+          expect(next, `${address}: ${line}`).toBeGreaterThan(position);
+          position = next;
+        }
+      } else {
+        const [home, homeLink, name, description, ...below] = linesOf(root);
+        // In the app the link to the home page is at the top of the sidebar
+        expect(homeLink).toBe(`${home} -> ${buildLocalePath(locale, '/')}`);
+        expect(linesOf(document.body)).toContain(homeLink);
+        expect(linesOf(main).slice(0, 2), address).toEqual([name, description]);
+
+        const heading = await within(main).findByRole('heading', {
+          name: doc.querySelector('h2')!.textContent!,
+        });
+        const section = heading.closest('section')!.parentElement!;
+        expect(linesOf(section), address).toEqual(below);
+        expect(below.length).toBeGreaterThan(12);
+      }
       expectHeadingOrder(document.body, address);
-      const heading = main.querySelector('h1')!.textContent!;
-      const name = doc.querySelector('h1')!.textContent!;
-      // The home page has the version next to its name
-      if (path === '/') expect(heading.startsWith(name)).toBe(true);
-      else expect(heading, address).toBe(name);
-      expect(main.textContent, address).toContain(
-        doc.querySelector('h1 + p')!.textContent!
-      );
       unmount();
     }
   }
