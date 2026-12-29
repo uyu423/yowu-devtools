@@ -1,13 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ToolHeader } from '@/components/common/ToolHeader';
+import { Button } from '@/components/ui/Button';
+import { Spinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { toolLoader } from '@/lib/toolLoader';
 import { cn } from '@/lib/utils';
 import { getToolI18nKey } from '@/tools';
 import type { ToolDefinition } from '@/tools/types';
-
-const BUTTON =
-  'min-h-11 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 /**
  * Fills the page while the tool is loading, with the heading where the tool
@@ -43,36 +43,22 @@ function ToolLoading({ tool }: { tool: ToolDefinition }) {
         isLoading
       />
       {hasFailed ? (
-        <div role="alert" className="text-gray-700 dark:text-gray-300">
-          <p className="font-medium">{t('common.toolLoadFailed')}</p>
-          <p className="mt-1 text-sm">{t('common.toolLoadFailedHint')}</p>
+        <>
+          <ErrorBanner
+            message={t('common.toolLoadFailed')}
+            details={t('common.toolLoadFailedHint')}
+          />
           <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setAttempt(attempt + 1)}
-              className={cn(BUTTON, 'bg-blue-600 text-white hover:bg-blue-700')}
-            >
+            <Button variant="primary" onClick={() => setAttempt(attempt + 1)}>
               {t('common.tryAgain')}
-            </button>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className={cn(
-                BUTTON,
-                'border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
+            </Button>
+            <Button onClick={() => window.location.reload()}>
               {t('common.reloadPage')}
-            </button>
+            </Button>
           </div>
-        </div>
+        </>
       ) : (
-        <p
-          role="status"
-          className="appear-late text-sm text-gray-500 dark:text-gray-400"
-        >
-          {t('common.loading')}
-        </p>
+        <Spinner className="justify-start" />
       )}
     </div>
   );

@@ -76,7 +76,7 @@ export const CutPanel: React.FC<CutPanelProps> = ({
     <div className={cn('space-y-4', disabled && 'opacity-50 pointer-events-none')} data-step="cut">
       {/* Segment List */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <label className="text-xs font-medium text-gray-700 dark:text-gray-300">
             {t('tool.videoStudio.cut.segmentsToRemove')}
           </label>
@@ -99,7 +99,7 @@ export const CutPanel: React.FC<CutPanelProps> = ({
             {cutSegments.map((segment, index) => (
               <div
                 key={segment.id}
-                className="flex items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800/50 rounded-md"
+                className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 dark:bg-gray-800/50 rounded-md"
               >
                 <span className="text-xs font-medium text-gray-500 dark:text-gray-400 w-4">
                   {index + 1}

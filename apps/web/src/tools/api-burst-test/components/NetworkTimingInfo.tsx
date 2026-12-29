@@ -5,10 +5,11 @@
  * Helps users understand the difference between tool measurements and actual network latency.
  */
 
-import React from 'react';
-import { Globe, Clock, Timer, AlertCircle, HelpCircle } from 'lucide-react';
+import React, { useId } from 'react';
+import { Globe, Clock, Timer, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useI18n } from '@/hooks/useI18nHooks';
 import type { NetworkTimingInfo as NetworkTimingInfoType, LatencyMetrics } from '../types';
 import { formatDuration } from '../types';
@@ -25,6 +26,7 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
   className,
 }) => {
   const { t } = useI18n();
+  const id = useId();
 
   const hasTimingData =
     networkTiming.avgNetworkLatencyMs !== null ||
@@ -59,16 +61,11 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
     >
       <div className="flex items-center gap-2 mb-3">
         <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-        <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-          {t('tool.apiBurstTest.networkTiming.title')}
-        </h2>
-        <Tooltip
-          content={t('tool.apiBurstTest.tooltip.networkTiming')}
-          position="right"
-          nowrap={false}
-        >
-          <HelpCircle className="w-3.5 h-3.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-help" />
-        </Tooltip>
+        <OptionLabel tooltip={t('tool.apiBurstTest.tooltip.networkTiming')}>
+          <h2 className="text-sm font-semibold">
+            {t('tool.apiBurstTest.networkTiming.title')}
+          </h2>
+        </OptionLabel>
       </div>
 
       {!hasTimingData ? (
@@ -107,15 +104,13 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
           <div className="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-1.5 mb-1">
               <Timer className="w-3.5 h-3.5 text-gray-500" />
-              <span className="text-xs text-gray-500 dark:text-gray-400">
+              <span id={`${id}-tool`} className="text-xs text-muted">
                 {t('tool.apiBurstTest.networkTiming.toolLatency')}
               </span>
-              <Tooltip
+              <HelpTip
                 content={t('tool.apiBurstTest.networkTiming.toolLatencyNote')}
-                position="top"
-              >
-                <HelpCircle className="w-3 h-3 text-gray-400 cursor-help" />
-              </Tooltip>
+                labelId={`${id}-tool`}
+              />
             </div>
             <p className="text-lg font-bold text-gray-900 dark:text-gray-100">
               {formatDuration(toolLatency.avg)}
@@ -156,16 +151,13 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
                       : 'text-gray-500'
                   )}
                 />
-                <span className="text-xs text-gray-500 dark:text-gray-400">
+                <span id={`${id}-stalled`} className="text-xs text-muted">
                   {t('tool.apiBurstTest.networkTiming.avgStalled')}
                 </span>
-                <Tooltip
+                <HelpTip
                   content={t('tool.apiBurstTest.tooltip.stalledTime')}
-                  position="top"
-                  nowrap={false}
-                >
-                  <HelpCircle className="w-3 h-3 text-gray-400 cursor-help" />
-                </Tooltip>
+                  labelId={`${id}-stalled`}
+                />
               </div>
               <p
                 className={cn(

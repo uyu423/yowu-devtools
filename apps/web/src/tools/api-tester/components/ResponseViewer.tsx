@@ -5,14 +5,20 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { Copy, Download, Check, Clock, Database, FileType, ExternalLink, ChevronDown, ChevronUp, FileJson, FileCode2, Loader2 } from 'lucide-react';
+import { Clock, Database, Download, FileCode2, FileJson, FileType, Send } from 'lucide-react';
 import type { ResponseData } from '../types';
 import { getStatusColor, getStatusText, formatBytes } from '../types';
 import { base64ToBytes, parseResponseBody } from '../utils';
-import { copyToClipboard } from '@/lib/clipboard';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { JsonTreeView } from '@/components/common/JsonTreeView';
+import { Button } from '@/components/ui/Button';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Spinner } from '@/components/ui/Spinner';
+import { Tabs } from '@/components/ui/Tabs';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -41,9 +47,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('body');
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
-  const [copied, setCopied] = useState(false);
-  const [showErrorDetails, setShowErrorDetails] = useState(false);
-  const [isNavigating, setIsNavigating] = useState<'json' | 'yaml' | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
 
@@ -84,37 +88,19 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
     return parseResponseBody(response.body, contentType);
   }, [response]);
 
-  // Get pretty formatted data for copy
-  const getPrettyData = useCallback(() => {
+  // The visible tab. JSON is always copied formatted, files as Base64.
+  const textToCopy = useMemo(() => {
+    if (activeTab === 'headers') {
+      return Object.entries(response?.headers || {})
+        .map(([k, v]) => `${k}: ${v}`)
+        .join('\n');
+    }
     if (!parsedBody) return '';
     if (parsedBody.type === 'image' || parsedBody.type === 'binary') {
       return response?.body?.data || '';
     }
     return parsedBody.data;
-  }, [parsedBody, response]);
-
-  const handleCopy = async () => {
-    let textToCopy = '';
-    
-    if (activeTab === 'body') {
-      // Always copy pretty formatted data for body
-      textToCopy = getPrettyData();
-    } else if (activeTab === 'headers') {
-      const headersText = Object.entries(response?.headers || {})
-        .map(([k, v]) => `${k}: ${v}`)
-        .join('\n');
-      textToCopy = headersText;
-    }
-    
-    const isCopied = await copyToClipboard(
-      textToCopy,
-      t('common.copiedToClipboard'),
-      t('common.unableToCopy')
-    );
-    if (!isCopied) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  }, [activeTab, parsedBody, response]);
 
   const handleDownload = (data: BlobPart, filename: string, mimeType: string) => {
     const blob = new Blob([data], { type: mimeType });
@@ -130,7 +116,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
   const handleOpenInJsonViewer = useCallback(() => {
     if (!parsedBody || parsedBody.type !== 'json' || isNavigating) return;
     
-    setIsNavigating('json');
+    setIsNavigating(true);
     
     try {
       const shareState = {
@@ -147,7 +133,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
       navigate(targetPath, { state: shareState });
     } catch (error) {
       console.error('Failed to navigate to JSON Viewer:', error);
-      setIsNavigating(null);
+      setIsNavigating(false);
     }
   }, [parsedBody, navigate, isNavigating, locale]);
 
@@ -155,7 +141,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
   const handleOpenInYamlConverter = useCallback(() => {
     if (!parsedBody || parsedBody.type !== 'yaml' || isNavigating) return;
     
-    setIsNavigating('yaml');
+    setIsNavigating(true);
     
     try {
       const shareState = {
@@ -170,7 +156,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
       navigate(targetPath, { state: shareState });
     } catch (error) {
       console.error('Failed to navigate to YAML Converter:', error);
-      setIsNavigating(null);
+      setIsNavigating(false);
     }
   }, [parsedBody, navigate, isNavigating, locale]);
 
@@ -185,71 +171,30 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">
-        <div className="flex items-center gap-2">
-          <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-300 dark:border-gray-600 border-t-blue-600" />
-          <span>{t('tool.apiTester.sendingRequest')}</span>
-        </div>
-      </div>
+      <Spinner label={t('tool.apiTester.sendingRequest')} className="h-64" />
     );
   }
 
   if (!response) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-400 dark:text-gray-500">
-        <span>{t('tool.apiTester.sendRequestToSee')}</span>
-      </div>
+      <EmptyState icon={Send} className="h-64">
+        {t('tool.apiTester.sendRequestToSee')}
+      </EmptyState>
     );
   }
 
   // Network/CORS error (not HTTP error)
   if (response.error && !response.status) {
     return (
-      <div className="p-4 space-y-4">
-        <div className="flex items-center gap-4 text-red-600 dark:text-red-400">
-          <span className="font-semibold">{t('common.error')}</span>
-          {response.timingMs !== undefined && (
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              {response.timingMs}ms
-            </span>
-          )}
-        </div>
-        <div className="p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-          <div className="font-mono text-sm text-red-700 dark:text-red-300">
-            {response.error.code}
-          </div>
-          <div className="mt-2 text-sm text-red-600 dark:text-red-400">
-            {getErrorMessage(response.error)}
-          </div>
-          
-          {/* Error Details Toggle */}
-          {response.error.details && (
-            <div className="mt-4">
-              <button
-                onClick={() => setShowErrorDetails(!showErrorDetails)}
-                className="flex items-center gap-1 text-sm text-red-500 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
-              >
-                {showErrorDetails ? (
-                  <>
-                    <ChevronUp className="w-4 h-4" />
-                    {t('tool.apiTester.hideErrorDetails')}
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-4 h-4" />
-                    {t('tool.apiTester.showErrorDetails')}
-                  </>
-                )}
-              </button>
-              
-              {showErrorDetails && (
-                <pre className="mt-2 p-3 bg-red-100 dark:bg-red-900/30 rounded-sm text-xs font-mono text-red-800 dark:text-red-200 overflow-auto whitespace-pre-wrap break-words max-h-64">
-                  {response.error.details}
-                </pre>
-              )}
-            </div>
-          )}
-        </div>
+      <div className="space-y-2 p-4">
+        <ErrorBanner
+          message={getErrorMessage(response.error)}
+          details={response.error.code}
+          technicalDetails={response.error.details}
+        />
+        {response.timingMs !== undefined && (
+          <p className="text-sm text-muted">{response.timingMs}ms</p>
+        )}
       </div>
     );
   }
@@ -299,135 +244,59 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1 px-4 py-2 border-b border-gray-200 dark:border-gray-700">
-        <button
-          onClick={() => setActiveTab('body')}
-          className={cn(
-            'px-2 sm:px-3 py-1 text-sm rounded-md transition-colors',
-            activeTab === 'body'
-              ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-          )}
-        >
-          {t('tool.apiTester.responseBody')}
-        </button>
-        <button
-          onClick={() => setActiveTab('headers')}
-          className={cn(
-            'px-2 sm:px-3 py-1 text-sm rounded-md transition-colors',
-            activeTab === 'headers'
-              ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-          )}
-        >
-          {t('tool.apiTester.responseHeaders')} ({Object.keys(response.headers || {}).length})
-        </button>
-
-        {/* View mode and action buttons */}
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          {/* View mode (only for body tab with JSON) */}
-          {activeTab === 'body' && parsedBody?.type === 'json' && (
-            <div className="flex items-center gap-1">
-              {(['tree', 'pretty', 'raw'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setViewMode(mode)}
-                  className={cn(
-                    'px-2 py-1 text-xs rounded-sm transition-colors',
-                    viewMode === mode
-                      ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
-                      : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-                  )}
+      <Tabs
+        label={t('tool.apiTester.response')}
+        tabs={[
+          { value: 'body', label: t('tool.apiTester.responseBody') },
+          {
+            value: 'headers',
+            label: t('tool.apiTester.responseHeaders'),
+            count: Object.keys(response.headers || {}).length,
+          },
+        ]}
+        value={activeTab}
+        onChange={setActiveTab}
+        className="min-h-0 flex-1"
+        panelClassName="flex-1 overflow-auto"
+        actions={
+          <div className="ml-auto flex flex-wrap items-center gap-2 px-2 py-1">
+            {activeTab === 'body' && parsedBody?.type === 'json' && (
+              <>
+                <SegmentedControl
+                  size="sm"
+                  label={t('common.view')}
+                  options={[
+                    { value: 'tree', label: t('tool.apiTester.viewTree') },
+                    { value: 'pretty', label: t('tool.apiTester.viewPretty') },
+                    { value: 'raw', label: t('tool.apiTester.viewRaw') },
+                  ]}
+                  value={viewMode}
+                  onChange={setViewMode}
+                />
+                <Button
+                  size="sm"
+                  icon={FileJson}
+                  isLoading={isNavigating}
+                  onClick={handleOpenInJsonViewer}
                 >
-                  {t(`tool.apiTester.view${mode.charAt(0).toUpperCase() + mode.slice(1)}`)}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Divider between view mode and action buttons */}
-          {activeTab === 'body' && parsedBody?.type === 'json' && (
-            <div className="h-4 w-px bg-gray-300 dark:bg-gray-600" />
-          )}
-
-          {/* Open in JSON Viewer button - only for JSON responses */}
-          {activeTab === 'body' && parsedBody?.type === 'json' && (
-            <button
-              onClick={handleOpenInJsonViewer}
-              disabled={isNavigating !== null}
-              className={cn(
-                'flex items-center gap-1 sm:gap-1.5 p-1.5 sm:px-3 sm:py-1.5 text-xs font-medium rounded-md',
-                'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
-                'border border-blue-200 dark:border-blue-800',
-                'hover:bg-blue-100 dark:hover:bg-blue-900/30',
-                'hover:border-blue-300 dark:hover:border-blue-700',
-                'transition-all duration-200',
-                'shadow-xs hover:shadow-sm',
-                isNavigating === 'json' && 'opacity-75 cursor-wait',
-                isNavigating !== null && isNavigating !== 'json' && 'opacity-50 cursor-not-allowed'
-              )}
-              title={t('tool.apiTester.openInJsonViewer')}
-            >
-              {isNavigating === 'json' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <>
-                  <FileJson className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t('tool.apiTester.openInJsonViewer')}</span>
-                  <ExternalLink className="w-3 h-3 opacity-70 hidden sm:inline" />
-                </>
-              )}
-            </button>
-          )}
-
-          {/* Open in YAML Converter button - only for YAML responses */}
-          {activeTab === 'body' && parsedBody?.type === 'yaml' && (
-            <button
-              onClick={handleOpenInYamlConverter}
-              disabled={isNavigating !== null}
-              className={cn(
-                'flex items-center gap-1 sm:gap-1.5 p-1.5 sm:px-3 sm:py-1.5 text-xs font-medium rounded-md',
-                'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
-                'border border-blue-200 dark:border-blue-800',
-                'hover:bg-blue-100 dark:hover:bg-blue-900/30',
-                'hover:border-blue-300 dark:hover:border-blue-700',
-                'transition-all duration-200',
-                'shadow-xs hover:shadow-sm',
-                isNavigating === 'yaml' && 'opacity-75 cursor-wait',
-                isNavigating !== null && isNavigating !== 'yaml' && 'opacity-50 cursor-not-allowed'
-              )}
-              title={t('tool.apiTester.openInYamlConverter')}
-            >
-              {isNavigating === 'yaml' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <>
-                  <FileCode2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t('tool.apiTester.openInYamlConverter')}</span>
-                  <ExternalLink className="w-3 h-3 opacity-70 hidden sm:inline" />
-                </>
-              )}
-            </button>
-          )}
-
-          {/* Copy button */}
-          <button
-            onClick={handleCopy}
-            className={cn(
-              'p-1.5 rounded-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
-              'hover:bg-gray-100 dark:hover:bg-gray-800',
-              'transition-colors',
-              copied && 'text-emerald-500 dark:text-emerald-400'
+                  {t('tool.apiTester.openInJsonViewer')}
+                </Button>
+              </>
             )}
-            title={t('common.copy')}
-          >
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-auto">
+            {activeTab === 'body' && parsedBody?.type === 'yaml' && (
+              <Button
+                size="sm"
+                icon={FileCode2}
+                isLoading={isNavigating}
+                onClick={handleOpenInYamlConverter}
+              >
+                {t('tool.apiTester.openInYamlConverter')}
+              </Button>
+            )}
+            <CopyButton value={textToCopy} size="sm" />
+          </div>
+        }
+      >
         {activeTab === 'body' && (
           <div className="p-4">
             {parsedBody?.type === 'json' && (
@@ -497,22 +366,21 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
 
             {parsedBody?.type === 'binary' && (
               <div className="flex flex-col items-center gap-4 p-8">
-                <div className="text-gray-500 dark:text-gray-400">
+                <div className="text-muted">
                   {t('tool.apiTester.binaryResponse')} ({formatBytes(bodySize)})
                 </div>
-                <button
-                  onClick={() => {
+                <Button
+                  icon={Download}
+                  onClick={() =>
                     handleDownload(
                       base64ToBytes(response.body?.data || ''),
                       'response.bin',
                       response.headers?.['content-type'] || 'application/octet-stream'
-                    );
-                  }}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
+                    )
+                  }
                 >
-                  <Download className="w-4 h-4" />
                   {t('tool.apiTester.downloadBinary')}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -536,7 +404,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
             </table>
           </div>
         )}
-      </div>
+      </Tabs>
     </div>
   );
 };

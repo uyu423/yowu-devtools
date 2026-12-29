@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,12 +64,14 @@ function setup(presets: VideoPipelinePreset[] = [plain, full], isOpen = true) {
   return { user: userEvent.setup(), ...handlers, ...view };
 }
 const row = (name: string) =>
-  within(screen.getByText(name).closest<HTMLElement>('.cursor-pointer')!);
+  within(screen.getByText(name).closest<HTMLElement>('li')!);
 
 beforeEach(() => void vi.clearAllMocks());
 
 it('renders nothing while closed', () => {
-  expect(setup([plain], false).container.childElementCount).toBe(0);
+  setup([plain], false);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByText('Plain')).toBeNull();
 });
 
 it('explains an empty list and disables export and clear', () => {
@@ -130,43 +132,47 @@ it('removes a preset without loading it', async () => {
   expect(onSelect).not.toHaveBeenCalled();
 });
 
-it('closes from the icon and the backdrop', async () => {
-  const { user, onClose, container } = setup();
-  await user.click(screen.getAllByRole('button', { name: '' })[0]);
-  await user.click(container.querySelector('.absolute.inset-0')!);
+it('closes from the icon, the backdrop and with Escape', async () => {
+  const { user, onClose } = setup();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  await user.click(document.querySelector('.fixed.inset-0')!);
   expect(onClose).toHaveBeenCalledTimes(2);
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledTimes(3);
 });
 
 describe('clearing all presets', () => {
-  it('needs a second click', async () => {
+  const question = () => screen.queryByRole('dialog', { name: 'Clear all presets?' });
+
+  it('asks first', async () => {
     const { user, onClearAll } = setup();
     await user.click(screen.getByRole('button', { name: 'Clear All' }));
     expect(onClearAll).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Click again to confirm' }));
+    expect(question()!.textContent).toContain('Saved presets: 2');
+    await user.click(within(question()!).getByRole('button', { name: 'Clear All' }));
     expect(onClearAll).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Clear All' })).toBeTruthy();
+    expect(question()).toBeNull();
   });
 
-  it('forgets the first click after three seconds', () => {
-    vi.useFakeTimers();
-    const { onClearAll } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear All' }));
-    act(() => void vi.advanceTimersByTime(2999));
-    expect(screen.getByText('Click again to confirm')).toBeTruthy();
-    act(() => void vi.advanceTimersByTime(1));
-    expect(screen.getByRole('button', { name: 'Clear All' })).toBeTruthy();
+  it('keeps the presets and the dialog after Escape', async () => {
+    const { user, onClearAll, onClose } = setup();
+    await user.click(screen.getByRole('button', { name: 'Clear All' }));
+    await user.keyboard('{Escape}');
+    expect(question()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clear All' }));
     expect(onClearAll).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 
 describe('export and import', () => {
   const file = new File(['{}'], 'presets.json', { type: 'application/json' });
-  const fileInput = (container: HTMLElement) =>
-    container.querySelector<HTMLInputElement>('input[type=file]')!;
+  const fileInput = () =>
+    document.querySelector<HTMLInputElement>('input[type=file]')!;
 
   it('exports on request and opens the file picker for import', async () => {
-    const { user, onExport, container } = setup();
-    const picker = vi.spyOn(fileInput(container), 'click');
+    const { user, onExport } = setup();
+    const picker = vi.spyOn(fileInput(), 'click');
     await user.click(screen.getByTitle('Export all presets to file'));
     await user.click(screen.getByTitle('Import presets from file'));
     expect(onExport).toHaveBeenCalledTimes(1);
@@ -174,14 +180,14 @@ describe('export and import', () => {
   });
 
   it('reports how many presets were imported and accepts the same file again', async () => {
-    const { user, onImport, container } = setup();
+    const { user, onImport } = setup();
     onImport.mockResolvedValue({ success: true, count: 3 });
-    await user.upload(fileInput(container), file);
+    await user.upload(fileInput(), file);
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Imported 3 presets successfully')
     );
     expect(onImport).toHaveBeenCalledWith(file);
-    expect(fileInput(container).files).toHaveLength(0);
+    expect(fileInput().files).toHaveLength(0);
   });
 
   it.each([
@@ -190,16 +196,16 @@ describe('export and import', () => {
     ['common.fileReadFailed', 'Failed to read file'],
     [undefined, 'Failed to import presets'],
   ])('shows why an import failed (%s)', async (error, message) => {
-    const { user, onImport, container } = setup();
+    const { user, onImport } = setup();
     onImport.mockResolvedValue({ success: false, count: 0, error });
-    await user.upload(fileInput(container), file);
+    await user.upload(fileInput(), file);
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
     expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('does nothing when the file picker is dismissed', () => {
-    const { onImport, container } = setup();
-    fireEvent.change(fileInput(container), { target: { files: [] } });
+    const { onImport } = setup();
+    fireEvent.change(fileInput(), { target: { files: [] } });
     expect(onImport).not.toHaveBeenCalled();
   });
 });

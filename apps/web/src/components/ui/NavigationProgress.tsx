@@ -78,7 +78,7 @@ export const NavigationProgress: React.FC = () => {
 
       {/* Container */}
       <div
-        className="fixed top-0 left-0 right-0 z-[9999] h-[3px] pointer-events-none"
+        className="fixed top-0 left-0 right-0 z-70 h-[3px] pointer-events-none"
         style={{
           opacity: 0,
           animation: state === 'loading'
@@ -131,7 +131,7 @@ export const NavigationProgress: React.FC = () => {
       {/* Spinner (separate element, always visible during loading) */}
       {state === 'loading' && (
         <div
-          className="fixed top-2 right-2 z-[9999] pointer-events-none"
+          className="fixed top-2 right-2 z-70 pointer-events-none"
           style={{
             opacity: 0,
             animation: `nprogress-fadein 0.15s ease-out ${SHOW_DELAY_MS}ms forwards`,

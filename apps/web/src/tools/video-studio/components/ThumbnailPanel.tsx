@@ -116,7 +116,7 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
               onKeyDown={(e) => e.key === 'Enter' && handleInputBlur()}
               placeholder="0:00.00"
               disabled={!hasVideo}
-              className="flex-1 px-3 py-1.5 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+              className="flex-1 min-w-0 px-3 py-1.5 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             />
             <button
               type="button"
@@ -155,7 +155,7 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
             {t('tool.videoStudio.thumbnail.quickSelect')}
           </label>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {[0, 0.25, 0.5, 0.75, 1].map((pct) => (
               <button
                 key={pct}
@@ -179,7 +179,7 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
             {t('tool.videoStudio.thumbnail.format')}
           </label>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {THUMBNAIL_FORMAT_OPTIONS.map((opt) => (
               <button
                 key={opt.value}

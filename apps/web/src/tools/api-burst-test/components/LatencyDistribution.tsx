@@ -2,10 +2,9 @@
  * LatencyDistribution - Percentile distribution table (p10, p25, p50, p75, p90, p95, p99)
  */
 
-import React from 'react';
-import { HelpCircle } from 'lucide-react';
+import React, { useId } from 'react';
 import { cn } from '@/lib/utils';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { HelpTip } from '@/components/ui/HelpTip';
 import { useI18n } from '@/hooks/useI18nHooks';
 import type { LatencyMetrics } from '../types';
 import { formatDuration } from '../types';
@@ -26,6 +25,7 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
   latency,
 }) => {
   const { t } = useI18n();
+  const id = useId();
 
   if (!latency) {
     return (
@@ -95,24 +95,24 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
           <div
             key={row.percentile}
             className={cn(
-              'flex items-center justify-between px-3 py-1.5 rounded-sm',
-              row.highlighted && 'bg-blue-50 dark:bg-blue-900/20'
+              'flex min-h-8 items-center gap-1 rounded-sm px-3 py-1',
+              row.highlighted && 'bg-surface-selected'
             )}
           >
-            <span className={cn(
-              'flex items-center gap-1.5',
-              'text-gray-600 dark:text-gray-400',
-              row.highlighted && 'font-semibold text-blue-700 dark:text-blue-300'
-            )}>
+            <span
+              id={`${id}-${row.percentile}`}
+              className={row.highlighted ? 'font-semibold text-link' : 'text-muted'}
+            >
               {row.label}
-              {row.tooltipKey && (
-                <Tooltip content={t(`tool.apiBurstTest.tooltip.${row.tooltipKey}`)}>
-                  <HelpCircle className="w-3 h-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-help" />
-                </Tooltip>
-              )}
             </span>
+            {row.tooltipKey && (
+              <HelpTip
+                content={t(`tool.apiBurstTest.tooltip.${row.tooltipKey}`)}
+                labelId={`${id}-${row.percentile}`}
+              />
+            )}
             <span className={cn(
-              'text-gray-900 dark:text-gray-100',
+              'ml-auto text-foreground',
               row.highlighted && 'font-semibold'
             )}>
               {t('tool.apiBurstTest.results.withinDuration').replace('{duration}', formatDuration(row.value))}

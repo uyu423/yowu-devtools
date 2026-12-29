@@ -130,12 +130,12 @@ describe('useDomainPresets', () => {
     expect(await result.current.importPresets(file('{"version":9}'))).toEqual({
       success: false,
       count: 0,
-      error: 'Invalid file format',
+      error: 'common.preset.invalidFormat',
     });
     expect(await result.current.importPresets(file('nope'))).toEqual({
       success: false,
       count: 0,
-      error: 'Failed to parse JSON',
+      error: 'common.preset.invalidJson',
     });
     vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (this: FileReader) {
       this.onerror?.(new ProgressEvent('error') as ProgressEvent<FileReader>);
@@ -143,7 +143,7 @@ describe('useDomainPresets', () => {
     expect(await result.current.importPresets(file('{}'))).toEqual({
       success: false,
       count: 0,
-      error: 'Failed to read file',
+      error: 'common.fileReadFailed',
     });
     expect(result.current.presets.map((p) => p.title)).toEqual(['Keep']);
   });

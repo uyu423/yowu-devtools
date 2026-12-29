@@ -1,11 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
-import { OptionLabel } from '@/components/ui/OptionLabel';
+import { Button } from '@/components/ui/Button';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useToolSetup } from '@/hooks/useToolSetup';
@@ -18,9 +20,7 @@ import {
   getTimezoneAbbr,
   parseIso,
 } from './utils';
-import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
-import { useI18n } from '@/hooks/useI18nHooks';
 
 interface TimeToolState {
   epochInput: string;
@@ -42,9 +42,8 @@ const TimeFormatItem: React.FC<{
   value: string;
   tooltip?: string;
 }> = ({ label, value, tooltip }) => {
-  const { t } = useI18n();
   return (
-    <div className="group flex items-center justify-between gap-3 py-2 px-3 rounded-md hover:bg-blue-100/50 dark:hover:bg-blue-800/20 transition-colors">
+    <div className="flex items-center justify-between gap-3 py-2 px-3 rounded-md hover:bg-blue-100/50 dark:hover:bg-blue-800/20 transition-colors">
       <div className="flex-1 min-w-0">
         {tooltip ? (
           <Tooltip content={tooltip}>
@@ -62,15 +61,7 @@ const TimeFormatItem: React.FC<{
         </div>
       </div>
       {value !== '-' && (
-        <button
-          onClick={() =>
-            copyToClipboard(value, t('common.copiedToClipboard'), t('common.unableToCopy'))
-          }
-          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-sm hover:bg-blue-200 dark:hover:bg-blue-700 transition-all shrink-0"
-          title={t('common.copy')}
-        >
-          <Copy className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400" />
-        </button>
+        <CopyButton value={value} size="sm" />
       )}
     </div>
   );
@@ -156,71 +147,62 @@ const TimeTool: React.FC = () => {
       <ShareModal {...shareModalProps} />
       <div className="space-y-8 mt-4">
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
-          <div className="flex justify-between items-center flex-wrap gap-3">
-            <OptionLabel
-              tooltip={t('tool.time.epochTooltip')}
-              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
+            <Field
+              label={t('tool.time.epochTimestamp')}
+              help={t('tool.time.epochTooltip')}
+              className="min-w-60 flex-1"
             >
-              {t('tool.time.epochTimestamp')}
-            </OptionLabel>
+              <Input
+                value={state.epochInput}
+                onChange={(e) => handleEpochChange(e.target.value)}
+                aria-invalid={epochError ? true : undefined}
+                className="font-mono"
+                placeholder={t('tool.time.epochPlaceholder')}
+              />
+            </Field>
             <RadioGroup
-              name="epoch-unit"
+              label={t('tool.time.epochUnit')}
               value={state.epochUnit}
-              onChange={(val) => handleUnitChange(val as 'ms' | 's')}
+              onChange={handleUnitChange}
               options={[
                 {
                   value: 'ms',
-                  label: (
-                    <OptionLabel tooltip={t('tool.time.msTooltip')}>
-                      {t('tool.time.milliseconds')}
-                    </OptionLabel>
-                  ),
+                  label: t('tool.time.milliseconds'),
+                  help: t('tool.time.msTooltip'),
                 },
                 {
                   value: 's',
-                  label: (
-                    <OptionLabel tooltip={t('tool.time.secTooltip')}>
-                      {t('tool.time.seconds')}
-                    </OptionLabel>
-                  ),
+                  label: t('tool.time.seconds'),
+                  help: t('tool.time.secTooltip'),
                 },
               ]}
-              className="text-sm text-gray-600 dark:text-gray-400"
             />
           </div>
-          <input
-            type="text"
-            value={state.epochInput}
-            onChange={(e) => handleEpochChange(e.target.value)}
-            className={`block w-full rounded-md border px-3 py-2 font-mono text-sm shadow-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 ${
-              epochError
-                ? 'border-red-300 dark:border-red-700'
-                : 'border-gray-300 dark:border-gray-600'
-            }`}
-            placeholder={t('tool.time.epochPlaceholder')}
-          />
           {epochError && (
             <ErrorBanner message={t('tool.time.epochInputError')} details={epochError} />
           )}
         </div>
 
         <div className="flex justify-center">
-          <button
-            className="px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full text-sm font-medium text-gray-600 dark:text-gray-300 transition-colors border border-gray-200 dark:border-gray-700"
-            onClick={handleSetNow}
-          >
-            {t('tool.time.setToNow')}
-          </button>
+          <Button onClick={handleSetNow}>{t('tool.time.setToNow')}</Button>
         </div>
 
         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
-          <div className="flex justify-between items-center flex-wrap gap-3">
-            <OptionLabel
-              tooltip={t('tool.time.isoTooltip')}
-              className="text-sm font-medium text-gray-700 dark:text-gray-300"
+          <div className="flex flex-wrap items-end gap-3">
+            <Field
+              label={t('tool.time.isoDate')}
+              help={t('tool.time.isoTooltip')}
+              className="min-w-60 flex-1"
             >
-              {t('tool.time.isoDate')}
-            </OptionLabel>
+              <Input
+                value={state.isoInput}
+                onChange={(e) => handleIsoChange(e.target.value)}
+                aria-invalid={isoError ? true : undefined}
+                className="font-mono"
+                placeholder={t('tool.time.isoPlaceholder')}
+              />
+            </Field>
             <div className="flex items-center gap-2 text-sm">
               {(['local', 'utc'] as const).map((tz) => (
                 <Tooltip
@@ -232,6 +214,8 @@ const TimeTool: React.FC = () => {
                   }
                 >
                   <button
+                    type="button"
+                    aria-pressed={state.timezone === tz}
                     onClick={() => handleTimezoneChange(tz)}
                     className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
                       state.timezone === tz
@@ -245,17 +229,6 @@ const TimeTool: React.FC = () => {
               ))}
             </div>
           </div>
-          <input
-            type="text"
-            value={state.isoInput}
-            onChange={(e) => handleIsoChange(e.target.value)}
-            className={`block w-full rounded-md border px-3 py-2 font-mono text-sm shadow-xs bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400 ${
-              isoError
-                ? 'border-red-300 dark:border-red-700'
-                : 'border-gray-300 dark:border-gray-600'
-            }`}
-            placeholder={t('tool.time.isoPlaceholder')}
-          />
           {isoError && (
             <ErrorBanner message={t('tool.time.isoInputError')} details={isoError} />
           )}

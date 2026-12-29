@@ -1,11 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo, useRef, useCallback, useState } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Upload, Globe, RefreshCw, X, AlertTriangle, Loader2 } from 'lucide-react';
+import { Upload, Globe, RefreshCw } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { Notice } from '@/components/common/Notice';
+import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -94,12 +99,6 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
   const [validation, setValidation] = useState<{ isValid: boolean; error?: string }>({ isValid: true });
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // 모달이 열릴 때 입력 필드에 포커스
-  React.useEffect(() => {
-    const timeoutId = setTimeout(() => inputRef.current?.focus(), 100);
-    return () => clearTimeout(timeoutId);
-  }, []);
-
   const handleUrlChange = (value: string) => {
     setUrl(value);
     // 입력 중에는 빈 값이 아닐 때만 유효성 검사
@@ -122,119 +121,58 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !isLoading && validation.isValid && url.trim()) {
       handleSubmit();
-    } else if (e.key === 'Escape') {
-      onClose();
     }
   };
 
+  const errorKey =
+    validation.error === 'urlProtocolInvalid' ? 'urlProtocolError' : 'invalidUrl';
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      {/* Overlay */}
-      <div className="fixed inset-0 bg-black/50 dark:bg-black/70" />
-
-      {/* Modal */}
-      <div
-        className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center gap-2">
-            <Globe className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-              {t('tool.stringLength.loadFromUrl')}
-            </h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
-            disabled={isLoading}
-          >
-            <X className="w-5 h-5 text-gray-400" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="px-6 py-4 space-y-4">
-          {/* URL Input */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              {t('tool.stringLength.urlInputLabel')}
-            </label>
-            <input
-              ref={inputRef}
-              type="url"
-              value={url}
-              onChange={(e) => handleUrlChange(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="https://example.com/file.txt"
-              disabled={isLoading}
-              className={`w-full px-3 py-2 text-sm rounded-md border transition-colors
-                ${!validation.isValid && url.trim()
-                  ? 'border-red-500 dark:border-red-400 focus:ring-red-500 focus:border-red-500'
-                  : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'
-                }
-                bg-white dark:bg-gray-900 text-gray-900 dark:text-white
-                placeholder-gray-400 dark:placeholder-gray-500
-                focus:outline-hidden focus:ring-2
-                disabled:opacity-50 disabled:cursor-not-allowed`}
-            />
-            {/* Validation Error */}
-            {!validation.isValid && url.trim() && (
-              <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                {validation.error === 'urlProtocolInvalid'
-                  ? t('tool.stringLength.urlProtocolError')
-                  : t('tool.stringLength.invalidUrl')}
-              </p>
-            )}
-          </div>
-
-          {/* CORS Warning */}
-          <div className="flex items-start gap-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md">
-            <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
-                {t('tool.stringLength.corsWarningTitle')}
-              </p>
-              <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-1">
-                {t('tool.stringLength.corsWarningDescription')}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50">
-          <button
-            onClick={onClose}
-            disabled={isLoading}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors disabled:opacity-50"
-          >
+    <Dialog
+      isOpen
+      onClose={onClose}
+      title={t('tool.stringLength.loadFromUrl')}
+      initialFocusRef={inputRef}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={isLoading}>
             {t('common.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            icon={Globe}
             onClick={handleSubmit}
-            disabled={isLoading || !validation.isValid || !url.trim()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            isLoading={isLoading}
+            disabled={!validation.isValid || !url.trim()}
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {t('common.loading')}
-              </>
-            ) : (
-              <>
-                <Globe className="w-4 h-4" />
-                {t('tool.stringLength.loadButton')}
-              </>
-            )}
-          </button>
-        </div>
+            {isLoading ? t('common.loading') : t('tool.stringLength.loadButton')}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field
+          label={t('tool.stringLength.urlInputLabel')}
+          error={
+            !validation.isValid && url.trim()
+              ? t(`tool.stringLength.${errorKey}`)
+              : undefined
+          }
+        >
+          <Input
+            ref={inputRef}
+            type="url"
+            value={url}
+            onChange={(e) => handleUrlChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="https://example.com/file.txt"
+            readOnly={isLoading}
+          />
+        </Field>
+        <Notice title={t('tool.stringLength.corsWarningTitle')}>
+          {t('tool.stringLength.corsWarningDescription')}
+        </Notice>
       </div>
-    </div>
+    </Dialog>
   );
 };
 
@@ -347,7 +285,7 @@ const StringLengthTool: React.FC = () => {
 
       <div className="flex-1 flex flex-col gap-6">
         {/* Action Bar */}
-        <ActionBar className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 sm:p-4 shadow-xs">
+        <ActionBar className="gap-2">
           <input
             type="file"
             ref={fileInputRef}
@@ -355,32 +293,15 @@ const StringLengthTool: React.FC = () => {
             accept=".txt,.md,.json,.xml,.csv,.log,.html,.css,.js,.ts,.yaml,.yml"
             className="hidden"
           />
-          <button
-            className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            onClick={() => fileInputRef.current?.click()}
-            title={t('tool.stringLength.uploadFile')}
-          >
-            <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <Button icon={Upload} onClick={() => fileInputRef.current?.click()}>
             {t('tool.stringLength.uploadFile')}
-          </button>
-
-          <button
-            className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            onClick={() => setIsUrlModalOpen(true)}
-            title={t('tool.stringLength.loadFromUrl')}
-          >
-            <Globe className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          </Button>
+          <Button icon={Globe} onClick={() => setIsUrlModalOpen(true)}>
             {t('tool.stringLength.loadFromUrl')}
-          </button>
-
-          <button
-            className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            onClick={handleLoadSample}
-            title={t('tool.stringLength.loadSample')}
-          >
-            <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          </Button>
+          <Button icon={RefreshCw} onClick={handleLoadSample}>
             {t('tool.stringLength.loadSample')}
-          </button>
+          </Button>
         </ActionBar>
 
         {urlError && (

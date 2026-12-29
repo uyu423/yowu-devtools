@@ -6,9 +6,10 @@ import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { ModeToggle } from '@/components/common/ModeToggle';
 import { ResultPanel } from '@/components/common/ResultPanel';
-import { OptionLabel } from '@/components/ui/OptionLabel';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -93,8 +94,19 @@ const UrlTool: React.FC = () => {
           heightStorageKey="url:ui:input-height"
         />
 
-        <ActionBar className="flex-col items-start gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center">
-          <ModeToggle
+        <ActionBar
+          actions={
+            <Button
+              icon={RefreshCw}
+              onClick={handleSwap}
+              disabled={!conversion.result}
+            >
+              {t('tool.url.inputOutputSwap')}
+            </Button>
+          }
+        >
+          <SegmentedControl
+            label={t('common.mode')}
             options={[
               { value: 'encode' as const, label: t('common.encode') },
               { value: 'decode' as const, label: t('common.decode') },
@@ -103,26 +115,12 @@ const UrlTool: React.FC = () => {
             onChange={(mode) => updateState({ mode })}
           />
 
-          <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.plusForSpace}
-              onChange={(e) => updateState({ plusForSpace: e.target.checked })}
-            />
-            <OptionLabel tooltip={t('tool.url.useSpacePlusTooltip')}>
-              {t('tool.url.useSpacePlus')}
-            </OptionLabel>
-          </label>
-
-          <button
-            className="inline-flex items-center gap-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            onClick={handleSwap}
-            disabled={!conversion.result}
-          >
-            <RefreshCw className="h-4 w-4" />
-            {t('tool.url.inputOutputSwap')}
-          </button>
+          <CheckboxWithLabel
+            label={t('tool.url.useSpacePlus')}
+            help={t('tool.url.useSpacePlusTooltip')}
+            checked={state.plusForSpace}
+            onChange={(plusForSpace) => updateState({ plusForSpace })}
+          />
         </ActionBar>
 
         {conversion.error && (
@@ -141,10 +139,8 @@ const UrlTool: React.FC = () => {
           title={t('common.result')}
           value={conversion.result}
           copyMessage={t('common.copiedResult')}
-          copyTooltip={t('common.copy')}
           placeholder={t('tool.url.resultPlaceholder')}
-          status={conversion.error ? 'error' : 'success'}
-          className="h-40 lg:h-48"
+          className="h-50 lg:h-58"
         />
       </div>
     </div>

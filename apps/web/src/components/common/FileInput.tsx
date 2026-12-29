@@ -1,8 +1,10 @@
-import React, { useRef, useState, useCallback } from 'react';
-import { Upload, File } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { Upload } from 'lucide-react';
 import { toast } from 'sonner';
+import { FOCUS_RING } from '@/components/ui/controlStyles';
+import { Spinner } from '@/components/ui/Spinner';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { cn } from '@/lib/utils';
 
 interface FileInputProps {
   onFileLoad: (content: string, fileName: string) => void;
@@ -38,113 +40,74 @@ function isAccepted(file: File, accept: string) {
     });
 }
 
-function useFileReader(
-  onFileLoad: (content: string, fileName: string) => void,
-  maxSize: number
-) {
-  const { t } = useI18n();
-  const [isLoading, setIsLoading] = useState(false);
-
-  const readFile = useCallback(
-    async (file: File) => {
-      if (file.size > maxSize) {
-        toast.error(
-          t('common.fileTooLarge').replace('{size}MB', formatLimit(maxSize))
-        );
-        return;
-      }
-
-      setIsLoading(true);
-      try {
-        const content = await file.text();
-        onFileLoad(content, file.name);
-        toast.success(
-          t('common.fileLoadedSuccess').replace('{name}', () => file.name)
-        );
-      } catch (error) {
-        console.error('Error reading file:', error);
-        toast.error(t('common.fileReadFailed'));
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [onFileLoad, maxSize, t]
-  );
-
-  return { isLoading, readFile };
-}
-
-/**
- * FileInput component for drag & drop and file selection
- * Supports both drag & drop and file picker dialog
- */
-export const FileInput: React.FC<FileInputProps> = ({
+/** Reads a text file that is chosen with the button or dropped on it */
+export function FileInput({
   onFileLoad,
   accept,
   maxSize = 10 * 1024 * 1024, // 10MB default
   className,
   disabled = false,
-}) => {
+}: FileInputProps) {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const { isLoading, readFile } = useFileReader(onFileLoad, maxSize);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleFileSelect = useCallback(
-    (files: FileList | null) => {
-      if (!files || files.length === 0) return;
-      const file = files[0];
-      readFile(file);
-    },
-    [readFile]
-  );
+  const readFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > maxSize) {
+      toast.error(
+        t('common.fileTooLarge').replace('{size}MB', formatLimit(maxSize))
+      );
+      return;
+    }
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
+    setIsLoading(true);
+    try {
+      const content = await file.text();
+      onFileLoad(content, file.name);
+      toast.success(
+        t('common.fileLoadedSuccess').replace('{name}', () => file.name)
+      );
+    } catch (error) {
+      console.error('Error reading file:', error);
+      toast.error(t('common.fileReadFailed'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!disabled) {
-      setIsDragging(true);
-    }
-  }, [disabled]);
+    if (!disabled) setIsDragging(true);
+  };
 
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
+  const handleDragLeave = (e: DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-  }, []);
+  };
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragging(false);
+  const handleDrop = (e: DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (disabled) return;
 
-      if (disabled) return;
+    const file = e.dataTransfer.files[0];
+    if (accept && file && !isAccepted(file, accept)) {
+      toast.error(t('common.fileTypeNotAccepted').replace('{types}', accept));
+      return;
+    }
+    readFile(file);
+  };
 
-      const files = e.dataTransfer.files;
-      if (accept && files.length > 0 && !isAccepted(files[0], accept)) {
-        toast.error(
-          t('common.fileTypeNotAccepted').replace('{types}', accept)
-        );
-        return;
-      }
-      handleFileSelect(files);
-    },
-    [handleFileSelect, disabled, accept, t]
-  );
-
-  const handleFileInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      handleFileSelect(e.target.files);
-      // Reset input so same file can be selected again
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    },
-    [handleFileSelect]
-  );
-
-  const handleClick = useCallback(() => fileInputRef.current?.click(), []);
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    readFile(e.target.files?.[0]);
+    // Reset input so same file can be selected again
+    e.target.value = '';
+  };
 
   return (
     <div
@@ -155,31 +118,29 @@ export const FileInput: React.FC<FileInputProps> = ({
     >
       <button
         type="button"
-        onClick={handleClick}
+        onClick={() => fileInputRef.current?.click()}
         disabled={disabled}
         className={cn(
-          'w-full flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors',
-          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500',
-          isDragging
-            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500',
-          disabled && 'opacity-50 cursor-not-allowed',
-          isLoading && 'opacity-50'
+          'flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed p-6 text-center',
+          'transition-colors duration-150 not-disabled:hover:bg-surface-hover',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          FOCUS_RING,
+          isDragging ? 'border-accent bg-surface-selected' : 'border-control'
         )}
       >
         {isLoading ? (
-          <span className="flex flex-col items-center">
-            <span className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 dark:border-blue-400 mb-2" />
-            <span className="text-sm text-gray-600 dark:text-gray-400">{t('common.loadingFile')}</span>
-          </span>
+          <Spinner label={t('common.loadingFile')} />
         ) : (
           <>
-            <Upload className="w-8 h-8 text-gray-400 dark:text-gray-500 mb-2" />
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <Upload aria-hidden className="size-6 text-muted" />
+            <span className="text-sm font-medium text-foreground">
               {t('common.dropFileOrClick')}
             </span>
-            <span className="text-xs text-gray-500 dark:text-gray-400">
-              {accept ? `${t('common.accepted')}: ${accept}` : t('common.allTextFiles')} • {t('common.max')} {formatLimit(maxSize)}
+            <span className="text-xs text-muted">
+              {accept
+                ? `${t('common.accepted')}: ${accept}`
+                : t('common.allTextFiles')}{' '}
+              • {t('common.max')} {formatLimit(maxSize)}
             </span>
           </>
         )}
@@ -194,77 +155,4 @@ export const FileInput: React.FC<FileInputProps> = ({
       />
     </div>
   );
-};
-
-/**
- * Simple file input button (alternative to drag & drop)
- */
-interface FileInputButtonProps {
-  onFileLoad: (content: string, fileName: string) => void;
-  accept?: string;
-  maxSize?: number;
-  className?: string;
-  disabled?: boolean;
-  children?: React.ReactNode;
 }
-
-export const FileInputButton: React.FC<FileInputButtonProps> = ({
-  onFileLoad,
-  accept,
-  maxSize = 10 * 1024 * 1024,
-  className,
-  disabled = false,
-  children,
-}) => {
-  const { t } = useI18n();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { isLoading, readFile } = useFileReader(onFileLoad, maxSize);
-
-  const handleFileInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (files && files.length > 0) {
-        readFile(files[0]);
-      }
-      // Reset input
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    },
-    [readFile]
-  );
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => fileInputRef.current?.click()}
-        disabled={disabled || isLoading}
-        className={className}
-      >
-        {isLoading ? (
-          <span className="flex items-center gap-2">
-            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current" />
-            {t('common.loading')}...
-          </span>
-        ) : (
-          children || (
-            <span className="flex items-center gap-2">
-              <File className="w-4 h-4" />
-              {t('common.chooseFile')}
-            </span>
-          )
-        )}
-      </button>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept={accept}
-        onChange={handleFileInputChange}
-        className="hidden"
-        disabled={disabled || isLoading}
-      />
-    </>
-  );
-};
-

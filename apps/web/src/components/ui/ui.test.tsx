@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import { BetaBadge } from './BetaBadge';
 import { Checkbox, CheckboxWithLabel } from './Checkbox';
+import { Field } from './Field';
 import { NavigationProgress } from './NavigationProgress';
 import { OptionLabel } from './OptionLabel';
 import { RadioGroup } from './RadioGroup';
@@ -33,7 +34,7 @@ describe('Checkbox', () => {
   it('reports the new value when updates run as a transition', async () => {
     const onChange = vi.fn();
     const { user } = renderApp(
-      <Checkbox checked onChange={onChange} useTransitionOnChange size="md" />
+      <Checkbox checked onChange={onChange} useTransitionOnChange />
     );
     await user.click(checkbox());
     expect(onChange).toHaveBeenCalledExactlyOnceWith(false);
@@ -50,6 +51,22 @@ describe('Checkbox', () => {
     expect(checkbox('Sort keys').disabled).toBe(true);
     expect(checkbox('Sort keys').getAttribute('aria-busy')).toBe(busy);
     await user.click(screen.getByText('Sort keys'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('explains itself without becoming part of its name or changing', async () => {
+    const onChange = vi.fn();
+    const { user } = renderApp(
+      <CheckboxWithLabel
+        label="Sort keys"
+        help="Alphabetical order"
+        checked={false}
+        onChange={onChange}
+      />
+    );
+    expect(checkbox('Sort keys')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Help Sort keys' }));
+    expect(screen.getByRole('tooltip').textContent).toBe('Alphabetical order');
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -70,7 +87,7 @@ describe('RadioGroup', () => {
   it('marks the current option and reports another choice', async () => {
     const onChange = vi.fn();
     const { user } = renderApp(
-      <RadioGroup name="Order" value="a" onChange={onChange} options={options} />
+      <RadioGroup label="Order" value="a" onChange={onChange} options={options} />
     );
     expect(screen.getByRole('radiogroup', { name: 'Order' })).toBeTruthy();
     expect(
@@ -86,16 +103,69 @@ describe('RadioGroup', () => {
     const onChange = vi.fn();
     const { user } = renderApp(
       <RadioGroup
-        name="Order"
+        label="Order"
         value="a"
         onChange={onChange}
         options={options}
         orientation="vertical"
-        size="md"
         disabled
       />
     );
     await user.click(screen.getByRole('radio', { name: 'Second' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('is one tab stop whose arrow keys choose and skip disabled options', async () => {
+    function Host() {
+      const [value, setValue] = useState('b');
+      return (
+        <RadioGroup label="Order" value={value} onChange={setValue} options={options} />
+      );
+    }
+    const { user } = renderApp(<Host />);
+    const radio = (name: string) => screen.getByRole('radio', { name });
+    await user.tab();
+    expect(document.activeElement).toBe(radio('Second'));
+    // Past the disabled third option to the first one
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(radio('First'));
+    expect(radio('First').getAttribute('aria-checked')).toBe('true');
+    await user.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(radio('Second'));
+    await user.keyboard('{Home}');
+    expect(radio('First').getAttribute('aria-checked')).toBe('true');
+    await user.keyboard('{End}');
+    expect(radio('Second').getAttribute('aria-checked')).toBe('true');
+    await user.keyboard('{Control>}{ArrowUp}{/Control}');
+    expect(document.activeElement).toBe(radio('Second'));
+    await user.tab();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('can be reached without a chosen option', async () => {
+    const { user } = renderApp(
+      <RadioGroup label="Order" value="" onChange={() => {}} options={options} />
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'First' }));
+  });
+
+  it('explains the group and an option', async () => {
+    const onChange = vi.fn();
+    const { user } = renderApp(
+      <RadioGroup
+        label="Order"
+        help="How keys are sorted"
+        value="a"
+        onChange={onChange}
+        options={[options[0], { ...options[1], help: 'Reversed' }]}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Help Order' }));
+    expect(screen.getByRole('tooltip').textContent).toBe('How keys are sorted');
+    await user.click(screen.getByRole('button', { name: 'Help Second' }));
+    expect(screen.getByRole('tooltip').textContent).toBe('Reversed');
+    await user.keyboard('{ArrowUp}');
     expect(onChange).not.toHaveBeenCalled();
   });
 });
@@ -315,10 +385,33 @@ describe('Select', () => {
     const { user, container } = renderSelect();
     await user.click(trigger());
     for (const element of container.querySelectorAll('[aria-labelledby]')) {
-      const id = element.getAttribute('aria-labelledby')!;
-      expect(document.getElementById(id)).not.toBeNull();
+      for (const id of element.getAttribute('aria-labelledby')!.split(' ')) {
+        expect(document.getElementById(id)).not.toBeNull();
+      }
     }
     expect(screen.getByRole('listbox', { name: 'JSON' })).toBeTruthy();
+  });
+
+  it('is named by its label and the current value', async () => {
+    const { user } = renderSelect({ label: 'Format' });
+    await user.click(trigger('Format JSON'));
+    expect(screen.getByRole('listbox', { name: 'Format' })).toBeTruthy();
+  });
+
+  it('takes its name and its error from the field around it', async () => {
+    const { user } = renderApp(
+      <Field label="Format" error="Not supported">
+        <Select value="json" onChange={() => {}} options={options} />
+      </Field>
+    );
+    const button = trigger('Format JSON');
+    expect(button.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      document.getElementById(button.getAttribute('aria-describedby')!)!
+        .textContent
+    ).toBe('Not supported');
+    await user.click(screen.getByText('Format'));
+    expect(screen.getByRole('listbox', { name: 'Format' })).toBeTruthy();
   });
 
   it('keeps Escape to itself only while open', async () => {
@@ -349,11 +442,6 @@ describe('Select', () => {
   it('shows the placeholder without a matching value', () => {
     renderSelect({ value: 'toml', placeholder: 'Pick a format' });
     expect(trigger('Pick a format')).toBeTruthy();
-  });
-
-  it('can show the value in a custom way', () => {
-    renderSelect({ renderValue: (option) => `Format: ${option?.label}` });
-    expect(trigger('Format: JSON')).toBeTruthy();
   });
 
   it('cannot be opened while disabled', async () => {
@@ -510,20 +598,52 @@ describe('Tooltip', () => {
 });
 
 describe('OptionLabel', () => {
-  it('explains the option on hover', async () => {
+  const tip = () => screen.queryByRole('tooltip');
+
+  it('explains the option by hover', async () => {
     const { user } = renderApp(
       <OptionLabel tooltip="Sorts object keys">Sort</OptionLabel>
     );
-    const icon = screen.getByText('Sort').parentElement!.querySelector('svg')!;
-    await user.hover(icon);
-    expect(screen.getByText('Sorts object keys')).toBeTruthy();
+    const help = screen.getByRole('button', { name: 'Help Sort' });
+    await user.hover(help);
+    expect(tip()!.textContent).toBe('Sorts object keys');
+    await user.unhover(help);
+    expect(tip()).toBeNull();
+  });
+
+  it('keeps the explanation open after a click, as on a touch screen', async () => {
+    const onEscape = vi.fn();
+    document.addEventListener('keydown', onEscape);
+    const { user } = renderApp(
+      <>
+        <OptionLabel tooltip="Sorts object keys">Sort</OptionLabel>
+        <p>Elsewhere</p>
+      </>
+    );
+    const help = screen.getByRole('button', { name: 'Help Sort' });
+    await user.click(help);
+    await user.unhover(help);
+    expect(tip()).not.toBeNull();
+    await user.click(screen.getByText('Elsewhere'));
+    expect(tip()).toBeNull();
+
+    await user.click(help);
+    await user.click(help);
+    expect(tip()).toBeNull();
+
+    // Closing it must not also close a dialog around it
+    await user.click(help);
+    await user.keyboard('{Escape}');
+    expect(tip()).toBeNull();
+    expect(onEscape).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', onEscape);
   });
 });
 
 describe('BetaBadge', () => {
   it('explains itself in the current language', async () => {
     const { user } = renderApp(<BetaBadge showTooltip />, '/ko-KR/');
-    await user.hover(screen.getByText('Beta'));
+    await user.click(screen.getByRole('button', { name: /Beta/ }));
     expect(screen.getByText(/이 기능은 실험적이며/)).toBeTruthy();
   });
 

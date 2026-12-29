@@ -113,7 +113,7 @@ function openPage(path: string) {
 const shown = () => screen.getByTestId('shown').textContent;
 const option = (current: string, name: string) => {
   if (!screen.queryByRole('option', { name })) {
-    fireEvent.click(screen.getByRole('button', { name: current }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`${current}$`) }));
   }
   return screen.getByRole('option', { name });
 };

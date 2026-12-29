@@ -1,7 +1,14 @@
 import React, { useState, useRef, useEffect, useId } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+import {
+  FIELD_CLASSES,
+  FIELD_HEIGHTS,
+  FOCUS_RING_INSET,
+  type ControlSize,
+} from './controlStyles';
+import { useField } from './fieldContext';
 
 /** Pause in ms after which typed letters start a new search */
 const TYPING_PAUSE = 500;
@@ -20,35 +27,36 @@ interface SelectProps<T extends string = string> {
   value: T;
   onChange: (value: T) => void;
   options: SelectOption<T>[];
+  /** Name if there is no `Field` around it */
+  label?: string;
   placeholder?: string;
   disabled?: boolean;
+  /** For layout only */
   className?: string;
-  triggerClassName?: string;
-  dropdownClassName?: string;
-  size?: 'sm' | 'md';
+  size?: ControlSize;
   /** Direction to open the dropdown */
-  direction?: 'up' | 'down' | 'auto';
-  /** Render custom trigger content */
-  renderValue?: (option: SelectOption<T> | undefined) => React.ReactNode;
-  /** Title for accessibility */
-  title?: string;
+  direction?: 'up' | 'down';
+  /** Stands before the value */
+  icon?: LucideIcon;
+  /** An option got the focus or the mouse, for example to load it in advance */
+  onHighlight?: (value: T) => void;
 }
 
 export function Select<T extends string = string>({
   value,
   onChange,
   options,
+  label,
   placeholder,
   disabled = false,
   className,
-  triggerClassName,
-  dropdownClassName,
   size = 'sm',
   direction = 'down',
-  renderValue,
-  title,
+  icon: Icon,
+  onHighlight,
 }: SelectProps<T>) {
   const { t } = useOptionalI18n();
+  const { control, labelId: fieldLabelId } = useField();
   const [isOpen, setIsOpen] = useState(false);
   /** Option with the focus while the list is open */
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -56,7 +64,12 @@ export function Select<T extends string = string>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: '', time: 0 });
-  const triggerId = useId();
+  const ownId = useId();
+  const triggerId = control.id ?? ownId;
+  const valueId = `${ownId}-value`;
+  // The trigger refers to itself for its aria-label. Its name is the label and
+  // the current value, such as "Indent 2 spaces".
+  const labelId = label ? triggerId : fieldLabelId;
 
   const selectedOption = options.find((opt) => opt.value === value);
 
@@ -88,6 +101,7 @@ export function Select<T extends string = string>({
       if (event.key === 'Escape' && !isImeEvent(event)) {
         // Only close the list, not a dialog around it
         event.stopPropagation();
+        event.preventDefault();
         setIsOpen(false);
         triggerRef.current?.focus();
       }
@@ -176,19 +190,11 @@ export function Select<T extends string = string>({
     if (target !== undefined) openAt(target);
   };
 
-  const sizeClasses = {
-    sm: 'px-2 py-1 text-sm',
-    md: 'px-3 py-2 text-sm',
-  };
-
-  const dropdownPosition = direction === 'up' 
-    ? 'bottom-full mb-1' 
-    : 'top-full mt-1';
-
   return (
-    <div className={cn('relative inline-block', className)} ref={dropdownRef}>
+    <div className={cn('relative inline-block max-w-full min-w-0', className)} ref={dropdownRef}>
       {/* 트리거 버튼 */}
       <button
+        {...control}
         ref={triggerRef}
         id={triggerId}
         type="button"
@@ -196,32 +202,24 @@ export function Select<T extends string = string>({
         onKeyDown={handleKeyDown}
         disabled={disabled}
         className={cn(
-          'flex items-center justify-between gap-2 rounded-md',
-          'border border-gray-300 dark:border-gray-600',
-          'bg-white dark:bg-gray-800',
-          'text-gray-900 dark:text-gray-100',
-          'hover:bg-gray-50 dark:hover:bg-gray-700',
-          'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
-          'transition-colors cursor-pointer',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
-          sizeClasses[size],
-          triggerClassName
+          'flex w-full cursor-pointer items-center justify-between gap-2',
+          FIELD_CLASSES,
+          FIELD_HEIGHTS[size],
+          'not-disabled:hover:bg-surface-hover'
         )}
-        title={title}
+        aria-label={label}
+        aria-labelledby={labelId && `${labelId} ${valueId}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <span className="truncate">
-          {renderValue
-            ? renderValue(selectedOption)
-            : selectedOption?.label ||
-              (placeholder ?? t('common.selectPlaceholder'))}
+        {Icon && <Icon aria-hidden className="size-4 shrink-0 text-muted" />}
+        <span id={valueId} className="flex-1 truncate text-left">
+          {selectedOption?.label ||
+            (placeholder ?? t('common.selectPlaceholder'))}
         </span>
         <ChevronDown
-          className={cn(
-            'w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0 transition-transform duration-200',
-            isOpen && 'rotate-180'
-          )}
+          aria-hidden
+          className={cn('size-4 shrink-0 text-muted', isOpen && 'rotate-180')}
         />
       </button>
 
@@ -231,17 +229,13 @@ export function Select<T extends string = string>({
           ref={listRef}
           onKeyDown={handleKeyDown}
           className={cn(
-            'absolute left-0 right-0 z-50',
-            dropdownPosition,
-            'bg-white dark:bg-gray-800',
-            'border border-gray-200 dark:border-gray-700',
-            'rounded-md shadow-lg',
-            'py-1 overflow-hidden',
-            'max-h-60 overflow-y-auto',
-            dropdownClassName
+            'absolute right-0 left-0 z-60 max-h-60 overflow-y-auto',
+            'rounded-md border border-line bg-surface py-1 shadow-lg',
+            direction === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'
           )}
           role="listbox"
-          aria-labelledby={triggerId}
+          aria-label={label}
+          aria-labelledby={label ? undefined : (labelId ?? triggerId)}
         >
           {options.map((option) => (
             <button
@@ -249,24 +243,24 @@ export function Select<T extends string = string>({
               type="button"
               tabIndex={-1}
               onClick={() => handleSelect(option.value)}
+              onFocus={() => onHighlight?.(option.value)}
+              onPointerEnter={() => onHighlight?.(option.value)}
               disabled={option.disabled}
               className={cn(
-                'w-full flex items-center justify-between gap-2 text-sm',
-                'text-left transition-colors',
-                'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
-                sizeClasses[size],
-                option.disabled
-                  ? 'opacity-50 cursor-not-allowed'
-                  : value === option.value
-                    ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                'flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 px-3 py-1 text-left text-sm',
+                'transition-colors duration-150 pointer-coarse:min-h-11',
+                'disabled:cursor-not-allowed disabled:opacity-50',
+                FOCUS_RING_INSET,
+                value === option.value
+                  ? 'bg-surface-selected text-link'
+                  : 'text-foreground not-disabled:hover:bg-surface-hover'
               )}
               role="option"
               aria-selected={value === option.value}
             >
-              <span className="truncate">{option.label}</span>
+              <span className="min-w-0 break-words">{option.label}</span>
               {value === option.value && (
-                <Check className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <Check aria-hidden className="size-4 shrink-0" />
               )}
             </button>
           ))}

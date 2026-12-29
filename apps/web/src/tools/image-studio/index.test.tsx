@@ -83,11 +83,11 @@ async function setup(state?: Partial<ImageStudioState>, file: File | null = imag
 }
 
 const stored = (): ImageStudioState => JSON.parse(localStorage.getItem(STATE_KEY)!).state;
-const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 
 /** Header row and settings of a pipeline step */
 const step = (title: string) =>
-  within(screen.getByText(title, { selector: 'span' }).parentElement!.parentElement!);
+  within(screen.getByRole('group', { name: title }));
 const field = (title: string, caption: string) =>
   step(title).getByText(caption, { selector: 'label' }).parentElement!.querySelector('input')!;
 const enter = (title: string, caption: string, value: string) =>
@@ -155,7 +155,7 @@ describe('export', () => {
     await user.click(screen.getByTitle('Unlock aspect ratio'));
     enter('Resize', 'Width', '50');
     enter('Resize', 'Height', '80');
-    await user.click(button('Contain'));
+    await user.click(button(/ Contain$/));
     await user.click(screen.getByRole('option', { name: 'Stretch' }));
     await user.click(button('Download'));
 
@@ -361,9 +361,10 @@ describe('keyboard shortcuts', () => {
   it('closes the preset window with Escape', async () => {
     const { user } = await setup(undefined, null);
     await user.click(button('Manage Presets'));
-    expect(screen.getByRole('heading', { name: 'Manage Presets' })).toBeTruthy();
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(screen.queryByRole('heading', { name: 'Manage Presets' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Manage Presets' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Manage Presets' })).toBeNull();
+    expect(document.activeElement).toBe(button('Manage Presets'));
     // nothing left to close
     expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(true);
   });
@@ -417,7 +418,7 @@ describe('resetting', () => {
 describe('settings', () => {
   it('stores what the panels change', async () => {
     const { user } = await setup({ cropEnabled: true, rotateEnabled: true, resizeEnabled: true });
-    await user.click(button('Free'));
+    await user.click(button(/ Free$/));
     await user.click(screen.getByRole('option', { name: 'Custom' }));
     fireEvent.change(screen.getByDisplayValue('16'), { target: { value: '5' } });
     await user.click(button('Horizontal'));
@@ -456,7 +457,7 @@ describe('settings', () => {
     await user.click(button('Manage Presets'));
     await user.type(screen.getByPlaceholderText(/^Preset name/), 'Blog');
     await user.click(button('Save Preset'));
-    fireEvent.keyDown(window, { key: 'Escape' });
+    await user.keyboard('{Escape}');
 
     await user.click(step('Resize').getByTitle('Disable'));
     enter('Resize', 'Width', '20');

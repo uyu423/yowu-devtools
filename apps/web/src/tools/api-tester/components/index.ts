@@ -11,6 +11,3 @@ export { ResponseViewer } from './ResponseViewer';
 export { HistorySidebar } from './HistorySidebar';
 export { CollapsibleSection } from './CollapsibleSection';
 export { CorsModal } from './CorsModal';
-
-// Re-export shared components for backwards compatibility
-export { ExtensionStatus } from '@/components/common/ExtensionStatus';

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import type { ComponentProps } from 'react';
@@ -89,7 +89,7 @@ describe('the list', () => {
   it('summarises what each preset does', () => {
     setup({ presets: [full, plain] });
     const card = (name: string) =>
-      within(screen.getByText(name).parentElement!.parentElement!);
+      within(screen.getByText(name).closest('li')!);
     for (const label of ['everything on', 'Crop', 'Resize', 'Rotate', 'WEBP']) {
       expect(card('full').getByText(label)).toBeTruthy();
     }
@@ -116,17 +116,18 @@ describe('the list', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('clears all presets only after a second click within three seconds', () => {
-    vi.useFakeTimers();
-    const { onClearAll } = setup({ presets: [plain] });
-    fireEvent.click(screen.getByRole('button', { name: 'clearAll' }));
-    act(() => void vi.advanceTimersByTime(3000));
-    fireEvent.click(screen.getByRole('button', { name: 'clearAll' }));
+  it('clears all presets only after a confirmation', async () => {
+    const { user, onClearAll } = setup({ presets: [plain] });
+    const question = () => screen.queryByRole('dialog', { name: 'clearQuestion' });
+    await user.click(screen.getByRole('button', { name: 'clearAll' }));
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    expect(question()).toBeNull();
     expect(onClearAll).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'confirmClear' }));
+    await user.click(screen.getByRole('button', { name: 'clearAll' }));
+    await user.click(within(question()!).getByRole('button', { name: 'clearAll' }));
     expect(onClearAll).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'clearAll' })).toBeTruthy();
+    expect(question()).toBeNull();
   });
 
   it('offers no export or clearing without presets', () => {
@@ -141,12 +142,12 @@ describe('the list', () => {
 
 describe('files', () => {
   const file = new File(['{}'], 'presets.json', { type: 'application/json' });
-  const fileInput = (container: HTMLElement) =>
-    container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const fileInput = () =>
+    document.querySelector<HTMLInputElement>('input[type="file"]')!;
 
   it('opens the file picker from the import button and exports', async () => {
-    const { user, container, onExport } = setup({ presets: [preset('a')] });
-    const picker = vi.spyOn(fileInput(container), 'click').mockImplementation(() => {});
+    const { user, onExport } = setup({ presets: [preset('a')] });
+    const picker = vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
     await user.click(screen.getByRole('button', { name: 'import' }));
     expect(picker).toHaveBeenCalledOnce();
     await user.click(screen.getByRole('button', { name: 'export' }));
@@ -155,8 +156,8 @@ describe('files', () => {
 
   it('announces how many presets were imported', async () => {
     const onImport = vi.fn().mockResolvedValue({ success: true, count: 3 });
-    const { user, container } = setup({ onImport });
-    await user.upload(fileInput(container), file);
+    const { user } = setup({ onImport });
+    await user.upload(fileInput(), file);
     expect(onImport).toHaveBeenCalledWith(file);
     expect(toast.success).toHaveBeenCalledWith('Imported 3');
   });
@@ -166,14 +167,14 @@ describe('files', () => {
     [undefined, 'importFailed'],
   ])('reports a failed import (%s)', async (error, message) => {
     const onImport = vi.fn().mockResolvedValue({ success: false, count: 0, error });
-    const { user, container } = setup({ onImport });
-    await user.upload(fileInput(container), file);
+    const { user } = setup({ onImport });
+    await user.upload(fileInput(), file);
     expect(toast.error).toHaveBeenCalledWith(message);
   });
 
   it('does nothing when the file picker is cancelled', () => {
-    const { container, onImport } = setup();
-    fireEvent.change(fileInput(container), { target: { files: [] } });
+    const { onImport } = setup();
+    fireEvent.change(fileInput(), { target: { files: [] } });
     expect(onImport).not.toHaveBeenCalled();
   });
 });

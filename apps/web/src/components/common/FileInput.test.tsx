@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
-import { FileInput, FileInputButton } from './FileInput';
+import { FileInput } from './FileInput';
 
 // jsdom does not implement Blob.text()
 Blob.prototype.text ??= function (this: Blob) {
@@ -167,9 +167,16 @@ describe('FileInput', () => {
     renderInput();
     const area = dropZone().parentElement!;
     fireEvent.dragOver(area);
-    expect(area.classList).toContain('border-blue-500');
+    expect(area.classList).toContain('border-accent');
     fireEvent.dragLeave(area);
-    expect(area.classList).not.toContain('border-blue-500');
+    expect(area.classList).not.toContain('border-accent');
+  });
+
+  it('ignores a cancelled file dialog', () => {
+    const { onFileLoad, container } = renderInput();
+    fireEvent.change(picker(container), { target: { files: [] } });
+    expect(onFileLoad).not.toHaveBeenCalled();
+    expect(dropZone()).toBeTruthy();
   });
 
   it('ignores a drop without files, such as dragged text', async () => {
@@ -221,84 +228,11 @@ describe('FileInput', () => {
     const open = vi.spyOn(picker(container), 'click');
     const area = dropZone().parentElement!;
     fireEvent.dragOver(area);
-    expect(area.classList).not.toContain('border-blue-500');
+    expect(area.classList).not.toContain('border-accent');
     fireEvent.drop(area, { dataTransfer: { files: [textFile()] } });
     await user.click(area);
     expect(open).not.toHaveBeenCalled();
     expect(onFileLoad).not.toHaveBeenCalled();
     expect(picker(container).disabled).toBe(true);
-  });
-});
-
-describe('FileInputButton', () => {
-  function renderButton(
-    props: Partial<Parameters<typeof FileInputButton>[0]> = {}
-  ) {
-    const onFileLoad = vi.fn();
-    const view = renderApp(
-      <>
-        <Toaster />
-        <FileInputButton onFileLoad={onFileLoad} {...props} />
-      </>
-    );
-    return { onFileLoad, ...view };
-  }
-
-  it('opens the file dialog and loads the chosen file', async () => {
-    const { user, onFileLoad, container } = renderButton();
-    const open = vi.spyOn(picker(container), 'click');
-    await user.click(screen.getByRole('button', { name: 'Choose File' }));
-    expect(open).toHaveBeenCalledOnce();
-
-    await user.upload(picker(container), textFile());
-    await waitFor(() =>
-      expect(onFileLoad).toHaveBeenCalledWith('hello', 'notes.txt')
-    );
-    expect(
-      await screen.findByText('File "notes.txt" loaded successfully')
-    ).toBeTruthy();
-  });
-
-  it('uses its children as the label and can be disabled', () => {
-    renderButton({ children: 'Import presets', disabled: true });
-    const button = screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Import presets',
-    });
-    expect(button.disabled).toBe(true);
-  });
-
-  it('ignores a cancelled file dialog', () => {
-    const { onFileLoad, container } = renderButton();
-    fireEvent.change(picker(container), { target: { files: [] } });
-    expect(onFileLoad).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Choose File' })).toBeTruthy();
-  });
-
-  it('rejects a file above the limit', async () => {
-    const limit = 1024 * 1024;
-    const { user, onFileLoad, container } = renderButton({ maxSize: limit });
-    await user.upload(picker(container), textFile('x'.repeat(limit + 1)));
-    expect(
-      await screen.findByText('File is too large. Maximum size is 1MB')
-    ).toBeTruthy();
-    expect(onFileLoad).not.toHaveBeenCalled();
-  });
-
-  it('is blocked while reading and recovers after a failure', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { user, onFileLoad, container } = renderButton();
-    const { file, finish } = pendingFile();
-    await user.upload(picker(container), file);
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Loading...' })
-        .disabled
-    ).toBe(true);
-    finish();
-    await screen.findByRole('button', { name: 'Choose File' });
-    expect(onFileLoad).toHaveBeenCalledOnce();
-
-    await user.upload(picker(container), unreadableFile());
-    expect(await screen.findByText('Failed to read file')).toBeTruthy();
-    expect(onFileLoad).toHaveBeenCalledOnce();
   });
 });

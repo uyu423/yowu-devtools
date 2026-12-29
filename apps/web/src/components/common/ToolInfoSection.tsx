@@ -4,8 +4,8 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { getToolInfoFile, type ToolInfo } from '@/lib/toolInfo';
 
-const HEADING = 'mb-3 text-base font-semibold text-gray-900 dark:text-white';
-const SUBHEADING = 'mb-1 font-medium text-gray-900 dark:text-white';
+const HEADING = 'mb-3 text-base font-semibold text-foreground';
+const SUBHEADING = 'mb-1 font-medium text-foreground';
 
 /** Same elements and order as helpContent() in site-files.ts */
 function ToolHelpSections({ help }: { help: NonNullable<ToolInfo['help']> }) {
@@ -36,7 +36,7 @@ function ToolHelpSections({ help }: { help: NonNullable<ToolInfo['help']> }) {
                   <div key={label}>
                     <dt className="text-xs font-medium">{label}</dt>
                     <dd>
-                      <code className="mt-0.5 block whitespace-pre-wrap rounded-sm bg-gray-100 px-2 py-1 font-mono text-xs leading-relaxed text-gray-900 [overflow-wrap:anywhere] dark:bg-gray-800 dark:text-gray-100">
+                      <code className="mt-0.5 block whitespace-pre-wrap rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]">
                         {value}
                       </code>
                     </dd>
@@ -94,7 +94,7 @@ export function ToolInfoSection({ toolId }: { toolId: string }) {
   return (
     // Has its height from the start: otherwise the scrollbar would appear with
     // the content and make the tool narrower
-    <div className="min-h-80 border-t border-gray-200 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-400">
+    <div className="min-h-80 border-t border-line text-sm text-muted">
       {info && (
         <div className="mx-auto grid max-w-5xl gap-8 break-words p-4 md:grid-cols-2 md:p-6">
           {info.help && <ToolHelpSections help={info.help} />}
@@ -113,7 +113,7 @@ export function ToolInfoSection({ toolId }: { toolId: string }) {
                 <li key={path}>
                   <Link
                     to={buildLocalePath(locale, path)}
-                    className="inline-block rounded-sm py-0.5 font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
+                    className="inline-block rounded-sm py-0.5 font-medium text-link underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   >
                     {title}
                   </Link>

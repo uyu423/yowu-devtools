@@ -161,6 +161,8 @@ The generated CSS of both versions was compared by reading it. No page was opene
 
 ### #61 Shared components
 
+Done in v1.15.0, except one key/value editor. All components exist and are used in enough places to prove them. Moved to #63: the shared key/value editor (the 4 editors of today have names now), the tabs and error box of `SidePanel` in api-diff, the height of the diff table by keyboard (A3), fields and options inside the tools that are still raw elements. Checked by component tests in jsdom, not in a browser or with a screen reader **[browser]**.
+
 | P | Task |
 |---|---|
 | P1 | `Dialog`, `ConfirmDialog` and `Drawer` on `useDialog`, for the 9 overlays without it (A5) |

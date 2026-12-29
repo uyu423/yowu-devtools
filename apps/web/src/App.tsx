@@ -3,7 +3,7 @@ import { Command, Keyboard } from 'lucide-react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
 import { getToolByPath, getToolI18nKey, tools } from '@/tools';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CommandPalette } from '@/components/common/CommandPalette';
@@ -18,6 +18,15 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
+
+// Review page of the shared components. The build leaves out the import.
+const ComponentsPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/components/dev/ComponentsPage').then((module) => ({
+        default: module.ComponentsPage,
+      }))
+    )
+  : null;
 
 // Home page component (reusable for both / and /{locale}/)
 function HomePage() {
@@ -233,6 +242,17 @@ function AppContent() {
               element={<ToolPage tool={tool} />}
             />
           ))
+        )}
+
+        {ComponentsPage && (
+          <Route
+            path="/:locale?/dev/components"
+            element={
+              <Suspense>
+                <ComponentsPage />
+              </Suspense>
+            }
+          />
         )}
 
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import type { BurstHeaderItem } from '../types';
@@ -80,6 +81,7 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
           {/* Enable checkbox */}
           <input
             type="checkbox"
+            aria-label={t('common.enable')}
             checked={header.enabled}
             onChange={(e) => handleUpdateHeader(header.id, 'enabled', e.target.checked)}
             disabled={disabled}
@@ -92,10 +94,11 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             value={header.key}
             onChange={(e) => handleUpdateHeader(header.id, 'key', e.target.value)}
             placeholder={t('tool.apiBurstTest.headerKey')}
+            aria-label={t('tool.apiBurstTest.headerKey')}
             disabled={disabled}
             list={`header-key-${header.id}`}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100 font-mono',
@@ -117,10 +120,11 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             value={header.value}
             onChange={(e) => handleUpdateHeader(header.id, 'value', e.target.value)}
             placeholder={t('tool.apiBurstTest.headerValue')}
+            aria-label={t('tool.apiBurstTest.headerValue')}
             disabled={disabled}
             list={`header-value-${header.id}`}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100 font-mono',
@@ -137,17 +141,13 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
           </datalist>
 
           {/* Delete button */}
-          <button
+          <IconButton
+            icon={Trash2}
+            size="sm"
+            label={t('common.preset.remove')}
             onClick={() => handleRemoveHeader(header.id)}
             disabled={disabled}
-            className={cn(
-              'p-1.5 rounded-sm text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
-              'transition-colors',
-              'disabled:opacity-50 disabled:cursor-not-allowed'
-            )}
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+          />
         </div>
       ))}
 

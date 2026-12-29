@@ -1,9 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo, useState } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy, AlertTriangle, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { Button } from '@/components/ui/Button';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select, type SelectOption } from '@/components/ui/Select';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
@@ -21,7 +26,6 @@ import 'cronstrue/locales/es';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { copyToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 
 // v1.3.2 imports
@@ -294,27 +298,6 @@ const CronTool: React.FC = () => {
     }
   };
 
-  // Copy next runs in various formats
-  const copyNextRuns = (formatType: 'iso' | 'rfc3339' | 'epoch') => {
-    const formatted = cronResult.nextRuns.map((date) => {
-      switch (formatType) {
-        case 'iso':
-          return date.toISOString();
-        case 'rfc3339':
-          return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
-        case 'epoch':
-          return String(date.getTime());
-        default:
-          return date.toISOString();
-      }
-    });
-    copyToClipboard(
-      formatted.join('\n'),
-      t('tool.cron.copiedNextRuns'),
-      t('common.unableToCopy')
-    );
-  };
-
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-3xl mx-auto">
       <ToolHeader
@@ -328,16 +311,15 @@ const CronTool: React.FC = () => {
       <div className="flex-1 flex flex-col gap-6">
         {/* Cron Expression Input */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            {t('tool.cron.cronExpression')}
-          </label>
-          <input
-            type="text"
-            value={state.expression}
-            onChange={(e) => updateState({ expression: e.target.value })}
-            className="block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-2 font-mono text-sm shadow-xs focus:border-blue-500 dark:focus:border-blue-400 focus:ring-blue-500 dark:focus:ring-blue-400"
-            placeholder="*/5 * * * *"
-          />
+          <Field label={t('tool.cron.cronExpression')}>
+            <Input
+              value={state.expression}
+              onChange={(e) => updateState({ expression: e.target.value })}
+              aria-invalid={cronResult.error ? true : undefined}
+              className="font-mono"
+              placeholder="*/5 * * * *"
+            />
+          </Field>
 
           {/* Normalized display */}
           {!cronResult.error && cronResult.normalized && cronResult.normalized !== state.expression.trim() && (
@@ -358,11 +340,12 @@ const CronTool: React.FC = () => {
           {/* Options */}
           <div className="mt-3 flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
             {/* Spec dropdown */}
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.cron.specTooltip')}>
                 {t('tool.cron.spec')}
               </OptionLabel>
               <Select
+                label={t('tool.cron.spec')}
                 value={state.spec}
                 onChange={(val) => handleSpecChange(val as CronSpec)}
                 options={SPEC_OPTIONS.map((opt) => ({
@@ -379,19 +362,17 @@ const CronTool: React.FC = () => {
               onChange={(checked) => updateState({ hasSeconds: checked })}
               disabled={state.spec === 'unix' || state.spec === 'k8s' || state.spec === 'jenkins'}
               useTransitionOnChange
-              label={
-                <OptionLabel tooltip={t('tool.cron.secondsTooltip')}>
-                  {t('tool.cron.includeSeconds')}
-                </OptionLabel>
-              }
+              label={t('tool.cron.includeSeconds')}
+              help={t('tool.cron.secondsTooltip')}
             />
 
             {/* Timezone */}
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.cron.timezoneTooltip')}>
                 {t('tool.cron.timezone')}
               </OptionLabel>
               <Select
+                label={t('tool.cron.timezone')}
                 value={state.timezone}
                 onChange={(val) => updateState({ timezone: val as CronToolState['timezone'] })}
                 options={[
@@ -403,11 +384,12 @@ const CronTool: React.FC = () => {
             </div>
 
             {/* Next runs count */}
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.cron.nextRunsTooltip')}>
                 {t('tool.cron.nextRuns')}
               </OptionLabel>
               <Select
+                label={t('tool.cron.nextRuns')}
                 value={String(state.nextCount)}
                 onChange={(val) => updateState({ nextCount: Number(val) as 10 | 20 | 50 })}
                 options={[
@@ -421,29 +403,30 @@ const CronTool: React.FC = () => {
           </div>
 
           {/* From datetime */}
-          <div className="mt-3 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
             <OptionLabel tooltip={t('tool.cron.fromDateTimeTooltip')}>
               {t('tool.cron.fromDateTime')}
               <span className="ml-1 text-xs text-gray-400 dark:text-gray-500">
                 ({state.timezone === 'utc' ? 'UTC' : t('tool.time.local')})
               </span>
             </OptionLabel>
-            <input
+            <Input
               type="datetime-local"
-              className="rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-2 py-1 text-sm"
+              aria-label={t('tool.cron.fromDateTime')}
+              size="sm"
+              className="w-auto"
               value={state.fromDateTime || getCurrentDateTimeString(state.timezone)}
               onChange={(e) => updateState({ fromDateTime: e.target.value || undefined })}
             />
-            <button
-              type="button"
-              className="px-2 py-1 text-xs rounded-sm bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
+            <Button
+              size="sm"
               onClick={() => {
                 const now = getCurrentDateTimeString(state.timezone);
                 updateState({ fromDateTime: now });
               }}
             >
               {t('tool.cron.now')}
-            </button>
+            </Button>
           </div>
 
           {/* Spec description */}
@@ -521,57 +504,47 @@ const CronTool: React.FC = () => {
 
         {/* Field Breakdown (collapsible) */}
         {!cronResult.error && cronResult.fields.length > 0 && (
-          <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800">
-            <button
-              type="button"
-              className="w-full px-4 py-2 flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600"
-              onClick={() => setShowFieldBreakdown(!showFieldBreakdown)}
-            >
-              <span>{t('tool.cron.fieldBreakdown')}</span>
-              {showFieldBreakdown ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
-            {showFieldBreakdown && (
-              <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
-                {cronResult.fields.map((field, idx) => (
-                  <div
-                    key={idx}
-                    className={cn(
-                      "p-2 rounded-sm border",
-                      field.hasSpecialTokens
-                        ? "border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-900/20"
-                        : "border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50"
-                    )}
-                  >
-                    <div className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
-                      {t(`tool.cron.${FIELD_I18N_MAP[field.type]}`)}
-                    </div>
-                    <div className="font-mono text-sm text-gray-900 dark:text-white mt-1">
-                      {field.raw}
-                    </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {describeField(field, t)}
-                    </div>
-                    {field.hasSpecialTokens && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {field.specialTokens.map((token, tidx) => (
-                          <span
-                            key={tidx}
-                            className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs bg-purple-100 dark:bg-purple-800 text-purple-700 dark:text-purple-300"
-                          >
-                            {token.symbol}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+          <Disclosure
+            title={t('tool.cron.fieldBreakdown')}
+            headingLevel={2}
+            isOpen={showFieldBreakdown}
+            onToggle={setShowFieldBreakdown}
+            contentClassName="grid grid-cols-2 gap-3 md:grid-cols-3"
+          >
+            {cronResult.fields.map((field, idx) => (
+              <div
+                key={idx}
+                className={cn(
+                  "p-2 rounded-sm border",
+                  field.hasSpecialTokens
+                    ? "border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-900/20"
+                    : "border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50"
+                )}
+              >
+                <div className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                  {t(`tool.cron.${FIELD_I18N_MAP[field.type]}`)}
+                </div>
+                <div className="font-mono text-sm text-gray-900 dark:text-white mt-1">
+                  {field.raw}
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {describeField(field, t)}
+                </div>
+                {field.hasSpecialTokens && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {field.specialTokens.map((token, tidx) => (
+                      <span
+                        key={tidx}
+                        className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs bg-purple-100 dark:bg-purple-800 text-purple-700 dark:text-purple-300"
+                      >
+                        {token.symbol}
+                      </span>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
-            )}
-          </div>
+            ))}
+          </Disclosure>
         )}
 
         {/* AdSense - After Field Breakdown */}
@@ -588,17 +561,14 @@ const CronTool: React.FC = () => {
                     ? t('tool.time.utcTimezone')
                     : t('tool.time.localTimezone')}
                 </span>
-                {/* Copy buttons */}
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500 dark:text-gray-400"
-                    onClick={() => copyNextRuns('iso')}
-                    title={t('tool.cron.copyIso')}
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <CopyButton
+                  size="sm"
+                  label={t('tool.cron.copyIso')}
+                  message={t('tool.cron.copiedNextRuns')}
+                  value={cronResult.nextRuns
+                    .map((date) => date.toISOString())
+                    .join('\n')}
+                />
               </div>
             </div>
             <ul className="divide-y divide-gray-100 dark:divide-gray-700 max-h-96 overflow-y-auto">

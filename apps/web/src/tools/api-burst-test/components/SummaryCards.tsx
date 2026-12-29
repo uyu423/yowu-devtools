@@ -2,10 +2,10 @@
  * SummaryCards - Summary metrics cards (Total Requests, RPS, p95, Error Rate)
  */
 
-import React from 'react';
-import { Activity, Clock, AlertCircle, Zap, HelpCircle } from 'lucide-react';
+import React, { useId } from 'react';
+import { Activity, Clock, AlertCircle, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { HelpTip } from '@/components/ui/HelpTip';
 import { useI18n } from '@/hooks/useI18nHooks';
 import type { BurstTestResults } from '../types';
 import { formatNumber, formatDuration } from '../types';
@@ -56,6 +56,7 @@ const Card: React.FC<CardProps> = ({ icon: Icon, label, value, suffix, color = '
   };
 
   const fontSizeClass = getFontSizeClass(value);
+  const id = useId();
 
   return (
     <div className={cn(
@@ -66,14 +67,10 @@ const Card: React.FC<CardProps> = ({ icon: Icon, label, value, suffix, color = '
     )}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
         <Icon className="w-4 h-4 text-gray-400 shrink-0" />
-        <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-0 [overflow-wrap:anywhere]">
+        <span id={id} className="min-w-0 text-xs font-medium text-muted [overflow-wrap:anywhere]">
           {label}
         </span>
-        {tooltip && (
-          <Tooltip content={tooltip}>
-            <HelpCircle className="w-3 h-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-help shrink-0" />
-          </Tooltip>
-        )}
+        {tooltip && <HelpTip content={tooltip} labelId={id} />}
       </div>
       {/* The unit moves to the next line before a number has to break */}
       <div className="flex flex-wrap items-baseline gap-x-1">

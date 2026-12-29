@@ -2,7 +2,8 @@
  * Top Shared Panel - C영역 (Domains, Method, Path, Params, Body, Headers)
  */
 
-import { Cookie, HelpCircle, List, Play, Square } from 'lucide-react';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { List, Play, Square } from 'lucide-react';
 import type { DomainPreset, HttpMethod, KeyValuePair } from '../types';
 import React, { useCallback, useMemo, useState } from 'react';
 
@@ -175,28 +176,13 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
           {/* Include Cookies checkbox - only show when extension is available */}
           {extensionStatus === 'connected' && (
-            <div className="flex items-center gap-1.5">
-              <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeCookies}
-                  onChange={(e) => onIncludeCookiesChange(e.target.checked)}
-                  className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
-                  disabled={isExecuting}
-                />
-                <Cookie className="w-4 h-4" />
-                <span className="hidden sm:inline">
-                  {t('tool.apiDiff.includeCookies')}
-                </span>
-              </label>
-              <Tooltip
-                content={t('tool.apiDiff.includeCookiesTooltip')}
-                position="bottom"
-                nowrap={false}
-              >
-                <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-              </Tooltip>
-            </div>
+            <CheckboxWithLabel
+              label={t('tool.apiDiff.includeCookies')}
+              help={t('tool.apiDiff.includeCookiesTooltip')}
+              checked={includeCookies}
+              onChange={onIncludeCookiesChange}
+              disabled={isExecuting}
+            />
           )}
           <ExtensionStatus
             status={extensionStatus}
@@ -218,7 +204,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
               value={domainA}
               onChange={(e) => onDomainAChange(e.target.value)}
               placeholder="https://api-a.example.com"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+              className="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
             <button
               onClick={() => openPresetModal('A')}
@@ -241,7 +227,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
               value={domainB}
               onChange={(e) => onDomainBChange(e.target.value)}
               placeholder="https://api-b.example.com"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+              className="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
             <button
               onClick={() => openPresetModal('B')}

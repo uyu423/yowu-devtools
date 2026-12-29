@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enUS } from '@/i18n';
@@ -76,12 +76,20 @@ describe('choosing a file', () => {
   it('highlights the drop zone while a file is over it', () => {
     const { container } = setup({ videoUrl: null });
     const zone = container.firstElementChild!;
-    const isHighlighted = () => zone.classList.contains('border-blue-500');
+    const isHighlighted = () => zone.classList.contains('border-accent');
     // Not cancelling dragover would make the browser open the file instead
     expect(fireEvent.dragOver(zone)).toBe(false);
     expect(isHighlighted()).toBe(true);
     fireEvent.dragLeave(zone);
     expect(isHighlighted()).toBe(false);
+  });
+
+  it.each([null, 'blob:clip'])('reaches the picker with Tab (video: %s)', async (videoUrl) => {
+    const { user } = setup({ videoUrl });
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByLabelText(videoUrl ? enUS.common.changeFile : /Drop a video file here/)
+    );
   });
 
   it('replaces the loaded video, and ignores a dismissed picker', async () => {
@@ -141,11 +149,12 @@ describe('playback', () => {
 
   it('starts and pauses with the button and by clicking the picture', async () => {
     const { user, video } = setup();
-    const [play] = screen.getAllByRole('button');
-    await user.click(play);
+    await user.click(screen.getByRole('button', { name: 'Play' }));
     expect(video.play).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
     await user.click(video);
     expect(video.pause).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
   });
 
   it.each(['pause', 'ended'] as const)(
@@ -162,11 +171,40 @@ describe('playback', () => {
 
   it('mutes and unmutes', async () => {
     const { user, video } = setup();
-    const mute = screen.getAllByRole('button')[1];
-    await user.click(mute);
+    await user.click(screen.getByRole('button', { name: 'Mute' }));
     expect(video.muted).toBe(true);
-    await user.click(mute);
+    await user.click(screen.getByRole('button', { name: 'Unmute' }));
     expect(video.muted).toBe(false);
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy();
+  });
+
+  it('seeks with the keyboard and stays inside the video', async () => {
+    const onSeek = vi.fn();
+    const { user, video } = setup({ onSeek });
+    const slider = screen.getByRole('slider', { name: 'Playback position' });
+    act(() => slider.focus());
+    for (const [key, time] of [
+      ['{ArrowLeft}', 0],
+      ['{ArrowRight}', 1],
+      ['{PageUp}', 11],
+      ['{ArrowUp}', 12],
+      ['{ArrowDown}', 11],
+      ['{PageDown}', 1],
+      ['{End}', 60],
+      ['{PageUp}', 60],
+      ['{Home}', 0],
+    ] as const) {
+      await user.keyboard(key);
+      expect(video.currentTime, key).toBe(time);
+      expect(slider.getAttribute('aria-valuenow'), key).toBe(String(time));
+    }
+    await user.keyboard('{ArrowRight}');
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:01.00');
+    expect(slider.getAttribute('aria-valuemax')).toBe('60');
+    // Shortcuts of the browser and other keys are left alone
+    onSeek.mockClear();
+    await user.keyboard('{Alt>}{ArrowLeft}{/Alt}a');
+    expect(onSeek).not.toHaveBeenCalled();
   });
 
   it('reports and displays the playback position', () => {

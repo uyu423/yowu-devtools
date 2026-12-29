@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Lock, Unlock } from 'lucide-react';
 import { OptionLabel } from '@/components/ui/OptionLabel';
+import { SegmentedControl, type Segment } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/utils';
 import type { ResizeMode, InterpolationQuality } from '../types';
@@ -57,7 +58,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
       { value: 'low', label: t('common.quality.low') },
       { value: 'medium', label: t('common.quality.medium') },
       { value: 'high', label: t('common.quality.high') },
-    ],
+    ] satisfies Segment<InterpolationQuality>[],
     [t]
   );
 
@@ -176,7 +177,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
           onChange={(value) => onModeChange(value as ResizeMode)}
           options={resizeModeOptions}
           className="w-full"
-          triggerClassName="w-full"
+          label={t('tool.imageStudio.resize.mode')}
           disabled={disabled}
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -191,23 +192,14 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
             {t('tool.imageStudio.resize.quality')}
           </label>
         </OptionLabel>
-        <div className="flex gap-2">
-          {qualityOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => onQualityChange(option.value as InterpolationQuality)}
-              className={cn(
-                'flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
-                quality === option.value
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label={t('tool.imageStudio.resize.quality')}
+          options={qualityOptions}
+          value={quality}
+          onChange={onQualityChange}
+          size="sm"
+          disabled={disabled}
+        />
       </div>
     </div>
   );

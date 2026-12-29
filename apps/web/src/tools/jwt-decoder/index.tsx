@@ -1,16 +1,18 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy, HelpCircle } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { Badge } from '@/components/ui/Badge';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { Field } from '@/components/ui/Field';
+import { Textarea } from '@/components/ui/Input';
+import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
-import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { JsonView, defaultStyles } from 'react-json-view-lite';
@@ -60,23 +62,16 @@ const ValidationStatus: React.FC<{ payload: DecodedJwt['payload'] }> = ({ payloa
 
   return (
     <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-      <div className="flex items-center gap-3 mb-3">
-        <div className="flex items-center gap-1.5">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
+        <OptionLabel tooltip={t('tool.jwtDecoder.validationStatusTooltip')}>
+          <h2 className="text-sm font-semibold">
             {t('tool.jwtDecoder.validationStatus')}
           </h2>
-          <Tooltip content={t('tool.jwtDecoder.validationStatusTooltip')} position="bottom" nowrap={false}>
-            <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
-          </Tooltip>
-        </div>
+        </OptionLabel>
         {isValid ? (
-          <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
-            {t('tool.jwtDecoder.valid')}
-          </span>
+          <Badge tone="success">{t('tool.jwtDecoder.valid')}</Badge>
         ) : (
-          <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-            {t('tool.jwtDecoder.invalid')}
-          </span>
+          <Badge tone="danger">{t('tool.jwtDecoder.invalid')}</Badge>
         )}
       </div>
       <div className="space-y-2 text-sm">
@@ -256,24 +251,6 @@ const JwtDecoderTool: React.FC = () => {
     }
   }, [state.token, t]);
 
-  const handleCopyHeader = () => {
-    if (decoded) {
-      copyToClipboard(JSON.stringify(decoded.header, null, 2), t('common.copiedToClipboard'), t('common.unableToCopy'));
-    }
-  };
-
-  const handleCopyPayload = () => {
-    if (decoded) {
-      copyToClipboard(JSON.stringify(decoded.payload, null, 2), t('common.copiedToClipboard'), t('common.unableToCopy'));
-    }
-  };
-
-  const handleCopySignature = () => {
-    if (decoded) {
-      copyToClipboard(decoded.signature, t('common.copiedToClipboard'), t('common.unableToCopy'));
-    }
-  };
-
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-5xl mx-auto">
       <ToolHeader
@@ -306,40 +283,28 @@ const JwtDecoderTool: React.FC = () => {
 
             {/* Signature Verification */}
             <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
+                <OptionLabel tooltip={t('tool.jwtDecoder.signatureVerificationTooltip')}>
+                  <h2 className="text-sm font-semibold">
                     {t('tool.jwtDecoder.signatureVerification')}
                   </h2>
-                  <Tooltip content={t('tool.jwtDecoder.signatureVerificationTooltip')} position="bottom" nowrap={false}>
-                    <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
-                  </Tooltip>
-                </div>
+                </OptionLabel>
                 {signatureVerification.verified === true && (
-                  <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
-                    {t('tool.jwtDecoder.verified')}
-                  </span>
+                  <Badge tone="success">{t('tool.jwtDecoder.verified')}</Badge>
                 )}
                 {signatureVerification.verified === false && (
-                  <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
-                    {t('tool.jwtDecoder.verificationFailed')}
-                  </span>
+                  <Badge tone="danger">{t('tool.jwtDecoder.verificationFailed')}</Badge>
                 )}
                 {signatureVerification.verified === null && (
-                  <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
-                    {t('tool.jwtDecoder.notVerified')}
-                  </span>
+                  <Badge>{t('tool.jwtDecoder.notVerified')}</Badge>
                 )}
               </div>
               <div className="space-y-3">
-                <div>
-                  <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    <span>{t('tool.jwtDecoder.verificationKey')}</span>
-                    <Tooltip content={t('tool.jwtDecoder.verificationKeyTooltip')} position="bottom" nowrap={false}>
-                      <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-                    </Tooltip>
-                  </label>
-                  <textarea
+                <Field
+                  label={t('tool.jwtDecoder.verificationKey')}
+                  help={t('tool.jwtDecoder.verificationKeyTooltip')}
+                >
+                  <Textarea
                     value={state.verifyKey}
                     onChange={(e) => updateState({ verifyKey: e.target.value })}
                     placeholder={
@@ -349,10 +314,10 @@ const JwtDecoderTool: React.FC = () => {
                         ? t('tool.jwtDecoder.publicKeyPlaceholder')
                         : t('tool.jwtDecoder.enterVerificationKey')
                     }
-                    className="w-full px-3 py-2 text-sm font-mono bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+                    className="font-mono"
                     rows={3}
                   />
-                </div>
+                </Field>
                 {signatureVerification.error && (
                   <div className="text-sm text-red-600 dark:text-red-400">
                     {t('common.error')}: {signatureVerification.error}
@@ -378,21 +343,12 @@ const JwtDecoderTool: React.FC = () => {
             {/* Header */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                <OptionLabel tooltip={t('tool.jwtDecoder.headerTooltip')}>
+                  <h2 className="text-sm font-semibold">
                     {t('tool.jwtDecoder.header')}
                   </h2>
-                  <Tooltip content={t('tool.jwtDecoder.headerTooltip')} position="bottom" nowrap={false}>
-                    <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
-                  </Tooltip>
-                </div>
-                <button
-                  onClick={handleCopyHeader}
-                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
-                  title={t('common.copy')}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
+                </OptionLabel>
+                <CopyButton value={JSON.stringify(decoded.header, null, 2)} />
               </div>
               <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-700">
                 <JsonView
@@ -410,21 +366,12 @@ const JwtDecoderTool: React.FC = () => {
             {/* Payload */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                <OptionLabel tooltip={t('tool.jwtDecoder.payloadTooltip')}>
+                  <h2 className="text-sm font-semibold">
                     {t('tool.jwtDecoder.payload')}
                   </h2>
-                  <Tooltip content={t('tool.jwtDecoder.payloadTooltip')} position="bottom" nowrap={false}>
-                    <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
-                  </Tooltip>
-                </div>
-                <button
-                  onClick={handleCopyPayload}
-                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
-                  title={t('common.copy')}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
+                </OptionLabel>
+                <CopyButton value={JSON.stringify(decoded.payload, null, 2)} />
               </div>
               <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-700">
                 <JsonView
@@ -442,21 +389,12 @@ const JwtDecoderTool: React.FC = () => {
             {/* Signature */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                <OptionLabel tooltip={t('tool.jwtDecoder.signatureTooltip')}>
+                  <h2 className="text-sm font-semibold">
                     {t('tool.jwtDecoder.signature')}
                   </h2>
-                  <Tooltip content={t('tool.jwtDecoder.signatureTooltip')} position="bottom" nowrap={false}>
-                    <HelpCircle className="w-4 h-4 text-gray-400 dark:text-gray-500 cursor-help" />
-                  </Tooltip>
-                </div>
-                <button
-                  onClick={handleCopySignature}
-                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
-                  title={t('common.copy')}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
+                </OptionLabel>
+                <CopyButton value={decoded.signature} />
               </div>
               <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
                 <div className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">

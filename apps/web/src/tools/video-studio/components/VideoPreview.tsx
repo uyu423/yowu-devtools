@@ -1,8 +1,13 @@
 import React from 'react';
 import { Play, Pause, Volume2, VolumeX, Upload, AlertTriangle } from 'lucide-react';
+import { PEER_FOCUS_RING } from '@/components/ui/controlStyles';
 import { cn } from '@/lib/utils';
 import type { VideoMetadata, CropArea, TimeRange } from '../types';
 import { formatTime, MOBILE_WARNING_THRESHOLD } from '../constants';
+
+/** The player is dark in both themes, so its ring is white */
+const ON_DARK_FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 interface VideoPreviewProps {
   videoUrl: string | null;
@@ -131,11 +136,31 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
     const rect = timelineRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const percentage = x / rect.width;
-    const newTime = percentage * metadata.duration;
+    seek(percentage * metadata.duration);
+  };
 
+  const seek = (time: number) => {
+    if (!metadata || !videoRef.current) return;
+    const newTime = Math.min(metadata.duration, Math.max(0, time));
     videoRef.current.currentTime = newTime;
     setCurrentTime(newTime);
     onSeek?.(newTime);
+  };
+
+  const handleTimelineKeyDown = (e: React.KeyboardEvent) => {
+    const times: Record<string, number> = {
+      ArrowLeft: currentTime - 1,
+      ArrowDown: currentTime - 1,
+      ArrowRight: currentTime + 1,
+      ArrowUp: currentTime + 1,
+      PageDown: currentTime - 10,
+      PageUp: currentTime + 10,
+      Home: 0,
+      End: metadata?.duration ?? 0,
+    };
+    if (!(e.key in times) || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    seek(times[e.key]);
   };
 
   // Seek to thumbnail time when it changes
@@ -281,29 +306,32 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'w-full h-64 md:h-96',
+          'relative w-full h-64 md:h-96',
           'border-2 border-dashed rounded-lg transition-colors',
           isDragging
-            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
+            ? 'border-accent bg-surface-selected'
+            : 'border-control hover:bg-surface-hover'
         )}
       >
         <input
           type="file"
           accept="video/*"
           onChange={handleFileInputChange}
-          className="hidden"
+          className="peer sr-only"
           id="video-studio-file-input"
         />
         <label
           htmlFor="video-studio-file-input"
-          className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
+          className={cn(
+            'flex size-full cursor-pointer flex-col items-center justify-center rounded-md px-4 text-center',
+            PEER_FOCUS_RING
+          )}
         >
-          <Upload className="w-12 h-12 mb-4 text-gray-400 dark:text-gray-500" />
-          <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+          <Upload aria-hidden className="mb-4 size-12 text-muted" />
+          <p className="mb-2 text-sm font-medium text-foreground">
             {t('tool.videoStudio.dropVideoHere')}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-muted">
             {t('tool.videoStudio.supportedFormats')}
           </p>
         </label>
@@ -323,7 +351,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         type="file"
         accept="video/*"
         onChange={handleFileInputChange}
-        className="hidden"
+        className="peer sr-only"
         id="video-studio-replace-input"
       />
 
@@ -344,7 +372,10 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
       {/* Replace video button */}
       <label
         htmlFor="video-studio-replace-input"
-        className="absolute top-2 left-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded-sm cursor-pointer transition-colors"
+        className={cn(
+          'absolute top-2 left-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded-sm cursor-pointer transition-colors',
+          PEER_FOCUS_RING
+        )}
       >
         <Upload className="w-3.5 h-3.5" />
         {t('common.changeFile')}
@@ -425,8 +456,20 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         {/* Timeline */}
         <div
           ref={timelineRef}
-          className="relative h-2 bg-gray-600 rounded-full cursor-pointer mb-3"
+          role="slider"
+          tabIndex={0}
+          aria-label={t('tool.videoStudio.position')}
+          aria-valuemin={0}
+          aria-valuemax={metadata?.duration ?? 0}
+          aria-valuenow={currentTime}
+          aria-valuetext={formatTime(currentTime)}
+          className={cn(
+            // The area to click is higher than the bar
+            'relative mb-3 h-2 cursor-pointer rounded-full bg-gray-600 before:absolute before:-inset-y-2 before:inset-x-0',
+            ON_DARK_FOCUS_RING
+          )}
           onClick={handleTimelineClick}
+          onKeyDown={handleTimelineKeyDown}
         >
           {/* Trim overlay on timeline */}
           {showTrimOverlay && trimRange && (
@@ -475,16 +518,34 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={handlePlayPause}
-              className="p-2 text-white hover:bg-gray-700 rounded-full transition-colors"
+              aria-label={isPlaying ? t('tool.videoStudio.pause') : t('tool.videoStudio.play')}
+              className={cn(
+                'p-2 text-white hover:bg-gray-700 rounded-full transition-colors',
+                ON_DARK_FOCUS_RING
+              )}
             >
-              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+              {isPlaying ? (
+                <Pause aria-hidden className="size-5" />
+              ) : (
+                <Play aria-hidden className="size-5" />
+              )}
             </button>
             <button
+              type="button"
               onClick={handleMuteToggle}
-              className="p-2 text-white hover:bg-gray-700 rounded-full transition-colors"
+              aria-label={isMuted ? t('tool.videoStudio.unmute') : t('tool.videoStudio.mute')}
+              className={cn(
+                'p-2 text-white hover:bg-gray-700 rounded-full transition-colors',
+                ON_DARK_FOCUS_RING
+              )}
             >
-              {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              {isMuted ? (
+                <VolumeX aria-hidden className="size-5" />
+              ) : (
+                <Volume2 aria-hidden className="size-5" />
+              )}
             </button>
           </div>
 

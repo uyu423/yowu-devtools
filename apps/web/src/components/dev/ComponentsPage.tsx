@@ -1,0 +1,508 @@
+import { useState, type ReactNode } from 'react';
+import {
+  Copy,
+  Crop,
+  Download,
+  Pencil,
+  Play,
+  Search,
+  Square,
+  Star,
+  Trash2,
+} from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { ActionBar } from '@/components/common/ActionBar';
+import { EditorPanel } from '@/components/common/EditorPanel';
+import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { FileInput } from '@/components/common/FileInput';
+import { HistoryDrawer, HistoryRow } from '@/components/common/HistoryDrawer';
+import { IssueList } from '@/components/common/IssueList';
+import { Notice } from '@/components/common/Notice';
+import { PipelineStep } from '@/components/common/PipelineStep';
+import { PresetDialog } from '@/components/common/PresetDialog';
+import { ResultPanel } from '@/components/common/ResultPanel';
+import { ToolHeader } from '@/components/common/ToolHeader';
+import { Badge } from '@/components/ui/Badge';
+import { BetaBadge } from '@/components/ui/BetaBadge';
+import { Button } from '@/components/ui/Button';
+import { Checkbox, CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { Dialog } from '@/components/ui/Dialog';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Drawer } from '@/components/ui/Drawer';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Field } from '@/components/ui/Field';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input, Textarea } from '@/components/ui/Input';
+import { Menu } from '@/components/ui/Menu';
+import { MethodBadge } from '@/components/ui/MethodBadge';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { RadioGroup } from '@/components/ui/RadioGroup';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Select } from '@/components/ui/Select';
+import { Spinner } from '@/components/ui/Spinner';
+import { Tabs } from '@/components/ui/Tabs';
+import { Tooltip } from '@/components/ui/Tooltip';
+import { useI18n } from '@/hooks/useI18nHooks';
+
+/*
+ * Shows the shared components in all states, for review and screenshots. Only
+ * `pnpm dev:web` has it, at /dev/components/. Users never see it, so its sample
+ * texts are not in src/i18n.
+ */
+
+const LONG = 'Restablecer la configuración de todas las solicitudes guardadas';
+const VARIANTS = ['primary', 'secondary', 'ghost', 'danger'] as const;
+const TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+const FRUITS = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry, sold out', disabled: true },
+  { value: 'long', label: LONG },
+];
+const PRESETS = [
+  { id: '1', name: 'Staging' },
+  { id: '2', name: LONG },
+];
+
+/** Overlays, also opened by the address: /dev/components/?open=dialog */
+const OVERLAYS = [
+  'dialog',
+  'long-dialog',
+  'confirm',
+  'drawer',
+  'left-drawer',
+  'presets',
+  'no-presets',
+  'history',
+] as const;
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="space-y-3 border-t border-line pt-4">
+    <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+    {children}
+  </section>
+);
+const Row = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-wrap items-center gap-3">{children}</div>
+);
+
+export function ComponentsPage() {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const [overlay, setOverlay] = useState(params.get('open'));
+  const [fruit, setFruit] = useState('apple');
+  const [mode, setMode] = useState('encode');
+  const [view, setView] = useState('body');
+  const [isChecked, setIsChecked] = useState(true);
+  const [text, setText] = useState('{"name": "value"}');
+  const [term, setTerm] = useState('');
+  const [isStepOpen, setIsStepOpen] = useState(true);
+  const [isStepOn, setIsStepOn] = useState(true);
+  const close = () => setOverlay(null);
+  const say = (message: string) => () => void toast.success(message);
+
+  const footer = (
+    <>
+      <Button onClick={close}>Cancel</Button>
+      <Button variant="primary" onClick={close}>
+        Save
+      </Button>
+    </>
+  );
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+      <ToolHeader
+        title="Shared components"
+        description="Only in development. Hover, and press Tab for the focus."
+        beta
+        onReset={say('Reset')}
+        onShare={say('Shared')}
+      />
+
+      <Section title="Button">
+        {VARIANTS.map((variant) => (
+          <Row key={variant}>
+            <Button variant={variant}>{variant}</Button>
+            <Button variant={variant} icon={Play}>
+              Icon
+            </Button>
+            <Button variant={variant} size="sm" icon={Square}>
+              Small
+            </Button>
+            <Button variant={variant} icon={Play} isLoading>
+              Loading
+            </Button>
+            <Button variant={variant} icon={Play} disabled>
+              Disabled
+            </Button>
+          </Row>
+        ))}
+        <div className="w-48">
+          <Button icon={Trash2}>{LONG}</Button>
+        </div>
+      </Section>
+
+      <Section title="IconButton, CopyButton, Menu">
+        <Row>
+          <IconButton icon={Search} label="Search" />
+          <IconButton icon={Star} label="Remove from favourites" isFilled />
+          <IconButton icon={Trash2} label="Delete" size="sm" />
+          <IconButton icon={Trash2} label="Delete, disabled" disabled />
+          <CopyButton value="copied" />
+          <CopyButton value="copied" size="sm" label="Copy, small" />
+          <CopyButton value="" label="Copy, no value" />
+          <CopyButton value="copied" label="Copy URL" hasText />
+          <Menu
+            label="Send to"
+            hasText
+            items={[
+              { label: 'Request A', onSelect: say('A') },
+              { label: 'Request B', onSelect: say('B') },
+            ]}
+          />
+          <Menu
+            label="More actions"
+            items={[
+              { label: 'Edit', icon: Pencil, onSelect: say('Edit') },
+              { label: 'Duplicate', icon: Copy, onSelect: say('Duplicate'), disabled: true },
+              { label: 'Delete', icon: Trash2, onSelect: say('Delete'), isDanger: true },
+            ]}
+          />
+          <Menu label="Menu, disabled" items={[]} disabled />
+        </Row>
+      </Section>
+
+      <Section title="Field, Input, Textarea, Select">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Name" hint="Hint below the control">
+            <Input placeholder="Placeholder" />
+          </Field>
+          <Field label="URL" error="The URL has no host. Add one, for example https://example.com.">
+            <Input defaultValue="https://" />
+          </Field>
+          <Field label="Small, with help" help="Explanation behind the help button">
+            <Input size="sm" defaultValue="Value" />
+          </Field>
+          <Field label="Disabled">
+            <Input disabled defaultValue="Value" />
+          </Field>
+          <Field label="Read-only">
+            <Input readOnly defaultValue="Value" />
+          </Field>
+          <Field label="Textarea" error="Too short">
+            <Textarea rows={3} defaultValue="Text" />
+          </Field>
+          <Field label="Select in a field">
+            <Select value={fruit} onChange={setFruit} options={FRUITS} size="md" />
+          </Field>
+          <Field label="Select, invalid" error="Choose another one">
+            <Select value={fruit} onChange={setFruit} options={FRUITS} size="md" />
+          </Field>
+        </div>
+        <Row>
+          <Select label="Fruit" value={fruit} onChange={setFruit} options={FRUITS} />
+          <Select
+            label="Nothing chosen"
+            placeholder="Choose"
+            value=""
+            onChange={setFruit}
+            options={FRUITS}
+          />
+          <Select
+            label="Disabled"
+            value={fruit}
+            onChange={setFruit}
+            options={FRUITS}
+            disabled
+          />
+        </Row>
+      </Section>
+
+      <Section title="SegmentedControl, Tabs">
+        <Row>
+          <SegmentedControl
+            label="Mode"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'encode', label: 'Encode' },
+              { value: 'decode', label: 'Decode' },
+              { value: 'none', label: 'Disabled', disabled: true },
+            ]}
+          />
+          <SegmentedControl
+            label="Mode, small"
+            size="sm"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'encode', label: 'Encode', icon: <Crop aria-hidden className="size-4" /> },
+              { value: 'decode', label: LONG },
+            ]}
+          />
+        </Row>
+        <Tabs
+          label="Response"
+          value={view}
+          onChange={setView}
+          tabs={[
+            { value: 'body', label: 'Body' },
+            { value: 'headers', label: 'Headers', count: 12 },
+            { value: 'long', label: LONG },
+          ]}
+          actions={<IconButton icon={Download} label="Download" size="sm" />}
+          panelClassName="p-3 text-sm text-foreground"
+        >
+          Content of {view}
+        </Tabs>
+      </Section>
+
+      <Section title="Checkbox, RadioGroup">
+        <Row>
+          <CheckboxWithLabel label="Option" checked={isChecked} onChange={setIsChecked} />
+          <CheckboxWithLabel
+            label="With help"
+            help="Explanation"
+            checked={!isChecked}
+            onChange={(checked) => setIsChecked(!checked)}
+          />
+          <CheckboxWithLabel label="Loading" checked isLoading onChange={setIsChecked} />
+          <CheckboxWithLabel label="Disabled" checked disabled onChange={setIsChecked} />
+          <Checkbox aria-label="Without text" checked={isChecked} onChange={setIsChecked} />
+        </Row>
+        <RadioGroup
+          label="Fruit"
+          help="Explanation of the group"
+          value={fruit}
+          onChange={setFruit}
+          options={FRUITS.map((option, index) =>
+            index ? option : { ...option, help: 'Explanation of the option' }
+          )}
+        />
+        <RadioGroup
+          label="All disabled"
+          value={fruit}
+          onChange={setFruit}
+          options={FRUITS.slice(0, 2)}
+          disabled
+        />
+      </Section>
+
+      <Section title="Badge, Tooltip, HelpTip">
+        <Row>
+          {TONES.map((tone) => (
+            <Badge key={tone} tone={tone}>
+              {tone}
+            </Badge>
+          ))}
+          {['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'].map((method) => (
+            <MethodBadge key={method} method={method} />
+          ))}
+          <BetaBadge />
+          <Tooltip content="Short extra text">
+            <Button size="sm">Tooltip</Button>
+          </Tooltip>
+          <HelpTip content="Opens by click, focus and hover" />
+        </Row>
+      </Section>
+
+      <Section title="Empty, loading, error">
+        <EmptyState icon={Search} action={<Button size="sm">Example</Button>}>
+          Enter a text to see its result.
+        </EmptyState>
+        <Spinner />
+        <Spinner label="Converting the file" />
+        <ProgressBar label="Export" value={0} />
+        <ProgressBar label="Export" value={42} />
+        <ProgressBar label="Export" value={100} />
+        <ErrorBanner message="The JSON is not valid." />
+        <ErrorBanner
+          message="The request failed."
+          details="Check the address and try again."
+          technicalDetails="TypeError: Failed to fetch"
+        />
+        <Notice tone="info" title="Note">
+          Something to know.
+        </Notice>
+        <Notice title="Warning">The result is out of date.</Notice>
+        <Notice tone="danger">The key is part of the link.</Notice>
+        <IssueList title="Warnings" issues={[{ id: '1', text: 'Line 3: duplicate key' }]} />
+        <IssueList
+          title="Errors"
+          issues={Array.from({ length: 22 }, (_, index) => ({
+            id: String(index),
+            text: `Line ${index + 1}: ${index ? 'duplicate key' : 'no value'}`,
+            isError: index === 0,
+          }))}
+        />
+      </Section>
+
+      <Section title="Disclosure, PipelineStep">
+        <Disclosure title="Closed" summary={<Badge>3</Badge>}>
+          Content
+        </Disclosure>
+        <Disclosure
+          title="Open"
+          headingLevel={3}
+          defaultOpen
+          actions={<IconButton icon={Trash2} label="Clear" size="sm" className="mr-2" />}
+          contentClassName="text-sm text-foreground"
+        >
+          Content
+        </Disclosure>
+        <PipelineStep
+          number={1}
+          icon={Crop}
+          title="Crop"
+          isEnabled={isStepOn}
+          onToggleEnabled={() => setIsStepOn(!isStepOn)}
+          isOpen={isStepOpen}
+          onToggleOpen={() => setIsStepOpen(!isStepOpen)}
+          t={t}
+        >
+          <span className="text-sm text-foreground">Settings</span>
+        </PipelineStep>
+      </Section>
+
+      <Section title="EditorPanel, ActionBar, ResultPanel, FileInput">
+        <EditorPanel
+          title="Input"
+          titleTooltip="Explanation"
+          value={text}
+          onChange={setText}
+          className="h-32"
+          actions={<Button size="sm">Example</Button>}
+        />
+        <EditorPanel title="Invalid input" status="error" value="{" className="h-24" />
+        <EditorPanel title="Resizable" resizable value={text} onChange={setText} />
+        <ActionBar
+          actions={
+            <>
+              <Button>Second</Button>
+              <Button variant="primary">First</Button>
+            </>
+          }
+        >
+          <CheckboxWithLabel label="Option" checked={isChecked} onChange={setIsChecked} />
+        </ActionBar>
+        <ResultPanel
+          title="Result"
+          value={text}
+          copyMessage="Copied"
+          download={{ fileName: 'result.json' }}
+          className="h-32"
+        />
+        <ResultPanel
+          title="Out of date"
+          value={text}
+          copyMessage="Copied"
+          isProcessing
+          disabled
+          className="h-24"
+        />
+        <FileInput accept=".json,.txt" onFileLoad={setText} />
+        <FileInput disabled onFileLoad={setText} />
+      </Section>
+
+      <Section title="Dialog, ConfirmDialog, Drawer, PresetDialog, HistoryDrawer">
+        <Row>
+          {OVERLAYS.map((name) => (
+            <Button key={name} onClick={() => setOverlay(name)}>
+              {name}
+            </Button>
+          ))}
+        </Row>
+      </Section>
+
+      <Dialog
+        isOpen={overlay === 'dialog'}
+        onClose={close}
+        title="Dialog"
+        description="Description under the title"
+        footer={footer}
+      >
+        <Field label="Name">
+          <Input />
+        </Field>
+      </Dialog>
+      <Dialog
+        isOpen={overlay === 'long-dialog'}
+        onClose={close}
+        title={LONG}
+        size="lg"
+        footer={footer}
+      >
+        {Array.from({ length: 40 }, (_, index) => (
+          <p key={index}>Line {index + 1}</p>
+        ))}
+      </Dialog>
+      <ConfirmDialog
+        isOpen={overlay === 'confirm'}
+        title="Delete all presets?"
+        message="This deletes 3 presets. It cannot be undone."
+        confirmLabel="Delete all"
+        onCancel={close}
+        onConfirm={close}
+      />
+      <Drawer
+        isOpen={overlay === 'drawer' || overlay === 'left-drawer'}
+        side={overlay === 'left-drawer' ? 'left' : 'right'}
+        onClose={close}
+        title="Drawer"
+      >
+        Content
+      </Drawer>
+      <PresetDialog
+        isOpen={overlay === 'presets' || overlay === 'no-presets'}
+        onClose={close}
+        title="Presets"
+        presets={overlay === 'presets' ? PRESETS : []}
+        renderPreset={(preset) => preset.name}
+        onSelect={(preset) => toast.success(preset.name)}
+        onRemovePreset={close}
+        onClearAll={close}
+        onExport={say('Exported')}
+        onImport={async () => ({ success: true, count: 1 })}
+        t={t}
+      >
+        <Field label="Name of the preset">
+          <Input />
+        </Field>
+      </PresetDialog>
+      <HistoryDrawer
+        isOpen={overlay === 'history'}
+        onToggle={() => setOverlay(overlay === 'history' ? null : 'history')}
+        title="History"
+        count={2}
+        showLabel="Show history"
+        hideLabel="Hide history"
+        searchLabel="Search history"
+        searchTerm={term}
+        onSearchChange={setTerm}
+        clear={{
+          label: 'Clear all',
+          question: 'Clear the history?',
+          warning: 'This deletes 2 requests.',
+          onConfirm: close,
+        }}
+      >
+        <ul>
+          {['GET', 'DELETE'].map((method) => (
+            <HistoryRow
+              key={method}
+              onSelect={close}
+              actions={<IconButton icon={Trash2} label="Delete" size="sm" />}
+            >
+              <MethodBadge method={method} /> https://example.com/users
+            </HistoryRow>
+          ))}
+        </ul>
+      </HistoryDrawer>
+    </div>
+  );
+}

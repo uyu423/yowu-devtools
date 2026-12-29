@@ -28,15 +28,7 @@ import {
   SendButton,
   UrlInput,
 } from './components';
-import {
-  Check,
-  ChevronDown,
-  Cookie,
-  Flame,
-  GitCompare,
-  HelpCircle,
-  Terminal,
-} from 'lucide-react';
+import { Check, Flame, GitCompare, Terminal } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   clearStoredApiTesterState,
@@ -60,9 +52,10 @@ import { ResizablePanels } from '@/components/common/ResizablePanels';
 import { ShareModal } from '@/components/common/ShareModal';
 import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { Menu } from '@/components/ui/Menu';
 import { buildLocalePath } from '@/lib/i18nUtils';
-import { cn } from '@/lib/utils';
 import { copyToClipboard } from '@/lib/clipboard';
 import { isCurlCommand } from '@/lib/curl/detectCurl';
 import { parseCurl } from '@/lib/curl/parseCurl';
@@ -268,8 +261,6 @@ const ApiTesterTool: React.FC = () => {
   const [headersExpanded, setHeadersExpanded] = useState(false);
   const [corsModalOpen, setCorsModalOpen] = useState(false);
   const [pendingCorsRetry, setPendingCorsRetry] = useState(false);
-  const [apiDiffDropdownOpen, setApiDiffDropdownOpen] = useState(false);
-  const apiDiffDropdownRef = useRef<HTMLDivElement>(null);
 
   // Apply stored cURL parse result on mount
   useEffect(() => {
@@ -583,8 +574,6 @@ const ApiTesterTool: React.FC = () => {
   // Send to API Diff
   const handleSendToApiDiff = useCallback(
     (targetDomain: 'A' | 'B') => {
-      setApiDiffDropdownOpen(false);
-
       const { url, queryParams } = moveQueryToParams(state);
 
       // Extract domain and path from URL
@@ -662,24 +651,6 @@ const ApiTesterTool: React.FC = () => {
     [state, navigate, t, locale, reportSent]
   );
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        apiDiffDropdownRef.current &&
-        !apiDiffDropdownRef.current.contains(e.target as Node)
-      ) {
-        setApiDiffDropdownOpen(false);
-      }
-    };
-
-    if (apiDiffDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () =>
-        document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [apiDiffDropdownOpen]);
-
   // Count active query params and headers
   const activeQueryCount = state.queryParams.filter(
     (p) => p.key && p.enabled
@@ -738,146 +709,52 @@ const ApiTesterTool: React.FC = () => {
 
               {/* Include Cookies checkbox - only show when extension is available */}
               {extensionStatus === 'connected' && (
-                <div className="flex items-center gap-1.5">
-                  <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={state.includeCookies}
-                      onChange={(e) =>
-                        updateState({ includeCookies: e.target.checked })
-                      }
-                      disabled={isLoading}
-                      className="w-3.5 h-3.5 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
-                    />
-                    <Cookie className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">
-                      {t('tool.apiTester.includeCookies')}
-                    </span>
-                  </label>
-                  <Tooltip
-                    content={t('tool.apiTester.includeCookiesTooltip')}
-                    position="bottom"
-                    nowrap={false}
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help hidden sm:block" />
-                  </Tooltip>
-                </div>
+                <CheckboxWithLabel
+                  label={t('tool.apiTester.includeCookies')}
+                  help={t('tool.apiTester.includeCookiesTooltip')}
+                  checked={state.includeCookies}
+                  onChange={(includeCookies) => updateState({ includeCookies })}
+                  disabled={isLoading}
+                />
               )}
             </div>
 
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              <button
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={curlCopied ? Check : Terminal}
                 onClick={handleCopyCurl}
-                className={cn(
-                  'flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 text-sm rounded-lg',
-                  'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700',
-                  'transition-colors'
-                )}
-                title={t('tool.apiTester.copyAsCurl')}
               >
-                {curlCopied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-500" />
-                    <span className="hidden sm:inline">{t('common.copied')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Terminal className="w-4 h-4" />
-                    <span className="hidden sm:inline">
-                      {t('tool.apiTester.copyAsCurl')}
-                    </span>
-                  </>
-                )}
-              </button>
-
-              {/* Send to API Burst Test */}
-              <button
+                {curlCopied
+                  ? t('common.copied')
+                  : t('tool.apiTester.copyAsCurl')}
+              </Button>
+              <Button
+                size="sm"
+                icon={Flame}
                 onClick={handleSendToBurstTest}
                 disabled={!state.url.trim()}
-                className={cn(
-                  'flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs font-medium rounded-md',
-                  'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300',
-                  'border border-orange-200 dark:border-orange-800',
-                  'hover:bg-orange-100 dark:hover:bg-orange-900/30',
-                  'hover:border-orange-300 dark:hover:border-orange-700',
-                  'transition-all duration-200',
-                  'shadow-xs hover:shadow-sm',
-                  !state.url.trim() && 'opacity-50 cursor-not-allowed'
-                )}
-                title={t('tool.apiTester.sendToBurstTest')}
               >
-                <Flame className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">
-                  {t('tool.apiTester.sendToBurstTest')}
-                </span>
-              </button>
-
-              {/* Send to API Diff dropdown */}
-              <div className="relative" ref={apiDiffDropdownRef}>
-                <button
-                  onClick={() => setApiDiffDropdownOpen(!apiDiffDropdownOpen)}
-                  disabled={!state.url.trim()}
-                  className={cn(
-                    'flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 text-xs font-medium rounded-md',
-                    'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
-                    'border border-blue-200 dark:border-blue-800',
-                    'hover:bg-blue-100 dark:hover:bg-blue-900/30',
-                    'hover:border-blue-300 dark:hover:border-blue-700',
-                    'transition-all duration-200',
-                    'shadow-xs hover:shadow-sm',
-                    !state.url.trim() && 'opacity-50 cursor-not-allowed'
-                  )}
-                  title={t('tool.apiTester.sendToApiDiff')}
-                >
-                  <GitCompare className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">
-                    {t('tool.apiTester.sendToApiDiff')}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'w-3 h-3 transition-transform hidden sm:block',
-                      apiDiffDropdownOpen && 'rotate-180'
-                    )}
-                  />
-                </button>
-
-                {apiDiffDropdownOpen && (
-                  <div
-                    className={cn(
-                      'absolute right-0 top-full mt-1 z-50',
-                      'bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700',
-                      'py-1 min-w-40'
-                    )}
-                  >
-                    <button
-                      onClick={() => handleSendToApiDiff('A')}
-                      className={cn(
-                        'w-full px-3 py-2 text-left text-sm',
-                        'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700',
-                        'flex items-center gap-2'
-                      )}
-                    >
-                      <span className="w-5 h-5 flex items-center justify-center rounded-sm bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold">
-                        A
-                      </span>
-                      {t('tool.apiTester.setAsDomainA')}
-                    </button>
-                    <button
-                      onClick={() => handleSendToApiDiff('B')}
-                      className={cn(
-                        'w-full px-3 py-2 text-left text-sm',
-                        'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700',
-                        'flex items-center gap-2'
-                      )}
-                    >
-                      <span className="w-5 h-5 flex items-center justify-center rounded-sm bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
-                        B
-                      </span>
-                      {t('tool.apiTester.setAsDomainB')}
-                    </button>
-                  </div>
-                )}
-              </div>
+                {t('tool.apiTester.sendToBurstTest')}
+              </Button>
+              <Menu
+                hasText
+                size="sm"
+                icon={GitCompare}
+                label={t('tool.apiTester.sendToApiDiff')}
+                disabled={!state.url.trim()}
+                items={[
+                  {
+                    label: t('tool.apiTester.setAsDomainA'),
+                    onSelect: () => handleSendToApiDiff('A'),
+                  },
+                  {
+                    label: t('tool.apiTester.setAsDomainB'),
+                    onSelect: () => handleSendToApiDiff('B'),
+                  },
+                ]}
+              />
             </div>
           </div>
         </div>

@@ -24,6 +24,14 @@ describe('KeyValueEditor', () => {
     expect(
       screen.getAllByRole('checkbox').map((box) => (box as HTMLInputElement).checked)
     ).toEqual([true, false]);
+    for (const [role, name] of [
+      ['checkbox', 'Enable'],
+      ['textbox', 'Key'],
+      ['textbox', 'Value'],
+      ['button', 'Remove'],
+    ]) {
+      expect(screen.getAllByRole(role, { name })).toHaveLength(2);
+    }
   });
 
   it('changes only the edited row', async () => {
@@ -60,7 +68,7 @@ describe('KeyValueEditor', () => {
 
   it('removes the chosen row', async () => {
     const onChange = setup();
-    const [removeFirst] = screen.getAllByRole('button');
+    const [removeFirst] = screen.getAllByRole('button', { name: 'Remove' });
     await userEvent.click(removeFirst);
     expect(onChange).toHaveBeenCalledExactlyOnceWith([items[1]]);
   });

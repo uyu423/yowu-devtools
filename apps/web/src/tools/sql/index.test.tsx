@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { stubDirectWorker } from '@/test/directWorker';
@@ -75,10 +75,10 @@ describe('formatting', () => {
       await user.click(button(from));
       await user.click(screen.getByRole('option', { name: to }));
     };
-    await choose('UPPERCASE', 'lowercase');
-    await choose('2 spaces', '4 spaces');
+    await choose('Keywords UPPERCASE', 'lowercase');
+    await choose('Indent 2 spaces', '4 spaces');
     await waitFor(() => expect(output()).toBe('select\n    a'));
-    await choose('MySQL', 'Oracle (PL/SQL)');
+    await choose('Database MySQL','Oracle (PL/SQL)');
     await waitFor(() =>
       expect(
         JSON.parse(localStorage.getItem(buildToolStateKey('sql'))!).state
@@ -105,15 +105,21 @@ describe('formatting', () => {
   it('offers to restore a log', async () => {
     const { user } = open({ source: '==>  Preparing: select 1' });
     expect(alert().textContent).toContain('This is a MyBatis log');
-    await user.click(within(alert()).getByRole('button'));
+    const [mode, offer] = screen.getAllByRole('button', {
+      name: 'Restore from log',
+    });
+    expect(mode.getAttribute('aria-pressed')).toBe('false');
+    await user.click(offer);
+    expect(mode.getAttribute('aria-pressed')).toBe('true');
     await waitFor(() => expect(output()).toBe('SELECT\n  1'));
-    expect(alert().textContent).toBe('');
+    expect(offer.isConnected).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows nothing for blank input', () => {
     open({ source: ' \n' });
     expect(output()).toBe('');
-    expect(alert().textContent).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -140,7 +146,7 @@ describe('restoring', () => {
     // Announced, but not as an error that prevents a result
     const list = screen.getByRole('list');
     expect(list.closest('[aria-live="polite"]')).not.toBeNull();
-    expect(alert().textContent).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('says that the result is only for debugging', () => {

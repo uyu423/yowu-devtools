@@ -80,7 +80,7 @@ describe('failed requests', () => {
     expect(screen.getByText(code)).toBeTruthy();
     expect(screen.getByText(shown)).toBeTruthy();
     expect(screen.getByText('42ms')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Show Details' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
   });
 
   it('names the full origin that lacks permission', () => {
@@ -107,9 +107,12 @@ describe('failed requests', () => {
   it('shows and hides the technical details', async () => {
     const { user } = setup(failure('EXTENSION_ERROR', 'x', 'Method: PATCH'));
     expect(screen.queryByText('Method: PATCH')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Show Details' }));
+    const toggle = screen.getByRole('button', { name: 'Details' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await user.click(toggle);
     expect(screen.getByText('Method: PATCH')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Hide Details' }));
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await user.click(toggle);
     expect(screen.queryByText('Method: PATCH')).toBeNull();
   });
 
@@ -135,7 +138,7 @@ describe('response summary', () => {
   it('leaves out what the response does not have', () => {
     setup({ id: 'r', ok: true, status: 204 });
     expect(screen.getByText('204 No Content')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Headers (0)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Headers 0' })).toBeTruthy();
     expect(screen.queryByText(/^\d+ B$|ms$|^via/)).toBeNull();
   });
 
@@ -156,7 +159,7 @@ describe('response summary', () => {
     const { user } = setup(
       response({ headers: { 'content-type': 'text/plain', 'x-trace': 't1' } })
     );
-    await user.click(screen.getByRole('button', { name: 'Headers (2)' }));
+    await user.click(screen.getByRole('tab', { name: 'Headers 2' }));
     expect(
       screen.getAllByRole('row').map((line) =>
         [...line.querySelectorAll('td')].map((cell) => cell.textContent)
@@ -170,7 +173,7 @@ describe('response summary', () => {
     expect(await navigator.clipboard.readText()).toBe(
       'content-type: text/plain\nx-trace: t1'
     );
-    await user.click(screen.getByRole('button', { name: 'Body' }));
+    await user.click(screen.getByRole('tab', { name: 'Body' }));
     expect(screen.getByText('hello')).toBeTruthy();
   });
 });

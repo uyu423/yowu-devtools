@@ -44,7 +44,7 @@ describe('ShareModal', () => {
     renderModal({ excludedFields: ['search'] });
     expect(screen.getByText('Excluded (UI-only):')).toBeTruthy();
     expect(screen.getByText('search').closest('li')?.textContent).toBe(
-      'search(not shared)'
+      'search (not shared)'
     );
   });
 
@@ -129,12 +129,12 @@ describe('ShareModal', () => {
   });
 
   it('closes with Cancel or a click outside, not a click inside', async () => {
-    const { user, onClose, onConfirm, container } = renderModal();
+    const { user, onClose, onConfirm } = renderModal();
     await user.click(screen.getByRole('heading'));
     expect(onClose).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onClose).toHaveBeenCalledTimes(1);
-    await user.click(container.firstElementChild!);
+    await user.click(document.querySelector('.fixed.inset-0')!);
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(onConfirm).not.toHaveBeenCalled();
   });

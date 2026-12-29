@@ -45,7 +45,7 @@ beforeEach(() => stubDirectWorker(convert));
 it('converts in both directions with the options of each', async () => {
   const { user } = open({ source: 'a.b=é' });
   expect(field('output')).toBe('a:\n  b: é\n');
-  await user.click(button('2 spaces'));
+  await user.click(button('Indent 2 spaces'));
   await user.click(screen.getByRole('option', { name: '4 spaces' }));
   await waitFor(() => expect(field('output')).toBe('a:\n    b: é\n'));
 
@@ -166,7 +166,7 @@ describe('errors', () => {
 
   it('shows none for blank input', () => {
     open({ source: ' ' });
-    expect(alert().textContent).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 

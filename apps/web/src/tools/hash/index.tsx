@@ -1,7 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Hash, Copy, File, KeyRound, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
+import { Hash, File, KeyRound, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
+import { PEER_FOCUS_RING } from '@/components/ui/controlStyles';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -10,7 +13,6 @@ import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { copyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -282,12 +284,6 @@ const HashTool: React.FC = () => {
       normalize(state.expectedMac.trim()) === normalize(hashResult) ? 'match' : 'mismatch';
   }
 
-  const handleCopy = async () => {
-    if (hashResult) {
-      await copyToClipboard(hashResult, t('common.copiedToClipboard'), t('common.unableToCopy'));
-    }
-  };
-
   const handleReset = () => {
     resetState();
     setCurrentFile(null);
@@ -318,34 +314,23 @@ const HashTool: React.FC = () => {
             {t('tool.hash.mode')}
           </label>
         </OptionLabel>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => updateState({ mode: 'hash' })}
-            className={cn(
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors',
-              state.mode === 'hash'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            )}
-          >
-            <Hash className="w-4 h-4 inline mr-2" />
-            Hash
-          </button>
-          <button
-            type="button"
-            onClick={() => updateState({ mode: 'hmac' })}
-            className={cn(
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors',
-              state.mode === 'hmac'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            )}
-          >
-            <KeyRound className="w-4 h-4 inline mr-2" />
-            HMAC
-          </button>
-        </div>
+        <SegmentedControl
+          label={t('tool.hash.mode')}
+          options={[
+            {
+              value: 'hash',
+              label: t('tool.hash.modeHash'),
+              icon: <Hash aria-hidden className="size-4" />,
+            },
+            {
+              value: 'hmac',
+              label: t('tool.hash.modeHmac'),
+              icon: <KeyRound aria-hidden className="size-4" />,
+            },
+          ]}
+          value={state.mode}
+          onChange={(mode) => updateState({ mode })}
+        />
       </div>
 
       {/* Input Type Selection */}
@@ -355,43 +340,32 @@ const HashTool: React.FC = () => {
             {t('tool.hash.inputType')}
           </label>
         </OptionLabel>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              updateState({ inputType: 'text' });
+        <SegmentedControl
+          label={t('tool.hash.inputType')}
+          options={[
+            { value: 'text', label: t('tool.hash.text') },
+            {
+              value: 'file',
+              label: t('tool.hash.file'),
+              icon: <File aria-hidden className="size-4" />,
+            },
+          ]}
+          value={state.inputType}
+          onChange={(inputType) => {
+            updateState({ inputType });
+            if (inputType === 'text') {
               setCurrentFile(null);
               setFileMetadata(null);
-            }}
-            className={cn(
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors',
-              state.inputType === 'text'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            )}
-          >
-            {t('tool.hash.text')}
-          </button>
-          <button
-            type="button"
-            onClick={() => updateState({ inputType: 'file' })}
-            className={cn(
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors',
-              state.inputType === 'file'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-            )}
-          >
-            <File className="w-4 h-4 inline mr-2" />
-            {t('tool.hash.file')}
-          </button>
-        </div>
+            }
+          }}
+        />
       </div>
 
       {/* Input Section */}
       {state.inputType === 'text' ? (
         <div className="mb-4">
           <EditorPanel
+            label={t('tool.hash.text')}
             value={state.text || ''}
             onChange={(value) => updateState({ text: value })}
             placeholder={t('tool.hash.enterTextPlaceholder')}
@@ -418,7 +392,7 @@ const HashTool: React.FC = () => {
                 handleFileSelect(file);
               }
             }}
-            className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-6 text-center cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+            className="relative rounded-lg border-2 border-dashed border-control text-center transition-colors duration-150 hover:bg-surface-hover"
           >
             <input
               type="file"
@@ -428,18 +402,18 @@ const HashTool: React.FC = () => {
                   handleFileSelect(file);
                 }
               }}
-              className="hidden"
+              className="peer sr-only"
               id="hash-file-input"
             />
             <label
               htmlFor="hash-file-input"
-              className="cursor-pointer"
+              className={cn('block cursor-pointer rounded-md p-6', PEER_FOCUS_RING)}
             >
-              <File className="w-8 h-8 mx-auto mb-2 text-gray-400 dark:text-gray-500" />
-              <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <File aria-hidden className="mx-auto mb-2 size-8 text-muted" />
+              <div className="mb-1 text-sm font-medium text-foreground">
                 {t('tool.hash.dropFileHere')}
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400">
+              <div className="text-xs text-muted">
                 {t('tool.hash.maxFileSize')}
               </div>
             </label>
@@ -466,6 +440,7 @@ const HashTool: React.FC = () => {
             </label>
           </OptionLabel>
           <select
+            aria-label={t('tool.hash.algorithm')}
             value={state.algorithm}
             onChange={(e) =>
               updateState({
@@ -489,6 +464,7 @@ const HashTool: React.FC = () => {
             </label>
           </OptionLabel>
           <select
+            aria-label={t('tool.hash.outputEncoding')}
             value={state.outputEncoding}
             onChange={(e) =>
               updateState({
@@ -507,7 +483,7 @@ const HashTool: React.FC = () => {
         {state.mode === 'hmac' && (
           <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-md">
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
                 <OptionLabel tooltip={t('tool.hash.keyEncodingTooltip')}>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {t('tool.hash.keyEncoding')}
@@ -524,6 +500,7 @@ const HashTool: React.FC = () => {
                 </button>
               </div>
               <select
+                aria-label={t('tool.hash.keyEncoding')}
                 value={state.hmacKeyEncoding || 'raw'}
                 onChange={(e) =>
                   updateState({
@@ -543,6 +520,7 @@ const HashTool: React.FC = () => {
               </label>
               <input
                 type="text"
+                aria-label={t('tool.hash.hmacKey')}
                 value={state.hmacKeyText || ''}
                 onChange={(e) => updateState({ hmacKeyText: e.target.value })}
                 placeholder={t('tool.hash.enterHmacKeyPlaceholder')}
@@ -586,17 +564,11 @@ const HashTool: React.FC = () => {
           <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
             {t('tool.hash.hashResult')} {isCalculating && <span className="text-gray-500 font-normal">({t('tool.hash.calculating')})</span>}
           </label>
-          <button
-            onClick={handleCopy}
-            disabled={!hashResult || isCalculating}
-            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            title={t('common.copy')}
-          >
-            <Copy className="w-4 h-4" />
-          </button>
+          <CopyButton value={hashResult} disabled={isCalculating} />
         </div>
         <div className="flex-1 min-h-0">
           <EditorPanel
+            label={t('tool.hash.hashResult')}
             value={hashResult || (isCalculating ? t('tool.hash.calculating') : '')}
             onChange={() => {}} // Read-only
             placeholder={t('tool.hash.resultPlaceholder')}
@@ -629,6 +601,7 @@ const HashTool: React.FC = () => {
           <div className="space-y-2">
             <input
               type="text"
+              aria-label={t('tool.hash.verification')}
               value={state.expectedMac || ''}
               onChange={(e) => updateState({ expectedMac: e.target.value })}
               placeholder={t('tool.hash.enterExpectedMacPlaceholder')}

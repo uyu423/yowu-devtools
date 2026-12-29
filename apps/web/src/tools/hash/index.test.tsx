@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
@@ -248,7 +248,11 @@ describe('HMAC', () => {
 
   it('compares the result with an expected MAC', async () => {
     const { user } = open({ text: 'what do ya want for nothing?' });
-    await user.click(screen.getByRole('button', { name: 'HMAC' }));
+    const mode = within(screen.getByRole('group', { name: 'Mode' }));
+    const hmac = mode.getByRole('button', { name: 'HMAC' });
+    expect(hmac.getAttribute('aria-pressed')).toBe('false');
+    await user.click(hmac);
+    expect(hmac.getAttribute('aria-pressed')).toBe('true');
     await user.type(screen.getByPlaceholderText('Enter HMAC key...'), 'Jefe');
     await waitFor(() => expect(output()).toBe(HMAC_JEFE[2][1]));
 

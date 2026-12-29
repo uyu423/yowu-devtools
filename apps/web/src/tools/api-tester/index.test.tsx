@@ -42,6 +42,10 @@ const kv = (key: string, value: string, enabled = true) => ({
   enabled,
 });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const menuItem = (name: string) => screen.getByRole('menuitem', { name });
+/** What an open section shows below its button */
+const contentOf = (toggle: HTMLElement) =>
+  document.getElementById(toggle.getAttribute('aria-controls')!)!;
 const urlInput = () =>
   screen.getByPlaceholderText<HTMLInputElement>('Enter URL or paste cURL command');
 /** Values of all text inputs with the given placeholder */
@@ -223,7 +227,7 @@ describe('editing a request', () => {
     fireEvent.change(screen.getAllByPlaceholderText('Value')[0], {
       target: { value: '99' },
     });
-    const section = button(/^Query Parameters ?\(5\)$/).parentElement!;
+    const section = contentOf(button(/^Query Parameters ?\(5\)$/));
     await user.click(within(section).getAllByRole('checkbox')[1]);
     fireEvent.change(screen.getAllByPlaceholderText('Parameter')[2], {
       target: { value: 'renamed' },
@@ -699,7 +703,7 @@ describe('sending to other tools', () => {
       queryParams: [kv('a', '1')],
     });
     await user.click(button(name));
-    if (name !== 'Burst Test') await user.click(button(/Set as Domain A/));
+    if (name !== 'Burst Test') await user.click(menuItem('Set as Domain A'));
     expect(location().state).toMatchObject({
       ...address,
       params: [{ key: 'a', value: '1' }],
@@ -717,7 +721,7 @@ describe('sending to other tools', () => {
       body: { kind: 'urlencoded', items: [kv('a', '1')] },
     });
     await user.click(button(name));
-    if (name !== 'Burst Test') await user.click(button(/Set as Domain A/));
+    if (name !== 'Burst Test') await user.click(menuItem('Set as Domain A'));
     expect(location().state.body).toEqual(body);
     expect(location().state.headers).toMatchObject([
       { key: 'Content-Type', value: 'application/x-www-form-urlencoded' },
@@ -749,7 +753,7 @@ describe('sending to other tools', () => {
         },
       });
       await user.click(button(name));
-      if (name !== 'Burst Test') await user.click(button(/Set as Domain A/));
+      if (name !== 'Burst Test') await user.click(menuItem('Set as Domain A'));
       expect(await screen.findByText(/^The multipart body was left out/)).toBeTruthy();
     }
   );
@@ -769,7 +773,7 @@ describe('sending to other tools', () => {
   ])('hands the request to API Diff as domain %s', async (side, body, text, types) => {
     const { user, location } = setup({ ...request, body });
     await user.click(button('Send to API Diff'));
-    await user.click(button(new RegExp(`Set as Domain ${side}`)));
+    await user.click(menuItem(`Set as Domain ${side}`));
     expect(location().pathname).toBe('/api-diff/');
     expect(location().state).toMatchObject({
       tool: 'api-diff',
@@ -786,13 +790,13 @@ describe('sending to other tools', () => {
       includeCookies: true,
     });
     expect(await screen.findByText(`Sent to API Diff as Domain ${side}`)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Set as Domain/ })).toBeNull();
+    expect(screen.queryByRole('menuitem')).toBeNull();
   });
 
   it('gives API Diff an empty row to fill in and keeps an incomplete address', async () => {
     const { user, location } = setup({ url: '/v1/users', headers: [] });
     await user.click(button('Send to API Diff'));
-    await user.click(button(/Set as Domain A/));
+    await user.click(menuItem('Set as Domain A'));
     expect(location().state).toMatchObject({
       path: '/v1/users',
       domainA: '',
@@ -805,10 +809,10 @@ describe('sending to other tools', () => {
     const { user } = setup(request);
     await user.click(button('Send to API Diff'));
     // Pressing inside the menu keeps it open
-    fireEvent.mouseDown(button(/Set as Domain A/));
-    expect(button(/Set as Domain A/)).toBeTruthy();
+    fireEvent.mouseDown(menuItem('Set as Domain A'));
+    expect(menuItem('Set as Domain A')).toBeTruthy();
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole('button', { name: /Set as Domain A/ })).toBeNull();
+    expect(screen.queryByRole('menuitem')).toBeNull();
   });
 });
 
@@ -1011,7 +1015,7 @@ describe('sharing', () => {
     expect(urlInput().value).toBe('https://api.test/x');
     expect(method().value).toBe('PUT');
 
-    const section = button(/^Query Parameters ?\(2\)$/).parentElement!;
+    const section = contentOf(button(/^Query Parameters ?\(2\)$/));
     await user.click(within(section).getAllByRole('checkbox')[0]);
     expect(button(/^Query Parameters ?\(1\)$/)).toBeTruthy();
     await user.click(button('Send'));

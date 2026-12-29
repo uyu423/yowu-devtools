@@ -120,14 +120,14 @@ export function useDomainPresets() {
             setPresets(validPresets);
             resolve({ success: true, count: validPresets.length });
           } else {
-            resolve({ success: false, count: 0, error: 'Invalid file format' });
+            resolve({ success: false, count: 0, error: 'common.preset.invalidFormat' });
           }
         } catch {
-          resolve({ success: false, count: 0, error: 'Failed to parse JSON' });
+          resolve({ success: false, count: 0, error: 'common.preset.invalidJson' });
         }
       };
       reader.onerror = () => {
-        resolve({ success: false, count: 0, error: 'Failed to read file' });
+        resolve({ success: false, count: 0, error: 'common.fileReadFailed' });
       };
       reader.readAsText(file);
     });

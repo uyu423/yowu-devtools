@@ -1,8 +1,8 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import type { HistoryItem } from '../types';
-import { HistoryDropdown, HistorySidebar } from '.';
+import { HistorySidebar } from '.';
 
 const NOW = new Date('2026-03-10T12:00:00Z').getTime();
 const MINUTE = 60_000;
@@ -34,21 +34,30 @@ describe('HistorySidebar', () => {
     const { user } = renderApp(<HistorySidebar items={items} isOpen {...on} />);
     await user.click(screen.getByText('/orders?x=1'));
     expect(on.onSelect).toHaveBeenCalledExactlyOnceWith(items[1]);
-    const row = screen.getByText('/users').closest('.group')!;
-    await user.click(row.querySelector('button')!);
+    const row = screen.getByText('/users').closest('li')!;
+    await user.click(within(row).getByRole('button', { name: 'Delete' }));
     expect(on.onDelete).toHaveBeenCalledExactlyOnceWith('1');
     expect(on.onSelect).toHaveBeenCalledOnce();
   });
 
+  it('selects a request with the keyboard', async () => {
+    const on = handlers();
+    const { user } = renderApp(<HistorySidebar items={items} isOpen {...on} />);
+    const row = screen.getByRole('button', { name: /GET\s*\/users/ });
+    row.focus();
+    await user.keyboard('{Enter}');
+    expect(on.onSelect).toHaveBeenCalledExactlyOnceWith(items[0]);
+  });
+
   it('filters by method or path without regard to case', async () => {
     const { user } = renderApp(<HistorySidebar items={items} isOpen {...handlers()} />);
-    const search = screen.getByPlaceholderText('Search history...');
+    const search = screen.getByRole('textbox', { name: 'Search history...' });
     await user.type(search, 'post');
     expect(screen.getByText('/orders?x=1')).toBeTruthy();
     expect(screen.queryByText('/users')).toBeNull();
     await user.type(search, 'zzz');
     expect(screen.getByText('No matching history')).toBeTruthy();
-    await user.click(search.parentElement!.querySelector('button')!);
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText('/users')).toBeTruthy();
     expect(screen.getByText('/orders?x=1')).toBeTruthy();
   });
@@ -80,18 +89,21 @@ describe('HistorySidebar', () => {
     expect(age('/old')).toBe(new Date(old.ts).toLocaleDateString());
   });
 
-  it('clears all only after a second click within three seconds', () => {
-    vi.useFakeTimers();
+  it('clears all only after a confirmation', async () => {
     const on = handlers();
-    renderApp(<HistorySidebar items={items} isOpen {...on} />);
-    fireEvent.click(screen.getByText('Clear All'));
-    act(() => void vi.advanceTimersByTime(3000));
-    expect(screen.queryByText('Click to confirm')).toBeNull();
-    fireEvent.click(screen.getByText('Clear All'));
+    const { user } = renderApp(<HistorySidebar items={items} isOpen {...on} />);
+    const question = () => screen.queryByRole('dialog', { name: 'Clear the history?' });
+    await user.click(screen.getByRole('button', { name: 'Clear All' }));
+    expect(question()!.textContent).toContain('Saved requests: 2');
+    await user.keyboard('{Escape}');
+    expect(question()).toBeNull();
     expect(on.onClearAll).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Click to confirm'));
+    expect(on.onToggle).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Clear All' }));
+    await user.click(within(question()!).getByRole('button', { name: 'Clear All' }));
     expect(on.onClearAll).toHaveBeenCalledOnce();
-    expect(screen.getByText('Clear All')).toBeTruthy();
+    expect(question()).toBeNull();
   });
 
   it('offers nothing to clear when empty and closes from the header', async () => {
@@ -101,56 +113,5 @@ describe('HistorySidebar', () => {
     expect(screen.queryByText('Clear All')).toBeNull();
     await user.click(screen.getByTitle('Hide history'));
     expect(on.onToggle).toHaveBeenCalledOnce();
-  });
-});
-
-describe('HistoryDropdown', () => {
-  const open = async (list: HistoryItem[]) => {
-    const on = handlers();
-    const view = renderApp(
-      <>
-        <HistoryDropdown items={list} {...on} />
-        <p>outside</p>
-      </>
-    );
-    await view.user.click(screen.getByRole('button', { name: /History/ }));
-    return { ...view, ...on };
-  };
-
-  it('says so when there is no history', async () => {
-    await open([]);
-    expect(screen.getByText('No history yet')).toBeTruthy();
-  });
-
-  it('selects a request and closes', async () => {
-    const { user, onSelect } = await open(items);
-    expect(screen.getAllByText(new Date(NOW).toLocaleString())).toHaveLength(2);
-    await user.click(screen.getByText('GET /users'));
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(items[0]);
-    expect(screen.queryByText('Recent Requests')).toBeNull();
-  });
-
-  it('deletes a request without selecting it and stays open', async () => {
-    const { user, onSelect, onDelete } = await open(items);
-    const row = screen.getByText('POST /orders?x=1').parentElement!.parentElement!;
-    await user.click(row.querySelector('button')!);
-    expect(onDelete).toHaveBeenCalledExactlyOnceWith('2');
-    expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByText('Recent Requests')).toBeTruthy();
-  });
-
-  it('clears all after confirmation, and forgets the confirmation when closed', async () => {
-    const { user, onClearAll } = await open(items);
-    await user.click(screen.getByText('Clear All'));
-    await user.click(screen.getByText('Recent Requests'));
-    expect(screen.getByText('Click to confirm')).toBeTruthy();
-    await user.click(screen.getByText('outside'));
-    expect(screen.queryByText('Recent Requests')).toBeNull();
-    await user.click(screen.getByRole('button', { name: /History/ }));
-    await user.click(screen.getByText('Clear All'));
-    expect(onClearAll).not.toHaveBeenCalled();
-    await user.click(screen.getByText('Click to confirm'));
-    expect(onClearAll).toHaveBeenCalledOnce();
-    expect(screen.queryByText('Recent Requests')).toBeNull();
   });
 });

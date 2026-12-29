@@ -1,39 +1,41 @@
-import React, { useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/Button';
+import type { ControlSize } from '@/components/ui/controlStyles';
 import { useI18n } from '@/hooks/useI18nHooks';
 
 interface FileDownloadProps {
   content: string;
   fileName?: string;
   mimeType?: string;
+  /** For layout only */
   className?: string;
+  size?: ControlSize;
   disabled?: boolean;
-  children?: React.ReactNode;
+  /** Text of the button. Default: "Download". */
+  children?: ReactNode;
 }
 
-/**
- * FileDownload component for downloading content as a file
- */
-export const FileDownload: React.FC<FileDownloadProps> = ({
+/** Button that saves a text as a file */
+export function FileDownload({
   content,
-  fileName,
+  fileName = 'download.txt',
   mimeType = 'text/plain',
   className,
+  size,
   disabled = false,
   children,
-}) => {
+}: FileDownloadProps) {
   const { t } = useI18n();
 
-  const handleDownload = useCallback(() => {
-    if (!content || disabled) return;
-
+  const handleDownload = () => {
     try {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileName || 'download.txt';
+      link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -43,22 +45,17 @@ export const FileDownload: React.FC<FileDownloadProps> = ({
       console.error('Error downloading file:', error);
       toast.error(t('common.fileDownloadFailed'));
     }
-  }, [content, fileName, mimeType, disabled, t]);
+  };
 
   return (
-    <button
-      type="button"
+    <Button
+      icon={Download}
+      size={size}
       onClick={handleDownload}
       disabled={disabled || !content}
       className={className}
     >
-      {children || (
-        <span className="flex items-center gap-2">
-          <Download className="w-4 h-4" />
-          {t('common.download')}
-        </span>
-      )}
-    </button>
+      {children ?? t('common.download')}
+    </Button>
   );
-};
-
+}

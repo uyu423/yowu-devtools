@@ -1,7 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
+import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -10,7 +12,6 @@ import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { copyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -354,10 +355,6 @@ const RegexTool: React.FC = () => {
 
   // Note: Scroll to selected match functionality is simplified
   // CodeMirror doesn't easily support programmatic scrolling to match positions
-
-  const handleCopy = async (text: string) => {
-    await copyToClipboard(text, t('common.copiedToClipboard'), t('common.unableToCopy'));
-  };
 
   // Category key to i18n key mapping
   const getCategoryI18n = React.useCallback(
@@ -828,7 +825,7 @@ const RegexTool: React.FC = () => {
         <div className="flex flex-col flex-1 min-w-0">
           {/* Pattern Input with Preset */}
           <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                 {t('tool.regex.pattern')}
               </label>
@@ -852,6 +849,7 @@ const RegexTool: React.FC = () => {
             </div>
             <input
               type="text"
+              aria-label={t('tool.regex.pattern')}
               value={state.pattern}
               onChange={(e) => updateState({ pattern: e.target.value })}
               placeholder={t('tool.regex.patternPlaceholder')}
@@ -930,6 +928,7 @@ const RegexTool: React.FC = () => {
               {t('tool.regex.testText')}
             </label>
             <EditorPanel
+              label={t('tool.regex.testText')}
               value={state.text}
               onChange={(value) => updateState({ text: value })}
               placeholder={t('tool.regex.testTextPlaceholder')}
@@ -945,7 +944,7 @@ const RegexTool: React.FC = () => {
 
           {/* Replacement Preview */}
           <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -994,6 +993,7 @@ const RegexTool: React.FC = () => {
                 <div className="mb-2">
                   <input
                     type="text"
+                    aria-label={t('tool.regex.replacementPlaceholder')}
                     value={state.replacement}
                     onChange={(e) =>
                       updateState({ replacement: e.target.value })
@@ -1008,15 +1008,10 @@ const RegexTool: React.FC = () => {
                       <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
                         {t('tool.regex.replacementResult')}
                       </label>
-                      <button
-                        onClick={() => handleCopy(replaceResult)}
-                        className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
-                        title={t('common.copy')}
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
+                      <CopyButton value={replaceResult} />
                     </div>
                     <EditorPanel
+                      label={t('tool.regex.replacementResult')}
                       value={replaceResult}
                       onChange={() => {}} // Read-only
                       placeholder={t('tool.regex.replacementResult')}
@@ -1129,42 +1124,46 @@ const RegexTool: React.FC = () => {
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800">
                 {matches.map((match, index) => (
-                  <div
+                  <button
                     key={index}
+                    type="button"
+                    aria-pressed={state.selectedMatchIndex === index}
                     onClick={() => updateState({ selectedMatchIndex: index })}
                     className={cn(
-                      'p-2 border-b border-gray-200 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors',
-                      state.selectedMatchIndex === index &&
-                        'bg-blue-50 dark:bg-blue-900/20'
+                      'block w-full cursor-pointer border-b border-line p-2 text-left transition-colors duration-150',
+                      FOCUS_RING_INSET,
+                      state.selectedMatchIndex === index
+                        ? 'bg-surface-selected'
+                        : 'hover:bg-surface-hover'
                     )}
                   >
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                    <span className="mb-1 block text-xs text-muted">
                       {t('tool.regex.matchInfo')
                         .replace('{n}', String(index + 1))
                         .replace('{index}', String(match.index))
                         .replace('{length}', String(match.match.length))}
-                    </div>
-                    <div className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
+                    </span>
+                    <span className="block font-mono text-sm break-all text-foreground">
                       {match.match}
-                    </div>
+                    </span>
                     {match.groups.some((g) => g !== undefined) && (
-                      <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                      <span className="mt-1 block text-xs text-muted [overflow-wrap:anywhere]">
                         {t('tool.regex.groups')}:{' '}
                         {match.groups
                           .map((g, i) => (g === undefined ? '' : `$${i + 1}=${g}`))
                           .filter(Boolean)
                           .join(', ')}
-                      </div>
+                      </span>
                     )}
                     {Object.keys(match.namedGroups).length > 0 && (
-                      <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                      <span className="mt-1 block text-xs text-muted [overflow-wrap:anywhere]">
                         {t('tool.regex.namedGroups')}:{' '}
                         {Object.entries(match.namedGroups)
                           .map(([name, value]) => `$${name}=${value}`)
                           .join(', ')}
-                      </div>
+                      </span>
                     )}
-                  </div>
+                  </button>
                 ))}
               </div>
             </>

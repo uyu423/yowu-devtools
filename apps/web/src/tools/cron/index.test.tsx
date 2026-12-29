@@ -183,7 +183,7 @@ describe('next runs in local time', () => {
 
   it('switches the time zone and the number of runs', async () => {
     const { user } = open({ expression: '0 0 * * *' });
-    await user.click(screen.getByRole('button', { name: '10 items' }));
+    await user.click(screen.getByRole('button', { name: / 10 items$/ }));
     await user.click(screen.getByRole('option', { name: '20 items' }));
     expect(nextRuns()).toHaveLength(20);
     const before = JSON.parse(
@@ -191,7 +191,7 @@ describe('next runs in local time', () => {
     ).state;
     expect(before).toMatchObject({ nextCount: 20, timezone: 'local' });
 
-    await user.click(screen.getByRole('button', { name: 'Local' }));
+    await user.click(screen.getByRole('button', { name: / Local$/ }));
     await user.click(screen.getByRole('option', { name: 'UTC' }));
     await user.click(screen.getByTitle('Copy as ISO'));
     expect((await navigator.clipboard.readText()).split('\n')[0]).toMatch(
@@ -272,7 +272,7 @@ describe('dialects', () => {
     from: string,
     to: string
   ) {
-    await user.click(screen.getByRole('button', { name: from }));
+    await user.click(screen.getByRole('button', { name: `Spec ${from}` }));
     await user.click(screen.getByRole('option', { name: to }));
   }
 
@@ -333,7 +333,9 @@ describe('dialects', () => {
     const { user } = open({ expression: '0 0 12 L * ?' });
     expect(screen.queryByText('Day of Month')).toBeNull();
     const toggle = screen.getByRole('button', { name: 'Field Breakdown' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const field = (label: string) =>
       screen.getByText(label).parentElement!.textContent;
     expect(field('Seconds')).toBe('Seconds0' + '0');
@@ -547,7 +549,7 @@ describe('Jenkins', () => {
   it('keeps the hashed time when options change or the page opens again', async () => {
     const { user, unmount } = open({ expression: 'H H * * *', timezone: 'utc' });
     const first = nextRuns();
-    await user.click(screen.getByRole('button', { name: '10 items' }));
+    await user.click(screen.getByRole('button', { name: / 10 items$/ }));
     await user.click(screen.getByRole('option', { name: '20 items' }));
     expect(nextRuns().slice(0, 10)).toEqual(first);
     unmount();

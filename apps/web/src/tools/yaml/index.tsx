@@ -1,19 +1,21 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { ArrowRightLeft, Copy } from 'lucide-react';
+import { ArrowRightLeft } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { FileInput } from '@/components/common/FileInput';
 import { FileDownload } from '@/components/common/FileDownload';
+import { ResultPanel } from '@/components/common/ResultPanel';
 import { getMimeType } from '@/lib/fileUtils';
+import { IconButton } from '@/components/ui/IconButton';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
+import { Spinner } from '@/components/ui/Spinner';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
-import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { convert, describeError, type YamlConversion } from './convert';
@@ -150,61 +152,28 @@ const YamlTool: React.FC = () => {
           </div>
         </div>
         <div className="flex-none flex items-center justify-center px-2">
-          <button
+          <IconButton
+            icon={ArrowRightLeft}
+            label={t('tool.yaml.switchDirection')}
             onClick={handleSwap}
-            className="p-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors"
-            title={t('tool.yaml.switchDirection')}
             disabled={!!conversion.error || !conversion.output || isProcessing}
-          >
-            <ArrowRightLeft className="w-5 h-5 text-gray-600 dark:text-gray-300" />
-          </button>
+          />
         </div>
         <div className="flex-1 flex flex-col min-h-[200px] lg:min-h-0">
-          {isProcessing && (
-            <div className="flex-1 flex items-center justify-center p-4 text-sm text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 dark:border-gray-600 border-t-blue-600 dark:border-t-blue-400 mr-2"></div>
-              {t('tool.yaml.convertingLargeFile')}
-            </div>
-          )}
-          {!isProcessing && (
-            <div className="flex-1 flex flex-col overflow-hidden rounded-md border shadow-xs border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-              <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 shrink-0">
-                <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  {state.direction === 'yaml2json' ? t('tool.yaml.jsonOutput') : t('tool.yaml.yamlOutput')}
-                </span>
-                <button
-                  onClick={() =>
-                    conversion.output &&
-                    copyToClipboard(
-                      conversion.output,
-                      t('tool.yaml.copiedOutput'),
-                      t('common.unableToCopy')
-                    )
-                  }
-                  disabled={!conversion.output || !!conversion.error}
-                  className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={t('common.copy')}
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex-1 min-h-0">
-                <EditorPanel
-                  title=""
-                  value={conversion.output}
-                  readOnly
-                  mode={state.direction === 'yaml2json' ? 'json' : 'yaml'}
-                  className="h-full border-0 shadow-none rounded-none"
-                  status={
-                    conversion.error
-                      ? 'error'
-                      : conversion.output
-                      ? 'success'
-                      : 'default'
-                  }
-                />
-              </div>
-            </div>
+          {isProcessing ? (
+            <Spinner
+              label={t('tool.yaml.convertingLargeFile')}
+              className="flex-1 rounded-lg border border-line bg-surface p-4"
+            />
+          ) : (
+            <ResultPanel
+              title={state.direction === 'yaml2json' ? t('tool.yaml.jsonOutput') : t('tool.yaml.yamlOutput')}
+              value={conversion.output}
+              mode={state.direction === 'yaml2json' ? 'json' : 'yaml'}
+              copyMessage={t('tool.yaml.copiedOutput')}
+              disabled={!!conversion.error}
+              className="min-h-0 flex-1"
+            />
           )}
           {/* Placeholder to match left side FileInput height */}
           <div className="mt-3 h-[42px]" />
@@ -222,31 +191,31 @@ const YamlTool: React.FC = () => {
         />
       )}
 
-      <ActionBar className="mt-4 flex-wrap items-center justify-between">
-        <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+      <ActionBar
+        className="mt-4"
+        actions={
+          <FileDownload
+            content={conversion.output}
+            fileName={state.direction === 'yaml2json' ? 'output.json' : 'output.yaml'}
+            mimeType={state.direction === 'yaml2json' ? getMimeType('json') : getMimeType('yaml')}
+            disabled={!!conversion.error}
+            size="sm"
+          />
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <OptionLabel tooltip={t('tool.yaml.indentTooltip')}>
             {t('common.indent')}
           </OptionLabel>
           <Select
+            label={t('common.indent')}
             value={String(state.indent) as '2' | '4'}
             onChange={(val) => updateState({ indent: Number(val) as 2 | 4 })}
             options={[
               { value: '2', label: t('common.spaces2') },
               { value: '4', label: t('common.spaces4') },
             ]}
-            size="sm"
           />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <FileDownload
-            content={conversion.output || ''}
-            fileName={state.direction === 'yaml2json' ? 'output.json' : 'output.yaml'}
-            mimeType={state.direction === 'yaml2json' ? getMimeType('json') : getMimeType('yaml')}
-            disabled={!conversion.output || !!conversion.error}
-            className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            {t('common.download')}
-          </FileDownload>
         </div>
       </ActionBar>
     </div>

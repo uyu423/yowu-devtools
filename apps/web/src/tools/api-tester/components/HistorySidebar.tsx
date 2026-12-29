@@ -1,14 +1,18 @@
 /**
- * HistorySidebar - Overlay sidebar showing request history and favorites
- * Slides in from the right edge without affecting main layout
+ * HistorySidebar - Request history and favorites of API Tester
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { cn } from '@/lib/utils';
-import { Search, Star, Trash2, Clock, MoreVertical, X, Edit2, Check, PanelRightClose, History } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Clock, Pencil, Star, Trash2, X } from 'lucide-react';
+import { HistoryDrawer, HistoryRow } from '@/components/common/HistoryDrawer';
+import { Badge, type Tone } from '@/components/ui/Badge';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import { Menu } from '@/components/ui/Menu';
+import { MethodBadge } from '@/components/ui/MethodBadge';
 import { useI18n } from '@/hooks/useI18nHooks';
-import type { HistoryItem, HttpMethod } from '../types';
-import { getStatusColor } from '../types';
+import type { HistoryItem } from '../types';
 
 interface HistorySidebarProps {
   history: HistoryItem[];
@@ -16,20 +20,18 @@ interface HistorySidebarProps {
   onSelect: (item: HistoryItem) => void;
   onToggleFavorite: (id: string) => void;
   onDelete: (id: string) => void;
+  /** Keeps the favorites */
   onClear: () => void;
   onRename: (id: string, name: string) => void;
   isOpen: boolean;
   onToggle: () => void;
 }
 
-const METHOD_COLORS: Record<HttpMethod, string> = {
-  GET: 'text-emerald-600 dark:text-emerald-400',
-  POST: 'text-blue-600 dark:text-blue-400',
-  PUT: 'text-orange-600 dark:text-orange-400',
-  PATCH: 'text-purple-600 dark:text-purple-400',
-  DELETE: 'text-red-600 dark:text-red-400',
-  HEAD: 'text-gray-600 dark:text-gray-400',
-  OPTIONS: 'text-gray-600 dark:text-gray-400',
+const getStatusTone = (status: number): Tone => {
+  if (status >= 500) return 'danger';
+  if (status >= 400) return 'warning';
+  if (status >= 300) return 'info';
+  return status >= 200 ? 'success' : 'neutral';
 };
 
 /**
@@ -65,6 +67,47 @@ const formatRelativeTime = (
   return new Date(timestamp).toLocaleDateString(locale);
 };
 
+interface RenameFormProps {
+  name: string;
+  onSave: (name: string) => void;
+  onCancel: () => void;
+}
+
+const RenameForm = ({ name, onSave, onCancel }: RenameFormProps) => {
+  const { t } = useI18n();
+  const [value, setValue] = useState(name);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => inputRef.current?.focus(), []);
+
+  return (
+    <li className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
+      <Input
+        ref={inputRef}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder={t('tool.apiTester.requestName')}
+        aria-label={t('tool.apiTester.requestName')}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') onSave(value);
+          if (event.key === 'Escape') {
+            // Ends only the renaming, the drawer stays open
+            event.stopPropagation();
+            onCancel();
+          }
+        }}
+      />
+      <IconButton
+        icon={Check}
+        label={t('common.save')}
+        onClick={() => onSave(value)}
+      />
+      <IconButton icon={X} label={t('common.cancel')} onClick={onCancel} />
+    </li>
+  );
+};
+
 export const HistorySidebar: React.FC<HistorySidebarProps> = ({
   history,
   favorites,
@@ -79,35 +122,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
   const { t, locale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState('');
-  const [contextMenuId, setContextMenuId] = useState<string | null>(null);
-  const [confirmClear, setConfirmClear] = useState(false);
-
-  // Reset confirm state after timeout
-  useEffect(() => {
-    if (confirmClear) {
-      const timeout = setTimeout(() => setConfirmClear(false), 3000);
-      return () => clearTimeout(timeout);
-    }
-  }, [confirmClear]);
-
-  // Close context menu when clicking outside
-  useEffect(() => {
-    if (contextMenuId) {
-      const handleClickOutside = () => setContextMenuId(null);
-      document.addEventListener('click', handleClickOutside);
-      return () => document.removeEventListener('click', handleClickOutside);
-    }
-  }, [contextMenuId]);
-
-  const handleClear = () => {
-    if (confirmClear) {
-      onClear();
-      setConfirmClear(false);
-    } else {
-      setConfirmClear(true);
-    }
-  };
+  const listRef = useRef<HTMLDivElement>(null);
 
   // Filter history by search
   const filteredHistory = useMemo(() => {
@@ -122,324 +137,151 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
   }, [history, searchTerm]);
 
   // Separate favorites and regular history
-  const favoriteItems = useMemo(
-    () => filteredHistory.filter((item) => favorites.has(item.id)),
-    [filteredHistory, favorites]
-  );
-  const regularItems = useMemo(
-    () => filteredHistory.filter((item) => !favorites.has(item.id)),
-    [filteredHistory, favorites]
-  );
+  const favoriteItems = filteredHistory.filter((item) => favorites.has(item.id));
+  const regularItems = filteredHistory.filter((item) => !favorites.has(item.id));
+  const clearableCount = history.filter((item) => !favorites.has(item.id)).length;
 
-  const handleStartRename = (item: HistoryItem) => {
-    setEditingId(item.id);
-    setEditName(item.name || '');
-    setContextMenuId(null);
+  const endRename = () => {
+    // The field with the focus is about to disappear
+    listRef.current?.focus();
+    setEditingId(null);
   };
 
-  const handleSaveRename = () => {
-    if (editingId) {
-      onRename(editingId, editName);
-      setEditingId(null);
+  const renderItem = (item: HistoryItem) => {
+    if (item.id === editingId) {
+      return (
+        <RenameForm
+          key={item.id}
+          name={item.name || ''}
+          onCancel={endRename}
+          onSave={(name) => {
+            onRename(item.id, name);
+            endRename();
+          }}
+        />
+      );
     }
-  };
 
-  const HistoryItemComponent: React.FC<{ item: HistoryItem; isFavorite: boolean }> = ({
-    item,
-    isFavorite,
-  }) => {
-    const isEditing = editingId === item.id;
-
+    const isFavorite = favorites.has(item.id);
     return (
-      <div
-        className={cn(
-          'group relative px-3 py-2 rounded-lg cursor-pointer',
-          'hover:bg-gray-100 dark:hover:bg-gray-800',
-          'transition-colors'
-        )}
-        onClick={() => !isEditing && onSelect(item)}
-      >
-        <div className="flex items-center gap-2">
-          {/* Method */}
-          <span className={cn('text-xs font-semibold w-12', METHOD_COLORS[item.request.method])}>
-            {item.request.method}
-          </span>
-
-          {/* Status */}
-          {!!item.response?.status && (
-            <span
-              className={cn(
-                'text-xs px-1.5 py-0.5 rounded-sm',
-                'bg-gray-100 dark:bg-gray-800',
-                getStatusColor(item.response.status)
-              )}
-            >
-              {item.response.status}
-            </span>
-          )}
-
-          {/* Actions (visible on hover) */}
-          <div className="ml-auto flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFavorite(item.id);
-              }}
-              className={cn(
-                'p-1 rounded-sm',
+      <HistoryRow
+        key={item.id}
+        onSelect={() => onSelect(item)}
+        actions={
+          <>
+            <IconButton
+              icon={Star}
+              isFilled={isFavorite}
+              label={
                 isFavorite
-                  ? 'text-yellow-500'
-                  : 'text-gray-400 hover:text-yellow-500 dark:hover:text-yellow-400'
-              )}
-            >
-              <Star className={cn('w-4 h-4', isFavorite && 'fill-current')} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setContextMenuId(contextMenuId === item.id ? null : item.id);
-              }}
-              className="p-1 rounded-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Name or URL */}
-        <div className="mt-1">
-          {isEditing ? (
-            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-              <input
-                type="text"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                placeholder={t('tool.apiTester.requestName')}
-                autoFocus
-                className="flex-1 text-sm px-2 py-1 rounded-sm border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSaveRename();
-                  if (e.key === 'Escape') setEditingId(null);
-                }}
-              />
-              <button
-                onClick={handleSaveRename}
-                className="p-1 text-emerald-600 dark:text-emerald-400"
-              >
-                <Check className="w-4 h-4" />
-              </button>
-              <button onClick={() => setEditingId(null)} className="p-1 text-gray-400">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="text-sm text-gray-700 dark:text-gray-300 truncate">
-              {item.name || getUrlPath(item.request.url)}
-            </div>
+                  ? t('sidebar.removeFromFavorites')
+                  : t('sidebar.addToFavorites')
+              }
+              onClick={() => onToggleFavorite(item.id)}
+            />
+            <Menu
+              label={t('common.moreActions')}
+              items={[
+                {
+                  label: t('tool.apiTester.rename'),
+                  icon: Pencil,
+                  onSelect: () => setEditingId(item.id),
+                },
+                {
+                  label: t('tool.apiTester.delete'),
+                  icon: Trash2,
+                  isDanger: true,
+                  onSelect: () => {
+                    // The menu button disappears together with the entry
+                    listRef.current?.focus();
+                    onDelete(item.id);
+                  },
+                },
+              ]}
+            />
+          </>
+        }
+      >
+        <span className="flex items-center gap-2">
+          <MethodBadge method={item.request.method} />
+          {!!item.response?.status && (
+            <Badge tone={getStatusTone(item.response.status)}>
+              {item.response.status}
+            </Badge>
           )}
-        </div>
-
-        {/* Timing and timestamp */}
-        <div className="mt-1 flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
-          {item.response?.timingMs !== undefined && <span>{item.response.timingMs}ms</span>}
+        </span>
+        <span className="mt-1 block truncate">
+          {item.name || getUrlPath(item.request.url)}
+        </span>
+        <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
+          {item.response?.timingMs !== undefined && (
+            <span>{item.response.timingMs}ms</span>
+          )}
           <span className="flex items-center gap-1">
-            <Clock className="w-3 h-3" />
+            <Clock aria-hidden className="size-3" />
             {formatRelativeTime(item.timestamp, t, locale)}
           </span>
-        </div>
-
-        {/* Context menu */}
-        {contextMenuId === item.id && (
-          <div
-            className={cn(
-              'absolute right-2 top-full mt-1 z-10',
-              'bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700',
-              'py-1 min-w-32'
-            )}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => handleStartRename(item)}
-              className="w-full px-3 py-1.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
-            >
-              <Edit2 className="w-4 h-4" />
-              {t('tool.apiTester.rename')}
-            </button>
-            <button
-              onClick={() => {
-                onDelete(item.id);
-                setContextMenuId(null);
-              }}
-              className="w-full px-3 py-1.5 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
-            >
-              <Trash2 className="w-4 h-4" />
-              {t('tool.apiTester.delete')}
-            </button>
-          </div>
-        )}
-      </div>
+        </span>
+      </HistoryRow>
     );
   };
 
-  // Collapsed state - show floating toggle button on right edge
-  if (!isOpen) {
-    return (
-      <button
-        onClick={onToggle}
-        className={cn(
-          'fixed right-0 top-1/2 -translate-y-1/2 z-40',
-          'flex items-center gap-1 px-1.5 py-2 sm:px-2 sm:py-3 sm:gap-1.5',
-          'bg-white dark:bg-gray-800 border border-r-0 border-gray-200 dark:border-gray-700',
-          'rounded-l-lg shadow-lg',
-          'text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400',
-          'transition-colors'
-        )}
-        title={t('tool.apiTester.showHistory')}
-      >
-        <History className="w-4 h-4" />
-        <span className="hidden sm:block text-xs font-medium writing-mode-vertical">
-          {t('tool.apiTester.history')}
-        </span>
-        {history.length > 0 && (
-          <span className="px-1 py-0.5 text-xs sm:text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-sm">
-            {history.length}
-          </span>
-        )}
-      </button>
-    );
-  }
-
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/20 dark:bg-black/40 z-40"
-        onClick={onToggle}
-      />
-
-      {/* Sidebar */}
-      <div
-        className={cn(
-          'fixed right-0 top-0 h-full w-full sm:w-96 max-w-full z-50',
-          'flex flex-col',
-          'bg-white dark:bg-gray-900',
-          'border-l border-gray-200 dark:border-gray-700',
-          'shadow-xl',
-          'animate-slide-in-right'
+    <HistoryDrawer
+      isOpen={isOpen}
+      onToggle={onToggle}
+      title={t('tool.apiTester.history')}
+      count={history.length}
+      showLabel={t('tool.apiTester.showHistory')}
+      hideLabel={t('tool.apiTester.hideHistory')}
+      searchLabel={t('tool.apiTester.searchHistory')}
+      searchTerm={searchTerm}
+      onSearchChange={setSearchTerm}
+      clear={
+        clearableCount > 0
+          ? {
+              label: t('tool.apiTester.clearHistory'),
+              question: t('tool.apiTester.clearHistoryQuestion'),
+              warning: t('tool.apiTester.clearHistoryWarning').replace(
+                '{count}',
+                String(clearableCount)
+              ),
+              onConfirm: onClear,
+            }
+          : undefined
+      }
+    >
+      <div ref={listRef} tabIndex={-1} className="space-y-4 outline-hidden">
+        {favoriteItems.length > 0 && (
+          <section>
+            <h3 className="text-sm font-semibold">
+              {t('tool.apiTester.favorites')}
+            </h3>
+            <ul>{favoriteItems.map(renderItem)}</ul>
+          </section>
         )}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-gray-500" />
-            <h2 className="font-semibold text-gray-900 dark:text-gray-100">
-              {t('tool.apiTester.history')}
-            </h2>
-            {history.length > 0 && (
-              <span className="px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-sm">
-                {history.length}
-              </span>
+
+        {regularItems.length > 0 && (
+          <section>
+            {favoriteItems.length > 0 && (
+              <h3 className="text-sm font-semibold">
+                {t('tool.apiTester.recent')}
+              </h3>
             )}
-          </div>
-          <div className="flex items-center gap-2">
-            {history.length > 0 && (
-              <button
-                onClick={handleClear}
-                className={cn(
-                  'text-xs px-2 py-1 rounded-sm transition-colors',
-                  confirmClear
-                    ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                    : 'text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400'
-                )}
-              >
-                {confirmClear ? t('common.preset.confirmClear') : t('tool.apiTester.clearHistory')}
-              </button>
-            )}
-            <button
-              onClick={onToggle}
-              className={cn(
-                'p-1.5 rounded-lg transition-colors',
-                'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
-              )}
-              title={t('tool.apiTester.hideHistory')}
-            >
-              <PanelRightClose className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+            <ul>{regularItems.map(renderItem)}</ul>
+          </section>
+        )}
 
-        {/* Search */}
-        <div className="px-4 py-2 border-b border-gray-200 dark:border-gray-700">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={t('tool.apiTester.searchHistory')}
-              className={cn(
-                'w-full pl-9 pr-8 py-2 text-sm rounded-lg',
-                'bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
-                'text-gray-900 dark:text-gray-100',
-                'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-                'focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
-              )}
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-auto">
-          {/* Favorites section */}
-          {favoriteItems.length > 0 && (
-            <div className="py-2">
-              <div className="px-4 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase flex items-center gap-1">
-                <Star className="w-3 h-3" />
-                {t('tool.apiTester.favorites')}
-              </div>
-              {favoriteItems.map((item) => (
-                <HistoryItemComponent key={item.id} item={item} isFavorite={true} />
-              ))}
-            </div>
-          )}
-
-          {/* Regular history */}
-          {regularItems.length > 0 && (
-            <div className="py-2">
-              {favoriteItems.length > 0 && (
-                <div className="px-4 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
-                  {t('tool.apiTester.recent')}
-                </div>
-              )}
-              {regularItems.map((item) => (
-                <HistoryItemComponent key={item.id} item={item} isFavorite={false} />
-              ))}
-            </div>
-          )}
-
-          {/* Empty state */}
-          {filteredHistory.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full text-gray-400 dark:text-gray-500 py-8">
-              <Clock className="w-8 h-8 mb-2" />
-              <span className="text-sm">
-                {searchTerm ? t('tool.apiTester.noMatchingRequests') : t('tool.apiTester.noHistory')}
-              </span>
-            </div>
-          )}
-        </div>
+        {filteredHistory.length === 0 && (
+          <EmptyState icon={Clock}>
+            {searchTerm
+              ? t('tool.apiTester.noMatchingRequests')
+              : t('tool.apiTester.noHistory')}
+          </EmptyState>
+        )}
       </div>
-    </>
+    </HistoryDrawer>
   );
 };
 
 export default HistorySidebar;
-

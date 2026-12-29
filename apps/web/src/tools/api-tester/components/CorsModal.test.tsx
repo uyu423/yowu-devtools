@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EXTENSION_ID } from '@/lib/extension';
 import { renderApp } from '@/test/renderApp';
@@ -48,13 +48,14 @@ describe('CorsModal', () => {
     expect(onRetryWithExtension).toHaveBeenCalledExactlyOnceWith(false);
   });
 
-  it('toggles the choice with Space and Enter only', () => {
-    setup();
-    fireEvent.keyDown(remember(), { key: ' ' });
+  it('toggles the choice with Space and Enter only', async () => {
+    const { user } = setup();
+    act(() => remember().focus());
+    await user.keyboard(' ');
     expect(remember().getAttribute('aria-checked')).toBe('false');
-    fireEvent.keyDown(remember(), { key: 'a' });
+    await user.keyboard('a');
     expect(remember().getAttribute('aria-checked')).toBe('false');
-    fireEvent.keyDown(remember(), { key: 'Enter' });
+    await user.keyboard('{Enter}');
     expect(remember().getAttribute('aria-checked')).toBe('true');
   });
 

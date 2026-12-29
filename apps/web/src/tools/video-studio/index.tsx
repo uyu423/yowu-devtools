@@ -750,20 +750,15 @@ const VideoStudioTool: React.FC = () => {
       return;
     }
 
-    // Esc: Close the preset modal or show cancel confirmation.
-    // The confirmation dialogs handle the key themselves and mark it as used.
-    if (e.key === 'Escape' && !e.defaultPrevented) {
-      if (presetModalOpen) {
-        e.preventDefault();
-        setPresetModalOpen(false);
-        return;
-      }
-      // If processing, show cancel confirmation modal
-      if (processingState.isProcessing) {
-        e.preventDefault();
-        handleShowCancelConfirm();
-        return;
-      }
+    // Esc: Show cancel confirmation while processing.
+    // Dialogs handle the key themselves and mark it as used.
+    if (
+      e.key === 'Escape' &&
+      !e.defaultPrevented &&
+      processingState.isProcessing
+    ) {
+      e.preventDefault();
+      handleShowCancelConfirm();
     }
   });
 

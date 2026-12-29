@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { Plus, X, GripVertical } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import type { BurstParamItem } from '../types';
@@ -59,6 +60,7 @@ export const ParamsEditor: React.FC<ParamsEditorProps> = ({
           {/* Enable/disable checkbox */}
           <input
             type="checkbox"
+            aria-label={t('common.enable')}
             checked={param.enabled}
             onChange={() => handleToggle(param.id)}
             disabled={disabled}
@@ -71,9 +73,10 @@ export const ParamsEditor: React.FC<ParamsEditorProps> = ({
             value={param.key}
             onChange={(e) => handleUpdate(param.id, 'key', e.target.value)}
             placeholder={t('tool.apiBurstTest.paramKey')}
+            aria-label={t('tool.apiBurstTest.paramKey')}
             disabled={disabled}
             className={cn(
-              'flex-1 h-8 px-2 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
@@ -89,9 +92,10 @@ export const ParamsEditor: React.FC<ParamsEditorProps> = ({
             value={param.value}
             onChange={(e) => handleUpdate(param.id, 'value', e.target.value)}
             placeholder={t('tool.apiBurstTest.paramValue')}
+            aria-label={t('tool.apiBurstTest.paramValue')}
             disabled={disabled}
             className={cn(
-              'flex-1 h-8 px-2 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
@@ -102,19 +106,13 @@ export const ParamsEditor: React.FC<ParamsEditorProps> = ({
           />
 
           {/* Remove button */}
-          <button
+          <IconButton
+            icon={X}
+            size="sm"
+            label={t('common.preset.remove')}
             onClick={() => handleRemove(param.id)}
             disabled={disabled}
-            className={cn(
-              'p-1 rounded-sm',
-              'text-gray-400 hover:text-red-500',
-              'hover:bg-red-50 dark:hover:bg-red-900/20',
-              'transition-colors',
-              'disabled:opacity-50 disabled:pointer-events-none'
-            )}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
       ))}
 

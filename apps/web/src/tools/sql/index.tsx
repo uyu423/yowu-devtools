@@ -7,12 +7,13 @@ import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { FileInput } from '@/components/common/FileInput';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { IssueList } from '@/components/common/IssueList';
-import { ModeToggle } from '@/components/common/ModeToggle';
 import { ResultPanel } from '@/components/common/ResultPanel';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
+import { Button } from '@/components/ui/Button';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { OptionLabel } from '@/components/ui/OptionLabel';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
@@ -102,9 +103,10 @@ const SqlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-3 text-sm text-foreground">
-        <ModeToggle
-          className="max-w-full flex-wrap"
+      <ActionBar className="mb-4">
+        <SegmentedControl
+          label={t('common.mode')}
+          size="sm"
           options={[
             { value: 'format' as const, label: t('common.format') },
             { value: 'minify' as const, label: t('common.minify') },
@@ -113,12 +115,12 @@ const SqlTool: React.FC = () => {
           value={state.mode}
           onChange={(mode) => updateState({ mode })}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <OptionLabel tooltip={t('tool.sql.dialectTooltip')}>
             {t('tool.sql.dialect')}
           </OptionLabel>
           <Select
-            title={t('tool.sql.dialect')}
+            label={t('tool.sql.dialect')}
             value={state.dialect}
             onChange={(dialect) => updateState({ dialect })}
             options={DIALECT_OPTIONS}
@@ -128,16 +130,15 @@ const SqlTool: React.FC = () => {
           <CheckboxWithLabel
             checked={state.isPretty}
             onChange={(isPretty) => updateState({ isPretty })}
-            labelClassName="py-1"
             label={t('tool.sql.formatResult')}
           />
         )}
         {hasLayout && (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span>{t('common.indent')}</span>
               <Select
-                title={t('common.indent')}
+                label={t('common.indent')}
                 value={state.indent}
                 onChange={(indent) => updateState({ indent })}
                 options={[
@@ -147,10 +148,10 @@ const SqlTool: React.FC = () => {
                 ]}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span>{t('tool.sql.keywordCase')}</span>
               <Select
-                title={t('tool.sql.keywordCase')}
+                label={t('tool.sql.keywordCase')}
                 value={state.keywordCase}
                 onChange={(keywordCase) => updateState({ keywordCase })}
                 options={[
@@ -204,20 +205,18 @@ const SqlTool: React.FC = () => {
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-3">
-          <div role="alert" className="empty:hidden">
-            {message && (
-              <ErrorBanner message={t('tool.sql.failed')} details={message} />
-            )}
-            {problem?.code === 'isLog' && (
-              <button
-                type="button"
-                onClick={() => updateState({ mode: 'restore' })}
-                className="mt-2 h-9 rounded-md bg-primary px-4 text-sm font-medium text-on-primary hover:bg-primary-hover transition-colors"
-              >
-                {t('tool.sql.restore')}
-              </button>
-            )}
-          </div>
+          {message && (
+            <ErrorBanner message={t('tool.sql.failed')} details={message} />
+          )}
+          {problem?.code === 'isLog' && (
+            <Button
+              variant="primary"
+              onClick={() => updateState({ mode: 'restore' })}
+              className="self-start"
+            >
+              {t('tool.sql.restore')}
+            </Button>
+          )}
           <ResultPanel
             title={t('common.result')}
             value={output}
@@ -225,11 +224,9 @@ const SqlTool: React.FC = () => {
             disabled={!canUseOutput}
             download={{ fileName: 'output.sql' }}
             isProcessing={isProcessing}
-            className="h-64 xl:h-[25.2rem]"
+            className="h-74 xl:h-[28rem]"
           />
-          <div aria-live="polite">
-            <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
-          </div>
+          <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
         </div>
       </div>
 

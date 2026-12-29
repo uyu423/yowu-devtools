@@ -3,10 +3,12 @@ import CodeMirror from '@uiw/react-codemirror';
 import { EditorView, Decoration, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { ChevronDown, ChevronUp, HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, CircleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { IconButton } from '@/components/ui/IconButton';
 import { buildUiKey } from '@/lib/storageKeys';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
@@ -29,10 +31,16 @@ interface EditorPanelProps {
   readOnly?: boolean;
   className?: string;
   placeholder?: string;
+  /** Shown in the header, and the name of the editor */
   title?: string;
-  /** Tooltip text to show next to the title */
+  /** Name of the editor if its title stands elsewhere */
+  label?: string;
+  /** Explanation behind a help button next to the title */
   titleTooltip?: string;
-  status?: 'default' | 'error' | 'success';
+  /** `error` also shows an icon and a text in the header */
+  status?: 'default' | 'error';
+  /** Buttons of size `sm` at the right end of the header */
+  actions?: React.ReactNode;
   highlights?: HighlightRange[]; // For regex highlighting
   /** Enable vertical resizing of the editor */
   resizable?: boolean;
@@ -43,12 +51,6 @@ interface EditorPanelProps {
   /** Storage key for persisting height */
   heightStorageKey?: string;
 }
-
-const statusStyles: Record<NonNullable<EditorPanelProps['status']>, string> = {
-  default: 'border-gray-200 dark:border-gray-700',
-  error: 'border-red-300 dark:border-red-700 ring-1 ring-red-100 dark:ring-red-900/30',
-  success: 'border-emerald-300 dark:border-emerald-700 ring-1 ring-emerald-100 dark:ring-emerald-900/30',
-};
 
 // Color mapping for highlights
 const getHighlightColor = (className: string, isDark: boolean): string => {
@@ -141,8 +143,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   className,
   placeholder,
   title,
+  label = title,
   titleTooltip,
   status = 'default',
+  actions,
   highlights = [],
   resizable = false,
   minHeight = 100,
@@ -150,6 +154,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   heightStorageKey,
 }) => {
   const { t } = useOptionalI18n();
+  const titleId = React.useId();
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
   const editorContainerRef = React.useRef<HTMLDivElement>(null);
@@ -278,30 +283,20 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     step: number,
     limit: number
   ) => (
-    <button
-      type="button"
+    <IconButton
+      icon={Icon}
+      label={label}
+      size="sm"
       tabIndex={-1}
       onClick={() => resizeTo(panelHeight + step)}
       disabled={panelHeight === limit}
-      aria-label={label}
-      title={label}
-      className={cn(
-        'p-1 rounded-sm transition-colors text-gray-500 dark:text-gray-400',
-        'enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700',
-        'disabled:opacity-40 disabled:cursor-not-allowed'
-      )}
-    >
-      <Icon className="w-4 h-4" />
-    </button>
+    />
   );
   const resizeButtons = resizable && (
     <div
       className={cn(
-        'flex gap-2',
-        // The negative margin keeps the height of the title bar
-        title
-          ? 'ml-auto -my-1'
-          : 'absolute bottom-2 right-4 z-10 rounded-sm bg-white/80 dark:bg-gray-800/80'
+        'flex',
+        !title && 'absolute right-4 bottom-2 z-10 rounded-md bg-surface'
       )}
     >
       {renderResizeButton(
@@ -326,6 +321,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     }
     return [createHighlightExtension(highlights, isDark)];
   }, [highlights, isDark]); // Recreate when highlights or theme changes
+
+  const attributes: Record<string, string> = {};
+  if (label) attributes['aria-label'] = label;
+  if (status === 'error') attributes['aria-invalid'] = 'true';
+  if (readOnly) {
+    // The keyboard can reach and scroll it
+    attributes.tabindex = '0';
+    attributes['aria-readonly'] = 'true';
+  } else {
+    attributes['aria-description'] = t('common.editorTabHint');
+  }
 
   // Calculate editor height based on container - only when className includes h-full or specific height
   React.useEffect(() => {
@@ -368,10 +374,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     <div
       ref={containerRef}
       className={cn(
-        "flex flex-col overflow-hidden rounded-md border shadow-xs",
-        "bg-white dark:bg-gray-800",
-        statusStyles[status],
-        readOnly && 'bg-gray-50 dark:bg-gray-900/50',
+        'flex flex-col overflow-hidden rounded-lg border bg-surface',
+        status === 'error' ? 'border-danger-border' : 'border-line',
         resizable && 'relative',
         // When resizable, don't use className heights
         !resizable && className
@@ -380,14 +384,29 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       data-mode={mode}
     >
       {title && (
-        <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 shrink-0 flex items-center gap-1.5">
-          <span>{title}</span>
+        <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-surface-muted px-3 text-sm text-foreground">
+          <span id={titleId} className="font-semibold">
+            {title}
+          </span>
           {titleTooltip && (
-            <Tooltip content={titleTooltip} position="bottom" nowrap={false}>
-              <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-            </Tooltip>
+            <HelpTip
+              content={titleTooltip}
+              labelId={titleId}
+              position="bottom"
+            />
           )}
-          {resizeButtons}
+          {status === 'error' && (
+            <span className="inline-flex items-center gap-1 text-xs text-danger-text">
+              <CircleAlert aria-hidden className="size-4" />
+              {t('common.error')}
+            </span>
+          )}
+          {(actions || resizeButtons) && (
+            <div className="ml-auto flex flex-wrap items-center gap-1">
+              {actions}
+              {resizeButtons}
+            </div>
+          )}
         </div>
       )}
       <div ref={editorContainerRef} className="flex-1 min-h-0 overflow-hidden">
@@ -398,12 +417,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           className={cn(
             'text-sm font-mono h-full',
             '[&_.cm-editor]:h-full!',
-            '[&_.cm-scroller]:h-full! [&_.cm-scroller]:overflow-auto!'
+            '[&_.cm-scroller]:h-full! [&_.cm-scroller]:overflow-auto!',
+            '[&_.cm-focused]:outline-2! [&_.cm-focused]:-outline-offset-2! [&_.cm-focused]:outline-focus!'
           )}
           onChange={(next) => onChange?.(next)}
           editable={!readOnly}
           placeholder={placeholder}
-          extensions={[EditorView.lineWrapping, ...highlightExtension]}
+          extensions={[
+            EditorView.lineWrapping,
+            EditorView.contentAttributes.of(attributes),
+            ...highlightExtension,
+          ]}
           theme={isDark ? oneDark : undefined}
           basicSetup={{
             lineNumbers: true,
@@ -427,11 +451,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           aria-valuemax={maxHeight}
           onKeyDown={handleResizeKeyDown}
           className={cn(
-            'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
-            'absolute bottom-0 left-0 right-0 h-2 cursor-row-resize select-none',
-            'flex items-center justify-center',
-            'group hover:bg-blue-500/20 active:bg-blue-500/30 transition-colors',
-            isResizing && 'bg-blue-500/30'
+            'group absolute right-0 bottom-0 left-0 flex h-2 cursor-row-resize items-center justify-center select-none',
+            'transition-colors duration-150 hover:bg-surface-selected',
+            FOCUS_RING_INSET,
+            isResizing && 'bg-surface-selected'
           )}
           onMouseDown={handleMouseDown}
           onTouchStart={handleTouchStart}
@@ -439,11 +462,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         >
           <div
             className={cn(
-              'w-16 h-1 rounded-full transition-colors',
-              'bg-gray-300 dark:bg-gray-600',
-              'group-hover:bg-blue-500 group-active:bg-blue-600',
-              'dark:group-hover:bg-blue-500 dark:group-active:bg-blue-600',
-              isResizing && 'bg-blue-600'
+              'h-1 w-16 rounded-full transition-colors duration-150 group-hover:bg-accent',
+              isResizing ? 'bg-accent' : 'bg-control'
             )}
           />
         </div>

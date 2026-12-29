@@ -4,6 +4,7 @@
 
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { cn } from '@/lib/utils';
 import type { KeyValueItem } from '../types';
@@ -78,6 +79,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
           {/* Enable checkbox */}
           <input
             type="checkbox"
+            aria-label={t('common.enable')}
             checked={item.enabled}
             onChange={(e) => handleUpdateItem(item.id, 'enabled', e.target.checked)}
             disabled={disabled}
@@ -90,6 +92,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             value={item.key}
             onChange={(e) => handleUpdateItem(item.id, 'key', e.target.value)}
             placeholder={keyPlaceholder}
+            aria-label={keyPlaceholder}
             disabled={disabled}
             list={keyAutocomplete ? `${item.id}-key-autocomplete` : undefined}
             className={cn(
@@ -117,6 +120,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             value={item.value}
             onChange={(e) => handleUpdateItem(item.id, 'value', e.target.value)}
             placeholder={valuePlaceholder}
+            aria-label={valuePlaceholder}
             disabled={disabled}
             list={valueAutocomplete ? `${item.id}-value-autocomplete` : undefined}
             className={cn(
@@ -140,18 +144,14 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
           )}
 
           {/* Delete button */}
-          <button
+          <IconButton
+            icon={Trash2}
+            size="sm"
+            label={t('common.preset.remove')}
             onClick={() => handleRemoveItem(item.id)}
             disabled={disabled}
-            className={cn(
-              'col-start-1 row-start-2 [@container(min-width:20rem)]:col-start-4 [@container(min-width:20rem)]:row-start-1',
-              'p-1.5 rounded-sm text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
-              'transition-colors',
-              'disabled:opacity-50 disabled:cursor-not-allowed'
-            )}
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+            className="col-start-1 row-start-2 justify-self-center [@container(min-width:20rem)]:col-start-4 [@container(min-width:20rem)]:row-start-1"
+          />
         </div>
       ))}
 

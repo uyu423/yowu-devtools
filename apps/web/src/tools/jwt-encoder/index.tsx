@@ -1,15 +1,18 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy, HelpCircle } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { FIELD_CLASSES, FIELD_HEIGHTS } from '@/components/ui/controlStyles';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
+import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { copyToClipboard } from '@/lib/clipboard';
+import { cn } from '@/lib/utils';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { base64UrlEncode } from '@/lib/jwtUtils';
@@ -76,6 +79,7 @@ async function signHmac(message: string, hash: string, secretKey: string) {
 
 const JwtEncoderTool: React.FC = () => {
   const { t } = useI18n();
+  const algorithmId = React.useId();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<JwtEncoderState>('jwt-encoder', DEFAULT_STATE);
   
@@ -163,12 +167,6 @@ const JwtEncoderTool: React.FC = () => {
     inputError?.message ??
     (signingFailed ? t('tool.jwtEncoder.signingFailed') : null);
 
-  const handleCopyToken = () => {
-    if (finalToken) {
-      copyToClipboard(finalToken, t('common.copiedToClipboard'), t('common.unableToCopy'));
-    }
-  };
-
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-5xl mx-auto">
       <ToolHeader
@@ -180,57 +178,37 @@ const JwtEncoderTool: React.FC = () => {
 
       <div className="flex-1 flex flex-col gap-6">
         {/* Header Input */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
-              <span>{t('tool.jwtEncoder.headerJson')}</span>
-              <Tooltip content={t('tool.jwtEncoder.headerJsonTooltip')} position="bottom" nowrap={false}>
-                <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-              </Tooltip>
-            </label>
-          </div>
-          <EditorPanel
-            title=""
-            value={state.headerJson}
-            onChange={(val) => updateState({ headerJson: val })}
-            placeholder='{"alg":"HS256","typ":"JWT"}'
-            className="h-32"
-            status={inputError?.field === 'header' ? 'error' : 'default'}
-          />
-        </div>
+        <EditorPanel
+          title={t('tool.jwtEncoder.headerJson')}
+          titleTooltip={t('tool.jwtEncoder.headerJsonTooltip')}
+          value={state.headerJson}
+          onChange={(val) => updateState({ headerJson: val })}
+          placeholder='{"alg":"HS256","typ":"JWT"}'
+          className="h-41"
+          status={inputError?.field === 'header' ? 'error' : 'default'}
+        />
 
         {/* Payload Input */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
-              <span>{t('tool.jwtEncoder.payloadJson')}</span>
-              <Tooltip content={t('tool.jwtEncoder.payloadJsonTooltip')} position="bottom" nowrap={false}>
-                <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-              </Tooltip>
-            </label>
-          </div>
-          <EditorPanel
-            title=""
-            value={state.payloadJson}
-            onChange={(val) => updateState({ payloadJson: val })}
-            placeholder='{"sub":"1234567890","name":"John Doe"}'
-            className="h-32"
-            status={inputError?.field === 'payload' ? 'error' : 'default'}
-          />
-        </div>
+        <EditorPanel
+          title={t('tool.jwtEncoder.payloadJson')}
+          titleTooltip={t('tool.jwtEncoder.payloadJsonTooltip')}
+          value={state.payloadJson}
+          onChange={(val) => updateState({ payloadJson: val })}
+          placeholder='{"sub":"1234567890","name":"John Doe"}'
+          className="h-41"
+          status={inputError?.field === 'payload' ? 'error' : 'default'}
+        />
 
         {/* Algorithm Selection */}
-        <div className="flex flex-col gap-2">
-          <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
-            <span>{t('tool.jwtEncoder.algorithm')}</span>
-            <Tooltip content={t('tool.jwtEncoder.algorithmTooltip')} position="bottom" nowrap={false}>
-              <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-            </Tooltip>
-            <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">
-              {t('tool.jwtEncoder.algorithmNote')}
-            </span>
-          </label>
+        <div className="flex flex-col gap-1">
+          <OptionLabel tooltip={t('tool.jwtEncoder.algorithmTooltip')}>
+            <label htmlFor={algorithmId} className="text-sm font-medium">
+              {t('tool.jwtEncoder.algorithm')}
+            </label>
+          </OptionLabel>
           <select
+            id={algorithmId}
+            aria-describedby={`${algorithmId}-note`}
             value={algorithm}
             onChange={(e) => {
               const newAlg = e.target.value as JwtEncoderState['algorithm'];
@@ -244,7 +222,7 @@ const JwtEncoderTool: React.FC = () => {
                 // Header JSON 파싱 실패 시 무시
               }
             }}
-            className="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 dark:text-gray-100"
+            className={cn(FIELD_CLASSES, FIELD_HEIGHTS.md)}
           >
             {!isSupported && (
               <option value={algorithm} disabled>
@@ -256,25 +234,23 @@ const JwtEncoderTool: React.FC = () => {
             <option value="HS384">HS384</option>
             <option value="HS512">HS512</option>
           </select>
+          <p id={`${algorithmId}-note`} className="text-xs text-muted">
+            {t('tool.jwtEncoder.algorithmNote')}
+          </p>
         </div>
 
         {/* Secret Key Input (for HMAC) */}
         {hash !== null && (
-          <div className="flex flex-col gap-2">
-            <label className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
-              <span>{t('tool.jwtEncoder.secretKey')}</span>
-              <Tooltip content={t('tool.jwtEncoder.secretKeyTooltip')} position="bottom" nowrap={false}>
-                <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-              </Tooltip>
-            </label>
-            <input
-              type="text"
+          <Field
+            label={t('tool.jwtEncoder.secretKey')}
+            help={t('tool.jwtEncoder.secretKeyTooltip')}
+          >
+            <Input
               value={state.secretKey}
               onChange={(e) => updateState({ secretKey: e.target.value })}
               placeholder={t('tool.jwtEncoder.secretKeyPlaceholder')}
-              className="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 dark:text-gray-100"
             />
-          </div>
+          </Field>
         )}
 
         {encodeError && <ErrorBanner message={encodeError} />}
@@ -284,28 +260,13 @@ const JwtEncoderTool: React.FC = () => {
 
         {/* Encoded Token Output */}
         {finalToken && (
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                {t('tool.jwtEncoder.encodedJwtToken')}
-              </label>
-              <button
-                onClick={handleCopyToken}
-                className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
-                title={t('common.copy')}
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-            </div>
-            <EditorPanel
-              title=""
-              value={finalToken}
-              onChange={() => {}} // Read-only
-              placeholder=""
-              className="h-32"
-              readOnly
-            />
-          </div>
+          <EditorPanel
+            title={t('tool.jwtEncoder.encodedJwtToken')}
+            actions={<CopyButton value={finalToken} size="sm" />}
+            value={finalToken}
+            className="h-41"
+            readOnly
+          />
         )}
       </div>
       <ShareModal {...shareModalProps} />
