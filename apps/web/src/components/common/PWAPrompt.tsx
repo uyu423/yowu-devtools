@@ -14,20 +14,23 @@ export const PWAPrompt: React.FC = () => {
   const update = useAppUpdate();
   const isOnline = useOnline();
 
+  // Each message appears once for its event, not again in another language
+  const showOfflineReady = React.useEffectEvent(() =>
+    toast.success(t('pwa.appReadyOffline'), { id: 'pwa-offline-ready' })
+  );
   React.useEffect(() => {
-    if (update.offlineReady) {
-      toast.success(t('pwa.appReadyOffline'), { id: 'pwa-offline-ready' });
-    }
-  }, [update.offlineReady, t]);
+    if (update.offlineReady) showOfflineReady();
+  }, [update.offlineReady]);
 
+  const showOffline = React.useEffectEvent(() =>
+    toast.info(t('pwa.youAreOffline'), {
+      id: 'pwa-offline',
+      icon: <WifiOff className="h-4 w-4" />,
+    })
+  );
   React.useEffect(() => {
-    if (!isOnline) {
-      toast.info(t('pwa.youAreOffline'), {
-        id: 'pwa-offline',
-        icon: <WifiOff className="h-4 w-4" />,
-      });
-    }
-  }, [isOnline, t]);
+    if (!isOnline) showOffline();
+  }, [isOnline]);
 
   if (update.status === 'idle' || update.dismissed) return null;
 

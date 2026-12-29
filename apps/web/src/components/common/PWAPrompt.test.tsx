@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react';
-import { Toaster } from 'sonner';
+import { toast, Toaster } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { createInstallController } from '@/lib/pwa/installController';
 import {
   createUpdateController,
@@ -247,5 +248,33 @@ describe('connection messages', () => {
       window.dispatchEvent(new Event('offline'));
     });
     expect(await screen.findByText('You are currently offline')).toBeTruthy();
+  });
+
+  it('does not repeat its messages after a change of the language', async () => {
+    vi.spyOn(Navigator.prototype, 'onLine', 'get').mockReturnValue(false);
+    const success = vi.spyOn(toast, 'success');
+    const info = vi.spyOn(toast, 'info');
+    const worker = await startServiceWorker({
+      controlled: false,
+      waiting: false,
+    });
+    function Language() {
+      const { locale, setLocale } = useI18n();
+      return <button onClick={() => setLocale('ko-KR')}>{locale}</button>;
+    }
+    const { user } = renderApp(
+      <>
+        <Language />
+        <PWAPrompt />
+      </>
+    );
+    worker.finishInstalling();
+    expect(info).toHaveBeenCalledOnce();
+    expect(success).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole('button', { name: 'en-US' }));
+    expect(screen.getByRole('button', { name: 'ko-KR' })).toBeTruthy();
+    expect(info).toHaveBeenCalledOnce();
+    expect(success).toHaveBeenCalledOnce();
   });
 });
