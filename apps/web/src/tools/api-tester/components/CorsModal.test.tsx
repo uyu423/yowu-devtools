@@ -89,6 +89,25 @@ describe('CorsModal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it('is a named dialog that takes the focus and closes with Escape', async () => {
+    const { user, onClose } = setup();
+    const dialog = screen.getByRole('dialog', { name: 'CORS Error Detected' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(dialog);
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('keeps Tab inside', async () => {
+    // Without a checkbox: inside an element, jsdom finds tabindex after all buttons
+    const { user } = setup({ targetUrl: undefined });
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(retry());
+    await user.tab();
+    expect(document.activeElement).not.toBe(retry());
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
+  });
+
   it('explains on mobile that extensions are unavailable', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
     const { user, onClose } = setup();

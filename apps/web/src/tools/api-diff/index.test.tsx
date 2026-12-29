@@ -332,6 +332,16 @@ describe('CORS errors', () => {
     expect(screen.queryByText('CORS Error Detected')).toBeNull();
   });
 
+  it('closes with Escape and returns the focus to the Execute button', async () => {
+    mockFetch(new TypeError('Failed to fetch'), {});
+    const { user } = setup();
+    await user.click(execute());
+    await screen.findByRole('dialog', { name: 'CORS Error Detected' }, WAIT);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(execute());
+  });
+
   it('retries through the extension and remembers both origins', async () => {
     const fetchMock = mockFetch(new TypeError('Failed to fetch'), {});
     const { user } = setup();

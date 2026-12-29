@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast, Toaster } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
@@ -519,6 +519,37 @@ describe('blocked by CORS', () => {
     await user.click(button('Cancel'));
     expect(screen.queryByText('CORS Error Detected')).toBeNull();
     expect(screen.getByText('CORS_ERROR')).toBeTruthy();
+  });
+
+  it('closes with Escape and returns the focus to the Send button', async () => {
+    block();
+    const { user } = setup({ url: 'https://api.test/ping' });
+    await user.click(button('Send'));
+    await screen.findByRole('dialog', { name: 'CORS Error Detected' });
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button('Send'));
+    expect(screen.getByText('CORS_ERROR')).toBeTruthy();
+  });
+
+  it('returns the focus to the field from which the request was sent', async () => {
+    let fail = () => {};
+    fetchMock.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new TypeError('Failed to fetch'));
+      })
+    );
+    const { user } = setup({ url: 'https://api.test/ping' });
+    await user.click(urlInput());
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    // Browsers take the focus from a disabled field, jsdom does not
+    expect(urlInput().disabled).toBe(true);
+    act(() => urlInput().blur());
+    fail();
+    await screen.findByRole('dialog', { name: 'CORS Error Detected' });
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(urlInput());
   });
 
   it('sends browser cookies only when asked to', async () => {
