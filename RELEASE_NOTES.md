@@ -4,6 +4,16 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.17.3 (December 2026) - Regex Tester Without Frozen Pages
+
+- 🐛 **Regex Tester**: a slow pattern such as `^(a+)+$` no longer freezes the page, also when it comes from a share link or the last visit (#73). The search runs in the background and stops after 2 seconds
+- ✨ **Regex Tester**: a stopped search says why, how to fix the pattern, and can be tried again. Changing the pattern or the text starts a new search at once
+- 🔧 **Regex Tester**: while a new search is running, older matches are greyed out and the text is not marked, so that an old result cannot be taken for the new one
+- 🔧 **Regex Tester**: the list shows at most 2,000 characters of a match or group; the length and the marks in the text are complete. A replacement result of more than 10 million characters is not shown, unless the text itself is that large
+- 🔧 **Regex Tester**: browsers that block web workers get a message instead of results
+
+---
+
 ## v1.17.2 (December 2026) - Works Without Browser Storage
 
 - 🐛 All pages open when the browser blocks its storage or the storage is full (#76). Before, they could stay blank
