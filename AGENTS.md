@@ -102,10 +102,11 @@ When submitting work (commit/PR), state which commands you ran.
 - Utilities/helpers: **camelCase**  
   - File name mirrors contents where practical
 
-### Styling
-- Tailwind utility-first styling
-- Use `clsx` / `tailwind-merge` for conditional classes
-- Keep layouts responsive and consistent across tools
+### Styling and Design System
+- `docs/design/DESIGN_SYSTEM.md` is the source of truth for the UI of `apps/web`: tokens, components, page patterns, mobile, writing and the checklist before merging. Read it before UI work and change it together with the code. It wins over design skills and existing code.
+- `.claude/rules/design-system.md` has the short rules for UI work. Claude Code loads it for UI files; every other agent must read it too.
+- `docs/design/AUDIT.md` lists what differs from the guide today and which issue changes it.
+- Tailwind utility classes; `clsx` / `tailwind-merge` for conditional classes.
 
 ### Imports / Path Aliases
 - Use path aliases `@/` rooted at each package `src/`
@@ -185,10 +186,6 @@ Include:
 ## 9) Miscellaneous
 
 - Build artifacts (`dist/`, `dev-dist/`) and generated files (`sitemap.xml`, `robots.txt`, per-tool HTML) are created automatically during build and should stay untracked.
-- Any new UI component must follow:
-  - the styling conventions (Tailwind + clsx/tailwind-merge)
-  - the i18n rules (no hard-coded strings)
-  - the verification checklist (lint/build, tests when applicable)
 
 ## 10) Local Storage Key Rules
 
