@@ -1,10 +1,10 @@
 # Design system of apps/web
 
-This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over design skills, over older documents and over existing code. [AUDIT.md](AUDIT.md) lists the checks that are still missing.
+This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over design skills, over older documents and over existing code. "Automatic checks" says which rules lint and tests enforce.
 
 ## Status
 
-As of v1.20.0 the code has all parts of this guide except the automatic checks:
+As of v1.20.0 the code has all parts of this guide:
 
 | Part | In the code | Comes with |
 |---|---|---|
@@ -22,7 +22,7 @@ As of v1.20.0 the code has all parts of this guide except the automatic checks:
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
 | Page patterns in the tools | Yes, in all tools | Done in #63 (v1.17.0 to v1.20.0) |
-| Automatic checks | No | #64 |
+| Automatic checks | Yes, see "Automatic checks" | Done in #64 |
 
 Update this table when an issue is done.
 
@@ -155,7 +155,7 @@ Contrast by WCAG 2, light / dark. Text needs 4.5:1, borders of controls and focu
 | `foreground` on `match` / `match-current` | 15.24 / 10.52 | 7.88 / 6.64 |
 | `foreground` on `mark-1` to `mark-8` | 4.5 or more | 4.5 or more |
 
-`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs. `pnpm test` runs the same pairs with the values of `index.css`.
+`node docs/design/contrast.mjs` reads the token table above and checks all of these pairs. `pnpm test`, also in the deploy workflow, runs the same pairs with the values of `index.css`: `src/lib/designTokens.test.ts` fails if a token is too light or too dark for a pair.
 
 ### Defaults of Tailwind
 
@@ -373,7 +373,7 @@ A button with chevron and `aria-expanded` that shows a section. Heading level fi
 - `StudioPanel` has the number of the steps that are on, presets and reset in its header, the steps, and `footer` for the export button with its progress and error. On small screens the footer sticks to the bottom of the screen as long as the panel is visible.
 - `MediaPanel` is the drop area, and the preview once a file is open. The tool gets every dropped file and says why it cannot open one. `PictureFrame` shows an image or a video as large as it fits, turned and flipped. Both have the same height in all states, so that the ad below stays.
 - `CropOverlay` is the selection on the picture. It works with pointer events and the arrow keys, its corners are buttons of 24px (44px for touch) named by their place on the screen. It calls `onChange` once per drag. `CropSettings` has the same values as fields.
-- Handles and text on a picture are white with a black edge, because the picture can have any colour. These are the only places without tokens.
+- Handles and text on a picture are white with a black edge, because the picture can have any colour. These and the backdrops of overlays (`bg-black/50`) are the only places without tokens.
 - `ResizeSettings` and `FileNameFields` are steps that both studios have. One action of the user makes one `onChange`.
 
 ### Empty, loading and error
@@ -499,6 +499,25 @@ Sources:
 | Spanish | Buttons in the infinitive (`Copiar`), address with `tú` |
 
 Spanish and English texts are often much longer than Korean, Japanese and Chinese ones. Buttons grow and wrap, they never cut text. Check es-ES for length and ko-KR for line breaks (`break-keep`).
+
+## Automatic checks
+
+`pnpm lint` reports these as errors in `apps/web/src`, without tests, test helpers and locale files. The rules are in `apps/web/eslint-rules/design.js`.
+
+| Rule (`design/...`) | Reports | Where |
+|---|---|---|
+| `no-palette-class` | Classes of the Tailwind palette, also `white` and `black` | All `.ts` and `.tsx` files |
+| `no-hex-color` | Hex colours in strings | All |
+| `no-small-text` | Font sizes below 12px in classes, styles and CSS in strings | All |
+| `no-static-click` | `onClick` on `div`, `span`, `li` and `tr`, except on a `fixed inset-0` backdrop | All |
+| `no-raw-element` | `<button>` and `<select>` | Outside `src/components` |
+| `no-fixed-overlay` | `fixed inset-0` | Outside `src/components` |
+
+`apps/web/eslint-rules/exceptions.js` lists every place where a rule does not apply, with the reason and the exact number of findings. Lint fails with more findings and also with fewer, and `src/lib/designRules.test.ts` fails if the list grows. The rules read strings as written: a class built from parts, such as `text-${colour}-500`, passes.
+
+`src/accessibility.test.tsx` runs axe-core on the home page, every tool page as it opens, the large layout and an open dialog, command palette, menu and select: names of controls and fields, roles, ARIA attributes, headings and landmarks. It does not see results of a tool, and jsdom judges no colours or sizes. `src/lib/designTokens.test.ts` checks the contrast of the tokens.
+
+Everything else in the list below is checked by hand.
 
 ## Before merging
 

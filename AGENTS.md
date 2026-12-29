@@ -20,6 +20,7 @@ Monorepo with **pnpm + Turborepo**. **Run all commands from the repo root.**
   - `src/components/` shared UI, `src/hooks/`, `src/lib/` helpers, `src/workers/` web workers, `src/test/` test helpers
   - `src/tools/<toolId>/` one folder per tool, `src/i18n/` texts
   - `site-files.ts` HTML of all pages, sitemap and robots; `bundle.ts` limits for the first load
+  - `eslint-rules/` the lint rules of the design system and their exceptions
 - `apps/extension/`: Chrome extension that sends API requests without CORS limits. `apps/extension/README.md` has ids, tests in a browser and release.
 - `packages/shared/`: messages and types that both apps use
 - `test-data/`: large files (up to 2.6 MB) for tests by hand. They are just over the sizes from which the tools use a worker (`shouldUseWorkerForText`): `large-json.json` for JSON, `large-yaml.yaml` for YAML, `large-text-1.txt` with `large-text-2.txt` for Text Diff. `large-base64.txt` is a long input for Base64.
@@ -58,7 +59,7 @@ Monorepo with **pnpm + Turborepo**. **Run all commands from the repo root.**
 ### Design System
 - `docs/design/DESIGN_SYSTEM.md` is the source of truth for the UI of `apps/web`: tokens, components, page patterns, mobile, writing and the checklist before merging. Read it before UI work and change it together with the code. It wins over design skills and existing code.
 - `.claude/rules/design-system.md` has the short rules for UI work. Claude Code loads it for UI files; every other agent must read it too.
-- `docs/design/AUDIT.md` lists the automatic checks that are still missing (#64).
+- Lint and tests enforce part of the guide ("Automatic checks" there). Use a token or a shared component instead of adding to `apps/web/eslint-rules/exceptions.js`: that list only gets shorter.
 - Tailwind utility classes; `clsx` / `tailwind-merge` for conditional classes.
 
 ### First Load
@@ -108,6 +109,7 @@ Tests or the build fail if a step marked with * is missing.
 - Only locale data (`src/i18n`) and test helpers (`src/test`) are excluded. Do not lower thresholds, exclude source files or add coverage-ignore comments to pass.
 - Tests must assert behaviour with independently derived expected values, including error paths. Tests without assertions do not count. No snapshots.
 - Use `renderApp` from `src/test/renderApp.tsx` for UI that needs router, i18n or theme, and the fake `chrome` in `src/test/fakeChrome.ts` in the extension. Tests must pass in any system time zone.
+- `apps/web/src/accessibility.test.tsx` runs axe-core on every page. Add the open state of a new kind of overlay or list there.
 - Describe checks by hand in the PR where a test is not possible.
 
 ---
@@ -174,7 +176,6 @@ Tests or the build fail if a step marked with * is missing.
 | `README.md` | Visitors and new contributors: purpose, privacy, start |
 | `AGENTS.md` (`CLAUDE.md` and `.cursorrules` point to it) | Everyone who changes the code |
 | `docs/design/DESIGN_SYSTEM.md`, `.claude/rules/` | UI work |
-| `docs/design/AUDIT.md` | #64; deleted when it is done |
 | `RELEASE_NOTES.md`, `apps/extension/CHANGELOG.md` | Users: what changed in each version |
 | `apps/extension/README.md` | Building, testing and releasing the extension |
 | `apps/extension/PRIVACY_POLICY.md` | Users of the extension. Its address is registered in the Chrome Web Store: do not move it |
