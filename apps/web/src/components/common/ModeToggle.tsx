@@ -53,7 +53,7 @@ export function ModeToggle<T extends string>({
       'rounded-md font-medium transition-colors',
       size === 'sm' ? 'px-3 py-1 text-xs' : 'px-4 py-1.5 text-sm',
       isActive
-        ? 'bg-white dark:bg-gray-800 shadow-sm text-blue-600 dark:text-blue-400'
+        ? 'bg-white dark:bg-gray-800 shadow-xs text-blue-600 dark:text-blue-400'
         : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
     );
 

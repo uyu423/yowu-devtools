@@ -220,6 +220,25 @@ describe('opening a tool', () => {
     const { user } = openPalette();
     await user.keyboard('{ArrowDown}');
     expect(scroll.mock.contexts.at(-1)).toBe(row(tools[1].title));
+    expect(scroll).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  });
+
+  it('scrolls without an animation for reduced motion', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const { user } = openPalette();
+    await user.keyboard('{ArrowDown}');
+    expect(scroll).toHaveBeenLastCalledWith({
+      block: 'nearest',
+      behavior: 'auto',
+    });
   });
 
   it('selects the first result again after the search changes', async () => {

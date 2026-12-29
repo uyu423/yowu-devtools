@@ -171,7 +171,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
             </span>
 
             {diffCount > 0 && (
-              <span className="px-2 py-0.5 text-xs font-medium rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+              <span className="px-2 py-0.5 text-xs font-medium rounded-sm bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                 {diffCount}
               </span>
             )}
@@ -195,7 +195,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
                   'hover:bg-blue-100 dark:hover:bg-blue-900/30',
                   'hover:border-blue-300 dark:hover:border-blue-700',
                   'transition-all duration-200',
-                  'shadow-sm hover:shadow'
+                  'shadow-xs hover:shadow-sm'
                 )}
               >
                 <FileDiff className="w-3.5 h-3.5" />

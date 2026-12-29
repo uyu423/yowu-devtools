@@ -67,7 +67,7 @@ export const PreflightWarning: React.FC<PreflightWarningProps> = ({
           'transition-colors'
         )}
       >
-        <AlertCircle className="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0" />
+        <AlertCircle className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-orange-800 dark:text-orange-200">
             {t('tool.apiBurstTest.warning.preflightWarning')}
@@ -105,11 +105,11 @@ export const PreflightWarning: React.FC<PreflightWarningProps> = ({
           </ul>
           <div
             className={cn(
-              'flex items-start gap-2 p-2 rounded',
+              'flex items-start gap-2 p-2 rounded-sm',
               'bg-orange-100 dark:bg-orange-900/30'
             )}
           >
-            <Lightbulb className="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5" />
+            <Lightbulb className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
             <p className="text-xs text-orange-700 dark:text-orange-300">
               {t('tool.apiBurstTest.warning.preflightTip')}
             </p>

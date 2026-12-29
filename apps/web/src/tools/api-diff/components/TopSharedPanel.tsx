@@ -181,7 +181,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
                   type="checkbox"
                   checked={includeCookies}
                   onChange={(e) => onIncludeCookiesChange(e.target.checked)}
-                  className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
+                  className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
                   disabled={isExecuting}
                 />
                 <Cookie className="w-4 h-4" />
@@ -218,7 +218,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
               value={domainA}
               onChange={(e) => onDomainAChange(e.target.value)}
               placeholder="https://api-a.example.com"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
             <button
               onClick={() => openPresetModal('A')}
@@ -241,7 +241,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
               value={domainB}
               onChange={(e) => onDomainBChange(e.target.value)}
               placeholder="https://api-b.example.com"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
             <button
               onClick={() => openPresetModal('B')}
@@ -259,7 +259,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
         <select
           value={method}
           onChange={(e) => onMethodChange(e.target.value as HttpMethod)}
-          className="px-2 sm:px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
+          className="px-2 sm:px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 shrink-0"
         >
           {HTTP_METHODS.map((m) => (
             <option key={m} value={m}>
@@ -274,7 +274,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
           onBlur={handlePathBlur}
           onKeyDown={handlePathKeyDown}
           placeholder="/api/v1/example"
-          className="flex-1 min-w-0 px-2 sm:px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+          className="flex-1 min-w-0 px-2 sm:px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
         />
         <Tooltip content={isExecuting ? 'Esc' : isMac ? '⌘↵' : 'Ctrl+Enter'}>
           <button

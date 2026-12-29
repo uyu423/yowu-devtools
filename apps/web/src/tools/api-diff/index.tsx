@@ -378,7 +378,7 @@ const ApiDiffTool: React.FC = () => {
         />
 
         {/* AdSense - After Domains Block */}
-        <GoogleAdsenseBlock />
+        <GoogleAdsenseBlock className="" />
 
         {/* Result Banner - between input and response panels */}
         <ResultBanner

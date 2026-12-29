@@ -370,7 +370,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
 
       {/* Metadata display */}
       {metadata && (
-        <div className="absolute top-2 left-2 z-10 px-2 py-1 text-xs bg-black/60 text-white rounded">
+        <div className="absolute top-2 left-2 z-10 px-2 py-1 text-xs bg-black/60 text-white rounded-sm">
           {metadata.width} × {metadata.height} • {(metadata.fileSize / 1024).toFixed(1)} KB
         </div>
       )}
@@ -378,7 +378,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
       {/* Replace image button */}
       <label
         htmlFor="image-studio-replace-input"
-        className="absolute top-2 right-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded cursor-pointer transition-colors"
+        className="absolute top-2 right-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded-sm cursor-pointer transition-colors"
       >
         <Upload className="w-3.5 h-3.5" />
         {t('common.changeFile')}
@@ -429,7 +429,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
                   <div
                     key={handle}
                     className={cn(
-                      'absolute w-4 h-4 bg-white border-2 border-blue-500 rounded-sm cursor-pointer',
+                      'absolute w-4 h-4 bg-white border-2 border-blue-500 rounded-xs cursor-pointer',
                       handle === 'nw' && '-left-2 -top-2 cursor-nw-resize',
                       handle === 'ne' && '-right-2 -top-2 cursor-ne-resize',
                       handle === 'sw' && '-left-2 -bottom-2 cursor-sw-resize',
@@ -441,7 +441,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
 
                 {/* Crop dimensions display - counter-rotated to stay upright */}
                 <div 
-                  className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 text-xs bg-black/80 text-white rounded whitespace-nowrap"
+                  className="absolute -bottom-6 left-1/2 px-2 py-0.5 text-xs bg-black/80 text-white rounded-sm whitespace-nowrap"
                   style={{ transform: `translateX(-50%) ${getCounterTransformStyle()}`.trim() }}
                 >
                   {Math.round(cropArea.width)} × {Math.round(cropArea.height)}

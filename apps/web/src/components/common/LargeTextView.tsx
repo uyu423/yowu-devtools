@@ -63,7 +63,7 @@ export const LargeTextView: React.FC<LargeTextViewProps> = React.memo(
         tabIndex={0}
         className={cn(
           'overflow-auto [overflow-anchor:none] font-mono text-sm text-gray-800 dark:text-gray-200',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
           className
         )}
       >

@@ -116,7 +116,7 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
               onKeyDown={(e) => e.key === 'Enter' && handleInputBlur()}
               placeholder="0:00.00"
               disabled={!hasVideo}
-              className="flex-1 px-3 py-1.5 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+              className="flex-1 px-3 py-1.5 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             />
             <button
               type="button"
@@ -220,7 +220,7 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
         {/* Info Note */}
         <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-md">
           <div className="flex items-start gap-2">
-            <Image className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+            <Image className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
             <div className="text-xs text-amber-700 dark:text-amber-300">
               {t('tool.videoStudio.thumbnail.note')}
             </div>

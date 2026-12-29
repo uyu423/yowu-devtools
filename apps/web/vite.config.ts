@@ -1,4 +1,4 @@
-import { APP_SHELL } from './site-files';
+import { APP_SHELL, BACKGROUND_COLOR, THEME_COLOR } from './site-files';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import {
@@ -9,6 +9,7 @@ import {
 import { groupSharedModules } from './bundle';
 import path from 'path';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'fs';
 
 // Read package.json to get version
@@ -36,6 +37,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    tailwindcss(),
     generateRoutes(),
     serveToolInfo(),
     VitePWA({
@@ -52,8 +54,8 @@ export default defineConfig({
         short_name: 'DevTools',
         description:
           'Free online developer tools: JSON viewer, cron parser, Base64 converter, URL encoder, text diff, YAML converter, and more. All processing happens in your browser.',
-        theme_color: '#0f172a',
-        background_color: '#ffffff',
+        theme_color: THEME_COLOR,
+        background_color: BACKGROUND_COLOR,
         display: 'standalone',
         orientation: 'any',
         start_url: '/',
@@ -248,9 +250,9 @@ export default defineConfig({
     checkPrecache(),
   ],
   build: {
-    // Supported browsers. Set here because the default of Vite moves to newer
-    // ones with each major version.
-    target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+    // Supported browsers: the minimum of Tailwind 4. Set here because the
+    // default of Vite moves to newer ones with each major version.
+    target: ['chrome111', 'edge111', 'firefox128', 'safari16.4'],
     // A single small stylesheet: a tool must not wait for another file
     cssCodeSplit: false,
     rolldownOptions: {

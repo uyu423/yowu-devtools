@@ -63,7 +63,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             disabled={count === 0}
             aria-label={name}
             title={name}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-gray-600 dark:text-gray-300 transition-colors enabled:hover:bg-gray-100 dark:enabled:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm text-gray-600 dark:text-gray-300 transition-colors enabled:hover:bg-gray-100 dark:enabled:hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <Icon className="h-4 w-4" />
           </button>

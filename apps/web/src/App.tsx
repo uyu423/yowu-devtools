@@ -73,7 +73,7 @@ function HomePage() {
               </span>
             </li>
           </ul>
-          <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+          <div className="pt-6 border-t border-gray-200 dark:border-gray-700">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-gray-600 dark:text-gray-400">
               <p>{t('homepage.hostedOn')}</p>
               <div className="flex items-center gap-3">
@@ -104,7 +104,7 @@ function HomePage() {
       </div>
 
       {/* Command Palette Feature */}
-      <div className="mb-12 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+      <div className="mb-12 p-6 bg-linear-to-r/srgb from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
         <div className="flex items-start gap-4">
           <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
             <Command className="w-6 h-6 text-blue-600 dark:text-blue-400" />
@@ -115,13 +115,13 @@ function HomePage() {
             </h2>
             <p className="text-gray-700 dark:text-gray-300 mb-4">
               {t('homepage.quickNavigationDescription').split('{cmdK}')[0]}
-              <kbd className="px-2 py-1 text-xs font-semibold text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-sm">
+              <kbd className="px-2 py-1 text-xs font-semibold text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm shadow-xs">
                 ⌘K
               </kbd>
               {t('homepage.quickNavigationDescription')
                 .split('{cmdK}')[1]
                 ?.split('{ctrlK}')[0] || ' / '}
-              <kbd className="px-2 py-1 text-xs font-semibold text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-sm">
+              <kbd className="px-2 py-1 text-xs font-semibold text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm shadow-xs">
                 Ctrl+K
               </kbd>
               {t('homepage.quickNavigationDescription').split('{ctrlK}')[1] ||

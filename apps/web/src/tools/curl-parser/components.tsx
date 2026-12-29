@@ -107,7 +107,7 @@ const OpenInJsonViewerButton: React.FC<OpenInJsonViewerButtonProps> = ({ value, 
           'hover:bg-blue-100 dark:hover:bg-blue-900/30',
           'hover:border-blue-300 dark:hover:border-blue-700',
           'transition-all duration-200',
-          'shadow-sm hover:shadow'
+          'shadow-xs hover:shadow-sm'
         )}
         title={t('tool.curl.openInJsonViewer')}
       >
@@ -126,7 +126,7 @@ const OpenInJsonViewerButton: React.FC<OpenInJsonViewerButtonProps> = ({ value, 
         'hover:bg-blue-100 dark:hover:bg-blue-900/30',
         'hover:border-blue-300 dark:hover:border-blue-700',
         'transition-all duration-200',
-        'shadow-sm hover:shadow'
+        'shadow-xs hover:shadow-sm'
       )}
     >
       <FileJson className="w-3.5 h-3.5" />
@@ -156,7 +156,7 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
 }) => {
   const { t } = useI18n();
   return (
-    <div className="flex items-center justify-between px-3 py-1.5 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
+    <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
       <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
         {title} {count !== undefined && `(${count})`}
       </span>
@@ -165,7 +165,7 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
         {onCopyAll && (
           <button
             onClick={onCopyAll}
-            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
             title={copyAllTooltip || t('common.copy')}
           >
             <Copy className="w-4 h-4" />
@@ -203,7 +203,7 @@ export const RequestSummary: React.FC<RequestSummaryProps> = ({
   return (
     <div className="flex flex-col gap-4">
       <SectionHeader title={t('tool.curl.requestSummary')} />
-      <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+      <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
         <div className="p-4 space-y-3">
           {/* Method */}
           <div className="flex items-start gap-3">
@@ -215,7 +215,7 @@ export const RequestSummary: React.FC<RequestSummaryProps> = ({
             </span>
             <button
               onClick={handleCopyMethod}
-              className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors ml-auto"
+              className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
               title={t('common.copy')}
             >
               <Copy className="w-4 h-4" />
@@ -231,7 +231,7 @@ export const RequestSummary: React.FC<RequestSummaryProps> = ({
             </span>
             <button
               onClick={handleCopyUrl}
-              className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+              className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
               title={t('common.copy')}
             >
               <Copy className="w-4 h-4" />
@@ -278,10 +278,10 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({ params }) => {
         onCopyAll={handleCopyAll}
         copyAllTooltip={t('tool.curl.copyAllParams')}
       />
-      <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+      <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   {t('tool.curl.key')}
@@ -332,7 +332,7 @@ export const QueryParamsView: React.FC<QueryParamsViewProps> = ({ params }) => {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleCopyParam(param.key, param.value)}
-                          className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                          className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                           title={t('common.copy')}
                         >
                           <Copy className="w-4 h-4" />
@@ -387,10 +387,10 @@ export const HeadersView: React.FC<HeadersViewProps> = ({ headers }) => {
         onCopyAll={handleCopyAll}
         copyAllTooltip={t('tool.curl.copyAllHeaders')}
       />
-      <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+      <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   {t('tool.curl.key')}
@@ -431,7 +431,7 @@ export const HeadersView: React.FC<HeadersViewProps> = ({ headers }) => {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleCopyHeader(header.key, header.value)}
-                          className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                          className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                           title={t('common.copy')}
                         >
                           <Copy className="w-4 h-4" />
@@ -479,9 +479,9 @@ export const CookiesView: React.FC<CookiesViewProps> = ({ cookies }) => {
         onCopyAll={handleCopyRaw}
         copyAllTooltip={t('tool.curl.copyAllCookies')}
       />
-      <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+      <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
         {/* Raw Cookie - Collapsible */}
-        <div className="border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+        <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
           <button
             onClick={() => setRawExpanded(!rawExpanded)}
             className="w-full flex items-center gap-2 px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors"
@@ -502,7 +502,7 @@ export const CookiesView: React.FC<CookiesViewProps> = ({ cookies }) => {
           </button>
           {rawExpanded && (
             <div className="px-4 pb-4">
-              <div className="p-2 bg-white dark:bg-gray-900 rounded border border-gray-200 dark:border-gray-700">
+              <div className="p-2 bg-white dark:bg-gray-900 rounded-sm border border-gray-200 dark:border-gray-700">
                 <code className="text-sm text-gray-900 dark:text-gray-100 break-all">
                   {cookies.raw}
                 </code>
@@ -513,7 +513,7 @@ export const CookiesView: React.FC<CookiesViewProps> = ({ cookies }) => {
         {/* Parsed Cookies Table */}
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
+            <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   {t('tool.curl.key')}
@@ -555,7 +555,7 @@ export const CookiesView: React.FC<CookiesViewProps> = ({ cookies }) => {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleCopyCookie(cookie.key, cookie.value)}
-                          className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                          className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                           title={t('common.copy')}
                         >
                           <Copy className="w-4 h-4" />
@@ -622,9 +622,9 @@ export const BodyView: React.FC<BodyViewProps> = ({ body }) => {
           copyAllTooltip={t('tool.curl.copyBody')}
           rightContent={isJson && body.text ? <OpenInJsonViewerButton value={body.text} /> : undefined}
         />
-        <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+        <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
           <div className="p-4">
-            <pre className="text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-all font-mono bg-gray-50 dark:bg-gray-900 p-3 rounded border border-gray-200 dark:border-gray-700">
+            <pre className="text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-all font-mono bg-gray-50 dark:bg-gray-900 p-3 rounded-sm border border-gray-200 dark:border-gray-700">
               {body.text}
             </pre>
           </div>
@@ -640,10 +640,10 @@ export const BodyView: React.FC<BodyViewProps> = ({ body }) => {
           title={`${t('tool.curl.body')} (${body.kind})`}
           count={body.urlencodedItems.length}
         />
-        <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+        <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     {t('tool.curl.key')}
@@ -685,7 +685,7 @@ export const BodyView: React.FC<BodyViewProps> = ({ body }) => {
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => handleCopyField(item.key, item.value)}
-                            className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                            className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                             title={t('common.copy')}
                           >
                             <Copy className="w-4 h-4" />
@@ -713,10 +713,10 @@ export const BodyView: React.FC<BodyViewProps> = ({ body }) => {
           title={`${t('tool.curl.body')} (${body.kind})`}
           count={body.multipartItems.length}
         />
-        <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+        <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-900 border-b dark:border-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     {t('tool.curl.key')}
@@ -759,7 +759,7 @@ export const BodyView: React.FC<BodyViewProps> = ({ body }) => {
                           <div className="flex items-center gap-1">
                             <button
                               onClick={() => handleCopyField(item.key, item.value || '')}
-                              className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                              className="p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                               title={t('common.copy')}
                             >
                               <Copy className="w-4 h-4" />
@@ -835,7 +835,7 @@ export const OptionsView: React.FC<OptionsViewProps> = ({ options }) => {
   return (
     <div className="flex flex-col gap-4">
       <SectionHeader title={t('tool.curl.options')} />
-      <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+      <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
         <div className="p-4 space-y-3">
           {options.followRedirects && (
             <div className="flex items-start gap-3">
@@ -900,14 +900,14 @@ export const WarningsView: React.FC<WarningsViewProps> = ({ warnings }) => {
   return (
     <div className="flex flex-col gap-4">
       <SectionHeader title={t('tool.curl.warnings')} count={warnings.length} />
-      <div className="border dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
+      <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
         <div className="p-4 space-y-3">
           {warnings.map((warning, index) => (
             <div
               key={index}
               className="flex items-start gap-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg"
             >
-              <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5 flex-shrink-0" />
+              <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5 shrink-0" />
               <div className="flex-1">
                 <p className="text-sm text-yellow-800 dark:text-yellow-200">{warning.message}</p>
                 <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-1">

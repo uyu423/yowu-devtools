@@ -472,7 +472,7 @@ const HashTool: React.FC = () => {
                 algorithm: e.target.value as HashAlgorithm,
               })
             }
-            className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           >
             <option value="MD5">MD5</option>
             <option value="SHA-1">SHA-1</option>
@@ -495,7 +495,7 @@ const HashTool: React.FC = () => {
                 outputEncoding: e.target.value as DigestEncoding,
               })
             }
-            className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           >
             <option value="hex">Hex</option>
             <option value="base64">Base64</option>
@@ -516,7 +516,7 @@ const HashTool: React.FC = () => {
                 <button
                   type="button"
                   onClick={generateRandomKey}
-                  className="flex items-center gap-1 px-2 py-1 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                   title={t('tool.hash.generateRandomKey')}
                 >
                   <RefreshCw className="w-3 h-3" />
@@ -530,7 +530,7 @@ const HashTool: React.FC = () => {
                     hmacKeyEncoding: e.target.value as 'raw' | 'hex' | 'base64',
                   })
                 }
-                className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               >
                 <option value="raw">{t('tool.hash.rawTextUtf8')}</option>
                 <option value="hex">Hex</option>
@@ -547,7 +547,7 @@ const HashTool: React.FC = () => {
                 onChange={(e) => updateState({ hmacKeyText: e.target.value })}
                 placeholder={t('tool.hash.enterHmacKeyPlaceholder')}
                 aria-describedby={showKeyHint ? 'hash-hmac-key-hint' : undefined}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
               {showKeyHint && (
                 <p id="hash-hmac-key-hint" className="mt-1 text-xs text-gray-600 dark:text-gray-400">
@@ -561,7 +561,7 @@ const HashTool: React.FC = () => {
                   type="checkbox"
                   checked={state.saveHmacKey || false}
                   onChange={(e) => updateState({ saveHmacKey: e.target.checked })}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
                 />
                 <span className="text-sm text-gray-700 dark:text-gray-300">
                   {t('tool.hash.saveKeyInShareLinks')}
@@ -589,7 +589,7 @@ const HashTool: React.FC = () => {
           <button
             onClick={handleCopy}
             disabled={!hashResult || isCalculating}
-            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={t('common.copy')}
           >
             <Copy className="w-4 h-4" />
@@ -632,7 +632,7 @@ const HashTool: React.FC = () => {
               value={state.expectedMac || ''}
               onChange={(e) => updateState({ expectedMac: e.target.value })}
               placeholder={t('tool.hash.enterExpectedMacPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
             {verificationResult === 'match' && (
               <div className="flex items-center gap-2 text-green-600 dark:text-green-400">

@@ -6,6 +6,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { KeyValuePair } from '../types';
 import { generateId } from '../constants';
+import { getScrollBehavior } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 
@@ -72,7 +73,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
     setTimeout(() => {
       scrollContainerRef.current?.scrollTo({
         top: scrollContainerRef.current.scrollHeight,
-        behavior: 'smooth',
+        behavior: getScrollBehavior(),
       });
     }, 0);
   };
@@ -100,7 +101,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
       <div className="relative">
         {/* Top gradient indicator */}
         {showTopGradient && (
-          <div className="absolute top-0 left-0 right-0 h-6 bg-gradient-to-b from-white dark:from-gray-800 to-transparent z-10 pointer-events-none rounded-t-md" />
+          <div className="absolute top-0 left-0 right-0 h-6 bg-linear-to-b/srgb from-white dark:from-gray-800 to-transparent z-10 pointer-events-none rounded-t-md" />
         )}
         
         {/* Scroll container */}
@@ -119,19 +120,19 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
                 value={item.key}
                 onChange={(e) => updateItem(item.id, 'key', e.target.value)}
                 placeholder={keyPlaceholder ?? t('tool.apiDiff.editor.key')}
-                className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
               <input
                 type="text"
                 value={item.value}
                 onChange={(e) => updateItem(item.id, 'value', e.target.value)}
                 placeholder={valuePlaceholder ?? t('tool.apiDiff.editor.value')}
-                className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
               <button
                 type="button"
                 onClick={() => removeItem(item.id)}
-                className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors flex-shrink-0"
+                className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors shrink-0"
                 title={t('tool.apiDiff.editor.remove')}
               >
                 <Trash2 className="w-4 h-4" />
@@ -142,7 +143,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
         
         {/* Bottom gradient indicator */}
         {showBottomGradient && (
-          <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-white dark:from-gray-800 to-transparent z-10 pointer-events-none rounded-b-md" />
+          <div className="absolute bottom-0 left-0 right-0 h-6 bg-linear-to-t/srgb from-white dark:from-gray-800 to-transparent z-10 pointer-events-none rounded-b-md" />
         )}
       </div>
       
@@ -150,7 +151,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
       <button
         type="button"
         onClick={addItem}
-        className="flex items-center gap-1 px-2 py-1 mt-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors w-fit"
+        className="flex items-center gap-1 px-2 py-1 mt-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors w-fit"
       >
         <Plus className="w-4 h-4" />
         {t('tool.apiDiff.editor.add')}

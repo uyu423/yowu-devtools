@@ -95,7 +95,7 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
           <div
             key={row.percentile}
             className={cn(
-              'flex items-center justify-between px-3 py-1.5 rounded',
+              'flex items-center justify-between px-3 py-1.5 rounded-sm',
               row.highlighted && 'bg-blue-50 dark:bg-blue-900/20'
             )}
           >

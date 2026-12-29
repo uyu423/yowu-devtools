@@ -275,7 +275,7 @@ const PasswordTool: React.FC = () => {
                   const length = Math.max(4, Math.min(128, parseInt(e.target.value, 10) || 4));
                   updateState({ length });
                 }}
-                className="w-20 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-20 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </OptionLabel>
@@ -295,7 +295,7 @@ const PasswordTool: React.FC = () => {
                 type="checkbox"
                 checked={state.includeUppercase}
                 onChange={(e) => updateState({ includeUppercase: e.target.checked })}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
               />
               <span className="text-sm text-gray-700 dark:text-gray-300">{t('tool.password.uppercase')}</span>
             </label>
@@ -304,7 +304,7 @@ const PasswordTool: React.FC = () => {
                 type="checkbox"
                 checked={state.includeLowercase}
                 onChange={(e) => updateState({ includeLowercase: e.target.checked })}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
               />
               <span className="text-sm text-gray-700 dark:text-gray-300">{t('tool.password.lowercase')}</span>
             </label>
@@ -313,7 +313,7 @@ const PasswordTool: React.FC = () => {
                 type="checkbox"
                 checked={state.includeNumbers}
                 onChange={(e) => updateState({ includeNumbers: e.target.checked })}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
               />
               <span className="text-sm text-gray-700 dark:text-gray-300">{t('tool.password.numbers')}</span>
             </label>
@@ -322,7 +322,7 @@ const PasswordTool: React.FC = () => {
                 type="checkbox"
                 checked={state.includeSymbols}
                 onChange={(e) => updateState({ includeSymbols: e.target.checked })}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
               />
               <span className="text-sm text-gray-700 dark:text-gray-300">{t('tool.password.symbols')}</span>
             </label>
@@ -343,7 +343,7 @@ const PasswordTool: React.FC = () => {
                 type="checkbox"
                 checked={state.excludeSimilar}
                 onChange={(e) => updateState({ excludeSimilar: e.target.checked })}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
               />
               <span className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
                 {t('tool.password.excludeSimilar')}
@@ -357,7 +357,7 @@ const PasswordTool: React.FC = () => {
                 type="checkbox"
                 checked={state.excludeAmbiguous}
                 onChange={(e) => updateState({ excludeAmbiguous: e.target.checked })}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
               />
               <span className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
                 {t('tool.password.excludeAmbiguous')}
@@ -384,7 +384,7 @@ const PasswordTool: React.FC = () => {
                 const count = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1));
                 updateState({ count });
               }}
-              className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 w-24"
+              className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 w-24"
             />
           </OptionLabel>
 
@@ -438,7 +438,7 @@ const PasswordTool: React.FC = () => {
           {state.count === 1 && passwords.length > 0 && (
             <button
               onClick={() => handleCopy()}
-              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
               title={t('common.copy')}
             >
               <Copy className="w-4 h-4" />
@@ -486,7 +486,7 @@ const PasswordTool: React.FC = () => {
                     </div>
                     <button
                       onClick={() => handleCopy(password)}
-                      className="ml-4 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors shrink-0"
+                      className="ml-4 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors shrink-0"
                       title={t('common.copy')}
                     >
                       <Copy className="w-4 h-4" />

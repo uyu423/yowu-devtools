@@ -520,7 +520,7 @@ const ImageStudioTool: React.FC = () => {
               href="https://github.com/uyu423/yowu-devtools/issues"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[10px] text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+              className="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
             >
               <span>{t('sidebar.reportBug')}</span>
               <ExternalLink className="w-2.5 h-2.5" />

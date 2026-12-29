@@ -123,7 +123,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
             onChange={(e) => handleCustomRatioChange('width', e.target.value)}
             min={1}
             max={100}
-            className="w-16 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-16 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           />
           <span className="text-gray-500">:</span>
           <input
@@ -132,7 +132,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
             onChange={(e) => handleCustomRatioChange('height', e.target.value)}
             min={1}
             max={100}
-            className="w-16 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-16 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           />
         </div>
       )}
@@ -151,7 +151,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               onChange={(e) => handleCoordinateChange('x', parseInt(e.target.value) || 0)}
               min={0}
               max={imageWidth - minWidth}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -162,7 +162,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               onChange={(e) => handleCoordinateChange('y', parseInt(e.target.value) || 0)}
               min={0}
               max={imageHeight - minHeight}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -173,7 +173,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               onChange={(e) => handleCoordinateChange('width', parseInt(e.target.value) || 50)}
               min={minWidth}
               max={imageWidth - (cropArea?.x || 0)}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -184,7 +184,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               onChange={(e) => handleCoordinateChange('height', parseInt(e.target.value) || 50)}
               min={minHeight}
               max={imageHeight - (cropArea?.y || 0)}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>

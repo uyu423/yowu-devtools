@@ -159,7 +159,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
               </span>
               {/* Method badge - shows how the request was made */}
               {response.method && (
-                <span className="text-xs px-2 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                <span className="text-xs px-2 py-0.5 rounded-sm bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                   {response.method === 'extension' ? t('tool.apiDiff.viaExtension') : t('tool.apiDiff.viaDirect')}
                 </span>
               )}
@@ -214,7 +214,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                   key={mode}
                   onClick={() => setViewMode(mode)}
                   className={cn(
-                    'px-2 py-1 text-xs rounded transition-colors',
+                    'px-2 py-1 text-xs rounded-sm transition-colors',
                     viewMode === mode
                       ? 'bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
                       : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -237,7 +237,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
             // Network/CORS error (not HTTP error)
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                <AlertCircle className="w-5 h-5 shrink-0" />
                 <span className="font-medium">{t('common.error')}</span>
               </div>
               <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
@@ -266,7 +266,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
                       )}
                     </button>
                     {showErrorDetails && (
-                      <pre className="mt-2 p-2 bg-red-100 dark:bg-red-900/30 rounded text-xs font-mono text-red-800 dark:text-red-200 overflow-auto">
+                      <pre className="mt-2 p-2 bg-red-100 dark:bg-red-900/30 rounded-sm text-xs font-mono text-red-800 dark:text-red-200 overflow-auto">
                         {response.error.message || response.rawBody}
                       </pre>
                     )}
@@ -319,8 +319,8 @@ const JsonWithLinks: React.FC<{
   };
 
   const getHighlightClass = (fieldPath: string) => {
-    if (isMissing(fieldPath)) return 'bg-red-100 dark:bg-red-900/50 px-1 rounded';
-    if (isDifferent(fieldPath)) return 'bg-yellow-100 dark:bg-yellow-900/50 px-1 rounded';
+    if (isMissing(fieldPath)) return 'bg-red-100 dark:bg-red-900/50 px-1 rounded-sm';
+    if (isDifferent(fieldPath)) return 'bg-yellow-100 dark:bg-yellow-900/50 px-1 rounded-sm';
     return '';
   };
 
@@ -453,7 +453,7 @@ const BodyTab: React.FC<{
           theme={isDark ? oneDark : undefined}
           editable={false}
           basicSetup={{ lineNumbers: true, foldGutter: true }}
-          className="w-full [&_.cm-editor]:!max-w-full [&_.cm-scroller]:!overflow-x-auto"
+          className="w-full [&_.cm-editor]:max-w-full! [&_.cm-scroller]:overflow-x-auto!"
         />
       </div>
     );
@@ -525,7 +525,7 @@ const RawTab: React.FC<{ rawBody: string | null }> = ({ rawBody }) => {
 // cURL Tab Component
 const CurlTab: React.FC<{ curlCommand: string }> = ({ curlCommand }) => {
   return (
-    <pre className="text-sm font-mono whitespace-pre-wrap break-all text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-900 p-3 rounded">
+    <pre className="text-sm font-mono whitespace-pre-wrap break-all text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-900 p-3 rounded-sm">
       {curlCommand}
     </pre>
   );

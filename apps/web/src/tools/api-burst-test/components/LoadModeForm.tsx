@@ -85,7 +85,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
           className={cn(
             'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full',
             'border-2 border-transparent transition-colors duration-200',
-            'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
+            'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             useHttp2 ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700'
           )}
@@ -94,8 +94,8 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
         >
           <span
             className={cn(
-              'pointer-events-none inline-block h-5 w-5 transform rounded-full',
-              'bg-white shadow ring-0 transition duration-200',
+              'pointer-events-none inline-block h-5 w-5 rounded-full',
+              'bg-white shadow-sm ring-0 transition duration-200',
               useHttp2 ? 'translate-x-5' : 'translate-x-0'
             )}
           />
@@ -146,7 +146,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
-              'focus:outline-none focus:ring-2 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
               'disabled:opacity-50'
             )}
           />
@@ -222,7 +222,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
-              'focus:outline-none focus:ring-2 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
               'disabled:opacity-50'
             )}
           />
@@ -258,7 +258,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
                 'border-gray-200 dark:border-gray-700',
                 'bg-white dark:bg-gray-900',
                 'text-gray-900 dark:text-gray-100',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500',
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
                 'disabled:opacity-50'
               )}
             />
@@ -341,7 +341,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
                 'border-gray-200 dark:border-gray-700',
                 'bg-white dark:bg-gray-900',
                 'text-gray-900 dark:text-gray-100',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500',
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
                 'disabled:opacity-50'
               )}
             />
@@ -382,7 +382,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
-              'focus:outline-none focus:ring-2 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
               'disabled:opacity-50'
             )}
           />

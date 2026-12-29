@@ -68,7 +68,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
         </div>
         {!supportedFormats.has('webp') && (
           <div className="mt-2 flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400">
-            <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             <span>{t('tool.imageStudio.export.webpNotSupported')}</span>
           </div>
         )}
@@ -110,7 +110,7 @@ export const ExportPanel: React.FC<ExportPanelProps> = ({
           value={suffix}
           onChange={(e) => onSuffixChange(e.target.value)}
           placeholder="_edited"
-          className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
         />
       </div>
 

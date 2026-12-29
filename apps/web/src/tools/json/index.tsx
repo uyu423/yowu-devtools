@@ -265,7 +265,7 @@ const JsonTool: React.FC = () => {
                       expandLevel: expandLevel === Infinity ? 6 : null,
                     })
                   }
-                  className={`text-xs px-2 py-0.5 rounded transition ${
+                  className={`text-xs px-2 py-0.5 rounded-sm transition ${
                     expandLevel === Infinity
                       ? 'bg-blue-600 dark:bg-blue-700 text-white'
                       : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30'
@@ -320,7 +320,7 @@ const JsonTool: React.FC = () => {
         rightPanel={
           <div className="flex flex-col flex-1 min-h-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div className="flex gap-1 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-1 text-sm font-medium shadow-sm">
+              <div className="flex gap-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-1 text-sm font-medium shadow-xs">
                 {[
                   { key: 'tree', label: t('tool.json.viewTree'), icon: ListTree },
                   { key: 'pretty', label: t('tool.json.viewPretty'), icon: Rows4 },
@@ -352,7 +352,7 @@ const JsonTool: React.FC = () => {
               />
             </div>
 
-            <div className="flex-1 min-h-0 flex flex-col rounded-md border dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner overflow-hidden">
               {!hasInput && (
                 <div className="p-4">
                   <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -394,14 +394,14 @@ const JsonTool: React.FC = () => {
                             )
                           }
                           disabled={!isValid}
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           title={t('tool.json.copyJson')}
                         >
                           <Copy className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => setIsRightPanelExpanded(!isRightPanelExpanded)}
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                           title={isRightPanelExpanded ? t('common.exitFullscreen') : t('common.fullscreen')}
                         >
                           {isRightPanelExpanded ? (
@@ -445,14 +445,14 @@ const JsonTool: React.FC = () => {
                             )
                           }
                           disabled={!isValid}
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           title={`${t('common.copy')} ${state.viewMode === 'pretty' ? t('tool.json.viewPretty') : t('tool.json.viewMinified')} JSON`}
                         >
                           <Copy className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => setIsRightPanelExpanded(!isRightPanelExpanded)}
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                           title={isRightPanelExpanded ? t('common.exitFullscreen') : t('common.fullscreen')}
                         >
                           {isRightPanelExpanded ? (
@@ -478,7 +478,7 @@ const JsonTool: React.FC = () => {
         }
       />
 
-      <ActionBar className="mt-6 flex-wrap justify-end border-t dark:border-gray-700 pt-4 shrink-0">
+      <ActionBar className="mt-6 flex-wrap justify-end border-t border-gray-200 dark:border-gray-700 pt-4 shrink-0">
         <div className="flex flex-wrap gap-2">
           <FileDownload
             content={parseResult.formatted || ''}

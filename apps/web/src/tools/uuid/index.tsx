@@ -182,7 +182,7 @@ const UuidTool: React.FC = () => {
       />
 
       {/* Options Card */}
-      <div className="mb-6 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm">
+      <div className="mb-6 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-xs">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {/* Type Selection */}
           <div className="space-y-2">
@@ -198,7 +198,7 @@ const UuidTool: React.FC = () => {
                   type: e.target.value as UuidToolState['type'],
                 })
               }
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             >
               <option value="uuid-v4">{t('tool.uuid.uuidV4')}</option>
               <option value="uuid-v7">{t('tool.uuid.uuidV7')}</option>
@@ -230,7 +230,7 @@ const UuidTool: React.FC = () => {
                 );
                 updateState({ count });
               }}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
             <p className="text-xs text-gray-500 dark:text-gray-400">
               {t('tool.uuid.countHint')}
@@ -251,7 +251,7 @@ const UuidTool: React.FC = () => {
                   format: e.target.value as 'lowercase' | 'uppercase',
                 })
               }
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             >
               <option value="lowercase">{t('tool.uuid.lowercase')}</option>
               <option value="uppercase">{t('tool.uuid.uppercase')}</option>
@@ -267,7 +267,7 @@ const UuidTool: React.FC = () => {
           <Tooltip content={generateShortcut}>
             <button
               onClick={generateIds}
-              className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors shadow-sm"
+              className="px-5 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors shadow-xs"
             >
               {t('tool.uuid.regenerate')}
             </button>
@@ -294,7 +294,7 @@ const UuidTool: React.FC = () => {
             <span>{t('tool.uuid.copyAll')}</span>
           </button>
         </div>
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
+        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs overflow-hidden">
           {state.count === 1 ? (
             <div className="p-4">
               <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-md">
@@ -303,7 +303,7 @@ const UuidTool: React.FC = () => {
                 </code>
                 <button
                   onClick={() => handleCopy(generatedIds[0])}
-                  className="ml-3 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-md transition-colors flex-shrink-0"
+                  className="ml-3 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-md transition-colors shrink-0"
                   title={t('common.copy')}
                 >
                   <Copy className="w-4 h-4" />
@@ -318,7 +318,7 @@ const UuidTool: React.FC = () => {
                   className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-900/50 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span className="text-xs font-medium text-gray-400 dark:text-gray-500 w-6 text-right flex-shrink-0">
+                    <span className="text-xs font-medium text-gray-400 dark:text-gray-500 w-6 text-right shrink-0">
                       {index + 1}
                     </span>
                     <code className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
@@ -327,7 +327,7 @@ const UuidTool: React.FC = () => {
                   </div>
                   <button
                     onClick={() => handleCopy(id)}
-                    className="ml-3 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-md transition-colors flex-shrink-0"
+                    className="ml-3 p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-md transition-colors shrink-0"
                     title={t('common.copy')}
                   >
                     <Copy className="w-4 h-4" />

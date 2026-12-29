@@ -79,7 +79,7 @@ export const HistoryDropdown: React.FC<HistoryDropdownProps> = ({
           )}
         />
         {items.length > 0 && (
-          <span className="ml-1 px-1.5 py-0.5 text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded">
+          <span className="ml-1 px-1.5 py-0.5 text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-sm">
             {items.length}
           </span>
         )}
@@ -101,7 +101,7 @@ export const HistoryDropdown: React.FC<HistoryDropdownProps> = ({
                 <button
                   onClick={handleClearAll}
                   className={cn(
-                    'flex items-center gap-1 text-xs px-2 py-1 rounded',
+                    'flex items-center gap-1 text-xs px-2 py-1 rounded-sm',
                     confirmClear
                       ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                       : 'text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400'

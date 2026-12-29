@@ -60,7 +60,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
       <div
         className={cn(
           'flex items-center justify-between px-3 py-1.5',
-          'border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900',
+          'border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900',
           'shrink-0 rounded-t-md border border-b-0'
         )}
       >
@@ -72,7 +72,7 @@ export const ResultPanel: React.FC<ResultPanelProps> = ({
             canCopy && copyToClipboard(value, copyMessage, t('common.unableToCopy'))
           }
           disabled={!canCopy}
-          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title={copyTooltip ?? t('common.copy')}
         >
           <Copy className="w-4 h-4" />

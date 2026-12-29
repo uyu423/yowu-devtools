@@ -117,11 +117,11 @@ const CurlParserTool: React.FC = () => {
         />
 
         {/* Display Options */}
-        <ActionBar className="flex-col items-start gap-4 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm sm:flex-row sm:items-center">
+        <ActionBar className="flex-col items-start gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center">
           <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
             <input
               type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
+              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
               checked={state.displayOptions.urlDecodeInDisplay}
               onChange={(e) =>
                 updateState({
@@ -148,7 +148,7 @@ const CurlParserTool: React.FC = () => {
                 'hover:bg-blue-100 dark:hover:bg-blue-900/30',
                 'hover:border-blue-300 dark:hover:border-blue-700',
                 'transition-all duration-200',
-                'shadow-sm hover:shadow',
+                'shadow-xs hover:shadow-sm',
                 'sm:ml-auto'
               )}
             >

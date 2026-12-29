@@ -83,7 +83,7 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             checked={header.enabled}
             onChange={(e) => handleUpdateHeader(header.id, 'enabled', e.target.checked)}
             disabled={disabled}
-            className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
+            className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
           />
 
           {/* Key input */}
@@ -95,12 +95,12 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             disabled={disabled}
             list={`header-key-${header.id}`}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded border',
+              'flex-1 h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100 font-mono',
               'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-              'focus:outline-none focus:ring-1 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-1 focus:ring-blue-500',
               'disabled:opacity-50',
               !header.enabled && 'opacity-50'
             )}
@@ -120,12 +120,12 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             disabled={disabled}
             list={`header-value-${header.id}`}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded border',
+              'flex-1 h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100 font-mono',
               'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-              'focus:outline-none focus:ring-1 focus:ring-blue-500',
+              'focus:outline-hidden focus:ring-1 focus:ring-blue-500',
               'disabled:opacity-50',
               !header.enabled && 'opacity-50'
             )}
@@ -141,7 +141,7 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             onClick={() => handleRemoveHeader(header.id)}
             disabled={disabled}
             className={cn(
-              'p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
+              'p-1.5 rounded-sm text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
               'transition-colors',
               'disabled:opacity-50 disabled:cursor-not-allowed'
             )}

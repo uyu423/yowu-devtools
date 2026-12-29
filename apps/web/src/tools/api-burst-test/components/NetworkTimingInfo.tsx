@@ -73,7 +73,7 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
 
       {!hasTimingData ? (
         <div className="flex items-start gap-2 p-3 rounded-lg bg-gray-100 dark:bg-gray-800">
-          <AlertCircle className="w-4 h-4 text-gray-500 flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 text-gray-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {t('tool.apiBurstTest.networkTiming.noData')}

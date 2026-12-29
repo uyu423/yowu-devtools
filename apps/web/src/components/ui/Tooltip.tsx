@@ -284,7 +284,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     <div 
       ref={triggerRef}
       className={cn(
-        "relative inline-flex rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+        "relative inline-flex rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500",
         className
       )}
       aria-describedby={isVisible ? tooltipId : undefined}

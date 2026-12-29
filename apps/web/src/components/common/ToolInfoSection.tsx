@@ -36,7 +36,7 @@ function ToolHelpSections({ help }: { help: NonNullable<ToolInfo['help']> }) {
                   <div key={label}>
                     <dt className="text-xs font-medium">{label}</dt>
                     <dd>
-                      <code className="mt-0.5 block whitespace-pre-wrap rounded bg-gray-100 px-2 py-1 font-mono text-xs leading-relaxed text-gray-900 [overflow-wrap:anywhere] dark:bg-gray-800 dark:text-gray-100">
+                      <code className="mt-0.5 block whitespace-pre-wrap rounded-sm bg-gray-100 px-2 py-1 font-mono text-xs leading-relaxed text-gray-900 [overflow-wrap:anywhere] dark:bg-gray-800 dark:text-gray-100">
                         {value}
                       </code>
                     </dd>
@@ -113,7 +113,7 @@ export function ToolInfoSection({ toolId }: { toolId: string }) {
                 <li key={path}>
                   <Link
                     to={buildLocalePath(locale, path)}
-                    className="inline-block rounded py-0.5 font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
+                    className="inline-block rounded-sm py-0.5 font-medium text-blue-700 underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400"
                   >
                     {title}
                   </Link>

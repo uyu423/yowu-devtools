@@ -118,7 +118,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               value={Math.round(cropArea?.x || 0)}
               onChange={(e) => handleCoordinateChange('x', parseInt(e.target.value) || 0)}
               min={0}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -128,7 +128,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               value={Math.round(cropArea?.y || 0)}
               onChange={(e) => handleCoordinateChange('y', parseInt(e.target.value) || 0)}
               min={0}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -140,7 +140,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               value={Math.round(cropArea?.width || videoWidth)}
               onChange={(e) => handleCoordinateChange('width', parseInt(e.target.value) || 50)}
               min={50}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
@@ -152,7 +152,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
               value={Math.round(cropArea?.height || videoHeight)}
               onChange={(e) => handleCoordinateChange('height', parseInt(e.target.value) || 50)}
               min={50}
-              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
         </div>

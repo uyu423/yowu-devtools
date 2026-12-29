@@ -84,7 +84,7 @@ export const StatusCodeChart: React.FC<StatusCodeChartProps> = ({
           return (
             <div key={code} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className={cn('w-3 h-3 rounded', getStatusColor(code))} />
+                <div className={cn('w-3 h-3 rounded-sm', getStatusColor(code))} />
                 <span className={cn('font-mono text-sm font-semibold', getStatusTextColor(code))}>
                   [{code}]
                 </span>

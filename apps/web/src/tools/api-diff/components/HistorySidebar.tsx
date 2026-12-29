@@ -116,7 +116,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
           {t('tool.apiDiff.history.title')}
         </span>
         {items.length > 0 && (
-          <span className="ml-0.5 px-1 py-0.5 text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded">
+          <span className="ml-0.5 px-1 py-0.5 text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 rounded-sm">
             {items.length}
           </span>
         )}
@@ -151,7 +151,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
               {t('tool.apiDiff.history.title')}
             </h2>
             {items.length > 0 && (
-              <span className="px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded">
+              <span className="px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-sm">
                 {items.length}
               </span>
             )}
@@ -161,7 +161,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
               <button
                 onClick={handleClearAll}
                 className={cn(
-                  'text-xs px-2 py-1 rounded transition-colors',
+                  'text-xs px-2 py-1 rounded-sm transition-colors',
                   confirmClear
                     ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                     : 'text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400'
@@ -199,7 +199,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                 'bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700',
                 'rounded-lg',
                 'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
               )}
             />
             {searchTerm && (

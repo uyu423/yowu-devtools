@@ -38,7 +38,7 @@ export const UrlMethodInput: React.FC<UrlMethodInputProps> = ({
           'h-12 px-3 rounded-l-lg border border-r-0',
           'border-gray-200 dark:border-gray-700',
           'font-semibold text-sm',
-          'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset',
+          'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-inset',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'cursor-pointer shrink-0',
           METHOD_COLORS[method]
@@ -65,7 +65,7 @@ export const UrlMethodInput: React.FC<UrlMethodInputProps> = ({
           'text-gray-900 dark:text-gray-100',
           'font-mono text-sm',
           'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-          'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset',
+          'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-inset',
           'disabled:opacity-50 disabled:cursor-not-allowed'
         )}
       />

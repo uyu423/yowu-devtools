@@ -90,7 +90,7 @@ const Base64Tool: React.FC = () => {
           heightStorageKey="base64:ui:input-height"
         />
 
-        <ActionBar className="flex-col gap-4 rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <ActionBar className="flex-col gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
           <ModeToggle
             options={[
               { value: 'encode' as const, label: t('common.encode') },
@@ -103,7 +103,7 @@ const Base64Tool: React.FC = () => {
           <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
             <input
               type="checkbox"
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
+              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
               checked={state.urlSafe}
               onChange={(e) => updateState({ urlSafe: e.target.checked })}
             />

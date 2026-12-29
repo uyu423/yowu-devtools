@@ -41,7 +41,7 @@ export const UrlInput: React.FC<UrlInputProps> = ({
         'bg-white dark:bg-gray-900',
         'text-gray-900 dark:text-gray-100',
         'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-        'focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400',
+        'focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         'text-sm font-mono'
       )}

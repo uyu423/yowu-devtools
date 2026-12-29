@@ -62,7 +62,7 @@ const Card: React.FC<CardProps> = ({ icon: Icon, label, value, suffix, color = '
       'p-4 rounded-xl',
       'bg-white dark:bg-gray-800',
       'border border-gray-200 dark:border-gray-700',
-      'shadow-sm'
+      'shadow-xs'
     )}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
         <Icon className="w-4 h-4 text-gray-400 shrink-0" />

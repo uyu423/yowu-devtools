@@ -11,10 +11,15 @@ import { GoogleAdsense } from './GoogleAdsense';
  * 차이점:
  * - AdsenseFooter: 페이지 하단에 고정 (mt-auto 사용)
  * - GoogleAdsenseBlock: 페이지 중간에 자유롭게 배치 가능
+ *
+ * `space-y-*` 안에서는 `className=""`을 넘겨 여백을 부모에 맡긴다. 자체 여백이 있으면
+ * 부모가 정한 간격을 덮어쓴다.
  */
-export const GoogleAdsenseBlock: React.FC = () => {
+export const GoogleAdsenseBlock: React.FC<{ className?: string }> = ({
+  className = 'my-6',
+}) => {
   return (
-    <div className="my-6">
+    <div className={className}>
       <div className="max-w-4xl mx-auto">
         <GoogleAdsense />
       </div>

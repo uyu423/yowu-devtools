@@ -79,7 +79,7 @@ const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
           'text-left'
         )}
       >
-        <span className={cn('flex-shrink-0', colors.icon)}>{icon}</span>
+        <span className={cn('shrink-0', colors.icon)}>{icon}</span>
         <span className={cn('text-xs font-medium flex-1', colors.text)}>{title}</span>
         <ChevronDown className={cn('w-4 h-4', colors.icon)} />
       </button>
@@ -95,7 +95,7 @@ const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
         colors.border
       )}
     >
-      <span className={cn('flex-shrink-0 mt-0.5', colors.icon)}>{icon}</span>
+      <span className={cn('shrink-0 mt-0.5', colors.icon)}>{icon}</span>
       <div className="flex-1 min-w-0 pr-8">
         <h2 className={cn('text-sm font-semibold', colors.title)}>{title}</h2>
         <div className={cn('mt-1 text-sm leading-relaxed', colors.text)}>{children}</div>

@@ -65,8 +65,8 @@ it('hints at hidden rows above and below while scrolling a long list', async () 
     clientHeight: { value: 200 },
   });
   const hints = () => ({
-    top: container.querySelector('.bg-gradient-to-b') !== null,
-    bottom: container.querySelector('.bg-gradient-to-t') !== null,
+    top: container.querySelector('[class*="bg-linear-to-b"]') !== null,
+    bottom: container.querySelector('[class*="bg-linear-to-t"]') !== null,
   });
   fireEvent.scroll(list);
   expect(hints()).toEqual({ top: false, bottom: true });

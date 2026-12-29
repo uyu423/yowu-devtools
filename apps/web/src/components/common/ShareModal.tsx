@@ -61,7 +61,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative w-full max-w-md outline-none bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        className="relative w-full max-w-md outline-hidden bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -74,7 +74,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+            className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
             aria-label={t('common.close')}
           >
             <X className="w-5 h-5 text-gray-400" />
@@ -128,7 +128,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" />
-                  <code className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">
+                  <code className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded-sm text-xs">
                     {field}
                   </code>
                 </li>
@@ -148,7 +148,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                     className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-gray-400 dark:bg-gray-600" />
-                    <code className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">
+                    <code className="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded-sm text-xs">
                       {field}
                     </code>
                     <span className="text-xs italic">({t('shareModal.notShared')})</span>

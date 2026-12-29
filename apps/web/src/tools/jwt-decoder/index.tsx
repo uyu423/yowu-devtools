@@ -70,11 +70,11 @@ const ValidationStatus: React.FC<{ payload: DecodedJwt['payload'] }> = ({ payloa
           </Tooltip>
         </div>
         {isValid ? (
-          <span className="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
+          <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
             {t('tool.jwtDecoder.valid')}
           </span>
         ) : (
-          <span className="px-2 py-1 text-xs font-semibold rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+          <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
             {t('tool.jwtDecoder.invalid')}
           </span>
         )}
@@ -316,17 +316,17 @@ const JwtDecoderTool: React.FC = () => {
                   </Tooltip>
                 </div>
                 {signatureVerification.verified === true && (
-                  <span className="px-2 py-1 text-xs font-semibold rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
+                  <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
                     {t('tool.jwtDecoder.verified')}
                   </span>
                 )}
                 {signatureVerification.verified === false && (
-                  <span className="px-2 py-1 text-xs font-semibold rounded bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+                  <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
                     {t('tool.jwtDecoder.verificationFailed')}
                   </span>
                 )}
                 {signatureVerification.verified === null && (
-                  <span className="px-2 py-1 text-xs font-semibold rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
+                  <span className="px-2 py-1 text-xs font-semibold rounded-sm bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">
                     {t('tool.jwtDecoder.notVerified')}
                   </span>
                 )}
@@ -388,7 +388,7 @@ const JwtDecoderTool: React.FC = () => {
                 </div>
                 <button
                   onClick={handleCopyHeader}
-                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                   title={t('common.copy')}
                 >
                   <Copy className="w-4 h-4" />
@@ -420,7 +420,7 @@ const JwtDecoderTool: React.FC = () => {
                 </div>
                 <button
                   onClick={handleCopyPayload}
-                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                   title={t('common.copy')}
                 >
                   <Copy className="w-4 h-4" />
@@ -452,7 +452,7 @@ const JwtDecoderTool: React.FC = () => {
                 </div>
                 <button
                   onClick={handleCopySignature}
-                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                  className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
                   title={t('common.copy')}
                 >
                   <Copy className="w-4 h-4" />

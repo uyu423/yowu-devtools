@@ -92,7 +92,7 @@ export const NavigationProgress: React.FC = () => {
         <div
           className={cn(
             'nprogress-bar h-full',
-            'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600',
+            'bg-linear-to-r/srgb from-blue-500 via-blue-600 to-indigo-600',
             'shadow-[0_0_10px_rgba(59,130,246,0.7),0_0_5px_rgba(59,130,246,0.5)]'
           )}
           style={{
@@ -112,7 +112,7 @@ export const NavigationProgress: React.FC = () => {
         {/* Shimmer effect - also GPU accelerated */}
         <div className="absolute top-0 left-0 h-full w-full overflow-hidden">
           <div
-            className="nprogress-shimmer h-full w-[25%] bg-gradient-to-r from-transparent via-white/40 to-transparent"
+            className="nprogress-shimmer h-full w-[25%] bg-linear-to-r/srgb from-transparent via-white/40 to-transparent"
             style={{
               animation: 'shimmer-move 2s ease-in-out infinite',
             }}
@@ -138,7 +138,7 @@ export const NavigationProgress: React.FC = () => {
           }}
         >
           <div
-            className="w-4 h-4"
+            className="nprogress-spinner w-4 h-4"
             style={{ animation: 'spin 0.8s linear infinite' }}
           >
             <svg className="w-4 h-4 text-blue-500" viewBox="0 0 24 24">

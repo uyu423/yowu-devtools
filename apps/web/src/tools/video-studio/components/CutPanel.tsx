@@ -67,7 +67,7 @@ export const CutPanel: React.FC<CutPanelProps> = ({
         setDraft(null);
         onSeekTo(segment[field]);
       }}
-      className="w-20 px-2 py-1 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+      className="w-20 px-2 py-1 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
       placeholder={placeholder}
     />
   );
@@ -83,7 +83,7 @@ export const CutPanel: React.FC<CutPanelProps> = ({
           <button
             type="button"
             onClick={handleAddSegment}
-            className="flex items-center gap-1 px-2 py-1 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+            className="flex items-center gap-1 px-2 py-1 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             {t('tool.videoStudio.cut.addSegment')}
@@ -113,7 +113,7 @@ export const CutPanel: React.FC<CutPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveSegment(segment.id)}
-                  className="ml-auto p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                  className="ml-auto p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-sm transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

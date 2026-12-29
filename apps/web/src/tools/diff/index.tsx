@@ -245,7 +245,7 @@ const DiffTool: React.FC = () => {
         {/* AdSense - Before View Selection */}
         <GoogleAdsenseBlock />
 
-        <ActionBar className="flex flex-wrap items-center justify-between rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm">
+        <ActionBar className="flex flex-wrap items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs">
           <ModeToggle
             options={[
               { value: 'split' as const, label: t('tool.diff.splitView') },
@@ -308,8 +308,8 @@ const DiffTool: React.FC = () => {
           </div>
         </ActionBar>
 
-        <div className="rounded-lg border dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner">
-          <div className="flex items-center justify-between border-b dark:border-gray-700 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">
+        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner">
+          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 px-4 py-2 text-sm text-gray-600 dark:text-gray-400">
             <span className="font-semibold text-gray-800 dark:text-white">
               {t('tool.diff.diffResult')}
             </span>
@@ -356,7 +356,7 @@ const DiffTool: React.FC = () => {
                 )
               }
               disabled={!hasDiff}
-              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               title={t('common.copy')}
             >
               <Copy className="w-4 h-4" />
@@ -386,20 +386,20 @@ const DiffTool: React.FC = () => {
           )}
 
           {segments.length > 0 && hasDiff && state.view === 'split' && (
-            <div className="grid gap-0 border-t lg:grid-cols-2">
+            <div className="grid gap-0 border-t border-gray-200 lg:grid-cols-2">
               <DiffPane label={t('tool.diff.original')} type="left" segments={segments} />
               <DiffPane label={t('tool.diff.modified')} type="right" segments={segments} />
             </div>
           )}
 
           {segments.length > 0 && hasDiff && state.view === 'unified' && (
-            <div className="border-t">
+            <div className="border-t border-gray-200">
               <UnifiedPane segments={segments} />
             </div>
           )}
 
           {hasDiff && state.view === 'hunk' && (
-            <div className="border-t">
+            <div className="border-t border-gray-200">
               <HunkPane
                 lineDiff={lineDiff}
                 contextLines={state.contextLines}
@@ -420,7 +420,7 @@ const DiffPane: React.FC<{
 }> = ({ label, type, segments }) => {
   return (
     <div className="min-h-[240px] border-gray-100 dark:border-gray-700">
-      <div className="border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+      <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         {label}
       </div>
       <pre className="h-full whitespace-pre-wrap break-words p-4 font-mono text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800">
@@ -610,9 +610,9 @@ const HunkLine: React.FC<{
 }> = ({ line, lineNumWidth }) => {
   const bgClass =
     line.type === 'add'
-      ? 'bg-green-50 dark:bg-green-900/30'
+      ? 'bg-green-50 hover:bg-green-50/70 dark:bg-green-900/30'
       : line.type === 'remove'
-      ? 'bg-red-50 dark:bg-red-900/30'
+      ? 'bg-red-50 hover:bg-red-50/70 dark:bg-red-900/30'
       : '';
 
   const textClass =
@@ -625,18 +625,18 @@ const HunkLine: React.FC<{
   const prefix = line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' ';
 
   return (
-    <div className={`flex ${bgClass} hover:bg-opacity-70`}>
+    <div className={`flex ${bgClass}`}>
       {/* 왼쪽 라인 번호 */}
-      <div className="flex-shrink-0 select-none text-gray-400 dark:text-gray-500 text-right border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-2 py-0.5 min-w-[3rem]">
+      <div className="shrink-0 select-none text-gray-400 dark:text-gray-500 text-right border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-2 py-0.5 min-w-[3rem]">
         {line.leftLineNum?.toString().padStart(lineNumWidth, ' ') || ''}
       </div>
       {/* 오른쪽 라인 번호 */}
-      <div className="flex-shrink-0 select-none text-gray-400 dark:text-gray-500 text-right border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-2 py-0.5 min-w-[3rem]">
+      <div className="shrink-0 select-none text-gray-400 dark:text-gray-500 text-right border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-2 py-0.5 min-w-[3rem]">
         {line.rightLineNum?.toString().padStart(lineNumWidth, ' ') || ''}
       </div>
       {/* 접두사 (+, -, 공백) */}
       <div
-        className={`flex-shrink-0 w-5 text-center py-0.5 font-bold ${textClass}`}
+        className={`shrink-0 w-5 text-center py-0.5 font-bold ${textClass}`}
       >
         {prefix}
       </div>
