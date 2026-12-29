@@ -1,0 +1,218 @@
+import { useMemo } from 'react';
+import { ActionBar } from '@/components/common/ActionBar';
+import { EditorPanel } from '@/components/common/EditorPanel';
+import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { IssueList } from '@/components/common/IssueList';
+import { Notice } from '@/components/common/Notice';
+import { ResultPanel } from '@/components/common/ResultPanel';
+import { ShareModal } from '@/components/common/ShareModal';
+import { ToolHeader } from '@/components/common/ToolHeader';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { OptionLabel } from '@/components/ui/OptionLabel';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Select } from '@/components/ui/Select';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useToolSetup } from '@/hooks/useToolSetup';
+import { describeWorkerError, useWebWorker } from '@/hooks/useWebWorker';
+import { describeProblem, joinStatements, listIssues } from './messages';
+import type { SqlRequest, SqlResult } from './process';
+import { DEFAULT_STATE, type SqlToolState } from './state';
+import type { Dialect } from './tokenizer';
+
+const createSqlWorker = () =>
+  new Worker(new URL('../../workers/sql-formatter.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+
+const DIALECT_OPTIONS: { value: Dialect; label: string }[] = [
+  { value: 'mysql', label: 'MySQL' },
+  { value: 'mariadb', label: 'MariaDB' },
+  { value: 'postgresql', label: 'PostgreSQL' },
+  { value: 'oracle', label: 'Oracle (PL/SQL)' },
+  { value: 'sqlserver', label: 'SQL Server' },
+  { value: 'sqlite', label: 'SQLite' },
+];
+
+const MAX_FILE_SIZE = 1024 * 1024;
+
+export function SqlTool() {
+  const { state, updateState, resetState, t, handleShare, shareModalProps } =
+    useToolSetup<SqlToolState>('sql', 'sql', DEFAULT_STATE);
+  const isRestoring = state.mode === 'restore';
+
+  const settledState = useDebouncedValue(state, 250);
+  const request = useMemo<SqlRequest | null>(
+    () => (settledState.source.trim() ? settledState : null),
+    [settledState]
+  );
+  // Always in a worker, which also keeps the formatter out of the first load
+  const { result, isProcessing, error } = useWebWorker<SqlRequest, SqlResult>({
+    workerUrl: createSqlWorker,
+    shouldUseWorker: true,
+    request,
+    timeout: 30_000,
+  });
+  const isCurrent = settledState === state && !isProcessing;
+
+  const problem = result?.problem;
+  const message =
+    describeWorkerError(error, t) ?? (problem && describeProblem(problem, t));
+  const statements = result?.statements;
+  const [output, issues] = useMemo(
+    () =>
+      statements
+        ? [joinStatements(statements, t), listIssues(statements, t)]
+        : ['', []],
+    [statements, t]
+  );
+  const canUseOutput = output !== '' && isCurrent;
+  const hasLayout = isRestoring ? state.isPretty : state.mode === 'format';
+
+  return (
+    <div className="flex flex-col min-h-full p-4 md:p-6 max-w-[90rem] mx-auto">
+      <ToolHeader
+        title={t('tool.sql.title')}
+        description={t('tool.sql.description')}
+        onReset={resetState}
+        onShare={handleShare}
+      />
+      <ShareModal {...shareModalProps} />
+
+      <div className="flex flex-col gap-4 xl:h-[max(36rem,60dvh)] xl:flex-row">
+        <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:flex-1">
+          <EditorPanel
+            title={isRestoring ? t('tool.sql.logInput') : t('tool.sql.sqlInput')}
+            value={state.source}
+            onChange={(source) => updateState({ source })}
+            placeholder={
+              isRestoring
+                ? t('tool.sql.logPlaceholder')
+                : t('tool.sql.sqlPlaceholder')
+            }
+            file={{
+              onLoad: (source) => updateState({ source }),
+              accept: '.sql,.log,.txt',
+              maxSize: MAX_FILE_SIZE,
+            }}
+            className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
+            status={message ? 'error' : 'default'}
+          />
+          {isRestoring && (
+            <EditorPanel
+              title={t('tool.sql.parametersInput')}
+              titleTooltip={t('tool.sql.parametersTooltip')}
+              value={state.parameters}
+              onChange={(parameters) => updateState({ parameters })}
+              placeholder={t('tool.sql.parametersPlaceholder')}
+              className="h-32 shrink-0"
+            />
+          )}
+          <ActionBar className="shrink-0">
+            <SegmentedControl
+              label={t('common.mode')}
+              options={[
+                { value: 'format' as const, label: t('common.format') },
+                { value: 'minify' as const, label: t('common.minify') },
+                { value: 'restore' as const, label: t('tool.sql.restore') },
+              ]}
+              value={state.mode}
+              onChange={(mode) => updateState({ mode })}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <OptionLabel tooltip={t('tool.sql.dialectTooltip')}>
+                {t('tool.sql.dialect')}
+              </OptionLabel>
+              <Select
+                label={t('tool.sql.dialect')}
+                size="md"
+                value={state.dialect}
+                onChange={(dialect) => updateState({ dialect })}
+                options={DIALECT_OPTIONS}
+              />
+            </div>
+            {isRestoring && (
+              <CheckboxWithLabel
+                checked={state.isPretty}
+                onChange={(isPretty) => updateState({ isPretty })}
+                label={t('tool.sql.formatResult')}
+              />
+            )}
+            {hasLayout && (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{t('common.indent')}</span>
+                  <Select
+                    label={t('common.indent')}
+                    size="md"
+                    value={state.indent}
+                    onChange={(indent) => updateState({ indent })}
+                    options={[
+                      { value: '2', label: t('common.spaces2') },
+                      { value: '4', label: t('common.spaces4') },
+                      { value: 'tab', label: t('tool.sql.tab') },
+                    ]}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{t('tool.sql.keywordCase')}</span>
+                  <Select
+                    label={t('tool.sql.keywordCase')}
+                    size="md"
+                    value={state.keywordCase}
+                    onChange={(keywordCase) => updateState({ keywordCase })}
+                    options={[
+                      { value: 'upper', label: t('tool.sql.upper') },
+                      { value: 'lower', label: t('tool.sql.lower') },
+                      { value: 'preserve', label: t('tool.sql.preserve') },
+                    ]}
+                  />
+                </div>
+              </>
+            )}
+          </ActionBar>
+        </div>
+
+        {/* One height with and without messages, so that the ad below stays */}
+        <div className="flex h-80 min-w-0 flex-col gap-3 overflow-y-auto xl:h-auto xl:min-h-0 xl:flex-1">
+          {isRestoring && (
+            <Notice tone="info" className="shrink-0">
+              {t('tool.sql.notForQueries')}
+            </Notice>
+          )}
+          {message && (
+            <ErrorBanner
+              className="shrink-0"
+              message={t('tool.sql.failed')}
+              details={message}
+            />
+          )}
+          {problem?.code === 'isLog' && (
+            <Button
+              variant="primary"
+              onClick={() => updateState({ mode: 'restore' })}
+              className="shrink-0 self-start"
+            >
+              {t('tool.sql.restore')}
+            </Button>
+          )}
+          <ResultPanel
+            title={t('common.result')}
+            value={output}
+            copyMessage={t('common.copiedResult')}
+            disabled={!canUseOutput}
+            download={{ fileName: 'output.sql' }}
+            isProcessing={isProcessing}
+            className="min-h-40 flex-1"
+          />
+          <div className="max-h-40 shrink-0 overflow-y-auto">
+            <IssueList title={t('tool.sql.checkStatements')} issues={issues} />
+          </div>
+        </div>
+      </div>
+
+      <GoogleAdsenseBlock />
+    </div>
+  );
+}

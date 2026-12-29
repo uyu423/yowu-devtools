@@ -204,6 +204,16 @@ it('opens a file and copies the result', async () => {
   expect(await navigator.clipboard.readText()).toBe('SELECT\n  1');
 });
 
+it('takes a file dropped on the input', async () => {
+  const { container } = renderApp(<sqlTool.Component />);
+  const file = new File([''], 'a.sql');
+  file.text = () => Promise.resolve('select 2');
+  fireEvent.drop(container.querySelector('textarea, .cm-content')!, {
+    dataTransfer: { types: ['Files'], files: [file] },
+  });
+  await waitFor(() => expect(output()).toBe('SELECT\n  2'));
+});
+
 it('shows progress and a crash of the worker', () => {
   const worker = Object.assign(new EventTarget(), {
     postMessage() {},
