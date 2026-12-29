@@ -94,9 +94,13 @@ describe('first load of the source code', () => {
     ).not.toEqual([]);
   });
 
-  // From three tools on, a component would be loaded with every tool
+  // From three tools on, a component is loaded with every tool. JsonTreeView is, since
+  // it has replaced a package in jwt-decoder: check the size before adding another one.
   it.each([
-    ['components/common/JsonTreeView.tsx', ['json', 'api-tester']],
+    [
+      'components/common/JsonTreeView.tsx',
+      ['json', 'jwt-decoder', 'api-tester'],
+    ],
     ['components/common/LargeTextView.tsx', ['json']],
     ['tools/json/SearchBar.tsx', ['json']],
   ])('loads %s only for %j', (path, expected) => {
