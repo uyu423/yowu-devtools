@@ -81,7 +81,7 @@ const UrlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <EditorPanel
           title={t('common.input')}
           value={state.input}
@@ -132,17 +132,16 @@ const UrlTool: React.FC = () => {
           />
         )}
 
-        {/* AdSense - Before Result Block */}
-        <GoogleAdsenseBlock />
-
         <ResultPanel
           title={t('common.result')}
           value={conversion.result}
           copyMessage={t('common.copiedResult')}
           placeholder={t('tool.url.resultPlaceholder')}
-          className="h-50 lg:h-58"
+          className="h-40 lg:h-58"
         />
       </div>
+
+      <GoogleAdsenseBlock />
     </div>
   );
 };

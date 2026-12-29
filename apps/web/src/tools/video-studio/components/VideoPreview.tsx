@@ -306,7 +306,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'relative w-full h-64 md:h-96',
+          'relative w-full h-64 md:h-88',
           'border-2 border-dashed rounded-lg transition-colors',
           isDragging
             ? 'border-accent bg-surface-selected'

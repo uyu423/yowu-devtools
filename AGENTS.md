@@ -125,6 +125,11 @@ When submitting work (commit/PR), state which commands you ran.
 - A new tool needs its id in `categories.ts`, `toolSummary.<key>` in every locale file and `keywords` in all 5 languages in `src/tools/index.ts`. Tests check the first two.
 - `src/lib/homeContent.ts` is the only source for the content of the home page, for both `HomePage.tsx` and `site-files.ts`. `usePageSeo.test.tsx` requires the same lines in both.
 
+### Ads
+- One ad per tool page, only with `GoogleAdsenseBlock`, none on the home page. "Ads" in `docs/design/DESIGN_SYSTEM.md` has the rule for its place: never between action and result, 48px to controls, and no movement when a result grows.
+- Tests, local and test builds must never load real ads: Google counts them as page views. Ads and the AdSense script exist only on `PRODUCTION_HOST` (`src/lib/ads.ts`, inline script in `index.html`); other hosts show a placeholder. Do not add a script tag, preconnect or other request to Google.
+- A new tool needs an entry in `src/tools/adPlacement.test.tsx`. Do not change client, slot or format of the ad unit.
+
 ### Performance & Workers
 - For heavy parsing/formatting or CPU-heavy operations, prefer `src/workers/` to keep UI responsive.
 - Avoid blocking the main thread for large inputs.

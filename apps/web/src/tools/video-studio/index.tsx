@@ -869,8 +869,7 @@ const VideoStudioTool: React.FC = () => {
             </a>
           </div>
 
-          {/* Adsense */}
-          <GoogleAdsenseBlock className="" />
+          <GoogleAdsenseBlock />
         </div>
 
         {/* Pipeline Panel */}

@@ -207,7 +207,7 @@ Order by severity and shared code:
 | P2 | json, yaml, diff | Place of options, errors and downloads, two columns at `lg` |
 | P3 | url, base64, jwt-decoder, jwt-encoder, url-parser, curl-parser | Mostly replacing classes and copy buttons |
 
-Ads stay where they are in all of these tasks. Moving them below the work area is a proposal that waits for the owner (see "Ads" in the guide).
+The ads were moved in #66, after this audit: the tables above show their place before. The rule is in "Ads" in the guide, and these tasks must keep it. They also have to keep the fixed heights of the result areas, which keep the ad in its place.
 
 HTTP methods keep their colours, but with the status tokens: PUT is orange and PATCH purple today (`tools/api-tester/components/MethodSelector.tsx:17`), both become `warning`.
 

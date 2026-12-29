@@ -6,6 +6,7 @@ import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Badge } from '@/components/ui/Badge';
 import { CopyButton } from '@/components/ui/CopyButton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Field } from '@/components/ui/Field';
 import { Textarea } from '@/components/ui/Input';
 import { OptionLabel } from '@/components/ui/OptionLabel';
@@ -260,7 +261,7 @@ const JwtDecoderTool: React.FC = () => {
         onShare={handleShare}
       />
 
-      <div className="flex-1 flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <EditorPanel
           title={t('tool.jwtDecoder.jwtToken')}
           titleTooltip={t('tool.jwtDecoder.jwtTokenTooltip')}
@@ -271,13 +272,73 @@ const JwtDecoderTool: React.FC = () => {
           status={error ? 'error' : 'default'}
         />
 
-        {/* AdSense - After JWT Token Input */}
-        <GoogleAdsenseBlock />
+        {/* Scrolls inside, so that a large token does not move the ad below */}
+        <div className="h-96 overflow-y-auto lg:h-[max(20rem,40dvh)]">
+          {error && <ErrorBanner message={error} />}
 
-        {error && <ErrorBanner message={error} />}
+          {!state.token && (
+            <EmptyState className="h-full">
+              {t('tool.jwtDecoder.enterTokenToDecode')}
+            </EmptyState>
+          )}
 
+          {decoded && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Header */}
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <OptionLabel tooltip={t('tool.jwtDecoder.headerTooltip')}>
+                    <h2 className="text-sm font-semibold">
+                      {t('tool.jwtDecoder.header')}
+                    </h2>
+                  </OptionLabel>
+                  <CopyButton value={JSON.stringify(decoded.header, null, 2)} />
+                </div>
+                <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                  <JsonView
+                    key={`jwt-header-${isDark ? 'dark' : 'light'}`}
+                    data={decoded.header}
+                    shouldExpandNode={() => true}
+                    style={jsonViewStyles}
+                  />
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
+                  Raw: {decoded.raw.header}
+                </div>
+              </div>
+
+              {/* Payload */}
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <OptionLabel tooltip={t('tool.jwtDecoder.payloadTooltip')}>
+                    <h2 className="text-sm font-semibold">
+                      {t('tool.jwtDecoder.payload')}
+                    </h2>
+                  </OptionLabel>
+                  <CopyButton value={JSON.stringify(decoded.payload, null, 2)} />
+                </div>
+                <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                  <JsonView
+                    key={`jwt-payload-${isDark ? 'dark' : 'light'}`}
+                    data={decoded.payload}
+                    shouldExpandNode={() => true}
+                    style={jsonViewStyles}
+                  />
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
+                  Raw: {decoded.raw.payload}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <GoogleAdsenseBlock />
+
+      <div className="flex-1">
         {decoded && (
-          <div className="flex-1 flex flex-col gap-6">
+          <div className="flex flex-col gap-6">
             {/* Validation Status */}
             <ValidationStatus key={state.token} payload={decoded.payload} />
 
@@ -340,52 +401,6 @@ const JwtDecoderTool: React.FC = () => {
                 )}
               </div>
             </div>
-            {/* Header */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <OptionLabel tooltip={t('tool.jwtDecoder.headerTooltip')}>
-                  <h2 className="text-sm font-semibold">
-                    {t('tool.jwtDecoder.header')}
-                  </h2>
-                </OptionLabel>
-                <CopyButton value={JSON.stringify(decoded.header, null, 2)} />
-              </div>
-              <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                <JsonView
-                  key={`jwt-header-${isDark ? 'dark' : 'light'}`}
-                  data={decoded.header}
-                  shouldExpandNode={() => true}
-                  style={jsonViewStyles}
-                />
-              </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
-                Raw: {decoded.raw.header}
-              </div>
-            </div>
-
-            {/* Payload */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <OptionLabel tooltip={t('tool.jwtDecoder.payloadTooltip')}>
-                  <h2 className="text-sm font-semibold">
-                    {t('tool.jwtDecoder.payload')}
-                  </h2>
-                </OptionLabel>
-                <CopyButton value={JSON.stringify(decoded.payload, null, 2)} />
-              </div>
-              <div className="rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                <JsonView
-                  key={`jwt-payload-${isDark ? 'dark' : 'light'}`}
-                  data={decoded.payload}
-                  shouldExpandNode={() => true}
-                  style={jsonViewStyles}
-                />
-              </div>
-              <div className="text-xs text-gray-500 dark:text-gray-400 font-mono break-all">
-                Raw: {decoded.raw.payload}
-              </div>
-            </div>
-
             {/* Signature */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
@@ -405,12 +420,6 @@ const JwtDecoderTool: React.FC = () => {
                 {t('tool.jwtDecoder.signatureNote')}
               </div>
             </div>
-          </div>
-        )}
-
-        {!decoded && !error && state.token && (
-          <div className="text-center text-gray-500 dark:text-gray-400 py-8">
-            {t('tool.jwtDecoder.enterTokenToDecode')}
           </div>
         )}
       </div>

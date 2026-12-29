@@ -769,6 +769,7 @@ export const jaJP = {
       noQueryStringFound:
         'Query Stringが見つかりません。Queryパラメータを含むURLを入力してください。',
       noParametersFound: 'Queryパラメータが見つかりません。',
+      emptyState: 'URLまたはQuery Stringを入力すると、各要素が表示されます。',
       copiedProtocol: 'Protocolをコピーしました。',
       copiedHost: 'Hostをコピーしました。',
       copiedPath: 'Pathをコピーしました。',
@@ -2083,7 +2084,6 @@ export const jaJP = {
     },
   },
   ads: {
-    disclaimer:
-      "AdSense広告収益は、Yowu's DevToolsの保守AIエージェント費用と開発者のささやかなコーヒー代に使われます。☕",
+    label: '広告',
   },
 } as const satisfies I18nResource;

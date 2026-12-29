@@ -527,11 +527,58 @@ describe('scripts in the page', () => {
       const share = scripts.findIndex((script) =>
         script.textContent!.includes('sharedPayload')
       );
-      const external = scripts.findIndex((script) =>
-        /^https?:/.test(script.getAttribute('src') ?? '')
+      // The only one is added by an inline script (next test)
+      expect(
+        scripts.filter((script) =>
+          /^https?:/.test(script.getAttribute('src') ?? '')
+        ),
+        address
+      ).toEqual([]);
+      const ads = scripts.findIndex((script) =>
+        script.textContent!.includes('adsbygoogle.js')
       );
       expect(share, address).toBeGreaterThanOrEqual(0);
-      expect(external, address).toBeGreaterThan(share);
+      expect(ads, address).toBeGreaterThan(share);
+    }
+  });
+
+  it('load AdSense early on the live site and nowhere else', () => {
+    const docs = [...pages.map(({ doc }) => doc), parse(files[APP_SHELL])];
+    for (const doc of docs) {
+      const google = 'pagead2.googlesyndication.com';
+      const script = [...doc.querySelectorAll('head > script')].filter((el) =>
+        el.textContent!.includes(google)
+      );
+      expect(script).toHaveLength(1);
+      // No tag of the page itself leads to Google: not even a preconnect
+      expect(doc.querySelector(`[src*="google"], [href*="${google}"]`)).toBeNull();
+
+      const run = (hostname: string) => {
+        const head = document.createElement('head');
+        new Function('location', 'document', script[0].textContent!)(
+          { hostname },
+          { createElement: () => document.createElement('script'), head }
+        );
+        return [...head.children] as HTMLScriptElement[];
+      };
+      const [ad, ...others] = run('tools.yowu.dev');
+      expect(others).toEqual([]);
+      expect(ad.src).toBe(
+        `https://${google}/pagead/js/adsbygoogle.js?client=ca-pub-2516647367332809`
+      );
+      expect(ad.async).toBe(true);
+      expect(ad.crossOrigin).toBe('anonymous');
+      for (const host of ['localhost', '127.0.0.1', 'preview.tools.yowu.dev', '']) {
+        expect(run(host), host).toEqual([]);
+      }
+    }
+  });
+
+  it('leave AdSense its proof of ownership without a script', () => {
+    for (const { doc, address } of pages) {
+      expect(metaContent(doc, 'name="google-adsense-account"'), address).toBe(
+        'ca-pub-2516647367332809'
+      );
     }
   });
 

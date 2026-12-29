@@ -4,6 +4,9 @@ import { STORAGE_KEYS } from './storageKeys';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const APP_VERSION = ((import.meta as any).env?.APP_VERSION as string | undefined) || '1.0.0';
 
+/** Only this host loads usage statistics and ads */
+export const PRODUCTION_HOST = 'tools.yowu.dev';
+
 // Supported locales for i18n
 export type LocaleCode = 'en-US' | 'ko-KR' | 'ja-JP' | 'zh-CN' | 'es-ES';
 

@@ -778,6 +778,7 @@ export const enUS = {
       noQueryStringFound:
         'No query string found. Please enter a URL with query parameters.',
       noParametersFound: 'No query parameters found.',
+      emptyState: 'Enter a URL or query string to see its parts.',
       copiedProtocol: 'Protocol copied.',
       copiedHost: 'Host copied.',
       copiedPath: 'Path copied.',
@@ -2153,8 +2154,7 @@ export const enUS = {
     },
   },
   ads: {
-    disclaimer:
-      "AdSense revenue helps cover AI Agent costs for maintaining Yowu's DevTools and the developer's coffee fund. ☕",
+    label: 'Advertisement',
   },
 } as const;
 

@@ -7,8 +7,9 @@
  * the page load that gtag.js reports on its own; the inline script in index.html
  * has removed shared input from the address by then.
  */
+import { PRODUCTION_HOST } from './constants';
+
 const MEASUREMENT_ID = 'G-SFW7N50CKL';
-const PRODUCTION_HOST = 'tools.yowu.dev';
 
 /** Analytics cookies stay off here unless the consent banner allows them */
 const CONSENT_REQUIRED_REGIONS = [

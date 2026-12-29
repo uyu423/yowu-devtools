@@ -547,7 +547,6 @@ const CronTool: React.FC = () => {
           </Disclosure>
         )}
 
-        {/* AdSense - After Field Breakdown */}
         <GoogleAdsenseBlock />
 
         {/* Next Scheduled Dates */}

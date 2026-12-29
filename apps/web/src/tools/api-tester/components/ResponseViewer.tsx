@@ -307,7 +307,8 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
                       text={parsedBody.data}
                       expandLevel={Infinity}
                       isDark={isDark}
-                      className="max-h-[70dvh] px-4"
+                      // On a wide screen as high as the panel, so that only one of them scrolls
+                      className="max-h-[70dvh] px-4 lg:max-h-[max(15rem,50dvh-10rem)]"
                     />
                   </div>
                 )}

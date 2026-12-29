@@ -1,28 +1,68 @@
-import React from 'react';
-import { GoogleAdsense } from './GoogleAdsense';
+import { useEffect, useRef } from 'react';
+import { useI18n } from '@/hooks/useI18nHooks';
+import { hasRealAds, requestAd } from '@/lib/ads';
+import { cn } from '@/lib/utils';
 
 /**
- * GoogleAdsenseBlock - 페이지 내 임의 위치에 표시되는 광고 블록
- *
- * 사용법:
- * - 도구 콘텐츠 중간의 적절한 위치에 삽입
- * - 입력 폼 하단, 결과 블록 상단 등 자연스러운 위치에 배치
- *
- * 차이점:
- * - AdsenseFooter: 페이지 하단에 고정 (mt-auto 사용)
- * - GoogleAdsenseBlock: 페이지 중간에 자유롭게 배치 가능
- *
- * `space-y-*` 안에서는 `className=""`을 넘겨 여백을 부모에 맡긴다. 자체 여백이 있으면
- * 부모가 정한 간격을 덮어쓴다.
+ * Height of a "fluid" unit before it loads, by the width of the block: Google
+ * sets the real one. Assumes the picture above the text below 32rem, next to it
+ * from there on. If real ads are higher, content below them moves: change it here.
  */
-export const GoogleAdsenseBlock: React.FC<{ className?: string }> = ({
-  className = 'my-6',
-}) => {
+const RESERVED_HEIGHT = 'min-h-80 @lg:min-h-50';
+
+/**
+ * The one ad of a tool page. "Ads" in docs/design/DESIGN_SYSTEM.md says where it
+ * stands. Its padding keeps 48px to controls above, below and, from `lg` on,
+ * beside it, so it needs no margin and no wrapper.
+ *
+ * Label and frame appear only with an ad. The space stays in any case, so that
+ * nothing moves when no ad comes or when the ad script is blocked.
+ */
+export function GoogleAdsenseBlock() {
+  const { t } = useI18n();
+  const isReal = hasRealAds();
+  const hasRequested = useRef(false);
+
+  useEffect(() => {
+    // StrictMode runs effects twice
+    if (!isReal || hasRequested.current) return;
+    hasRequested.current = true;
+    requestAd();
+  }, [isReal]);
+
   return (
-    <div className={className}>
-      <div className="max-w-4xl mx-auto">
-        <GoogleAdsense />
+    <div className="shrink-0 pt-8 pb-12 lg:px-6">
+      <div className="group/ad @container mx-auto max-w-4xl">
+        <p
+          className={cn(
+            'mb-1 text-center text-xs text-muted',
+            isReal &&
+              'invisible group-has-[[data-ad-status=filled]]/ad:visible'
+          )}
+        >
+          {t('ads.label')}
+        </p>
+        <div
+          className={cn(
+            'rounded-lg border p-2',
+            isReal
+              ? 'border-transparent has-[[data-ad-status=filled]]:border-line has-[[data-ad-status=filled]]:bg-surface'
+              : 'border-dashed border-line bg-surface-muted'
+          )}
+        >
+          <div className={RESERVED_HEIGHT}>
+            {isReal && (
+              <ins
+                className="adsbygoogle block"
+                data-ad-client="ca-pub-2516647367332809"
+                data-ad-slot="1679105600"
+                data-ad-format="fluid"
+                data-ad-layout-key="-gp-e+1c-4d+81"
+              />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
-};
+}

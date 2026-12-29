@@ -518,7 +518,6 @@ const ImageStudioTool: React.FC = () => {
             </a>
           </div>
 
-          {/* Adsense */}
           <GoogleAdsenseBlock />
         </div>
 

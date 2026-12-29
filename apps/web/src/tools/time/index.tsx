@@ -145,8 +145,8 @@ const TimeTool: React.FC = () => {
         onShare={handleShare}
       />
       <ShareModal {...shareModalProps} />
-      <div className="space-y-8 mt-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
+      <div className="space-y-6">
+        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             <Field
               label={t('tool.time.epochTimestamp')}
@@ -188,7 +188,7 @@ const TimeTool: React.FC = () => {
           <Button onClick={handleSetNow}>{t('tool.time.setToNow')}</Button>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <Field
               label={t('tool.time.isoDate')}
@@ -234,9 +234,6 @@ const TimeTool: React.FC = () => {
           )}
         </div>
 
-        {/* AdSense - Before Basic Format Block */}
-        <GoogleAdsenseBlock className="" />
-
         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
           {/* Basic Formats Section */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
@@ -244,7 +241,7 @@ const TimeTool: React.FC = () => {
               {t('tool.time.basicFormats')}
             </h2>
           </div>
-          <div className="p-4 space-y-1">
+          <div className="grid gap-x-4 gap-y-1 p-4 sm:grid-cols-2">
             <TimeFormatItem
               label={t('tool.time.localTime')}
               value={derivedDate ? formatLocal(derivedDate) : '-'}
@@ -266,9 +263,15 @@ const TimeTool: React.FC = () => {
               value={derivedDate ? derivedDate.getTime().toString() : '-'}
             />
           </div>
+        </div>
+      </div>
 
+      <GoogleAdsenseBlock />
+
+      <div>
+        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
           {/* Standard Formats Section */}
-          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-b border-gray-200 dark:border-gray-700">
+          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
             <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               {t('tool.time.standardFormats')}
             </h2>

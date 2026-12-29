@@ -344,7 +344,7 @@ const ApiDiffTool: React.FC = () => {
       <ShareModal {...shareModalProps} />
 
       {/* Content */}
-      <div className="flex-1 space-y-4">
+      <div className="space-y-4">
         {/* Top Shared Panel (C영역) */}
         <TopSharedPanel
           domainA={state.domainA}
@@ -377,9 +377,11 @@ const ApiDiffTool: React.FC = () => {
           onCheckExtension={checkExtension}
         />
 
-        {/* AdSense - After Domains Block */}
-        <GoogleAdsenseBlock className="" />
+      </div>
 
+      {/* Room for the banner with its table and both panels, so that the ad below stays when
+          the responses arrive. Without the banner the panels fill it. */}
+      <div className="mt-4 flex flex-col gap-4 lg:min-h-155">
         {/* Result Banner - between input and response panels */}
         <ResultBanner
           comparison={comparison}
@@ -389,7 +391,7 @@ const ApiDiffTool: React.FC = () => {
         />
 
         {/* Side Panels (A/B 영역) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:flex-1 lg:grid-cols-2">
           <SidePanel
             side="A"
             domain={state.domainA}
@@ -418,6 +420,8 @@ const ApiDiffTool: React.FC = () => {
           />
         </div>
       </div>
+
+      <GoogleAdsenseBlock />
 
       {/* History Sidebar - Overlay */}
       <HistorySidebar

@@ -143,7 +143,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       </div>
 
       {/* Response Panel */}
-      <div className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800">
+      <div className="flex flex-1 flex-col border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800">
         {/* Response Meta - Status bar similar to API Tester */}
         {response && (
           <div className="flex items-center justify-between gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
@@ -227,8 +227,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           )}
         </div>
 
-        {/* Tab Content */}
-        <div className="p-3">
+        {/* Tab Content. Scrolls inside, so that a long response does not move the ad below. */}
+        <div className="h-64 overflow-auto p-3 lg:h-0 lg:min-h-40 lg:grow">
           {!response ? (
             <div className="text-center text-gray-400 dark:text-gray-500 py-8">
               {t('tool.apiDiff.noResponseYet')}
