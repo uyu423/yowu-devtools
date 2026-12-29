@@ -221,6 +221,7 @@ export const koKR = {
     secretKind: {
       header: '헤더',
       parameter: '파라미터',
+      path: 'URL 경로',
       cookie: '쿠키',
       credentials: '사용자 이름과 비밀번호',
       body: '바디',

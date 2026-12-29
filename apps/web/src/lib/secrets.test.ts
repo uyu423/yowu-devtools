@@ -82,6 +82,97 @@ describe('isSecretName', () => {
   });
 });
 
+/** Put together here, so that scanners for leaked secrets do not report this file */
+const chars = (length: number) => 'aB3dE5gH7jK9'.repeat(20).slice(0, length);
+const JWT = `eyJ${'hbGciOiJIUzI1NiJ9'}.${'eyJzdWIiOiIxIn0'}.${chars(43)}`;
+const GOOGLE = `AIza${'Sy-_'}${chars(31)}`;
+const PEM = ['BEGIN', 'END']
+  .map((word) => `-----${word} RSA PRIVATE KEY-----`)
+  .join(`\n${chars(64)}\n${chars(20)}==\n`);
+
+describe('tokens of a well-known format', () => {
+  it.each([
+    ['JWT', JWT],
+    ...['ghp', 'gho', 'ghu', 'ghs', 'ghr'].map((type) => [type, `${type}_${chars(36)}`]),
+    ['fine-grained GitHub', `github_pat_${chars(22)}_${chars(59)}`],
+    ['Google', GOOGLE],
+    ['OpenAI', `sk-${chars(48)}`],
+    ['OpenAI project', `sk-proj-${chars(60)}-${chars(60)}_a`],
+    ['Anthropic', `sk-ant-api03-${chars(80)}-${chars(6)}-${chars(6)}`],
+    ['Slack bot', `xoxb-${'1234567890'}-${'1234567890'}-${chars(24)}`],
+    ['Slack user', `xoxp-${'1234567890'}-${chars(24)}`],
+    ['AWS', `AKIA${'ABCDEFGH23456789'}`],
+    ['AWS session', `ASIA${'ABCDEFGH23456789'}`],
+    ['Stripe', `sk_${'live'}_${chars(24)}`],
+    ['restricted Stripe', `rk_${'live'}_${chars(99)}`],
+    ['PEM', PEM],
+    ['PKCS 8', PEM.replaceAll('RSA ', '')],
+  ])('finds %s under any name', (_, token) => {
+    const pair = (value: string) => run((filter) => filter.pair('x', value, 'header'));
+    expect(pair(token)).toEqual(['', 'header x']);
+    expect(pair(`Token "${token}", a`)).toEqual(['Token "", a', 'header x']);
+    expect(body(JSON.stringify({ a: 1, x: token }))).toEqual(['{"a":1,"x":""}', 'body x']);
+    expect(url(`/?x=${encodeURIComponent(token)}&a=1`)).toEqual(['/?x=&a=1', 'parameter x']);
+  });
+
+  it.each([
+    ['short JWT', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc'],
+    ['JWT without signature', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0'],
+    ['short GitHub token', `ghp_${chars(35)}`],
+    ['unknown GitHub prefix', `ghx_${chars(36)}`],
+    ['short fine-grained token', `github_pat_${chars(81)}`],
+    ['short Google key', `AIza${chars(34)}`],
+    ['long Google key', `AIza${chars(36)}`],
+    ['prefix inside a word', `xAIza${chars(35)}`],
+    ['short sk-', `sk-${chars(31)}`],
+    ['CSS class', 'sk-button-primary-large-variant-2-container'],
+    ['words after sk-', 'sk-this_is_only_a_very_long_name_without_digits'],
+    ['word that ends with sk-', `task-${chars(48)}`],
+    ['short Slack token', 'xoxb-1234567890'],
+    ['Slack prefix with words', 'xoxo-with-love-from-all-of-us'],
+    ['short AWS key', `AKIA${'ABCDEFGH2345678'}`],
+    ['long AWS key', `AKIA${'ABCDEFGH234567890'}`],
+    ['AWS key in lower case', 'akiaabcdefgh23456789'],
+    ['Stripe test key', `sk_${'test'}_${chars(24)}`],
+    ['short Stripe key', `sk_${'live'}_${chars(23)}`],
+    ['public key', PEM.replaceAll('RSA PRIVATE', 'PUBLIC')],
+    ['UUID', '6f1c1c0e-3f0b-4a53-9a63-0a5d3b0f2f11'],
+    ['hash', 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'],
+  ])('does not take a %s for one', (_, text) => {
+    expect(run((filter) => filter.pair('x', text, 'header'))).toEqual([text]);
+    expect(url(`https://a.dev/${text}`)).toEqual([`https://a.dev/${text}`]);
+    expect(body(text)).toEqual([text]);
+  });
+
+  it('finds them in the path of a URL', () => {
+    expect(url(`https://a.dev/hooks/${JWT}/x?a=1`)).toEqual([
+      'https://a.dev/hooks//x?a=1',
+      'path token',
+    ]);
+  });
+
+  it('finds them in every format of a body', () => {
+    expect(body(`Hello ${GOOGLE}.`)).toEqual(['Hello .', 'body token']);
+    expect(body(JSON.stringify(['a', `b\n${GOOGLE}`]))).toEqual(['["a","b\\n"]', 'body token']);
+    expect(body(`a=1&key=${GOOGLE}`)).toEqual(['a=1&key=', 'body key']);
+    expect(body(`cmd=run it ${GOOGLE}`)).toEqual(['cmd=run it ', 'body cmd']);
+  });
+
+  it.each(['pem', 'private_key'])('removes all lines of a PEM key in the field %s', (name) => {
+    expect(body(`A=1\n${name}="${PEM}"\nB=2`)[0]).not.toContain(chars(20));
+    expect(body(`A=1\n${name}=${PEM}\nB=2`)).toEqual([`A=1\n${name}=\nB=2`, `body ${name}`]);
+    const part = (value: string) => `--X\nContent-Disposition: form-data; name="${name}"\n\n${value}\n--X--`;
+    expect(body(part(PEM))).toEqual([part(''), `body ${name}`]);
+  });
+
+  it('does not show a token that stands in the place of a name', () => {
+    const { secrets } = removeSecrets((filter) =>
+      filter.pair(`${GOOGLE} token`, 'abc', 'header')
+    );
+    expect(secrets).toEqual([{ name: '… token', kind: 'header' }]);
+  });
+});
+
 describe('rows', () => {
   it('empties the values and keeps names, other rows and the original', () => {
     const rows = [

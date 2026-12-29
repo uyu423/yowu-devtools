@@ -222,6 +222,7 @@ export const jaJP = {
     secretKind: {
       header: 'ヘッダー',
       parameter: 'パラメータ',
+      path: 'URLのパス',
       cookie: 'クッキー',
       credentials: 'ユーザー名とパスワード',
       body: 'ボディ',

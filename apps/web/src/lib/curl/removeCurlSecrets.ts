@@ -41,8 +41,10 @@ function removeFromOption(
     case 'proxy':
     case 'preproxy':
     case 'referer':
-      // Words that are no URL can be variables: TOKEN=abc curl ...
-      return filter.body(filter.url(value), 'parameter');
+      // Words that are no URL can be variables: TOKEN=abc curl ... Their name comes first.
+      return /^[^/?#]*=/.test(value)
+        ? filter.url(filter.body(value, 'parameter'))
+        : filter.body(filter.url(value), 'parameter');
 
     case 'header':
     case 'proxy-header':
@@ -83,8 +85,8 @@ function removeFromOption(
       return filter.body(value, 'parameter');
 
     default:
-      // Data, and options such as a user agent, which have nothing to find
-      return filter.body(value);
+      // Data, and options such as a user agent, which can only contain a token
+      return filter.body(value, /data|json/.test(option) ? 'body' : 'option');
   }
 }
 

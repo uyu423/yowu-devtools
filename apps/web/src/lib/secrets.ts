@@ -1,11 +1,13 @@
 /**
  * Decides what looks like a secret in a request, and takes it out of share links.
- * Names decide, because values such as tokens have no common form.
+ * Names decide, because most secrets have no common form. Tokens of a well-known format
+ * are found under any name.
  */
 
 export type SecretKind =
   | 'header'
   | 'parameter'
+  | 'path'
   | 'cookie'
   | 'credentials'
   | 'body'
@@ -52,6 +54,28 @@ export function isSecretName(name: string, kind?: SecretKind): boolean {
     !ABOUT_A_SECRET.test(words)
   );
 }
+
+const PEM_KEY = String.raw`-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z]+ )*PRIVATE KEY-----`;
+/** Only formats with a clear prefix and length, so that normal text does not match */
+const TOKEN = new RegExp(
+  String.raw`(?<![A-Za-z\d])(?:${[
+    String.raw`eyJ[\w-]{15,}\.[\w-]{3,}\.[\w-]{20,}`, // JWT
+    String.raw`gh[pousr]_[A-Za-z\d]{36,}`, // GitHub
+    String.raw`github_pat_\w{82,}`,
+    String.raw`AIza[\w-]{35}`, // Google
+    // OpenAI and Anthropic. A digit and a long part without "-" exclude CSS classes.
+    String.raw`sk-(?=[\w-]*\d)(?=[\w-]*\w{20})[\w-]{32,}`,
+    String.raw`xox[a-z]-(?=[\w-]*\d)[\w-]{20,}`, // Slack
+    String.raw`A[KS]IA[A-Z\d]{16}`, // AWS
+    String.raw`[rs]k_live_[A-Za-z\d]{24,}`, // Stripe
+  ].join('|')})(?![\w-])|${PEM_KEY}`,
+  'g'
+);
+
+const FORM_FIELD = new RegExp(
+  String.raw`((?:^|[&\r\n])\s*(?:export\s+)?)([\w.[\]%+-]+)=(["']?${PEM_KEY}["']?|[^&\r\n]*)`,
+  'g'
+);
 
 /** Nothing, only the scheme, or a text such as {{token}} that stands for the value */
 const PLACEHOLDER =
@@ -101,7 +125,8 @@ export class SecretFilter {
     ) {
       return value;
     }
-    const secret = { name: name.trim(), kind };
+    // A token in the place of a name must not get into the dialog
+    const secret = { name: name.replace(TOKEN, '…').trim(), kind };
     if (!this.secrets.some((s) => s.name === secret.name && s.kind === kind)) {
       this.secrets.push(secret);
     }
@@ -111,7 +136,12 @@ export class SecretFilter {
   pair(name: string, value: string, kind: SecretKind): string {
     return isSecretName(name, kind)
       ? this.remove(name, kind, value)
-      : this.nested(value);
+      : this.withoutTokens(this.nested(value), name, kind);
+  }
+
+  /** Takes out only the tokens: "Token ghp_..." keeps its first word */
+  private withoutTokens(text: string, name: string, kind: SecretKind): string {
+    return text.replace(TOKEN, (token) => this.remove(name, kind, token));
   }
 
   /** Rows of a table: names stay, so that the receiver sees what to fill in */
@@ -136,7 +166,7 @@ export class SecretFilter {
 
   /** A URL, also without scheme, or only a path */
   url(text: string): string {
-    return text
+    const named = text
       .replace(
         /^(\s*)([a-z][a-z\d+.-]*:\/\/)?([^/?#\s]*)@/i,
         (match, space, scheme = '', user: string) => {
@@ -150,20 +180,29 @@ export class SecretFilter {
         (_, separator, name, value) =>
           separator + this.encodedPair(name, value, 'parameter')
       );
+    return this.withoutTokens(named, 'token', 'path');
   }
 
-  /** Text of a request body, if its format has names: JSON, form data or multipart */
+  /**
+   * Text of a request body. Names count if its format has them: JSON, form data or
+   * multipart. Tokens are found in any text.
+   */
   body(text: string, kind: SecretKind = 'body'): string {
+    return this.withoutTokens(this.fields(text, kind), 'token', kind);
+  }
+
+  private fields(text: string, kind: SecretKind): string {
     if (IS_JSON.test(text) || HAS_SCHEME.test(text)) return this.nested(text);
     if (/^\s*--/.test(text)) {
+      // The last line of a PEM key is not a boundary
       return text.replace(
-        /(\bname="([^"]*)"[^\r\n]*(?:\r?\n[^\r\n]+)*\r?\n\r?\n)([\s\S]*?)(?=\r?\n--)/gi,
+        /(\bname="([^"]*)"[^\r\n]*(?:\r?\n[^\r\n]+)*\r?\n\r?\n)([\s\S]*?)(?=\r?\n--(?!---END ))/gi,
         (_, head, name, value) => head + this.pair(name, value, kind)
       );
     }
-    // Also one NAME=value per line
+    // Also one NAME=value per line, where only a PEM key has several lines
     return text.replace(
-      /((?:^|[&\r\n])\s*(?:export\s+)?)([\w.[\]%+-]+)=([^&\r\n]*)/g,
+      FORM_FIELD,
       (_, start, name, value) => start + this.encodedPair(name, value, kind)
     );
   }
@@ -171,7 +210,9 @@ export class SecretFilter {
   private encodedPair(name: string, value: string, kind: SecretKind): string {
     const plain = decode(value);
     const kept = this.pair(decode(name), plain, kind);
-    return `${name}=${kept === plain ? value : encodeURIComponent(kept)}`;
+    if (kept === plain) return `${name}=${value}`;
+    // What was not encoded stays readable
+    return `${name}=${plain === value ? kept : encodeURIComponent(kept)}`;
   }
 
   /** A value without a suspicious name can still be a URL or JSON with secrets */
@@ -185,7 +226,7 @@ export class SecretFilter {
       const plain = isString ? readJsonString(source) : source;
       const kept = colon
         ? this.pair(readJsonString(first), plain, 'body')
-        : this.nested(plain);
+        : this.withoutTokens(this.nested(plain), 'token', 'body');
       if (kept === plain) return match;
       return (colon ? first + colon : '') + JSON.stringify(kept);
     });

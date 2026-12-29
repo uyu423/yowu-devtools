@@ -227,6 +227,7 @@ export const esES = {
     secretKind: {
       header: 'encabezado',
       parameter: 'parámetro',
+      path: 'ruta de la URL',
       cookie: 'cookies',
       credentials: 'usuario y contraseña',
       body: 'cuerpo',

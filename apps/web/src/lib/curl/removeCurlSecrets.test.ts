@@ -50,6 +50,20 @@ describe('removeCurlSecrets', () => {
     });
   });
 
+  // In two parts, so that scanners for leaked secrets do not report this file
+  const KEY = `AIza${'SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q'}`;
+  it.each([
+    [`curl 'https://a.dev/x?key=${KEY}'`, `curl 'https://a.dev/x?key='`, 'parameter key'],
+    [`curl https://a.dev/${KEY}/x`, `curl 'https://a.dev//x'`, 'path token'],
+    [`curl ${URL_} -H 'X-Custom: ${KEY}'`, `curl ${URL_} -H 'X-Custom: '`, 'header X-Custom'],
+    [`curl ${URL_} -d '{"k":"${KEY}"}'`, `curl ${URL_} -d '{"k":""}'`, 'body k'],
+    [`curl ${URL_} -d 'my ${KEY}'`, `curl ${URL_} -d 'my '`, 'body token'],
+    [`curl ${URL_} -A 'me ${KEY}'`, `curl ${URL_} -A 'me '`, 'option token'],
+    [`MAPS=${KEY} curl ${URL_}`, `'MAPS=' curl ${URL_}`, 'parameter MAPS'],
+  ])('finds a well-known token under any name: %s', (command, expected, found) => {
+    expect(run(command)).toEqual({ command: expected, found: [found] });
+  });
+
   it('keeps the format and every other part of a long command', () => {
     const command = (token: string, sid: string) => `$ curl -X POST "${URL_}" \\
   -H 'Accept: */*' \\

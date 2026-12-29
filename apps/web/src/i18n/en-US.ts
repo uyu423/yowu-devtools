@@ -220,6 +220,7 @@ export const enUS = {
     secretKind: {
       header: 'header',
       parameter: 'parameter',
+      path: 'URL path',
       cookie: 'cookies',
       credentials: 'user name and password',
       body: 'body',

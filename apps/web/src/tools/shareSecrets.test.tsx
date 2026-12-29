@@ -241,6 +241,22 @@ it.each([
   expect(shared).toMatchObject({ body: expected });
 });
 
+it('finds a well-known token under a harmless name', async () => {
+  // In two parts, so that scanners for leaked secrets do not report this file
+  const key = `AIza${'SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q'}`;
+  const { user, dialog } = await openDialog('api-tester', {
+    url: `https://a.dev/${key}`,
+    queryParams: [row('key', key)],
+  });
+  expect(within(dialog).getByText('key').parentElement!.textContent).toBe('key (parameter)');
+  expect(within(dialog).getByText('token').parentElement!.textContent).toBe('token (URL path)');
+  expect(dialog.outerHTML).not.toContain(key);
+  await user.click(screen.getByRole('button', { name: 'Copy without secrets' }));
+  const shared = decodeLink('api-tester', await navigator.clipboard.readText());
+  expect(JSON.stringify(shared)).not.toContain(key);
+  expect(shared).toMatchObject({ url: 'https://a.dev/', queryParams: [pair('key')] });
+});
+
 it('still shares without secrets when only they make the link too long', async () => {
   // Pseudo-random text, so that compression cannot shorten it much
   let seed = 1;

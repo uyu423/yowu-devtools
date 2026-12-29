@@ -219,6 +219,7 @@ export const zhCN = {
     secretKind: {
       header: '请求头',
       parameter: '参数',
+      path: 'URL路径',
       cookie: 'Cookie',
       credentials: '用户名和密码',
       body: '请求体',
