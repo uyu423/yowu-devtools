@@ -1,6 +1,7 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { startNewVisit } from '@/lib/safeStorage';
+import { forgetKeys } from '@/lib/toolKey';
 
 // Browser APIs that jsdom does not implement
 class ObserverStub {
@@ -31,6 +32,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   startNewVisit();
+  forgetKeys();
 });
 
 afterEach(() => {

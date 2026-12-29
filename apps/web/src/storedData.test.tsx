@@ -209,6 +209,18 @@ it('state of a tool', () => {
   expect(document.querySelector('.cm-content')!.textContent).toBe('stored text');
 });
 
+it('key of a tool that the user wants to keep, since v1.18.0', () => {
+  store('hash:remember-key', 'true');
+  store('hash:state', {
+    state: { mode: 'hmac', text: 'abc', hmacKeyText: 'stored key' },
+    updatedAt: 1767225600000,
+  });
+  renderApp(<hashTool.Component />, '/hash/');
+  expect(screen.getByLabelText<HTMLInputElement>('HMAC Key').value).toBe(
+    'stored key'
+  );
+});
+
 describe('sizes of panels', () => {
   it('height of an editor', () => {
     store('base64:ui:input-height', '432');

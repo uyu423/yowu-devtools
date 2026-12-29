@@ -11,7 +11,9 @@ export type SecretKind =
   | 'cookie'
   | 'credentials'
   | 'body'
-  | 'option';
+  | 'option'
+  /** The key field of a tool, see `keyField` in useToolState */
+  | 'key';
 
 /** Never contains the value: the share dialog shows this */
 export interface Secret {

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { stubDirectWorker } from '@/test/directWorker';
@@ -168,6 +168,16 @@ describe('errors', () => {
     open({ source: ' ' });
     expect(screen.queryByRole('alert')).toBeNull();
   });
+});
+
+it('takes a file dropped on the input', async () => {
+  const { container } = renderApp(<propertiesYamlTool.Component />);
+  const file = new File([''], 'a.properties');
+  file.text = () => Promise.resolve('b=2');
+  fireEvent.drop(container.querySelector('textarea, .cm-content')!, {
+    dataTransfer: { types: ['Files'], files: [file] },
+  });
+  await waitFor(() => expect(field('output')).toBe('b: 2\n'));
 });
 
 it('opens a file, copies and downloads', async () => {

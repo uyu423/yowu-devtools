@@ -4,6 +4,33 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.18.0 (December 2026) - Your Keys Are No Longer Saved
+
+### Secret Keys
+
+- 🔒 **JWT Decoder, JWT Encoder and Hash**: the secret key is no longer saved in the browser (#74). It stays while the page is open and is gone after a reload. To keep it, turn on "Remember the key in this browser"
+- 🔒 A key saved by an earlier version is removed from the storage when you open the tool. You can still use it until you reload or close the page, and a note tells you so
+- 🔒 A share link contains the key only if you choose "Copy with secrets". Existing links with a key open as before
+- ✨ The key is hidden until you show it
+
+### Security Tools
+
+- ✨ These tools have the same layout as the others (#63)
+- 🐛 **JWT Encoder**: the token always belongs to the input. Before, the old one stayed until the new signature was ready. It also signs on pages without HTTPS
+- ✨ **Hash**: "Choose File" is in the header of the text, and a file can be dropped on it. The switch between text and file is gone
+- ✨ **Hash**: the check against an expected MAC stands directly below the result
+- 🔧 **Hash**: the error of a wrong key stands at the key. The option "Save key in share links" is replaced by the choice in the dialog
+- ✨ **UUID and Password Generator**: one row per value, each with a copy button. The ad no longer separates heading and result
+- 🔧 **UUID and Password Generator**: a number outside of the limits is not changed silently any more. The field shows the limits
+- 🔧 **JWT Decoder**: header and payload are shown as in the JSON viewer
+- 🔧 Dates and numbers follow the language of the page
+
+### SQL and Properties to YAML
+
+- ✨ "Choose File" is in the header of the input, and a file can be dropped anywhere on the input. The large drop area is gone
+
+---
+
 ## v1.17.3 (December 2026) - Regex Tester Without Frozen Pages
 
 - 🐛 **Regex Tester**: a slow pattern such as `^(a+)+$` no longer freezes the page, also when it comes from a share link or the last visit (#73). The search runs in the background and stops after 2 seconds

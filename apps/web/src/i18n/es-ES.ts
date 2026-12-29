@@ -5,6 +5,7 @@ export const esES = {
   common: {
     copy: 'Copiar',
     copyItem: 'Copiar {name}',
+    copyAll: 'Copiar todo',
     copied: '¡Copiado!',
     copyFailed: 'Error al copiar',
     paste: 'Pegar',
@@ -70,12 +71,26 @@ export const esES = {
     fileLoadedSuccess: 'Archivo "{name}" cargado correctamente',
     fileReadFailed: 'Error al leer el archivo',
     loadingFile: 'Cargando archivo...',
-    dropFileOrClick: 'Arrastra un archivo aquí o haz clic para seleccionar',
     accepted: 'Aceptados',
     allTextFiles: 'Todos los archivos de texto',
     max: 'Máx',
     chooseFile: 'Elegir archivo',
     fileTypeNotAccepted: 'Tipo de archivo no admitido. Aceptados: {types}',
+    allFiles: 'Todos los archivos',
+    // Fields
+    numberRange: 'Introduce un número entero de {min} a {max}.',
+    secretKey: {
+      show: 'Mostrar clave',
+      hide: 'Ocultar clave',
+      remember: 'Recordar la clave en este navegador',
+      notRemembered:
+        'La clave no se guarda. Desaparece al recargar o cerrar la página.',
+      remembered:
+        'La clave queda guardada sin cifrar en este navegador hasta que desactives esta opción o pulses «Restablecer herramienta».',
+      legacyTitle: 'La clave guardada se ha eliminado del navegador',
+      legacy:
+        'Una versión anterior la guardó aquí sin cifrar. Puedes seguir usándola hasta que recargues o cierres la página. Para conservarla, activa «Recordar la clave en este navegador».',
+    },
     // Shared controls
     selectPlaceholder: 'Seleccionar...',
     resizePanels: 'Cambiar el tamaño de los paneles',
@@ -219,7 +234,7 @@ export const esES = {
     urlTooLongTitle: 'Enlace demasiado largo',
     urlTooLongDescription:
       'El enlace es demasiado largo ({length} caracteres, máximo {maxLength}). Por favor, reduzca los datos de entrada para crear un enlace compartible.',
-    secretsFound: 'Lo que has introducido parece contener contraseñas, tokens o cookies.',
+    secretsFound: 'Lo que has introducido parece contener contraseñas, claves, tokens o cookies.',
     secretsTitle: 'Secretos encontrados',
     secretsDescription:
       'Sin secretos, el enlace conserva estos nombres y deja vacíos sus valores. Lo que has introducido no cambia. Con secretos, cualquiera que tenga el enlace puede leerlos.',
@@ -236,6 +251,7 @@ export const esES = {
       credentials: 'usuario y contraseña',
       body: 'cuerpo',
       option: 'opción de cURL',
+      key: 'clave',
     },
   },
   pwa: {
@@ -651,15 +667,10 @@ export const esES = {
       modeHmac: 'HMAC',
       mode: 'Modo',
       text: 'Texto',
-      inputTypeText: 'Texto',
-      inputTypeFile: 'Archivo',
-      inputType: 'Tipo de entrada',
-      inputTypeTooltip: 'Selecciona tipo de entrada: texto o archivo.',
       algorithm: 'Algoritmo',
       outputEncoding: 'Codificación de salida',
       keyEncoding: 'Codificación de Key',
       hmacKey: 'Key HMAC',
-      hmacKeyPlaceholder: 'Ingresa key HMAC...',
       enterHmacKeyPlaceholder: 'Ingresa key HMAC...',
       hmacKeyRequired: 'Ingresa una key para calcular el HMAC.',
       invalidHexKey:
@@ -670,31 +681,19 @@ export const esES = {
         'Codificación de key no válida: la key Base64 no es correcta',
       verification: 'Verificación',
       verificationTooltip: 'Verifica hash/HMAC contra un valor esperado.',
-      expectedMacPlaceholder: 'Ingresa MAC esperado para verificar...',
       enterExpectedMacPlaceholder: 'Ingresa MAC esperado para verificar...',
-      saveKeyInShareLinks: 'Guardar key en enlaces compartidos',
-      saveKeyWarning:
-        'Advertencia: Guardar keys HMAC en enlaces compartidos puede exponer información sensible.',
       generateRandom: 'Generar aleatoria',
-      generateRandomKey: 'Generar key aleatoria',
       hashResult: 'Resultado Hash',
-      calculating: 'Calculando...',
-      dropFileHere: 'Arrastra un archivo aquí o haz clic para explorar',
-      maxFileSize: 'Máx. 100MB',
       file: 'Archivo',
-      fileName: 'Archivo',
       fileSize: 'Tamaño',
-      size: 'Tamaño',
       modified: 'Modificado',
-      matchSuccess: 'Coincide: Verificación MAC exitosa',
-      matchFailed: 'No coincide: Verificación MAC fallida',
+      removeFile: 'Quitar archivo',
       verificationSuccess: 'Coincide: Verificación MAC exitosa',
       verificationFailed: 'No coincide: Verificación MAC fallida',
       randomKeyGenerated: 'Key aleatoria generada',
       failedToGenerateKey: 'Error al generar key aleatoria',
-      hashCopied: 'Hash copiado al portapapeles',
       fileSharingNotSupported:
-        'No se admite compartir archivos. Cambia al modo de texto.',
+        'No se puede compartir un archivo. Quítalo para compartir el texto y los ajustes.',
       enterTextPlaceholder: 'Ingresa texto para hashear...',
       resultPlaceholder: 'El resultado hash aparecerá aquí...',
       note: 'Nota',
@@ -703,12 +702,7 @@ export const esES = {
       securityWarning: 'Advertencia de seguridad',
       algorithmWarning:
         '{algorithm} está criptográficamente comprometido y no debe usarse para seguridad. Usa SHA-256 o SHA-512.',
-      hmacKeyWarning:
-        'Advertencia: Guardar keys HMAC en enlaces compartidos puede exponer información sensible.',
-      rawText: 'Texto Raw (UTF-8)',
       rawTextUtf8: 'Texto Raw (UTF-8)',
-      hex: 'Hex',
-      base64: 'Base64',
       modeTooltip:
         'Selecciona Hash normal o HMAC (Código de Autenticación de Mensajes basado en Hash).',
       algorithmTooltip:
@@ -716,7 +710,6 @@ export const esES = {
       outputEncodingTooltip:
         'Selecciona el formato de salida. Hex es legible, Base64 es compacto.',
       keyEncodingTooltip: 'Formato de codificación de la key HMAC.',
-      webCryptoNotSupported: 'Tu navegador no soporta Web Crypto API.',
       failedToCalculateHash: 'Error al calcular hash',
       failedToCalculateFileHash: 'Error al calcular hash del archivo',
     },
@@ -740,7 +733,6 @@ export const esES = {
       generatedIds: 'IDs generados',
       idCopied: 'ID copiado al portapapeles',
       allIdsCopied: 'Todos los IDs copiados al portapapeles',
-      copyAll: 'Copiar todo',
       typeTooltip:
         'Selecciona el tipo de ID (UUID v4: aleatorio, UUID v7: basado en timestamp, ULID: más corto).',
       countTooltip: 'Número de IDs a generar (1-100).',
@@ -1169,14 +1161,13 @@ export const esES = {
         'Error al decodificar payload JWT. Codificación Base64URL inválida.',
       headerNotObject: 'El header JWT debe ser un objeto JSON.',
       payloadNotObject: 'El payload JWT debe ser un objeto JSON.',
-      failedToDecodeToken: 'Error al decodificar token JWT.',
       enterJwtToDecode: 'Ingresa un token JWT para decodificarlo.',
       enterTokenToDecode: 'Ingresa un token JWT para decodificarlo.',
       signatureNote:
         'Nota: Decodificar no comprueba la firma. Ingresa arriba la key de verificación para verificarla en tu navegador.',
       signatureIsValid: 'La firma es válida.',
       verificationFailed: 'Verificación fallida',
-      raw: 'Raw',
+      raw: 'Original',
     },
     stringLength: {
       description:
@@ -1214,7 +1205,7 @@ export const esES = {
       algorithm: 'Algoritmo',
       algorithmTooltip:
         'HS256/384/512 usan HMAC con SHA-256/384/512. "none" crea tokens sin firmar (no recomendado para producción).',
-      algorithmNote: '(actualiza header.alg)',
+      algorithmNote: 'También cambia “alg” en el header.',
       secretKey: 'Secret Key',
       secretKeyTooltip:
         'La clave secreta usada para firmar el JWT. Manténla segura - cualquiera con esta clave puede crear tokens válidos.',
@@ -1224,7 +1215,6 @@ export const esES = {
       invalidHeaderJson: 'JSON inválido en header',
       invalidPayloadJson: 'JSON inválido en payload',
       secretKeyRequired: 'Se requiere secret key para firmar',
-      signingFailed: 'No se pudo firmar el token',
       unsupportedAlgorithm:
         'Algoritmo no soportado: {alg}. Solo se soportan HS256, HS384, HS512, none.',
     },

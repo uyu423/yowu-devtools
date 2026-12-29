@@ -11,7 +11,7 @@ Adapted from vercel-labs/agent-skills at 18e8440 (MIT) and the React documentati
 ## State
 
 - Store the smallest state. Calculate everything else while rendering: no `useState` plus `useEffect` that copies or corrects a value.
-- Keep an asynchronous result together with its input and show it only while both match, as `hash/index.tsx` does with `finished.request === request`. A result of an older input must never appear as current.
+- Keep an asynchronous result together with its input and show it only while both match, as `hash/useDigest.ts` does with `finished.request === request`. A result of an older input must never appear as current.
 - Reset a component with `key={id}`, not with an effect that clears its state.
 - Use the functional update if the next state depends on the previous one, always after an `await`. The updater only calculates: no storage, no other setter, no analytics in it.
 - One user action makes one `updateState` call. Two calls write the storage twice.

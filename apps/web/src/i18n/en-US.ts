@@ -3,6 +3,7 @@ export const enUS = {
   common: {
     copy: 'Copy',
     copyItem: 'Copy {name}',
+    copyAll: 'Copy All',
     copied: 'Copied!',
     copyFailed: 'Failed to copy',
     paste: 'Paste',
@@ -66,12 +67,26 @@ export const enUS = {
     fileLoadedSuccess: 'File "{name}" loaded successfully',
     fileReadFailed: 'Failed to read file',
     loadingFile: 'Loading file...',
-    dropFileOrClick: 'Drop a file here or click to browse',
     accepted: 'Accepted',
     allTextFiles: 'All text files',
     max: 'Max',
     chooseFile: 'Choose File',
     fileTypeNotAccepted: 'File type not supported. Accepted: {types}',
+    allFiles: 'All files',
+    // Fields
+    numberRange: 'Enter a whole number from {min} to {max}.',
+    secretKey: {
+      show: 'Show key',
+      hide: 'Hide key',
+      remember: 'Remember the key in this browser',
+      notRemembered:
+        'The key is not saved. It is gone when you reload or close the page.',
+      remembered:
+        'The key is saved unencrypted in this browser until you turn this off or press “Reset Tool”.',
+      legacyTitle: 'Your saved key has been removed from the browser',
+      legacy:
+        'An earlier version saved it here unencrypted. You can still use it until you reload or close the page. To keep it, turn on “Remember the key in this browser”.',
+    },
     // Shared controls
     selectPlaceholder: 'Select...',
     resizePanels: 'Resize panels',
@@ -212,7 +227,7 @@ export const enUS = {
     urlTooLongTitle: 'Share Link Too Long',
     urlTooLongDescription:
       'The share link is too long ({length} characters, max {maxLength}). Please reduce the input data to create a shareable link.',
-    secretsFound: 'Your input seems to contain passwords, tokens or cookies.',
+    secretsFound: 'Your input seems to contain passwords, keys, tokens or cookies.',
     secretsTitle: 'Secrets found',
     secretsDescription:
       'Without secrets, the link keeps these names and leaves their values empty. Your own input does not change. With secrets, everyone who has the link can read them.',
@@ -229,6 +244,7 @@ export const enUS = {
       credentials: 'user name and password',
       body: 'body',
       option: 'cURL option',
+      key: 'key',
     },
   },
   pwa: {
@@ -642,15 +658,10 @@ export const enUS = {
       modeHmac: 'HMAC',
       mode: 'Mode',
       text: 'Text',
-      inputTypeText: 'Text',
-      inputTypeFile: 'File',
-      inputType: 'Input Type',
-      inputTypeTooltip: 'Select input type: text or file.',
       algorithm: 'Algorithm',
       outputEncoding: 'Output Encoding',
       keyEncoding: 'Key Encoding',
       hmacKey: 'HMAC Key',
-      hmacKeyPlaceholder: 'Enter HMAC key...',
       enterHmacKeyPlaceholder: 'Enter HMAC key...',
       hmacKeyRequired: 'Enter a key to calculate the HMAC.',
       invalidHexKey:
@@ -660,31 +671,19 @@ export const enUS = {
       invalidBase64Key: 'Invalid key encoding: Invalid Base64 key',
       verification: 'Verification',
       verificationTooltip: 'Verify hash/HMAC against an expected value.',
-      expectedMacPlaceholder: 'Enter expected MAC to verify...',
       enterExpectedMacPlaceholder: 'Enter expected MAC to verify...',
-      saveKeyInShareLinks: 'Save key in share links',
-      saveKeyWarning:
-        'Warning: Saving HMAC keys in share links may expose sensitive information.',
       generateRandom: 'Generate Random',
-      generateRandomKey: 'Generate random key',
       hashResult: 'Hash Result',
-      calculating: 'Calculating...',
-      dropFileHere: 'Drop a file here or click to browse',
-      maxFileSize: 'Max 100MB',
       file: 'File',
-      fileName: 'File',
       fileSize: 'Size',
-      size: 'Size',
       modified: 'Modified',
-      matchSuccess: 'Match: MAC verification successful',
-      matchFailed: 'Mismatch: MAC verification failed',
+      removeFile: 'Remove file',
       verificationSuccess: 'Match: MAC verification successful',
       verificationFailed: 'Mismatch: MAC verification failed',
       randomKeyGenerated: 'Random key generated',
       failedToGenerateKey: 'Failed to generate random key',
-      hashCopied: 'Hash copied to clipboard',
       fileSharingNotSupported:
-        'File sharing is not supported. Please switch to text mode.',
+        'A file cannot be shared. Remove it to share the text and the settings.',
       enterTextPlaceholder: 'Enter text to hash...',
       resultPlaceholder: 'Hash result will appear here...',
       note: 'Note',
@@ -693,12 +692,7 @@ export const enUS = {
       securityWarning: 'Security Warning',
       algorithmWarning:
         '{algorithm} is cryptographically broken and should not be used for security purposes. Use SHA-256 or SHA-512.',
-      hmacKeyWarning:
-        'Warning: Saving HMAC keys in share links may expose sensitive information.',
-      rawText: 'Raw Text (UTF-8)',
       rawTextUtf8: 'Raw Text (UTF-8)',
-      hex: 'Hex',
-      base64: 'Base64',
       modeTooltip:
         'Select normal Hash or HMAC (Hash-based Message Authentication Code).',
       algorithmTooltip:
@@ -706,7 +700,6 @@ export const enUS = {
       outputEncodingTooltip:
         'Select output format. Hex is human-readable, Base64 is compact.',
       keyEncodingTooltip: 'HMAC key encoding format.',
-      webCryptoNotSupported: 'Web Crypto API is not supported in your browser.',
       failedToCalculateHash: 'Failed to calculate hash',
       failedToCalculateFileHash: 'Failed to calculate file hash',
     },
@@ -730,7 +723,6 @@ export const enUS = {
       generatedIds: 'Generated IDs',
       idCopied: 'ID copied to clipboard',
       allIdsCopied: 'All IDs copied to clipboard',
-      copyAll: 'Copy All',
       typeTooltip:
         'Select ID type (UUID v4: random, UUID v7: timestamp-based, ULID: shorter).',
       countTooltip: 'Number of IDs to generate (1-100).',
@@ -1144,7 +1136,6 @@ export const enUS = {
         'Failed to decode JWT payload. Invalid Base64URL encoding.',
       headerNotObject: 'The JWT header must be a JSON object.',
       payloadNotObject: 'The JWT payload must be a JSON object.',
-      failedToDecodeToken: 'Failed to decode JWT token.',
       enterJwtToDecode: 'Enter a JWT token to decode it.',
       enterTokenToDecode: 'Enter a JWT token to decode it.',
       signatureNote:
@@ -1167,7 +1158,7 @@ export const enUS = {
       algorithm: 'Algorithm',
       algorithmTooltip:
         'HS256/384/512 use HMAC with SHA-256/384/512. "none" creates an unsigned token (not recommended for production).',
-      algorithmNote: '(updates header.alg)',
+      algorithmNote: 'Also changes “alg” in the header.',
       secretKey: 'Secret Key',
       secretKeyTooltip:
         'The secret key used to sign the JWT. Keep this secure - anyone with this key can create valid tokens.',
@@ -1177,7 +1168,6 @@ export const enUS = {
       invalidHeaderJson: 'Invalid JSON in header',
       invalidPayloadJson: 'Invalid JSON in payload',
       secretKeyRequired: 'Secret key is required for signing',
-      signingFailed: 'Could not sign the token',
       unsupportedAlgorithm:
         'Unsupported algorithm: {alg}. Only HS256, HS384, HS512, none are supported.',
     },

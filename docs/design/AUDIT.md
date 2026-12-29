@@ -202,16 +202,17 @@ Order by severity and shared code:
 | P1 | image-studio, video-studio | A1, A2, A3, A5, 2 copies of every panel | Open |
 | P1 | time, cron | A4, A11, labels | Done in v1.17.0 |
 | P1 | regex | A1, labels, raw checkboxes and radio buttons, presets without Escape | Done in v1.17.0 |
-| P1 | hash | A2, labels, native selects | Open |
+| P1 | hash | A2, labels, native selects | Done in v1.18.0 |
 | P2 | api-burst-test | A10, selected state in 3 solid colours, run bar above the URL, `rounded-xl`, width | Open |
 | P2 | string-length | Dialog, place of the error | Done in v1.17.0 |
-| P2 | password, uuid | Place of the primary action, own error box | Open |
+| P2 | password, uuid | Place of the primary action, own error box | Done in v1.18.0 |
 | P2 | json, yaml, diff | Place of options, errors and downloads, two columns at `lg` | Done in v1.17.0 |
 | P3 | url, base64, url-parser | Mostly replacing classes and copy buttons | Done in v1.17.0 |
-| P3 | jwt-decoder, jwt-encoder, curl-parser | Mostly replacing classes and copy buttons | Open |
-| P3 | sql, properties-yaml | Large drop area instead of `file` of `EditorPanel` | Open |
+| P3 | jwt-decoder, jwt-encoder | Mostly replacing classes and copy buttons | Done in v1.18.0 |
+| P3 | curl-parser | Mostly replacing classes and copy buttons | Open |
+| P3 | sql, properties-yaml | Large drop area instead of `file` of `EditorPanel` | Done in v1.18.0 |
 
-The first group was checked by component tests in jsdom, not in a browser or with a screen reader **[browser]**. The colours of the regex groups are still fixed values in `EditorPanel.tsx`, because no token has 8 different ones.
+Both finished groups were checked by component tests in jsdom, not in a browser or with a screen reader **[browser]**. The colours of the regex groups are still fixed values in `EditorPanel.tsx`, because no token has 8 different ones.
 
 The ads were moved in #66, after this audit: the tables above show their place before. The rule is in "Ads" in the guide, and these tasks must keep it. They also have to keep the fixed heights of the result areas, which keep the ad in its place.
 

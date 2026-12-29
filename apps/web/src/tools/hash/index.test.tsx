@@ -36,7 +36,21 @@ const output = () =>
   ).value;
 const input = () =>
   screen.getByPlaceholderText<HTMLTextAreaElement>('Enter text to hash...');
-const fileInput = () => screen.getByLabelText(/Drop a file here/);
+const fileInput = () =>
+  document.querySelector<HTMLInputElement>('input[type="file"]')!;
+const copyButton = () =>
+  screen.getByRole<HTMLButtonElement>('button', { name: 'Copy' });
+const isCalculating = () =>
+  output() === '' && screen.queryByText('Processing...') !== null;
+
+type User = ReturnType<typeof renderApp>['user'];
+/** The button that opens a list, with the current choice in its name */
+const select = (label: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${label} `) });
+async function choose(user: User, label: string, option: string) {
+  await user.click(select(label));
+  await user.click(screen.getByRole('option', { name: option }));
+}
 
 function open(state: object) {
   seed(state);
@@ -147,11 +161,11 @@ describe('text hashes', () => {
     fireEvent.change(input(), { target: { value: 'abc' } });
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
 
-    await user.selectOptions(screen.getByDisplayValue('SHA-256'), 'SHA-1');
+    await choose(user, 'Algorithm', 'SHA-1');
     await waitFor(() => expect(output()).toBe(ABC[1][1]));
     expect(screen.getByText(/^SHA-1 is cryptographically broken/, { exact: false })).toBeTruthy();
 
-    await user.selectOptions(screen.getByDisplayValue('Hex'), 'base64');
+    await choose(user, 'Output Encoding', 'Base64');
     await waitFor(() => expect(output()).toBe('qZk+NkcGgWq6PiVxeFDCbJzQ2J0='));
 
     fireEvent.change(input(), { target: { value: '' } });
@@ -165,10 +179,10 @@ describe('text hashes', () => {
 
   it('copies the digest', async () => {
     const { user } = open({ text: '' });
-    expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(true);
+    expect(copyButton().disabled).toBe(true);
     fireEvent.change(input(), { target: { value: 'abc' } });
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
-    await user.click(screen.getByTitle('Copy'));
+    await user.click(copyButton());
     expect(await navigator.clipboard.readText()).toBe(ABC[2][1]);
   });
 
@@ -178,7 +192,7 @@ describe('text hashes', () => {
     await user.click(screen.getByTitle('Reset Tool'));
     await waitFor(() => expect(output()).toBe(''));
     expect(input().value).toBe('');
-    expect(screen.getByDisplayValue('SHA-256')).toBeTruthy();
+    expect(select('Algorithm').textContent).toBe('SHA-256');
   });
 });
 
@@ -207,7 +221,7 @@ describe('HMAC', () => {
     fireEvent.change(screen.getByPlaceholderText('Enter HMAC key...'), {
       target: { value: '' },
     });
-    await user.selectOptions(screen.getAllByDisplayValue('Hex')[1], 'base64');
+    await choose(user, 'Key Encoding', 'Base64');
     await waitFor(() => expect(output()).not.toBe(mac));
     fireEvent.change(screen.getByPlaceholderText('Enter HMAC key...'), {
       target: { value: btoa('\x0b'.repeat(length)) },
@@ -279,7 +293,7 @@ describe('HMAC', () => {
     await user.click(button);
     const first = key.value;
     expect(first).toMatch(/^[0-9a-f]{64}$/);
-    expect(screen.getAllByDisplayValue('Hex')).toHaveLength(2);
+    expect(select('Key Encoding').textContent).toBe('Hex');
     await user.click(button);
     expect(key.value).toMatch(/^[0-9a-f]{64}$/);
     expect(key.value).not.toBe(first);
@@ -297,45 +311,61 @@ describe('HMAC', () => {
 
 describe('files', () => {
   it.each(BINARY)('hashes the raw bytes of a file with %s', async (algorithm, digest) => {
-    const { user } = open({ inputType: 'file', algorithm });
+    const { user } = open({algorithm });
     await user.upload(fileInput(), binaryFile([0, 255, 128, 1, 254], 'raw.bin'));
     await waitFor(() => expect(output()).toBe(digest));
     expect(screen.getByText('raw.bin')).toBeTruthy();
-    expect(screen.getByText('0.00 KB')).toBeTruthy();
+    expect(screen.getByText('5 byte')).toBeTruthy();
   });
 
   it('hashes a dropped file again when the algorithm changes', async () => {
     const { user } = renderApp(<hashTool.Component />);
-    await user.click(screen.getByRole('button', { name: 'File' }));
-    const zone = screen.getByText('Drop a file here or click to browse');
-    fireEvent.dragOver(zone);
-    fireEvent.dragLeave(zone);
-    fireEvent.drop(zone, { dataTransfer: { files: [] } });
+    const zone = input();
+    fireEvent.drop(zone, { dataTransfer: { types: ['Files'], files: [] } });
     expect(output()).toBe('');
     fireEvent.drop(zone, {
-      dataTransfer: { files: [binaryFile([97, 98, 99], 'abc.txt')] },
+      dataTransfer: {
+        types: ['Files'],
+        files: [binaryFile([97, 98, 99], 'abc.txt')],
+      },
     });
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
-    await user.selectOptions(screen.getByDisplayValue('SHA-256'), 'SHA-512');
+    await choose(user, 'Algorithm', 'SHA-512');
     await waitFor(() => expect(output()).toBe(ABC[3][1]));
+    // Another file can be dropped on the first one
+    fireEvent.drop(screen.getByText('abc.txt'), {
+      dataTransfer: { files: [binaryFile([0, 255, 128, 1, 254], 'raw.bin')] },
+    });
+    await waitFor(() => expect(output()).toBe(BINARY[3][1]));
+    expect(screen.queryByText('abc.txt')).toBeNull();
   });
 
-  it('forgets the file when the user goes back to text', async () => {
-    const { user } = open({ inputType: 'file' });
+  it('returns to the text when the file is removed', async () => {
+    const { user } = open({ text: '한글 😀' });
+    expect(output()).toBe(UNICODE[2][1]);
     fireEvent.change(fileInput(), { target: { files: [] } });
     await user.upload(fileInput(), binaryFile([97, 98, 99], 'abc.txt'));
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
-    await user.click(screen.getByRole('button', { name: 'Text' }));
-    await waitFor(() => expect(output()).toBe(''));
-    await user.click(screen.getByRole('button', { name: 'File' }));
+    await user.click(screen.getByRole('button', { name: 'Remove file' }));
+    expect(output()).toBe(UNICODE[2][1]);
+    expect(input().value).toBe('한글 😀');
     expect(screen.queryByText('abc.txt')).toBeNull();
+    // The removed button had the focus
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Choose File' })
+    );
+  });
+
+  it('opens the state of a version that had a switch for files', () => {
+    open({ inputType: 'file', text: 'abc', lastFileName: 'a.txt', saveHmacKey: true });
+    expect(output()).toBe(ABC[2][1]);
   });
 
   it.each([
     [new Error('disk error'), 'disk error'],
     ['unknown', 'Failed to calculate file hash'],
   ])('shows an error when reading fails with %s', async (reason, message) => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
     const file = binaryFile([1], 'gone.bin');
     file.slice = () => {
       const part = new Blob();
@@ -344,22 +374,23 @@ describe('files', () => {
     };
     await user.upload(fileInput(), file);
     expect(await screen.findByText(message)).toBeTruthy();
-    expect(output()).toBe('');
+    // The error stands in the place of the result
+    expect(screen.queryByPlaceholderText('Hash result will appear here...')).toBeNull();
   });
 
   it('changes the output encoding without reading the file again', async () => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
     const file = binaryFile([97, 98, 99], 'abc.txt');
     const slice = vi.spyOn(file, 'slice');
     await user.upload(fileInput(), file);
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
-    await user.selectOptions(screen.getByDisplayValue('Hex'), 'base64');
+    await choose(user, 'Output Encoding', 'Base64');
     expect(output()).toBe('ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=');
     expect(slice).toHaveBeenCalledTimes(1);
   });
 
   it('calculates an HMAC of a file', async () => {
-    const { user } = open({ inputType: 'file', mode: 'hmac', hmacKeyText: 'Jefe' });
+    const { user } = open({mode: 'hmac', hmacKeyText: 'Jefe' });
     const file = new File(['what do ya want for nothing?'], 'rfc.txt');
     await user.upload(fileInput(), file);
     await waitFor(() => expect(output()).toBe(HMAC_JEFE[2][1]));
@@ -368,11 +399,11 @@ describe('files', () => {
 
 describe('outdated calculations', () => {
   it('keeps the result of the newest file when an older one finishes later', async () => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
     const slow = binaryFile([1, 2, 3], 'slow.bin');
     const finishSlow = holdReads(slow);
     await user.upload(fileInput(), slow);
-    expect(output()).toBe('Calculating...');
+    expect(isCalculating()).toBe(true);
     await user.upload(fileInput(), binaryFile([97, 98, 99], 'abc.txt'));
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
     await finishSlow();
@@ -380,7 +411,7 @@ describe('outdated calculations', () => {
   });
 
   it('ignores an older file that fails later', async () => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
     const slow = binaryFile([1, 2, 3], 'slow.bin');
     let fail: (reason: Error) => void = () => {};
     slow.slice = () => {
@@ -397,31 +428,27 @@ describe('outdated calculations', () => {
   });
 
   it('shows only the last of several algorithms picked during a calculation', async () => {
-    const { user } = open({ inputType: 'file', algorithm: 'MD5' });
+    const { user } = open({algorithm: 'MD5' });
     const file = binaryFile([97, 98, 99], 'abc.txt');
     const finish = holdReads(file);
     await user.upload(fileInput(), file);
-    await user.selectOptions(screen.getByDisplayValue('MD5'), 'SHA-512');
-    await user.selectOptions(screen.getByDisplayValue('SHA-512'), 'SHA-1');
-    expect(output()).toBe('Calculating...');
+    await choose(user, 'Algorithm', 'SHA-512');
+    await choose(user, 'Algorithm', 'SHA-1');
+    expect(isCalculating()).toBe(true);
     await finish();
     await waitFor(() => expect(output()).toBe(ABC[1][1]));
-    expect(screen.queryByText('(Calculating...)')).toBeNull();
+    expect(isCalculating()).toBe(false);
   });
 
-  it('drops a calculation when the user leaves the file or resets', async () => {
-    const { user } = open({ inputType: 'file' });
-    for (const button of ['Text', 'Reset Tool']) {
-      await user.click(screen.getByRole('button', { name: 'File' }));
+  it('drops a calculation when the user removes the file or resets', async () => {
+    const { user } = open({});
+    for (const button of ['Remove file', 'Reset Tool']) {
       const file = binaryFile([97, 98, 99], 'abc.txt');
       const finish = holdReads(file);
       await user.upload(fileInput(), file);
-      expect(output()).toBe('Calculating...');
-      await user.click(
-        button === 'Text'
-          ? screen.getByRole('button', { name: button })
-          : screen.getByTitle(button)
-      );
+      expect(isCalculating()).toBe(true);
+      await user.click(screen.getByRole('button', { name: button }));
+      expect(isCalculating()).toBe(false);
       expect(output()).toBe('');
       await finish();
       expect(output()).toBe('');
@@ -434,12 +461,11 @@ describe('results that no longer belong to the input', () => {
   const keyInput = () => screen.getByPlaceholderText('Enter HMAC key...');
   const sha256 = (value: string) =>
     createHash('sha256').update(value).digest('hex');
-  type User = ReturnType<typeof open>['user'];
 
   it.each<[string, (user: User) => unknown, string]>([
     [
       'algorithm',
-      (user) => user.selectOptions(screen.getByDisplayValue('SHA-256'), 'SHA-512'),
+      (user) => choose(user, 'Algorithm', 'SHA-512'),
       HMAC_JEFE[3][1],
     ],
     [
@@ -454,13 +480,12 @@ describe('results that no longer belong to the input', () => {
     ],
     [
       'key encoding',
-      (user) => user.selectOptions(screen.getByDisplayValue('Raw Text (UTF-8)'), 'base64'),
+      (user) => choose(user, 'Key Encoding', 'Base64'),
       createHmac('sha256', Buffer.from('Jefe', 'base64')).update(RFC_TEXT).digest('hex'),
     ],
   ])('hides the digest of a file as soon as the %s changes', async (_name, change, digest) => {
     const mac = HMAC_JEFE[2][1];
     const { user } = open({
-      inputType: 'file',
       mode: 'hmac',
       hmacKeyText: 'Jefe',
       expectedMac: mac,
@@ -472,24 +497,24 @@ describe('results that no longer belong to the input', () => {
 
     const finish = holdReads(file);
     await change(user);
-    expect(output()).toBe('Calculating...');
-    expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(true);
+    expect(isCalculating()).toBe(true);
+    expect(copyButton().disabled).toBe(true);
     expect(screen.queryByText(/MAC verification/)).toBeNull();
     // Let the 300 ms wait for more typing pass
     await act(() => new Promise((done) => setTimeout(done, 400)));
-    expect(output()).toBe('Calculating...');
+    expect(isCalculating()).toBe(true);
     await finish();
     await waitFor(() => expect(output()).toBe(digest));
   });
 
   it('hides the digest of the previous file', async () => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
     await user.upload(fileInput(), binaryFile([1, 2, 3], 'first.bin'));
     await waitFor(() => expect(output()).toMatch(/^[0-9a-f]{64}$/));
     const second = binaryFile([97, 98, 99], 'abc.txt');
     const finish = holdReads(second);
     await user.upload(fileInput(), second);
-    expect(output()).toBe('Calculating...');
+    expect(isCalculating()).toBe(true);
     await finish();
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
   });
@@ -499,7 +524,7 @@ describe('results that no longer belong to the input', () => {
     open({ text: long });
     await waitFor(() => expect(output()).toBe(sha256(long)));
     fireEvent.change(input(), { target: { value: `${long}b` } });
-    expect(output()).toBe('Calculating...');
+    expect(isCalculating()).toBe(true);
     await waitFor(() => expect(output()).toBe(sha256(`${long}b`)));
   });
 
@@ -522,7 +547,7 @@ describe('results that no longer belong to the input', () => {
   it('waits for a pause before it complains about a half typed key', async () => {
     open({ mode: 'hmac', text: 'abc', hmacKeyEncoding: 'hex', hmacKeyText: '0b' });
     fireEvent.change(keyInput(), { target: { value: '0b0' } });
-    expect(output()).toBe('Calculating...');
+    expect(output()).toBe('');
     expect(screen.queryByText(/^Invalid key encoding: /)).toBeNull();
     expect(await screen.findByText(/^Invalid key encoding: /)).toBeTruthy();
     expect(output()).toBe('');
@@ -531,10 +556,11 @@ describe('results that no longer belong to the input', () => {
 
 describe('sharing files', () => {
   it('refuses to share a file', async () => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
+    await user.upload(fileInput(), binaryFile([1], 'a.bin'));
     await user.click(screen.getByTitle('Share State'));
     expect(toast.error).toHaveBeenCalledWith(
-      'File sharing is not supported. Please switch to text mode.'
+      'A file cannot be shared. Remove it to share the text and the settings.'
     );
     expect(screen.queryByRole('button', { name: 'Copy Link' })).toBeNull();
   });
@@ -558,13 +584,11 @@ describe('without a secure context', () => {
     ).toBe('ab'.repeat(32));
   });
 
-  it('explains that random keys need Web Crypto', async () => {
+  it('says when there is no random source at all', async () => {
     vi.stubGlobal('crypto', {});
     const { user } = open({ mode: 'hmac' });
     await user.click(screen.getByRole('button', { name: 'Generate Random' }));
-    expect(toast.error).toHaveBeenCalledWith(
-      'Web Crypto API is not supported in your browser.'
-    );
+    expect(toast.error).toHaveBeenCalledWith('Failed to generate random key');
   });
 
   it('shows a general message for an unknown failure', async () => {
@@ -582,10 +606,10 @@ describe('without a secure context', () => {
 });
 
 describe('share links', () => {
-  async function sharedState(state: object) {
+  async function sharedState(state: object, button: string) {
     const { user } = open(state);
     await user.click(screen.getByTitle('Share State'));
-    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+    await user.click(screen.getByRole('button', { name: button }));
     const link = new URL(await navigator.clipboard.readText());
     return decodeSharePayload<Record<string, unknown>>(
       link.hash.slice(3),
@@ -599,24 +623,28 @@ describe('share links', () => {
       text: 'abc',
       hmacKeyText: 'secret',
       expectedMac: 'ff',
-    });
+    }, 'Copy without secrets');
     expect(shared).toMatchObject({ mode: 'hmac', text: 'abc' });
     expect(shared).not.toHaveProperty('hmacKeyText');
     expect(shared).not.toHaveProperty('expectedMac');
   });
 
-  it('includes the key only after the user opts in and sees a warning', async () => {
-    const { user } = open({ mode: 'hmac', hmacKeyText: 'secret' });
-    expect(screen.queryByText(/^Warning: Saving HMAC keys/)).toBeNull();
-    await user.click(screen.getByLabelText('Save key in share links'));
-    expect(screen.getByText(/^Warning: Saving HMAC keys/)).toBeTruthy();
-    await user.click(screen.getByTitle('Share State'));
-    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
-    const link = new URL(await navigator.clipboard.readText());
-    expect(decodeSharePayload(link.hash.slice(3), 'hash')).toMatchObject({
-      hmacKeyText: 'secret',
-      saveHmacKey: true,
-    });
+  it('includes the key only if the user chooses so', async () => {
+    const shared = await sharedState(
+      { mode: 'hmac', hmacKeyText: 'secret', expectedMac: 'ff' },
+      'Copy with secrets'
+    );
+    expect(shared).toMatchObject({ mode: 'hmac', hmacKeyText: 'secret' });
+    expect(shared).not.toHaveProperty('expectedMac');
+  });
+
+  it('does not mention a key that has no effect', async () => {
+    const shared = await sharedState(
+      { mode: 'hash', text: 'abc', hmacKeyText: 'secret' },
+      'Copy Link'
+    );
+    expect(shared).toMatchObject({ mode: 'hash', text: 'abc' });
+    expect(shared).not.toHaveProperty('hmacKeyText');
   });
 });
 
@@ -690,7 +718,7 @@ describe('unusual input', () => {
   });
 
   it('refuses files over 100 MB', async () => {
-    const { user } = open({ inputType: 'file' });
+    const { user } = open({});
     const big = binaryFile([1], 'big.bin');
     const read = vi.spyOn(big, 'slice');
     Object.defineProperty(big, 'size', { value: 100 * 1024 * 1024 + 1 });
@@ -712,7 +740,7 @@ describe('unusual input', () => {
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
-    await user.click(screen.getByTitle('Copy'));
+    await user.click(copyButton());
     expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
     expect(toast.success).not.toHaveBeenCalled();
   });

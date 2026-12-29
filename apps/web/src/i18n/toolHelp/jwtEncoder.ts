@@ -66,7 +66,7 @@ export const jwtEncoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my secret key?',
-        answer: `${PRIVACY['en-US'].input} All fields, including the secret key, are saved unencrypted in this browser until you press “Reset Tool”, and a link made with “Share State” contains them too. Use a test key, not the key of a live system. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} The key is only saved, unencrypted, if you turn on “Remember the key in this browser”. A link made with “Share State” contains it only if you choose “Copy with secrets”. Header and payload are always saved in this browser until you press “Reset Tool”, and links contain them. Use a test key, not the key of a live system. ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -122,7 +122,7 @@ export const jwtEncoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 비밀 키는 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 비밀 키를 포함한 모든 입력란은 ‘도구 초기화’를 누를 때까지 이 브라우저에 암호화되지 않은 채 저장됩니다. ‘상태 공유’로 만든 링크에도 들어갑니다. 운영 중인 시스템의 키 대신 테스트용 키를 쓰세요. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 비밀 키는 ‘이 브라우저에 키 저장’을 켰을 때만 암호화되지 않은 채 저장됩니다. ‘상태 공유’로 만든 링크에는 ‘비밀 정보 포함하여 복사’를 선택했을 때만 들어갑니다. 헤더와 페이로드는 ‘도구 초기화’를 누를 때까지 항상 이 브라우저에 저장되고 링크에도 들어갑니다. 운영 중인 시스템의 키 대신 테스트용 키를 쓰세요. ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -178,7 +178,7 @@ export const jwtEncoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した秘密鍵はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}秘密鍵を含むすべての入力は、「ツールをリセット」を押すまで、暗号化されずにこのブラウザに保存されます。「状態を共有」で作ったリンクにも含まれます。本番システムの鍵ではなく、テスト用の鍵を使ってください。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}秘密鍵は「このブラウザに鍵を保存」をオンにしたときだけ、暗号化されずに保存されます。「状態を共有」で作ったリンクには、「機密情報を含めてコピー」を選んだときだけ含まれます。ヘッダーとペイロードは「ツールをリセット」を押すまで常にこのブラウザに保存され、リンクにも含まれます。本番システムの鍵ではなく、テスト用の鍵を使ってください。${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -234,7 +234,7 @@ export const jwtEncoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的密钥会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}包括密钥在内的所有输入都会以未加密的形式保存在此浏览器中，直到您点击“重置工具”；用“分享状态”生成的链接也包含这些内容。请使用测试密钥，不要使用正式系统的密钥。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}密钥只有在打开“在此浏览器中保存密钥”时才会以未加密的形式保存。用“分享状态”生成的链接只有在选择“复制（含机密信息）”时才包含密钥。Header和Payload始终保存在此浏览器中，直到您点击“重置工具”，链接也包含它们。请使用测试密钥，不要使用正式系统的密钥。${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -290,7 +290,7 @@ export const jwtEncoderHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con mi clave secreta?',
-        answer: `${PRIVACY['es-ES'].input} Todos los campos, incluida la clave secreta, se guardan sin cifrar en este navegador hasta que pulses «Restablecer herramienta», y un enlace creado con «Compartir estado» también los contiene. Usa una clave de prueba, no la de un sistema en producción. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} La clave solo se guarda, sin cifrar, si activas «Recordar la clave en este navegador». Un enlace creado con «Compartir estado» solo la contiene si eliges «Copiar con secretos». El header y el payload siempre se guardan en este navegador hasta que pulses «Restablecer herramienta», y los enlaces los contienen. Usa una clave de prueba, no la de un sistema en producción. ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

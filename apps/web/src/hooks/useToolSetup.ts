@@ -12,6 +12,8 @@ interface UseToolSetupOptions<T extends object> {
    * Whether the tool contains sensitive data (shows warning in ShareModal)
    */
   isSensitive?: boolean;
+  /** Field with a secret key of the user, see `useToolState` */
+  keyField?: keyof T & string;
 }
 
 /**
@@ -59,8 +61,10 @@ export function useToolSetup<T extends object>(
     shareViaWebShare,
     getShareStateInfo,
     generateShareUrl,
+    keyMemory,
   } = useToolState<T>(toolId, defaultState, {
     shareStateFilter: options?.shareStateFilter,
+    keyField: options?.keyField,
   });
 
   const { handleShare, shareModalProps, isMobile } = useShareModal({
@@ -86,6 +90,7 @@ export function useToolSetup<T extends object>(
     shareViaWebShare,
     generateShareUrl,
     getShareStateInfo,
+    keyMemory,
     // Device detection
     isMobile,
   } as const;

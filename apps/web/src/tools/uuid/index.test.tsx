@@ -16,7 +16,8 @@ function seed(state: object) {
 const generated = () =>
   Array.from(document.querySelectorAll('code'), (node) => node.textContent!);
 const regenerate = () => screen.getByRole('button', { name: 'Regenerate' });
-const countInput = () => screen.getByRole('spinbutton');
+const countInput = () => screen.getByRole('spinbutton', { name: 'Count' });
+const copyButton = (name = 'Copy') => screen.getByRole('button', { name });
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -31,7 +32,7 @@ describe('UUID v4', () => {
     renderApp(<uuidTool.Component />);
     expect(generated()).toHaveLength(1);
     expect(generated()[0]).toMatch(UUID_V4);
-    expect(screen.getByText('Generated IDs (1)')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Generated IDs' })).toBeTruthy();
   });
 
   it('sets the version and variant bits when crypto.randomUUID is missing', () => {
@@ -49,10 +50,7 @@ describe('UUID v4', () => {
 
   it('writes letters in the selected case and remembers the choice', async () => {
     const { user } = renderApp(<uuidTool.Component />);
-    await user.selectOptions(
-      screen.getByDisplayValue('lowercase'),
-      'UPPERCASE'
-    );
+    await user.click(screen.getByRole('button', { name: 'UPPERCASE' }));
     expect(generated()[0]).toMatch(new RegExp(UUID_V4.source.replaceAll('a-f', 'A-F').replace('89ab', '89AB')));
     expect(
       JSON.parse(localStorage.getItem(buildToolStateKey('uuid'))!).state.format
@@ -88,10 +86,13 @@ describe('generation options', () => {
   it('explains the selected type', async () => {
     const { user } = renderApp(<uuidTool.Component />);
     expect(screen.getByText(/^Completely random UUID/)).toBeTruthy();
-    const type = screen.getByDisplayValue('UUID v4 (random)');
-    await user.selectOptions(type, 'uuid-v7');
+    const choose = async (name: string) => {
+      await user.click(screen.getByRole('button', { name: /^Type / }));
+      await user.click(screen.getByRole('option', { name }));
+    };
+    await choose('UUID v7 (timestamp-based)');
     expect(screen.getByText(/^Timestamp-based UUID/)).toBeTruthy();
-    await user.selectOptions(type, 'ulid');
+    await choose('ULID (shorter timestamp-based)');
     expect(screen.getByText(/^26-character identifier/)).toBeTruthy();
   });
 
@@ -107,17 +108,28 @@ describe('generation options', () => {
     expect(generated()[0]).toMatch(UUID_V4);
   });
 
-  it.each([
-    ['5', 5],
-    ['500', 100],
-    ['-3', 1],
-    ['', 1],
-  ])('turns the count %j into %i ids', (typed, expected) => {
+  it('follows a count within the limits', () => {
     seed({ count: 2 });
     renderApp(<uuidTool.Component />);
+    fireEvent.change(countInput(), { target: { value: '100' } });
+    expect(generated()).toHaveLength(100);
+  });
+
+  it.each(['500', '-3', ''])('keeps the ids for the count %j and says why', (typed) => {
+    seed({ count: 2 });
+    renderApp(<uuidTool.Component />);
+    const ids = generated();
     fireEvent.change(countInput(), { target: { value: typed } });
-    expect(generated()).toHaveLength(expected);
-    expect(screen.getByText(`Generated IDs (${expected})`)).toBeTruthy();
+    fireEvent.blur(countInput());
+    expect(generated()).toEqual(ids);
+    expect(countInput().getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('Enter a whole number from 1 to 100.')).toBeTruthy();
+  });
+
+  it('makes at most 100 ids for a link with a higher count', () => {
+    seed({ count: 100_000_000 });
+    renderApp(<uuidTool.Component />);
+    expect(generated()).toHaveLength(100);
   });
 
   it('replaces the ids on request and with Ctrl+Enter or Cmd+Enter', () => {
@@ -149,7 +161,7 @@ describe('generation options', () => {
 describe('copying and sharing', () => {
   it('copies the only id', async () => {
     const { user } = renderApp(<uuidTool.Component />);
-    await user.click(screen.getByTitle('Copy'));
+    await user.click(copyButton());
     expect(await navigator.clipboard.readText()).toBe(generated()[0]);
     expect(toast.success).toHaveBeenCalledWith('ID copied to clipboard');
   });
@@ -157,7 +169,7 @@ describe('copying and sharing', () => {
   it('copies one id of a list, or all of them on separate lines', async () => {
     seed({ count: 3 });
     const { user } = renderApp(<uuidTool.Component />);
-    await user.click(screen.getAllByTitle('Copy')[1]);
+    await user.click(copyButton('Copy 2'));
     expect(await navigator.clipboard.readText()).toBe(generated()[1]);
     await user.click(screen.getByRole('button', { name: 'Copy All' }));
     expect(await navigator.clipboard.readText()).toBe(generated().join('\n'));
@@ -264,7 +276,7 @@ describe('failed copies', () => {
   it('reports the failure and does not claim success', async () => {
     const { user } = renderApp(<uuidTool.Component />);
     rejectClipboard();
-    await user.click(screen.getByTitle('Copy'));
+    await user.click(copyButton());
     await user.click(screen.getByRole('button', { name: 'Copy All' }));
     expect(toast.error).toHaveBeenCalledTimes(2);
     expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
