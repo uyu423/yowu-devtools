@@ -6,11 +6,9 @@ import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { FileInput } from '@/components/common/FileInput';
-import { FileDownload } from '@/components/common/FileDownload';
 import { ResultPanel } from '@/components/common/ResultPanel';
 import { getMimeType } from '@/lib/fileUtils';
-import { IconButton } from '@/components/ui/IconButton';
+import { Button } from '@/components/ui/Button';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
 import { Spinner } from '@/components/ui/Spinner';
@@ -26,6 +24,8 @@ const createYamlWorker = () =>
   new Worker(new URL('../../workers/yaml-converter.worker.ts', import.meta.url), {
     type: 'module',
   });
+
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 interface YamlToolState {
   source: string;
@@ -48,6 +48,8 @@ const YamlTool: React.FC = () => {
     handleShare,
     shareModalProps,
   } = useToolSetup<YamlToolState>('yaml', 'yaml', DEFAULT_STATE);
+
+  const isFromYaml = state.direction === 'yaml2json';
 
   // Worker 사용 여부 결정
   const shouldUseWorker = React.useMemo(
@@ -128,41 +130,59 @@ const YamlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex flex-col gap-4 lg:h-[max(28rem,56dvh)] lg:flex-row">
-        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+      <div className="flex flex-col gap-4 xl:h-[max(30rem,60dvh)] xl:flex-row">
+        <div className="flex min-w-0 flex-col gap-4 xl:min-h-0 xl:flex-1">
           <EditorPanel
-            title={
-              state.direction === 'yaml2json' ? t('tool.yaml.yamlInput') : t('tool.yaml.jsonInput')
-            }
+            title={t(isFromYaml ? 'tool.yaml.yamlInput' : 'tool.yaml.jsonInput')}
             value={state.source}
-            onChange={(val) => updateState({ source: val })}
-            mode={state.direction === 'yaml2json' ? 'yaml' : 'json'}
-            className="h-36 lg:h-auto lg:min-h-0 lg:flex-1"
+            onChange={(source) => updateState({ source })}
+            mode={isFromYaml ? 'yaml' : 'json'}
+            file={{
+              onLoad: (source) => updateState({ source }),
+              accept: isFromYaml
+                ? '.yaml,.yml,text/yaml'
+                : '.json,application/json',
+              maxSize: MAX_FILE_SIZE,
+            }}
+            className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
             status={conversion.error ? 'error' : 'default'}
           />
-          <div className="mt-3">
-            <FileInput
-              onFileLoad={(content) => {
-                updateState({ source: content });
-              }}
-              accept={state.direction === 'yaml2json' ? '.yaml,.yml,text/yaml' : '.json,application/json'}
-              maxSize={50 * 1024 * 1024} // 50MB
-              className="w-full"
-            />
-          </div>
+          <ActionBar
+            actions={
+              <Button
+                icon={ArrowRightLeft}
+                onClick={handleSwap}
+                disabled={
+                  !!conversion.error || !conversion.output || isProcessing
+                }
+              >
+                {t('tool.yaml.switchDirection')}
+              </Button>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <OptionLabel tooltip={t('tool.yaml.indentTooltip')}>
+                {t('common.indent')}
+              </OptionLabel>
+              <Select
+                label={t('common.indent')}
+                size="md"
+                value={String(state.indent) as '2' | '4'}
+                onChange={(val) => updateState({ indent: Number(val) as 2 | 4 })}
+                options={[
+                  { value: '2', label: t('common.spaces2') },
+                  { value: '4', label: t('common.spaces4') },
+                ]}
+              />
+            </div>
+          </ActionBar>
         </div>
-        <div className="flex-none flex items-center justify-center px-2">
-          <IconButton
-            icon={ArrowRightLeft}
-            label={t('tool.yaml.switchDirection')}
-            onClick={handleSwap}
-            disabled={!!conversion.error || !conversion.output || isProcessing}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+
+        {/* One height with and without an error, so that the ad below stays */}
+        <div className="flex h-56 min-w-0 flex-col gap-3 overflow-y-auto xl:h-auto xl:min-h-0 xl:flex-1">
           {!isProcessing && conversion.error && (
             <ErrorBanner
-              className="mb-3 shrink-0"
+              className="shrink-0"
               message={t('tool.yaml.conversionFailed')}
               details={conversion.error}
             />
@@ -170,50 +190,26 @@ const YamlTool: React.FC = () => {
           {isProcessing ? (
             <Spinner
               label={t('tool.yaml.convertingLargeFile')}
-              className="h-36 rounded-lg border border-line bg-surface p-4 lg:h-auto lg:flex-1"
+              className="flex-1 rounded-lg border border-line bg-surface p-4"
             />
           ) : (
             <ResultPanel
-              title={state.direction === 'yaml2json' ? t('tool.yaml.jsonOutput') : t('tool.yaml.yamlOutput')}
+              title={t(
+                isFromYaml ? 'tool.yaml.jsonOutput' : 'tool.yaml.yamlOutput'
+              )}
               value={conversion.output}
-              mode={state.direction === 'yaml2json' ? 'json' : 'yaml'}
+              mode={isFromYaml ? 'json' : 'yaml'}
               copyMessage={t('tool.yaml.copiedOutput')}
+              download={{
+                fileName: isFromYaml ? 'output.json' : 'output.yaml',
+                mimeType: getMimeType(isFromYaml ? 'json' : 'yaml'),
+              }}
               disabled={!!conversion.error}
-              className="h-36 lg:h-auto lg:min-h-0 lg:flex-1"
+              className="min-h-24 flex-1"
             />
           )}
-          {/* Placeholder to match left side FileInput height */}
-          <div className="mt-3 hidden h-[42px] shrink-0 lg:block" />
         </div>
       </div>
-
-      <ActionBar
-        className="mt-4"
-        actions={
-          <FileDownload
-            content={conversion.output}
-            fileName={state.direction === 'yaml2json' ? 'output.json' : 'output.yaml'}
-            mimeType={state.direction === 'yaml2json' ? getMimeType('json') : getMimeType('yaml')}
-            disabled={!!conversion.error}
-            size="sm"
-          />
-        }
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <OptionLabel tooltip={t('tool.yaml.indentTooltip')}>
-            {t('common.indent')}
-          </OptionLabel>
-          <Select
-            label={t('common.indent')}
-            value={String(state.indent) as '2' | '4'}
-            onChange={(val) => updateState({ indent: Number(val) as 2 | 4 })}
-            options={[
-              { value: '2', label: t('common.spaces2') },
-              { value: '4', label: t('common.spaces4') },
-            ]}
-          />
-        </div>
-      </ActionBar>
 
       <GoogleAdsenseBlock />
     </div>

@@ -366,10 +366,12 @@ describe('actions', () => {
   it('copies a single format and offers no copy button without a date', async () => {
     const { user } = renderApp(<timeTool.Component />);
     expect(value('RFC 2822')).toBe('-');
-    expect(screen.queryByTitle('Copy')).toBeNull();
+    expect(screen.queryByTitle(/^Copy/)).toBeNull();
 
     typeEpoch('0');
-    await user.click(within(row('RFC 2822')).getByRole('button'));
+    await user.click(
+      within(row('RFC 2822')).getByRole('button', { name: 'Copy RFC 2822' })
+    );
     expect(await navigator.clipboard.readText()).toBe('Thu, 01 Jan 1970 00:00:00 GMT');
   });
 

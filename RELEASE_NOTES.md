@@ -4,6 +4,40 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.17.1 (December 2026) - Share Links Without Secrets
+
+- 🔒 **API Tester, API Diff, API Burst Test and cURL Parser**: before a link with passwords, tokens or cookies is shared, the dialog names them (#74). By default, the link keeps the names and leaves the values empty. Including them is a choice of its own. Before, they were in the link without a warning
+- 🔧 Secrets are recognized by the names of headers, parameters and body fields, in the address and in options such as `-u` and `-b` of cURL commands. Under any name and in URL paths, private keys (PEM), JWTs and the tokens of GitHub, Google, OpenAI, Anthropic, Slack, AWS and Stripe are recognized by their format. Check other values yourself
+- 🔧 Existing links open as before. They still contain what was shared: replace tokens that you sent in a link
+
+---
+
+## v1.17.0 (December 2026) - One Layout for Ten Tools
+
+### JSON, YAML, Diff, URL, Base64, URL Parser, String Length, Time, Cron and Regex
+
+- ✨ Options, results, errors, copy and download are in the same places in these ten tools (#63). The other tools follow
+- ✨ Errors stand directly above the result, and the result area keeps its height
+- ✨ Every copy button says what it copies, for example "Copy Host", also to screen readers
+- 🔧 Two columns start at a width of 1280px in JSON, YAML and Diff, so that texts have more space with an open sidebar
+- 🔧 Texts and markers have more contrast in light and dark mode
+
+### Files
+
+- ✨ **JSON, YAML, Diff and String Length**: "Choose File" is in the header of the input, and a file can be dropped anywhere on the input. The large drop area is gone
+- 🔧 A file dropped on the text of the input is loaded with its limits and messages. Before, the editor inserted its text at the pointer
+
+### Single Tools
+
+- 🔧 **JSON**: copy, download and full screen are in the header of the result
+- 🔧 **Diff**: added and removed text is underlined or struck through, not only coloured
+- 🔧 **Time Converter**: Local and UTC are two buttons side by side, and copy buttons are always visible
+- 🔧 **Regex Tester**: presets open in a dialog that closes with Escape. The replacement preview is a switch
+- 🐛 **String Length**: errors while loading a URL are shown in the dialog, where the address is entered
+- 🐛 **String Length**: numbers follow the language of the page
+
+---
+
 ## v1.16.1 (December 2026) - Ads Out of the Way
 
 - ✨ The ad of a tool no longer stands between input and result (#66). It follows below, with more distance to buttons and fields

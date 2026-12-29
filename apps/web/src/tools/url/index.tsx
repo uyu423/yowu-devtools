@@ -81,7 +81,7 @@ const UrlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <EditorPanel
           title={t('common.input')}
           value={state.input}
@@ -123,22 +123,27 @@ const UrlTool: React.FC = () => {
           />
         </ActionBar>
 
-        {conversion.error && (
-          <ErrorBanner
-            message={t(
-              state.mode === 'encode' ? 'tool.url.encodingFailed' : 'tool.url.decodingFailed'
-            )}
-            details={conversion.error}
+        {/* One height with and without an error, so that the ad below stays */}
+        <div className="flex h-44 flex-col gap-3 overflow-y-auto lg:h-58">
+          {conversion.error && (
+            <ErrorBanner
+              className="shrink-0"
+              message={t(
+                state.mode === 'encode'
+                  ? 'tool.url.encodingFailed'
+                  : 'tool.url.decodingFailed'
+              )}
+              details={conversion.error}
+            />
+          )}
+          <ResultPanel
+            title={t('common.result')}
+            value={conversion.result}
+            copyMessage={t('common.copiedResult')}
+            placeholder={t('tool.url.resultPlaceholder')}
+            className="min-h-24 flex-1"
           />
-        )}
-
-        <ResultPanel
-          title={t('common.result')}
-          value={conversion.result}
-          copyMessage={t('common.copiedResult')}
-          placeholder={t('tool.url.resultPlaceholder')}
-          className="h-40 lg:h-58"
-        />
+        </div>
       </div>
 
       <GoogleAdsenseBlock />

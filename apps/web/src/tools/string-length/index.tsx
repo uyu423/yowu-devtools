@@ -1,17 +1,19 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo, useRef, useCallback, useState } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Upload, Globe, RefreshCw } from 'lucide-react';
+import { Globe, RefreshCw } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { Notice } from '@/components/common/Notice';
+import { Panel } from '@/components/common/Panel';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -24,6 +26,9 @@ interface StringLengthToolState {
 const DEFAULT_STATE: StringLengthToolState = {
   input: "Hello Yowu's DevTools",
 };
+
+const ACCEPTED_FILES =
+  '.txt,.md,.json,.xml,.csv,.log,.html,.css,.js,.ts,.yaml,.yml';
 
 // UTF-8 바이트 수 계산
 function getByteLength(str: string): number {
@@ -68,7 +73,7 @@ function validateUrl(url: string): { isValid: boolean; error?: string } {
   if (!url.trim()) {
     return { isValid: false, error: 'urlEmpty' };
   }
-  
+
   try {
     const parsed = new URL(url);
     // HTTP/HTTPS만 허용
@@ -86,6 +91,8 @@ interface UrlLoadModalProps {
   onClose: () => void;
   onLoad: (url: string) => Promise<void>;
   isLoading: boolean;
+  /** Why the last attempt failed */
+  loadError: string | null;
   t: (key: string) => string;
 }
 
@@ -93,6 +100,7 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
   onClose,
   onLoad,
   isLoading,
+  loadError,
   t,
 }) => {
   const [url, setUrl] = useState('');
@@ -112,7 +120,7 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
   const handleSubmit = async () => {
     const result = validateUrl(url);
     setValidation(result);
-    
+
     if (result.isValid) {
       await onLoad(url);
     }
@@ -168,6 +176,12 @@ const UrlLoadModal: React.FC<UrlLoadModalProps> = ({
             readOnly={isLoading}
           />
         </Field>
+        {loadError && (
+          <ErrorBanner
+            message={t('tool.stringLength.urlLoadFailed')}
+            details={loadError}
+          />
+        )}
         <Notice title={t('tool.stringLength.corsWarningTitle')}>
           {t('tool.stringLength.corsWarningDescription')}
         </Notice>
@@ -185,53 +199,24 @@ const StringLengthTool: React.FC = () => {
     handleShare,
     shareModalProps,
   } = useToolSetup<StringLengthToolState>('string-length', 'stringLength', DEFAULT_STATE);
+  const { locale } = useI18n();
 
   const debouncedInput = useDebouncedValue(state.input, 100);
 
   const [isUrlModalOpen, setIsUrlModalOpen] = useState(false);
   const [isLoadingUrl, setIsLoadingUrl] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const stats = useMemo(() => {
-    const input = debouncedInput;
-    return {
-      characters: getCharCount(input),
-      charactersNoSpaces: getCharCountWithoutSpaces(input),
-      words: getWordCount(input),
-      lines: getLineCount(input),
-      bytes: getByteLength(input),
-    };
-  }, [debouncedInput]);
-
-  // 파일 업로드 핸들러
-  const handleFileUpload = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      // 파일 크기 제한 (10MB)
-      const maxSize = 10 * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast.error(t('common.fileTooLarge').replace('{size}', '10'));
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target?.result as string;
-        updateState({ input: text });
-        toast.success(t('common.fileLoadedSuccess').replace('{name}', file.name));
-      };
-      reader.onerror = () => {
-        toast.error(t('common.fileReadFailed'));
-      };
-      reader.readAsText(file);
-
-      // 같은 파일 재선택 허용을 위해 input 초기화
-      event.target.value = '';
-    },
-    [updateState, t]
+  const stats = useMemo(
+    () =>
+      [
+        ['characters', getCharCount(debouncedInput)],
+        ['charactersNoSpaces', getCharCountWithoutSpaces(debouncedInput)],
+        ['words', getWordCount(debouncedInput)],
+        ['lines', getLineCount(debouncedInput)],
+        ['bytes', getByteLength(debouncedInput)],
+      ] as const,
+    [debouncedInput]
   );
 
   // URL에서 텍스트 로드 (모달에서 호출)
@@ -272,50 +257,27 @@ const StringLengthTool: React.FC = () => {
         onShare={handleShare}
       />
       <ShareModal {...shareModalProps} />
-      
+
       {/* URL Load Modal */}
       {isUrlModalOpen && (
         <UrlLoadModal
           onClose={() => setIsUrlModalOpen(false)}
           onLoad={handleLoadFromUrl}
           isLoading={isLoadingUrl}
+          loadError={urlError}
           t={t}
         />
       )}
 
-      <div className="flex flex-col gap-6">
-        {/* Action Bar */}
-        <ActionBar className="gap-2">
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileUpload}
-            accept=".txt,.md,.json,.xml,.csv,.log,.html,.css,.js,.ts,.yaml,.yml"
-            className="hidden"
-          />
-          <Button icon={Upload} onClick={() => fileInputRef.current?.click()}>
-            {t('tool.stringLength.uploadFile')}
-          </Button>
-          <Button icon={Globe} onClick={() => setIsUrlModalOpen(true)}>
-            {t('tool.stringLength.loadFromUrl')}
-          </Button>
-          <Button icon={RefreshCw} onClick={handleLoadSample}>
-            {t('tool.stringLength.loadSample')}
-          </Button>
-        </ActionBar>
-
-        {urlError && (
-          <ErrorBanner
-            message={t('tool.stringLength.urlLoadFailed')}
-            details={urlError}
-          />
-        )}
-
-        {/* Input Panel */}
+      <div className="flex flex-col gap-4">
         <EditorPanel
           title={t('common.input')}
           value={state.input}
-          onChange={(val) => updateState({ input: val })}
+          onChange={(input) => updateState({ input })}
+          file={{
+            accept: ACCEPTED_FILES,
+            onLoad: (input) => updateState({ input }),
+          }}
           placeholder={t('tool.stringLength.inputPlaceholder')}
           resizable
           minHeight={120}
@@ -323,59 +285,41 @@ const StringLengthTool: React.FC = () => {
           heightStorageKey="string-length:ui:input-height"
         />
 
-        {/* Statistics Panel */}
-        <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs">
-          <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
-            {t('tool.stringLength.statistics')}
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            <StatCard
-              label={t('tool.stringLength.characters')}
-              value={stats.characters}
-            />
-            <StatCard
-              label={t('tool.stringLength.charactersNoSpaces')}
-              value={stats.charactersNoSpaces}
-            />
-            <StatCard
-              label={t('tool.stringLength.words')}
-              value={stats.words}
-            />
-            <StatCard
-              label={t('tool.stringLength.lines')}
-              value={stats.lines}
-            />
-            <StatCard
-              label={t('tool.stringLength.bytes')}
-              value={stats.bytes}
-              suffix="B"
-            />
-          </div>
-        </div>
+        <ActionBar className="gap-2">
+          <Button
+            icon={Globe}
+            onClick={() => {
+              setUrlError(null);
+              setIsUrlModalOpen(true);
+            }}
+          >
+            {t('tool.stringLength.loadFromUrl')}
+          </Button>
+          <Button icon={RefreshCw} onClick={handleLoadSample}>
+            {t('tool.stringLength.loadSample')}
+          </Button>
+        </ActionBar>
+
+        <Panel
+          title={t('tool.stringLength.statistics')}
+          contentClassName="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-5"
+        >
+          {stats.map(([key, value]) => (
+            <div key={key} className="min-w-0">
+              <p className="text-xl font-semibold tabular-nums">
+                {value.toLocaleString(locale)}
+                {key === 'bytes' && <span className="ml-0.5 text-sm">B</span>}
+              </p>
+              <p className="text-muted">{t(`tool.stringLength.${key}`)}</p>
+            </div>
+          ))}
+        </Panel>
       </div>
 
       <GoogleAdsenseBlock />
     </div>
   );
 };
-
-// 통계 카드 컴포넌트
-interface StatCardProps {
-  label: string;
-  value: number;
-  suffix?: string;
-}
-
-const StatCard: React.FC<StatCardProps> = ({ label, value, suffix }) => (
-  <div className="flex flex-col items-center p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50">
-    <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-      {value.toLocaleString()}{suffix && <span className="text-sm ml-0.5">{suffix}</span>}
-    </span>
-    <span className="text-xs text-gray-500 dark:text-gray-400 text-center mt-1">
-      {label}
-    </span>
-  </div>
-);
 
 export const stringLengthTool: ToolModule<StringLengthToolState> = {
   defaultState: DEFAULT_STATE,

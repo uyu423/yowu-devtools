@@ -3,12 +3,10 @@ import type { ApiTesterState, KeyValueItem, RequestBody } from '../types';
 import {
   buildUrlWithParams,
   createKeyValueItem,
-  filterSensitiveHeaders,
   formatJson,
   getBaseUrl,
   getContentTypeForBody,
   headersForBody,
-  isSensitiveHeader,
   methodSupportsBody,
   minifyJson,
   parseResponseBody,
@@ -426,33 +424,4 @@ describe('parseResponseBody', () => {
       });
     }
   );
-});
-
-describe('sensitive headers', () => {
-  it('recognises credentials regardless of case', () => {
-    expect(isSensitiveHeader('Authorization')).toBe(true);
-    expect(isSensitiveHeader('X-API-KEY')).toBe(true);
-    expect(isSensitiveHeader('Accept')).toBe(false);
-  });
-
-  const headers = ['Authorization', 'Cookie', 'X-Api-Key', 'Accept'].map((key) =>
-    createKeyValueItem(key, 'v')
-  );
-  const keys = (items: KeyValueItem[]) => items.map((item) => item.key);
-
-  it('removes credentials by default', () => {
-    expect(keys(filterSensitiveHeaders(headers))).toEqual(['Accept']);
-  });
-
-  it('keeps only the credentials that were asked for', () => {
-    expect(keys(filterSensitiveHeaders(headers, true))).toEqual([
-      'Authorization',
-      'X-Api-Key',
-      'Accept',
-    ]);
-    expect(keys(filterSensitiveHeaders(headers, false, true))).toEqual([
-      'Cookie',
-      'Accept',
-    ]);
-  });
 });

@@ -24,8 +24,10 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { parseCurl } from '@/lib/curl/parseCurl';
+import { removeCurlSecrets } from '@/lib/curl/removeCurlSecrets';
 import { storeForApiTester } from '@/lib/curl/convertToApiTester';
 import { buildLocalePath } from '@/lib/i18nUtils';
+import { removeSecrets } from '@/lib/secrets';
 import type { CurlParseResult } from '@/lib/curl/types';
 import type { CurlParserState } from './types';
 import { DEFAULT_STATE } from './types';
@@ -39,6 +41,12 @@ import {
   WarningsView,
 } from './components';
 
+const removeSharedSecrets = (shared: Partial<CurlParserState>) =>
+  removeSecrets((filter) => ({
+    ...shared,
+    input: removeCurlSecrets(shared.input ?? '', filter),
+  }));
+
 const CurlParserTool: React.FC = () => {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
@@ -49,6 +57,7 @@ const CurlParserTool: React.FC = () => {
         input,
         displayOptions,
       }),
+      removeSecrets: removeSharedSecrets,
     });
 
   const { handleShare, shareModalProps } = useShareModal({

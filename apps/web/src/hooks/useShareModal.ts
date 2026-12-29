@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
+import type { Secret } from '@/lib/secrets';
 import { isMobileDevice } from '@/lib/utils';
 
 interface ShareStateInfo {
@@ -9,6 +10,9 @@ interface ShareStateInfo {
   isUrlLengthMinimum?: boolean;
   maxUrlLength: number;
   isUrlTooLong: boolean;
+  /** Names of the secrets that were found. The length above is without them. */
+  secrets?: Secret[];
+  isTooLongWithSecrets?: boolean;
 }
 
 const NOT_SHARED: ShareStateInfo = {
@@ -23,11 +27,11 @@ interface UseShareModalOptions {
   /**
    * Function to copy share link to clipboard
    */
-  copyShareLink: () => Promise<string | null>;
+  copyShareLink: (includeSecrets?: boolean) => Promise<string | null>;
   /**
    * Function to share via Web Share API
    */
-  shareViaWebShare: () => Promise<string | null>;
+  shareViaWebShare: (includeSecrets?: boolean) => Promise<string | null>;
   /**
    * Function to get share state info (fields, URL length, etc.)
    */
@@ -84,14 +88,14 @@ export function useShareModal(options: UseShareModalOptions) {
     setIsShareModalOpen(false);
   }, []);
 
-  const handleShareModalConfirm = useCallback(async () => {
+  const handleShareModalConfirm = useCallback(async (includeSecrets = false) => {
     setIsShareModalOpen(false);
     if (isMobile) {
       // Mobile: Use Web Share API
-      await shareViaWebShare();
+      await shareViaWebShare(includeSecrets);
     } else {
       // PC: Copy to clipboard
-      await copyShareLink();
+      await copyShareLink(includeSecrets);
     }
   }, [isMobile, shareViaWebShare, copyShareLink]);
 
@@ -117,6 +121,8 @@ export function useShareModal(options: UseShareModalOptions) {
       isUrlLengthMinimum: shareInfo.isUrlLengthMinimum,
       maxUrlLength: shareInfo.maxUrlLength,
       isUrlTooLong: shareInfo.isUrlTooLong,
+      secrets: shareInfo.secrets,
+      isTooLongWithSecrets: shareInfo.isTooLongWithSecrets,
     }),
     [
       isShareModalOpen,
@@ -128,6 +134,8 @@ export function useShareModal(options: UseShareModalOptions) {
       shareInfo.isUrlLengthMinimum,
       shareInfo.maxUrlLength,
       shareInfo.isUrlTooLong,
+      shareInfo.secrets,
+      shareInfo.isTooLongWithSecrets,
       toolName,
       isSensitive,
       isMobile,

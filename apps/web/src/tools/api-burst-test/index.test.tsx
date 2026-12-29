@@ -324,11 +324,11 @@ describe('share link', () => {
       .toMatchObject({ useHttp2: true, concurrency: 30, bodyHandling: 'full' });
   });
 
-  const share = async (state: Partial<ApiBurstTestState>) => {
+  const share = async (state: Partial<ApiBurstTestState>, copy = 'Copy Link') => {
     store(state);
     const { user } = renderApp(<Tool />, '/api-burst-test/');
     await user.click(screen.getByRole('button', { name: 'Share State' }));
-    await user.click(screen.getByRole('button', { name: 'Copy Link' }));
+    await user.click(screen.getByRole('button', { name: copy }));
     const link = new URL(await navigator.clipboard.readText());
     return decodeSharePayload<Partial<ApiBurstTestState>>(new URLSearchParams(link.hash.slice(1)).get('d')!, 'api-burst-test')!;
   };
@@ -348,7 +348,7 @@ describe('share link', () => {
       sharePrivacy: { includeHeaders: true, includeAuth: false },
       params: [createBurstParamItem('q', '1'), createBurstParamItem('', 'nameless')],
       body: { mode: 'json', text: '{}' },
-    });
+    }, 'Copy with secrets');
     expect(shared.params).toMatchObject([{ key: 'q', value: '1', enabled: true }]);
     expect(shared.headers).toMatchObject([{ key: 'Authorization', value: 'secret', enabled: true }]);
     expect(shared.body).toEqual({ mode: 'json', text: '{}' });

@@ -4,20 +4,20 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.16.0 the code has:
+Most of this guide is a specification. As of v1.17.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page, the tools sql and properties-yaml. The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page, the tools sql, properties-yaml and the first group of #63 (see "Page patterns" below). The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
 | `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `FileInput`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
-| `Panel` and `Switch` as components | No. Use the classes below | #63 |
+| `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
-| Page patterns in the tools | Partly | #63 |
+| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex. The other tools partly | #63, first group in v1.17.0 |
 | Automatic checks | No | #64 |
 
 Update this table when an issue is done.
@@ -250,6 +250,7 @@ Sizes `sm` and `md`. `type="button"` unless it submits. Icon before the text.
 Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and `title`. It is the `title` of the browser, not our `Tooltip`: the text only repeats the name, and dozens of tooltips in tables would each need their own listeners. `CopyButton` copies, shows a check for 2 seconds and announces the result through the toast. It is disabled without a value and reports a failure. `hasText` shows its label.
 
 - Do: use icons without text only for copy, close, delete, reset, share, search, menu and previous or next.
+- Do: name what is copied if there are several copy buttons: `label` with `common.copyItem` ("Copy Host").
 - Don't: hide the text of any other button on mobile.
 
 ### Field, Input and Textarea
@@ -278,16 +279,22 @@ Switch between views of the same result (body and headers, summary and details).
 
 - Checkbox: an option that is on or off. Box 16px, `border-control`, checked `bg-accent`. The label belongs to the target.
 - Radio: one of several options with explanations. One tab stop, arrows move. The group has a visible label.
-- Switch: only for turning a step or feature on, `role="switch"` with a name.
+- Switch: only for turning a step or feature on, `role="switch"` with its visible label as name. The knob stands left when off and right when on, so the state does not depend on colour.
 - Always the shared component, never a styled raw input.
 
 ### Panel and ActionBar
 
-`Panel`: `bg-surface border-line rounded-lg`, optional header with `h2` on the left and actions on the right. `ActionBar` holds options on the left (`children`) and buttons on the right (`actions`) and wraps on small screens. Not sticky, except for the run bar of request tools.
+`Panel`: `bg-surface border-line rounded-lg`, optional header in `surface-muted` with `h2` (`headingLevel={3}` inside a section) and a short state (`summary`, such as a `Badge`) on the left and actions of size `sm` on the right. The content has `p-3`; `contentClassName` replaces it, for example for a table that scrolls inside. `ActionBar` holds options on the left (`children`) and buttons on the right (`actions`) and wraps on small screens. Not sticky, except for the run bar of request tools.
 
 ### EditorPanel and ResultPanel
 
 Label in the header, connected with the editor. Copy and download in the header of the result. Tab must be able to leave the editor: Escape, then Tab. The state is shown by an icon and text, not only by the colour of the border. Size changes by drag also work with arrow keys.
+
+- `file` of `EditorPanel` adds the button "Choose File" to the header, with accepted types and limit as `title`. The whole panel accepts a dropped file and shows an `accent` outline meanwhile. Dragged text still goes to the position of the pointer. The logic is in `useFileLoader`; `FileInput` with its drop area is only for the studios and for tools that #63 has not changed yet.
+- `download` of `ResultPanel` adds the download button.
+- Text in a highlighted range uses `foreground`.
+
+`ResizablePanels` puts two panels side by side with a handle between them. New uses set `splitFrom="xl"`; the default `lg` is only for API Tester until its turn in #63.
 
 ### Dialog, ConfirmDialog, Drawer
 
@@ -296,6 +303,7 @@ Built on `useDialog`: `role="dialog"`, `aria-modal`, name from its title, focus 
 - Widths: `max-w-md` for questions, `max-w-2xl` for lists and forms.
 - `ConfirmDialog` for deleting several things or losing work: names what is lost, focus starts on cancel, the danger button repeats the verb. No `window.confirm` and no button that has to be clicked twice.
 - `Drawer` from the right for history, from the left for navigation.
+- `ShareModal` names secrets in the data, never their values. "Copy without secrets" is then the primary action, "Copy with secrets" is `secondary`, and the focus starts on the dialog, so that Enter shares nothing.
 - Deleting one item needs no question if the toast offers undo.
 - Saved presets use `PresetDialog`, lists of earlier requests `HistoryDrawer` with `HistoryRow`. Both ask before they delete everything.
 
@@ -342,6 +350,7 @@ Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The t
 | Studio | image-studio, video-studio | Steps in the right panel, each a `Disclosure` with a `Switch` | "Export" at the bottom of the panel, always visible | Preview on the left. Progress and cancel at the export button |
 
 - The input is empty at the start and offers "Example" where a format is expected.
+- From `xl` the Wide converter (yaml) has the input with its `ActionBar` in the left column and the result in the right one. The result column has one height for all states: `ErrorBanner` (`shrink-0`) above the panel (`min-h-24 flex-1`).
 - The file selection is a button in the header of the input, and the whole input accepts a dropped file. A large drop area is only for the studio.
 - Shortcuts are listed in tooltips and in the help. They never are the only way.
 - Links to other tools ("Open in ...") are `secondary` buttons in the header of the result.

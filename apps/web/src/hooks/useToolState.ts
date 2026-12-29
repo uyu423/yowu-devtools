@@ -15,6 +15,7 @@ import {
   measureShareHash,
   readSharePayload,
 } from '@/lib/shareUrl';
+import type { WithoutSecrets } from '@/lib/secrets';
 
 interface StoredToolState<T> {
   state: T;
@@ -121,6 +122,11 @@ export function useToolState<T extends object>(
      * the state is written on every change. Define it outside of the component.
      */
     storedStateFilter?: (state: T) => Partial<T>;
+    /**
+     * Takes secrets out of the shared part of the state. If there are any, the user
+     * chooses in the share dialog whether the link contains them.
+     */
+    removeSecrets?: (shared: Partial<T>) => WithoutSecrets<Partial<T>>;
   }
 ) {
   const { t } = useI18n();
@@ -205,19 +211,33 @@ export function useToolState<T extends object>(
     setAndPersist(base);
   }, [defaultState, setAndPersist]);
 
-  // Generate share URL without copying/sharing
-  const generateShareUrl = useCallback(() => {
-    const stateToShare = options?.shareStateFilter
+  /** The shared part of the state, with and without its secrets */
+  const readSharedState = useCallback(() => {
+    const shared: Partial<T> = options?.shareStateFilter
       ? options.shareStateFilter(state)
       : state;
-    const hash = buildShareHash({ v: 1, tool: toolId, state: stateToShare });
+    const { state: safe, secrets } = options?.removeSecrets?.(shared) ?? {
+      state: shared,
+      secrets: [],
+    };
+    return { shared, safe: secrets.length > 0 ? safe : shared, secrets };
+  }, [state, options]);
+
+  // Generate share URL without copying/sharing. Secrets are only in it on request.
+  const generateShareUrl = useCallback((includeSecrets = false) => {
+    const { shared, safe } = readSharedState();
+    const hash = buildShareHash({
+      v: 1,
+      tool: toolId,
+      state: includeSecrets ? shared : safe,
+    });
     return `${window.location.origin}${location.pathname}${hash}`;
-  }, [location.pathname, state, toolId, options]);
+  }, [location.pathname, toolId, readSharedState]);
 
   // Copy share link to clipboard (PC)
-  const copyShareLink = useCallback(async () => {
+  const copyShareLink = useCallback(async (includeSecrets = false) => {
     try {
-      const shareUrl = generateShareUrl();
+      const shareUrl = generateShareUrl(includeSecrets);
       await writeToClipboard(shareUrl);
       toast.success(t('common.shareLinkCopied'));
       return shareUrl;
@@ -229,9 +249,9 @@ export function useToolState<T extends object>(
   }, [generateShareUrl, t]);
 
   // Share via Web Share API (mobile)
-  const shareViaWebShare = useCallback(async () => {
+  const shareViaWebShare = useCallback(async (includeSecrets = false) => {
     try {
-      const shareUrl = generateShareUrl();
+      const shareUrl = generateShareUrl(includeSecrets);
       const tool = getToolById(toolId);
       const toolTitle = tool?.title || toolId;
 
@@ -266,33 +286,40 @@ export function useToolState<T extends object>(
 
   // Get share state info (for ShareModal)
   const getShareStateInfo = useCallback(() => {
-    const stateToShare = options?.shareStateFilter
-      ? options.shareStateFilter(state)
-      : state;
+    const { shared, safe, secrets } = readSharedState();
 
-    const includedFields = Object.keys(stateToShare);
+    const includedFields = Object.keys(shared);
     const excludedFields = options?.shareStateFilter
-      ? Object.keys(state).filter((key) => !(key in stateToShare))
+      ? Object.keys(state).filter((key) => !(key in shared))
       : [];
 
     // Calculate share URL length
-    const { length, isMinimum } = measureShareHash(
-      { v: 1, tool: toolId, state: stateToShare },
-      MAX_SHARE_URL_LENGTH
-    );
-    const urlLength = window.location.origin.length + location.pathname.length + length;
-    const isUrlTooLong = urlLength > MAX_SHARE_URL_LENGTH;
+    const measure = (stateToShare: Partial<T>) => {
+      const { length, isMinimum } = measureShareHash(
+        { v: 1, tool: toolId, state: stateToShare },
+        MAX_SHARE_URL_LENGTH
+      );
+      const urlLength =
+        window.location.origin.length + location.pathname.length + length;
+      return {
+        urlLength,
+        isUrlLengthMinimum: isMinimum || undefined,
+        isUrlTooLong: urlLength > MAX_SHARE_URL_LENGTH,
+      };
+    };
 
     return {
       includedFields,
       excludedFields,
-      stateToShare,
-      urlLength,
-      isUrlLengthMinimum: isMinimum || undefined,
+      stateToShare: safe,
+      ...measure(safe),
       maxUrlLength: MAX_SHARE_URL_LENGTH,
-      isUrlTooLong,
+      ...(secrets.length > 0 && {
+        secrets,
+        isTooLongWithSecrets: measure(shared).isUrlTooLong,
+      }),
     };
-  }, [state, options, toolId, location.pathname]);
+  }, [state, options, toolId, location.pathname, readSharedState]);
 
   const applyState = useCallback(
     (partial: Partial<T>) => {

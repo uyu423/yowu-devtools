@@ -54,7 +54,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: 'What happens to my input?',
-        answer: `${PRIVACY['en-US'].input} Your browser or the extension sends each request directly to the server you enter, with everything you put into it. A link made with “Share State” contains the address, headers and body, including tokens. ${PRIVACY['en-US'].site}`,
+        answer: `${PRIVACY['en-US'].input} Your browser or the extension sends each request directly to the server you enter, with everything you put into it. A link made with “Share State” contains the address, parameters, headers and body. ${PRIVACY['en-US'].secrets} ${PRIVACY['en-US'].site}`,
       },
     ],
   },
@@ -101,7 +101,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
-        answer: `${PRIVACY['ko-KR'].input} 요청은 브라우저나 확장 프로그램이 입력한 서버로 직접 보내며, 요청에 넣은 내용이 모두 그 서버로 전송됩니다. ‘상태 공유’로 만든 링크에는 토큰을 포함한 헤더와 주소, 바디가 들어 있습니다. ${PRIVACY['ko-KR'].site}`,
+        answer: `${PRIVACY['ko-KR'].input} 요청은 브라우저나 확장 프로그램이 입력한 서버로 직접 보내며, 요청에 넣은 내용이 모두 그 서버로 전송됩니다. ‘상태 공유’로 만든 링크에는 주소, 파라미터, 헤더, 바디가 들어 있습니다. ${PRIVACY['ko-KR'].secrets} ${PRIVACY['ko-KR'].site}`,
       },
     ],
   },
@@ -148,7 +148,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '入力した内容はどう扱われますか？',
-        answer: `${PRIVACY['ja-JP'].input}リクエストは、ブラウザまたは拡張機能が入力先のサーバーに直接送り、入力した内容はすべてそのサーバーに届きます。「状態を共有」で作ったリンクには、アドレス、トークンを含むヘッダー、ボディが入ります。${PRIVACY['ja-JP'].site}`,
+        answer: `${PRIVACY['ja-JP'].input}リクエストは、ブラウザまたは拡張機能が入力先のサーバーに直接送り、入力した内容はすべてそのサーバーに届きます。「状態を共有」で作ったリンクには、アドレス、パラメータ、ヘッダー、ボディが入ります。${PRIVACY['ja-JP'].secrets}${PRIVACY['ja-JP'].site}`,
       },
     ],
   },
@@ -195,7 +195,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '我输入的内容会怎样处理？',
-        answer: `${PRIVACY['zh-CN'].input}请求由浏览器或扩展程序直接发送到您输入的服务器，您填写的全部内容都会到达该服务器。用“分享状态”生成的链接包含地址、请求头（包括令牌）和请求体。${PRIVACY['zh-CN'].site}`,
+        answer: `${PRIVACY['zh-CN'].input}请求由浏览器或扩展程序直接发送到您输入的服务器，您填写的全部内容都会到达该服务器。用“分享状态”生成的链接包含地址、参数、请求头和请求体。${PRIVACY['zh-CN'].secrets}${PRIVACY['zh-CN'].site}`,
       },
     ],
   },
@@ -242,7 +242,7 @@ export const apiTesterHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía cada solicitud directamente al servidor que indiques, con todo lo que hayas puesto en ella. Un enlace creado con «Compartir estado» contiene la dirección, los encabezados y el cuerpo, incluidos los tokens. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía cada solicitud directamente al servidor que indiques, con todo lo que hayas puesto en ella. Un enlace creado con «Compartir estado» contiene la dirección, los parámetros, los encabezados y el cuerpo. ${PRIVACY['es-ES'].secrets} ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

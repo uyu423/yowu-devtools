@@ -79,11 +79,14 @@ function isWindowsPrompt(input: string): boolean {
 }
 
 /** Resolves ^ outside quotes: an escape character, or a line continuation */
-function resolveCarets(input: string): string {
+function resolveCarets(input: string): { text: string; positions: number[] } {
   let result = '';
+  /** Where each character of the result comes from */
+  const positions: number[] = [];
   let inQuotes = false;
   for (let i = 0; i < input.length; i++) {
     const char = input[i];
+    positions[result.length] = i;
     if (char === '^' && !inQuotes) {
       const continuation = /^\^[ \t]*\r?\n(\r?\n)?/.exec(input.slice(i));
       if (continuation) {
@@ -98,7 +101,8 @@ function resolveCarets(input: string): string {
     if (char === '"') inQuotes = !inQuotes;
     result += char;
   }
-  return result;
+  positions[result.length] = input.length;
+  return { text: result, positions };
 }
 
 /**
@@ -108,16 +112,35 @@ function resolveCarets(input: string): string {
  * @returns Array of tokens
  */
 export function tokenize(input: string): Token[] {
+  return scan(input).tokens;
+}
+
+/** Where a word stands in the input, with its quotes and escape characters */
+interface Range {
+  start: number;
+  end: number;
+}
+
+function scan(input: string): {
+  tokens: Token[];
+  ranges: Range[];
+  windows: boolean;
+} {
   const windows = isWindowsPrompt(input);
-  const text = windows ? resolveCarets(input) : input;
+  const { text, positions } = windows
+    ? resolveCarets(input)
+    : { text: input, positions: null };
   const tokens: Token[] = [];
+  const ranges: Range[] = [];
   let word: Token | null = null;
+  let wordStart = 0;
   let i = 0;
 
   const append = (value: string, quoteType?: Token['quoteType']) => {
     if (!word) {
       word = { value: '', quoted: false };
       tokens.push(word);
+      ranges.push({ start: wordStart, end: wordStart });
     }
     word.value += value;
     if (quoteType) {
@@ -164,6 +187,7 @@ export function tokenize(input: string): Token[] {
   while (i < text.length) {
     const char = text[i];
     const next = text[i + 1];
+    if (!word) wordStart = i;
 
     if (/\s/.test(char)) {
       word = null;
@@ -184,7 +208,8 @@ export function tokenize(input: string): Token[] {
       append(decodeAnsiC(content), "'");
       i += content.length + 3;
     } else if (char === '$' && next === '"') {
-      i++; // Translated string: same as plain double quotes
+      append('', '"'); // Translated string: same as plain double quotes
+      i++;
     } else if (char === '\\' && next !== undefined) {
       const continuation = /^\\\s*\n/.exec(text.slice(i));
       if (continuation) {
@@ -203,9 +228,65 @@ export function tokenize(input: string): Token[] {
     } else {
       appendUnescaped();
     }
+    if (word) ranges[ranges.length - 1].end = i;
   }
 
-  return tokens;
+  return {
+    tokens,
+    ranges: positions
+      ? ranges.map(({ start, end }) => ({
+          start: positions[start],
+          end: positions[end],
+        }))
+      : ranges,
+    windows,
+  };
+}
+
+/** Quotes a word so that tokenize() reads the same value again */
+function quote(value: string, windows: boolean, expands = false): string {
+  if (windows) {
+    const escaped = value
+      .replace(/["\\]/g, '\\$&')
+      .replace(/["&|<>^%]/g, '^$&')
+      .replace(/\r?\n/g, '^\n\n');
+    return `^"${escaped}^"`;
+  }
+  // Single quotes would turn a variable into text
+  if (expands) return `"${value.replace(/["\\]/g, '\\$&')}"`;
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+/**
+ * Replace words of a command and leave everything else as it was written.
+ *
+ * @param replaceWords - Returns the value of each word, new or as before
+ * @param replaceComment - Returns the text of a comment, new or as before
+ */
+export function rewriteWords(
+  input: string,
+  replaceWords: (tokens: Token[]) => string[],
+  replaceComment: (comment: string) => string
+): string {
+  const { tokens, ranges, windows } = scan(input);
+  const values = replaceWords(tokens);
+  const copyGap = (start: number, end?: number) =>
+    input
+      .slice(start, end)
+      .replace(/#(.*)/g, (_, comment) => `#${replaceComment(comment)}`);
+
+  let result = '';
+  let position = 0;
+  tokens.forEach(({ value, expands }, index) => {
+    const { start, end } = ranges[index];
+    result += copyGap(position, start);
+    result +=
+      values[index] === value
+        ? input.slice(start, end)
+        : quote(values[index], windows, expands);
+    position = end;
+  });
+  return result + copyGap(position);
 }
 
 function endsInWindowsPath(word: Token | null): boolean {

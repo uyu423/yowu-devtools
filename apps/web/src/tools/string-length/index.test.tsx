@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
@@ -89,6 +89,13 @@ describe('statistics', () => {
     ).toHaveLength(1234);
   });
 
+  it('writes numbers in the language of the page', () => {
+    seed({ input: 'x'.repeat(12345) });
+    renderApp(<stringLengthTool.Component />, '/es-ES/string-length/');
+    // Characters, characters without spaces and bytes
+    expect(screen.getAllByText('12.345', { selector: 'p' })).toHaveLength(3);
+  });
+
   it('brings the sample text back', async () => {
     seed({ input: 'mine' });
     const { user } = renderApp(<stringLengthTool.Component />);
@@ -102,7 +109,7 @@ describe('file upload', () => {
   it('opens the file picker from the button', async () => {
     const { user } = renderApp(<stringLengthTool.Component />);
     const click = vi.spyOn(fileInput(), 'click').mockReturnValue();
-    await user.click(screen.getByRole('button', { name: 'Upload File' }));
+    await user.click(screen.getByRole('button', { name: 'Choose File' }));
     expect(click).toHaveBeenCalledOnce();
   });
 
@@ -137,15 +144,15 @@ describe('file upload', () => {
   });
 
   it('reports a file that cannot be read', async () => {
-    vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (
-      this: FileReader
-    ) {
-      this.onerror?.(new ProgressEvent('error') as ProgressEvent<FileReader>);
-    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const file = new File(['x'], 'bad.txt');
+    file.text = () => Promise.reject(new Error('unreadable'));
     seed({ input: 'kept' });
     const { user } = renderApp(<stringLengthTool.Component />);
-    await user.upload(fileInput(), new File(['x'], 'bad.txt'));
-    expect(toast.error).toHaveBeenCalledWith('Failed to read file');
+    await user.upload(fileInput(), file);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Failed to read file')
+    );
     expect(editor().value).toBe('kept');
   });
 });
@@ -207,7 +214,9 @@ describe('loading from a URL', () => {
     const { user } = await openDialog();
     await user.type(urlField(), 'https://example.com/a.txt');
     await user.click(loadButton());
-    expect(await screen.findByText(details)).toBeTruthy();
+    // In the dialog, where the address can be corrected
+    const alert = await within(screen.getByRole('dialog')).findByRole('alert');
+    expect(within(alert).getByText(details)).toBeTruthy();
     expect(toast.error).toHaveBeenCalledWith('Failed to load from URL.');
     expect(editor().value).toBe('kept');
   });

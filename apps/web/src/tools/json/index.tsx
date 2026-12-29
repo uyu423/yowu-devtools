@@ -1,13 +1,20 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { ListTree, Rows4, Text, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  Infinity as InfinityIcon,
+  ListTree,
+  Maximize2,
+  Minimize2,
+  Rows4,
+  Text,
+} from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { FileInput } from '@/components/common/FileInput';
 import { FileDownload } from '@/components/common/FileDownload';
+import { Panel } from '@/components/common/Panel';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ResizablePanels } from '@/components/common/ResizablePanels';
@@ -15,6 +22,7 @@ import { JsonTreeView } from '@/components/common/JsonTreeView';
 import { LargeTextView } from '@/components/common/LargeTextView';
 import { getMimeType } from '@/lib/fileUtils';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
@@ -25,7 +33,6 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useTextSearch } from '@/hooks/useTextSearch';
@@ -68,6 +75,25 @@ const MAX_STORED_INPUT_LENGTH = 1_000_000;
 const withoutLargeInput = (state: JsonToolState): JsonToolState =>
   state.input.length > MAX_STORED_INPUT_LENGTH ? { ...state, input: '' } : state;
 
+/** Texts of each view */
+const VIEWS = {
+  tree: {
+    title: 'tool.json.treeView',
+    copy: 'tool.json.copyJson',
+    copied: 'tool.json.copiedJson',
+  },
+  pretty: {
+    title: 'tool.json.prettyJson',
+    copy: 'tool.json.copyPrettyJson',
+    copied: 'tool.json.copiedPrettyJson',
+  },
+  minified: {
+    title: 'tool.json.minifiedJson',
+    copy: 'tool.json.copyMinifiedJson',
+    copied: 'tool.json.copiedMinifiedJson',
+  },
+};
+
 interface ParseResult {
   formatted: string;
   minified: string;
@@ -77,7 +103,6 @@ interface ParseResult {
 
 const JsonTool: React.FC = () => {
   const { t } = useI18n();
-  const resolvedTheme = useResolvedTheme();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<JsonToolState>('json', DEFAULT_STATE, {
       // Exclude 'search' field as it's UI-only state
@@ -103,7 +128,7 @@ const JsonTool: React.FC = () => {
     getShareStateInfo,
     toolName: t('tool.json.title'),
   });
-  
+
   const [isRightPanelExpanded, setIsRightPanelExpanded] = React.useState(false);
   const debouncedInput = useDebouncedValue(state.input, 300);
 
@@ -113,7 +138,6 @@ const JsonTool: React.FC = () => {
     [state.input]
   );
 
-  const isDark = resolvedTheme === 'dark';
   const expandLevel = state.expandLevel ?? Infinity;
 
   const workerRequest = useMemo(() => {
@@ -177,31 +201,101 @@ const JsonTool: React.FC = () => {
     [parseResult.lines, parseResult.formatted]
   );
   const isMinified = state.viewMode === 'minified';
+  const shownText = isMinified ? parseResult.minified : parseResult.formatted;
   const {
     search,
     position: searchPosition,
     count: matchCount,
     isSearching,
     move: moveToMatch,
-  } = useTextSearch(isMinified ? parseResult.minified : parseResult.formatted, state.search);
-  // The result scrolls inside its panel, which never gets taller than the window
-  const resultClassName = cn(
-    'flex-1 min-h-0 mx-px mb-4 px-4',
-    isRightPanelExpanded ? 'max-h-[85dvh]' : 'max-h-[70dvh]'
-  );
+  } = useTextSearch(shownText, state.search);
 
   const hasInput = Boolean(state.input.trim());
   // Every valid document has text, even if its value is 0, false, null or ""
   const isValid = !!parseResult.formatted && !parseResult.error;
+  const view = VIEWS[state.viewMode];
+  /** The result scrolls inside its panel */
+  const resultClassName = 'min-h-0 flex-1 px-3 py-2';
 
-  const expandButton = (
-    <IconButton
-      icon={isRightPanelExpanded ? Minimize2 : Maximize2}
-      label={t(
-        isRightPanelExpanded ? 'common.exitFullscreen' : 'common.fullscreen'
-      )}
-      onClick={() => setIsRightPanelExpanded(!isRightPanelExpanded)}
-    />
+  const options = (
+    <ActionBar className="shrink-0 gap-x-4 gap-y-2 p-2">
+      <SegmentedControl
+        label={t('common.view')}
+        size="sm"
+        options={[
+          {
+            value: 'tree',
+            label: t('tool.json.viewTree'),
+            icon: <ListTree aria-hidden className="size-4" />,
+          },
+          {
+            value: 'pretty',
+            label: t('tool.json.viewPretty'),
+            icon: <Rows4 aria-hidden className="size-4" />,
+          },
+          {
+            value: 'minified',
+            label: t('tool.json.viewMinified'),
+            icon: <Text aria-hidden className="size-4" />,
+          },
+        ]}
+        value={state.viewMode}
+        onChange={(viewMode) => updateState({ viewMode })}
+      />
+      <div className="flex items-center gap-2">
+        <OptionLabel tooltip={t('tool.json.indentTooltip')}>
+          {t('common.indent')}
+        </OptionLabel>
+        <Select
+          label={t('common.indent')}
+          value={String(state.indent) as '2' | '4'}
+          onChange={(val) => updateState({ indent: Number(val) as 2 | 4 })}
+          options={[
+            { value: '2', label: t('common.spaces2') },
+            { value: '4', label: t('common.spaces4') },
+          ]}
+        />
+      </div>
+      <CheckboxWithLabel
+        checked={state.sortKeys}
+        onChange={(checked) => updateState({ sortKeys: checked })}
+        useTransitionOnChange
+        label={t('tool.json.sortKeys')}
+        help={t('tool.json.sortKeysTooltip')}
+      />
+      <div className="flex flex-wrap items-center gap-x-2">
+        <OptionLabel tooltip={t('tool.json.treeDepthTooltip')}>
+          {t('tool.json.treeDepth')}
+        </OptionLabel>
+        <input
+          type="range"
+          aria-label={t('tool.json.treeDepth')}
+          min={1}
+          max={6}
+          value={Math.min(expandLevel, 6)}
+          onChange={(e) => updateState({ expandLevel: Number(e.target.value) })}
+          className={cn(
+            'h-6 w-24 cursor-pointer rounded-sm accent-accent',
+            FOCUS_RING
+          )}
+        />
+        <span className="min-w-[2ch] text-right text-xs text-muted tabular-nums">
+          {expandLevel === Infinity ? '∞' : expandLevel}
+        </span>
+        <IconButton
+          icon={InfinityIcon}
+          size="sm"
+          label={
+            expandLevel === Infinity
+              ? t('tool.json.setToLevel').replace('{n}', '6')
+              : t('tool.json.expandAllLevels')
+          }
+          onClick={() =>
+            updateState({ expandLevel: expandLevel === Infinity ? 6 : null })
+          }
+        />
+      </div>
+    </ActionBar>
   );
 
   return (
@@ -219,252 +313,148 @@ const JsonTool: React.FC = () => {
         initialLeftWidth={50}
         minLeftWidth={25}
         maxLeftWidth={75}
+        splitFrom="xl"
         expandRightPanel={isRightPanelExpanded}
         // A height of its own, so that a long result scrolls and the ad below stays
         className={cn(
-          'lg:flex-none',
-          isRightPanelExpanded ? 'lg:h-[85dvh]' : 'lg:h-[max(28rem,56dvh)]'
+          'flex-none',
+          isRightPanelExpanded ? 'xl:h-[85dvh]' : 'xl:h-[max(34rem,68dvh)]'
         )}
         leftPanel={
-          <div className="flex flex-col flex-1 min-h-0">
-            <div className="mb-3 flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400 shrink-0">
-              <div className="flex items-center gap-2">
-                <OptionLabel tooltip={t('tool.json.indentTooltip')}>
-                  {t('common.indent')}
-                </OptionLabel>
-                <Select
-                  label={t('common.indent')}
-                  value={String(state.indent) as '2' | '4'}
-                  onChange={(val) => updateState({ indent: Number(val) as 2 | 4 })}
-                  options={[
-                    { value: '2', label: t('common.spaces2') },
-                    { value: '4', label: t('common.spaces4') },
-                  ]}
-                  size="sm"
-                />
-              </div>
-
-              <CheckboxWithLabel
-                checked={state.sortKeys}
-                onChange={(checked) => updateState({ sortKeys: checked })}
-                useTransitionOnChange
-                label={t('tool.json.sortKeys')}
-                help={t('tool.json.sortKeysTooltip')}
-              />
-
-              <div className="flex flex-wrap items-center gap-2">
-                <OptionLabel tooltip={t('tool.json.treeDepthTooltip')}>
-                  {t('tool.json.treeDepth')}
-                </OptionLabel>
-                <input
-                  type="range"
-                  aria-label={t('tool.json.treeDepth')}
-                  min={1}
-                  max={6}
-                  value={Math.min(expandLevel, 6)}
-                  onChange={(e) => {
-                    const value = Number(e.target.value);
-                    updateState({ expandLevel: value });
-                  }}
-                />
-                <span className="tabular-nums text-xs text-gray-500 dark:text-gray-400 min-w-[3ch] text-right">
-                  {expandLevel === Infinity ? '∞' : expandLevel}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateState({
-                      expandLevel: expandLevel === Infinity ? 6 : null,
-                    })
-                  }
-                  className={`text-xs px-2 py-0.5 rounded-sm transition ${
-                    expandLevel === Infinity
-                      ? 'bg-blue-600 dark:bg-blue-700 text-white'
-                      : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30'
-                  }`}
-                  title={
-                    expandLevel === Infinity
-                      ? t('tool.json.setToLevel').replace('{n}', '6')
-                      : t('tool.json.expandAllLevels')
-                  }
-                >
-                  ∞
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 min-h-0 flex flex-col">
-              <EditorPanel
-                title={t('tool.json.inputTitle')}
-                value={state.input}
-                onChange={(val) => updateState({ input: val })}
-                mode="json"
-                placeholder={t('tool.json.inputPlaceholder')}
-                status={hasInput && parseResult.error ? 'error' : 'default'}
-                className="flex-1 min-h-[140px] lg:min-h-0"
-              />
-              <p
-                role="status"
-                className="mt-2 text-xs text-gray-500 dark:text-gray-400 empty:hidden"
-              >
-                {state.input.length > MAX_STORED_INPUT_LENGTH && t('tool.json.inputNotSaved')}
-              </p>
-              <div className="mt-3">
-                <FileInput
-                  onFileLoad={(content) => {
-                    updateState({ input: content });
-                  }}
-                  accept=".json,application/json"
-                  maxSize={MAX_FILE_SIZE}
-                  className="w-full"
-                />
-              </div>
-            </div>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <EditorPanel
+              title={t('tool.json.inputTitle')}
+              value={state.input}
+              onChange={(val) => updateState({ input: val })}
+              mode="json"
+              placeholder={t('tool.json.inputPlaceholder')}
+              status={hasInput && parseResult.error ? 'error' : 'default'}
+              file={{
+                onLoad: (content) => updateState({ input: content }),
+                accept: '.json,application/json',
+                maxSize: MAX_FILE_SIZE,
+              }}
+              className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
+            />
+            <p role="status" className="mt-2 text-xs text-muted empty:hidden">
+              {state.input.length > MAX_STORED_INPUT_LENGTH && t('tool.json.inputNotSaved')}
+            </p>
           </div>
         }
         rightPanel={
           <div
             className={cn(
-              'flex flex-col lg:h-auto lg:min-h-0 lg:flex-1',
-              isRightPanelExpanded ? 'h-[85dvh]' : 'h-[28rem]'
+              'flex min-h-0 flex-1 flex-col gap-3',
+              isRightPanelExpanded && 'h-[85dvh] flex-none xl:h-auto xl:flex-1'
             )}
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <SegmentedControl
-                label={t('common.view')}
-                options={[
-                  {
-                    value: 'tree',
-                    label: t('tool.json.viewTree'),
-                    icon: <ListTree aria-hidden className="size-4" />,
-                  },
-                  {
-                    value: 'pretty',
-                    label: t('tool.json.viewPretty'),
-                    icon: <Rows4 aria-hidden className="size-4" />,
-                  },
-                  {
-                    value: 'minified',
-                    label: t('tool.json.viewMinified'),
-                    icon: <Text aria-hidden className="size-4" />,
-                  },
-                ]}
-                value={state.viewMode}
-                onChange={(viewMode) => updateState({ viewMode })}
-              />
-              <SearchBar
-                query={state.search}
-                onQueryChange={(value) => updateState({ search: value })}
-                position={searchPosition}
-                count={matchCount}
-                isSearching={isSearching || isProcessing || !isValid}
-                onMove={moveToMatch}
-              />
-            </div>
-
-            <div className="flex-1 min-h-0 flex flex-col rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner overflow-hidden">
-              {!hasInput && (
-                <EmptyState className="flex-1">
-                  {t('tool.json.pasteJsonHint')}
-                </EmptyState>
+            {options}
+            {/* One height with and without an error */}
+            <div
+              className={cn(
+                'flex flex-col gap-3 xl:h-auto xl:min-h-0 xl:flex-1',
+                isRightPanelExpanded ? 'min-h-0 flex-1' : 'h-96'
               )}
-              {isProcessing && (
-                <Spinner
-                  label={t('tool.json.processingLargeJson')}
-                  className="p-4"
+            >
+              {!isProcessing && parseResult.error && (
+                <ErrorBanner
+                  className="shrink-0"
+                  message={t('tool.json.jsonParsingFailed')}
+                  details={parseResult.error}
                 />
               )}
-              {!isProcessing && parseResult.error && (
-                <div className="p-4">
-                  <ErrorBanner
-                    message={t('tool.json.jsonParsingFailed')}
-                    details={parseResult.error}
+              <Panel
+                title={isValid ? t(view.title) : t('common.result')}
+                className="min-h-0 flex-1"
+                contentClassName="flex flex-col"
+                actions={
+                  <>
+                    <FileDownload
+                      content={parseResult.formatted}
+                      fileName="output.json"
+                      mimeType={getMimeType('json')}
+                      disabled={!isValid}
+                      size="sm"
+                      className="my-0.5 px-2 pointer-coarse:min-h-11"
+                    >
+                      {t('tool.json.downloadPretty')}
+                    </FileDownload>
+                    <FileDownload
+                      content={parseResult.minified}
+                      fileName="output.min.json"
+                      mimeType={getMimeType('json')}
+                      disabled={!isValid}
+                      size="sm"
+                      className="my-0.5 px-2 pointer-coarse:min-h-11"
+                    >
+                      {t('tool.json.downloadMinified')}
+                    </FileDownload>
+                    <CopyButton
+                      value={shownText}
+                      label={t(view.copy)}
+                      message={t(view.copied)}
+                      disabled={!isValid}
+                      size="sm"
+                      className="pointer-coarse:size-11"
+                    />
+                    <IconButton
+                      icon={isRightPanelExpanded ? Minimize2 : Maximize2}
+                      label={t(
+                        isRightPanelExpanded
+                          ? 'common.exitFullscreen'
+                          : 'common.fullscreen'
+                      )}
+                      size="sm"
+                      onClick={() =>
+                        setIsRightPanelExpanded(!isRightPanelExpanded)
+                      }
+                    />
+                  </>
+                }
+              >
+                <div className="shrink-0 border-b border-line px-3 py-1.5">
+                  <SearchBar
+                    query={state.search}
+                    onQueryChange={(value) => updateState({ search: value })}
+                    position={searchPosition}
+                    count={matchCount}
+                    isSearching={isSearching || isProcessing || !isValid}
+                    onMove={moveToMatch}
                   />
                 </div>
-              )}
-              {isValid &&
-                state.viewMode === 'tree' && (
-                  <div className="flex flex-col flex-1 min-h-0">
-                    <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {t('tool.json.treeView')}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <CopyButton
-                          value={parseResult.formatted}
-                          label={t('tool.json.copyJson')}
-                          message={t('tool.json.copiedJson')}
-                        />
-                        {expandButton}
-                      </div>
-                    </div>
+                {!hasInput && (
+                  <EmptyState className="flex-1">
+                    {t('tool.json.pasteJsonHint')}
+                  </EmptyState>
+                )}
+                {isProcessing && (
+                  <Spinner
+                    label={t('tool.json.processingLargeJson')}
+                    className="p-4"
+                  />
+                )}
+                {isValid &&
+                  (state.viewMode === 'tree' ? (
                     <JsonTreeView
                       text={parseResult.formatted}
                       lines={lines}
                       expandLevel={expandLevel}
-                      isDark={isDark}
                       search={search}
                       className={resultClassName}
                     />
-                  </div>
-                )}
-              {!parseResult.error &&
-                state.viewMode !== 'tree' &&
-                parseResult.formatted && (
-                  <div className="flex flex-col flex-1 min-h-0">
-                    <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {state.viewMode === 'pretty' ? t('tool.json.prettyJson') : t('tool.json.minifiedJson')}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <CopyButton
-                          value={isMinified ? parseResult.minified : parseResult.formatted}
-                          label={`${t('common.copy')} ${isMinified ? t('tool.json.viewMinified') : t('tool.json.viewPretty')} JSON`}
-                          message={
-                            isMinified
-                              ? t('tool.json.copiedMinifiedJson')
-                              : t('tool.json.copiedPrettyJson')
-                          }
-                        />
-                        {expandButton}
-                      </div>
-                    </div>
+                  ) : (
                     <LargeTextView
                       key={state.viewMode}
-                      text={isMinified ? parseResult.minified : parseResult.formatted}
+                      text={shownText}
                       lines={isMinified ? undefined : lines}
-                      label={isMinified ? t('tool.json.minifiedJson') : t('tool.json.prettyJson')}
+                      label={t(view.title)}
                       search={search}
                       className={resultClassName}
                     />
-                  </div>
-                )}
+                  ))}
+              </Panel>
             </div>
           </div>
-        }
-      />
-
-      <ActionBar
-        className="mt-6 shrink-0"
-        actions={
-          <>
-            <FileDownload
-              content={parseResult.formatted}
-              fileName="output.json"
-              mimeType={getMimeType('json')}
-              disabled={!isValid}
-            >
-              {t('tool.json.downloadPretty')}
-            </FileDownload>
-            <FileDownload
-              content={parseResult.minified}
-              fileName="output.min.json"
-              mimeType={getMimeType('json')}
-              disabled={!isValid}
-            >
-              {t('tool.json.downloadMinified')}
-            </FileDownload>
-          </>
         }
       />
 

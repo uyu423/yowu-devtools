@@ -369,29 +369,3 @@ export const parseResponseBody = (
 
   return { type: 'text', data: body.data };
 };
-
-/**
- * Check if a header is sensitive
- */
-export const isSensitiveHeader = (key: string): boolean => {
-  const sensitive = ['authorization', 'cookie', 'x-api-key', 'api-key', 'x-auth-token'];
-  return sensitive.includes(key.toLowerCase());
-};
-
-/**
- * Filter sensitive headers for sharing
- */
-export const filterSensitiveHeaders = (
-  headers: KeyValueItem[],
-  includeAuth = false,
-  includeCookie = false
-): KeyValueItem[] => {
-  return headers.filter(h => {
-    const key = h.key.toLowerCase();
-    if (key === 'authorization' && !includeAuth) return false;
-    if (key === 'cookie' && !includeCookie) return false;
-    if (key.includes('api-key') && !includeAuth) return false;
-    return true;
-  });
-};
-

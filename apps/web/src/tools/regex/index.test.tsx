@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
@@ -20,8 +21,14 @@ vi.mock('@/components/common/EditorPanel', () => ({
     placeholder: string;
     readOnly: boolean;
     highlights?: Highlight[];
+    title: string;
+    actions?: ReactNode;
   }) => (
     <div>
+      <div>
+        <span>{props.title}</span>
+        {props.actions}
+      </div>
       <textarea
         value={props.value}
         placeholder={props.placeholder}
@@ -76,6 +83,13 @@ const replaced = () =>
   screen
     .getByText('Replacement Result')
     .parentElement!.parentElement!.querySelector('textarea')!.value;
+const isFlagOn = (flag: string) =>
+  screen.getByRole('checkbox', { name: flag }).getAttribute('aria-checked') ===
+  'true';
+const mode = (name: 'First' | 'All') =>
+  screen.getByRole<HTMLButtonElement>('button', { name });
+const isMode = (name: 'First' | 'All') =>
+  mode(name).getAttribute('aria-pressed') === 'true';
 const marks = () =>
   Array.from(document.querySelectorAll('mark'), (mark) => [
     mark.textContent,
@@ -415,35 +429,36 @@ describe('replacement', () => {
       replacement: 'o',
     });
     await waitFor(() => expect(replaced()).toBe('bonana'));
-    await user.click(screen.getByLabelText('All'));
+    await user.click(mode('All'));
     await waitFor(() => expect(replaced()).toBe('bonono'));
-    expect(screen.getByLabelText<HTMLInputElement>('All').checked).toBe(true);
-    expect(screen.getByLabelText<HTMLInputElement>('g').checked).toBe(false);
+    expect(isMode('All')).toBe(true);
+    expect(isFlagOn('g')).toBe(false);
     expect(matches()).toEqual(['a@1']);
-    await user.click(screen.getByLabelText('First'));
+    await user.click(mode('First'));
     await waitFor(() => expect(replaced()).toBe('bonana'));
   });
 
   it('appears when enabled, follows the g flag and can be copied', async () => {
     const { user } = open('a', '', 'aa');
     expect(screen.queryByPlaceholderText(/^Enter replacement/)).toBeNull();
-    await user.click(screen.getByLabelText('Replacement Preview'));
-    await user.type(screen.getByPlaceholderText(/^Enter replacement/), 'b');
+    const toggle = screen.getByRole('switch', { name: 'Replacement Preview' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    await user.type(screen.getByLabelText('Replacement'), 'b');
     await waitFor(() => expect(replaced()).toBe('ba'));
-    const first = screen.getByLabelText<HTMLInputElement>('First');
-    const all = screen.getByLabelText<HTMLInputElement>('All');
-    expect(first.checked).toBe(true);
+    expect(isMode('First')).toBe(true);
 
     await user.click(screen.getByLabelText('g'));
     await waitFor(() => expect(replaced()).toBe('bb'));
-    expect(all.checked).toBe(true);
-    expect(first.disabled).toBe(true);
+    expect(isMode('All')).toBe(true);
+    expect(mode('First').disabled).toBe(true);
     await user.click(screen.getByTitle('Copy'));
     expect(await navigator.clipboard.readText()).toBe('bb');
 
     await user.click(screen.getByLabelText('g'));
     await waitFor(() => expect(replaced()).toBe('ba'));
-    expect(first.checked).toBe(true);
+    expect(isMode('First')).toBe(true);
   });
 });
 
@@ -453,13 +468,15 @@ describe('presets', () => {
   it('fills in the pattern, flags and example', async () => {
     const { user } = renderApp(<regexTool.Component />);
     await user.click(toggle());
-    await user.click(screen.getByTitle('Matches ISO date format'));
+    await user.click(
+      screen.getByRole('button', { name: /Matches ISO date format/ })
+    );
     expect(patternInput().value).toBe('\\d{4}-\\d{2}-\\d{2}');
-    expect(screen.getByLabelText<HTMLInputElement>('g').checked).toBe(true);
+    expect(isFlagOn('g')).toBe(true);
     expect(toast.success).toHaveBeenCalledWith(
       'Applied preset: ISO Date (YYYY-MM-DD)'
     );
-    expect(screen.queryByTitle('Matches ISO date format')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() =>
       expect(matches()).toEqual(['2024-01-15@7', '2023-12-25@19', '2025-03-08@31'])
     );
@@ -469,17 +486,32 @@ describe('presets', () => {
     const { user } = renderApp(<regexTool.Component />);
     await user.click(toggle());
     await user.click(screen.getByText('Extraction'));
-    expect(screen.getByTitle('Matches HTML tags')).toBeTruthy();
-    await user.click(patternInput());
-    expect(screen.queryByTitle('Matches HTML tags')).toBeNull();
+    expect(screen.getByText('Matches HTML tags')).toBeTruthy();
+    await user.click(screen.getByRole('dialog').parentElement!);
+    expect(screen.queryByText('Matches HTML tags')).toBeNull();
+  });
+
+  it('closes the list with Escape and returns to its button', async () => {
+    const { user } = renderApp(<regexTool.Component />);
+    await user.click(toggle());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(toggle());
   });
 });
 
 describe('pattern features', () => {
-  const summary = () => screen.queryByText(/^Pattern Features/);
+  const summary = () =>
+    screen.queryByRole('button', { name: /^Pattern Features/ });
 
-  it('explains the syntax and flags in use', () => {
-    open('(?<word>\\w+)\\k<word>[^abc]{2,3}\\p{L}(?!x)', 'giu', 'x');
+  it('explains the syntax and flags in use', async () => {
+    const { user } = open(
+      '(?<word>\\w+)\\k<word>[^abc]{2,3}\\p{L}(?!x)',
+      'giu',
+      'x'
+    );
+    expect(screen.queryByText('Character Classes')).toBeNull();
+    await user.click(summary()!);
     for (const text of [
       'Character Classes',
       'Word Character',
@@ -511,8 +543,12 @@ describe('pattern features', () => {
     ['\\^\\$', false, false],
     ['\\\\$', false, true],
     ['[\\]^]$', false, true],
-  ])('lists the anchors of %s', (pattern, start, end) => {
-    open(pattern, '', 'x');
+  ])('lists the anchors of %s', async (pattern, start, end) => {
+    const { user } = open(pattern, '', 'x');
+    // "abc" uses no syntax to explain
+    const button = summary();
+    expect(button !== null).toBe(pattern !== 'abc');
+    if (button) await user.click(button);
     expect(screen.queryByText('Start of String') !== null).toBe(start);
     expect(screen.queryByText('End of String') !== null).toBe(end);
   });
@@ -538,5 +574,5 @@ it('removes pattern and text on reset', async () => {
   await user.click(screen.getByTitle('Reset Tool'));
   expect(patternInput().value).toBe('');
   expect(textInput().value).toBe('');
-  expect(screen.getByLabelText<HTMLInputElement>('g').checked).toBe(false);
+  expect(isFlagOn('g')).toBe(false);
 });

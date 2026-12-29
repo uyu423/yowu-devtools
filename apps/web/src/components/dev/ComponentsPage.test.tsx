@@ -17,7 +17,7 @@ describe('ComponentsPage', () => {
   it('gives every control a name', () => {
     vi.spyOn(console, 'error');
     renderApp(<ComponentsPage />, PATH);
-    for (const role of ['button', 'textbox','checkbox', 'radio', 'tab']) {
+    for (const role of ['button', 'textbox', 'checkbox', 'radio', 'switch', 'tab']) {
       const controls = screen.getAllByRole(role);
       const named = screen.getAllByRole(role, { name: /\S/ });
       expect(controls.filter((control) => !named.includes(control))).toEqual([]);
@@ -35,6 +35,7 @@ describe('ComponentsPage', () => {
     ['presets', 'Presets'],
     ['no-presets', 'Presets'],
     ['history', 'History (2)'],
+    ['share-secrets', 'Share API Tester'],
   ])('opens %s by its address and returns the focus to its button', async (id, name) => {
     const { user } = renderApp(<ComponentsPage />, `${PATH}?open=${id}`);
     const dialog = screen.getByRole('dialog', { name });

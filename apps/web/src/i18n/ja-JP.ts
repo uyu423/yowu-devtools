@@ -4,6 +4,7 @@ import type { I18nResource } from './en-US';
 export const jaJP = {
   common: {
     copy: 'コピー',
+    copyItem: '{name}をコピー',
     copied: 'コピー済み',
     copyFailed: 'コピーに失敗しました',
     paste: '貼り付け',
@@ -213,6 +214,24 @@ export const jaJP = {
     urlTooLongTitle: '共有リンクが長すぎます',
     urlTooLongDescription:
       '共有リンクが長すぎます（{length}文字、最大{maxLength}文字）。共有可能なリンクを作成するには、入力データを減らしてください。',
+    secretsFound: '入力内容にパスワード、トークン、クッキーが含まれているようです。',
+    secretsTitle: '見つかった機密情報',
+    secretsDescription:
+      '機密情報を除くと、リンクには名前だけが残り、値は空になります。自分の入力内容は変わりません。機密情報を含めると、リンクを受け取った人は誰でも値を読めます。',
+    tooLongWithSecrets: '機密情報を含めると、リンクが長くなりすぎます。',
+    copyWithoutSecrets: '機密情報を除いてコピー',
+    copyWithSecrets: '機密情報を含めてコピー',
+    shareWithoutSecrets: '機密情報を除いて共有',
+    shareWithSecrets: '機密情報を含めて共有',
+    secretKind: {
+      header: 'ヘッダー',
+      parameter: 'パラメータ',
+      path: 'URLのパス',
+      cookie: 'クッキー',
+      credentials: 'ユーザー名とパスワード',
+      body: 'ボディ',
+      option: 'cURLオプション',
+    },
   },
   pwa: {
     appReadyOffline: 'アプリがオフラインで使用可能になりました',
@@ -382,11 +401,13 @@ export const jaJP = {
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
-      pasteJsonHint: '左側にJSONを貼り付けて結果を確認してください。',
+      pasteJsonHint: '入力欄にJSONを貼り付けると結果が表示されます。',
       processingLargeJson: '大きなJSONを処理中...',
       jsonParsingFailed: 'JSONパース失敗',
       copiedJson: 'JSONをコピーしました。',
       copyJson: 'JSONをコピー',
+      copyPrettyJson: 'Pretty JSONをコピー',
+      copyMinifiedJson: 'Minified JSONをコピー',
       copiedPrettyJson: 'Pretty JSONをコピーしました。',
       copiedMinifiedJson: 'Minified JSONをコピーしました。',
       downloadPretty: 'Prettyをダウンロード',
@@ -507,6 +528,7 @@ export const jaJP = {
       contextLines: 'コンテキスト',
       contextLinesTooltip: '各変更の周囲に表示する変更されていない行数。',
       expandCollapsed: '非表示の{n}行を展開',
+      collapseLines: '折りたたむ',
     },
     cron: {
       description:
@@ -768,6 +790,7 @@ export const jaJP = {
       showRawTooltip:
         'Decodeされた値と一緒にRaw (エンコードされた) 値を表示します。',
       encoded: 'エンコード済み',
+      raw: 'Raw',
       empty: '(空)',
       parsingFailed: 'パース失敗',
       noQueryStringFound:
@@ -790,6 +813,8 @@ export const jaJP = {
       flags: 'Flags',
       testText: 'テストテキスト',
       testTextPlaceholder: 'パターンにマッチさせるテキストを入力...',
+      replacement: '置換文字列',
+      replaceMode: '置換する一致',
       replacementPreview: '置換プレビュー',
       replacementPlaceholder:
         '置換文字列を入力 (グループは$1, $2, $<name>を使用)...',
@@ -816,7 +841,6 @@ export const jaJP = {
       appliedPreset: 'プリセットを適用: {name}',
       presetApplied: 'プリセットを適用: {name}',
       patternFeatures: 'パターン機能',
-      clickToExpand: 'クリックして展開',
       note: '注',
       securityNote:
         'このツールはJavaScript RegExpエンジンを使用します。複雑なパターンに注意してください。',
@@ -1108,7 +1132,6 @@ export const jaJP = {
       lines: '行数',
       bytes: 'バイト数（UTF-8）',
       statistics: '統計',
-      uploadFile: 'ファイルをアップロード',
       loadFromUrl: 'URLから読み込み',
       loadSample: 'サンプル',
       urlInputLabel: 'URLを入力',

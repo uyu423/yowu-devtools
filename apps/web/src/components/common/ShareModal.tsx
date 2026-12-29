@@ -1,12 +1,13 @@
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { useI18n } from '@/hooks/useI18nHooks';
+import type { Secret } from '@/lib/secrets';
 import { Notice } from './Notice';
 
 interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (includeSecrets: boolean) => void;
   includedFields: string[];
   excludedFields?: string[];
   isSensitive?: boolean;
@@ -21,6 +22,10 @@ interface ShareModalProps {
   maxUrlLength?: number;
   /** Whether the URL exceeds the maximum length */
   isUrlTooLong?: boolean;
+  /** Passwords, tokens and cookies in the data. The user chooses whether to share them. */
+  secrets?: Secret[];
+  /** Whether only the link without the secrets is short enough */
+  isTooLongWithSecrets?: boolean;
 }
 
 const FieldName = ({ children }: { children: string }) => (
@@ -43,21 +48,44 @@ export function ShareModal({
   isUrlLengthMinimum = false,
   maxUrlLength,
   isUrlTooLong = false,
+  secrets = [],
+  isTooLongWithSecrets = false,
 }: ShareModalProps) {
   const { t } = useI18n();
+  const hasSecrets = secrets.length > 0;
+  const confirmLabel = hasSecrets
+    ? isMobile
+      ? t('shareModal.shareWithoutSecrets')
+      : t('shareModal.copyWithoutSecrets')
+    : isMobile
+      ? t('shareModal.generateShareLink')
+      : t('shareModal.copyLink');
 
   return (
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
       title={t('shareModal.title').replace('{toolName}', toolName)}
+      description={hasSecrets ? t('shareModal.secretsFound') : undefined}
       footer={
         <>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="primary" onClick={onConfirm} disabled={isUrlTooLong}>
-            {isMobile
-              ? t('shareModal.generateShareLink')
-              : t('shareModal.copyLink')}
+          {hasSecrets && (
+            <Button
+              onClick={() => onConfirm(true)}
+              disabled={isTooLongWithSecrets}
+            >
+              {isMobile
+                ? t('shareModal.shareWithSecrets')
+                : t('shareModal.copyWithSecrets')}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            onClick={() => onConfirm(false)}
+            disabled={isUrlTooLong}
+          >
+            {confirmLabel}
           </Button>
         </>
       }
@@ -76,6 +104,24 @@ export function ShareModal({
         {isSensitive && (
           <Notice title={t('shareModal.sensitiveWarningTitle')}>
             {t('shareModal.sensitiveWarningDescription')}
+          </Notice>
+        )}
+        {hasSecrets && (
+          <Notice title={t('shareModal.secretsTitle')}>
+            <ul className="my-1 space-y-1 text-foreground">
+              {secrets.map(({ name, kind }) => (
+                <li key={`${kind} ${name}`}>
+                  <FieldName>{name}</FieldName>{' '}
+                  <span className="text-xs">
+                    ({t(`shareModal.secretKind.${kind}`)})
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p>{t('shareModal.secretsDescription')}</p>
+            {isTooLongWithSecrets && !isUrlTooLong && (
+              <p>{t('shareModal.tooLongWithSecrets')}</p>
+            )}
           </Notice>
         )}
 

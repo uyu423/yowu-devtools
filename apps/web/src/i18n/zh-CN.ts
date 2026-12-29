@@ -4,6 +4,7 @@ import type { I18nResource } from './en-US';
 export const zhCN = {
   common: {
     copy: '复制',
+    copyItem: '复制{name}',
     copied: '已复制',
     copyFailed: '复制失败',
     paste: '粘贴',
@@ -210,6 +211,24 @@ export const zhCN = {
     urlTooLongTitle: '分享链接太长',
     urlTooLongDescription:
       '分享链接太长（{length}个字符，最大{maxLength}个字符）。请减少输入数据以创建可分享的链接。',
+    secretsFound: '您输入的内容似乎包含密码、令牌或Cookie。',
+    secretsTitle: '发现的机密信息',
+    secretsDescription:
+      '不含机密信息时，链接只保留这些名称，值为空。您自己的输入不会改变。包含机密信息时，拿到链接的人都能看到这些值。',
+    tooLongWithSecrets: '包含机密信息时，链接会太长。',
+    copyWithoutSecrets: '复制（不含机密信息）',
+    copyWithSecrets: '复制（含机密信息）',
+    shareWithoutSecrets: '分享（不含机密信息）',
+    shareWithSecrets: '分享（含机密信息）',
+    secretKind: {
+      header: '请求头',
+      parameter: '参数',
+      path: 'URL路径',
+      cookie: 'Cookie',
+      credentials: '用户名和密码',
+      body: '请求体',
+      option: 'cURL选项',
+    },
   },
   pwa: {
     appReadyOffline: '应用已准备好离线使用',
@@ -373,11 +392,13 @@ export const zhCN = {
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
-      pasteJsonHint: '在左侧粘贴JSON以预览结果。',
+      pasteJsonHint: '将JSON粘贴到输入框即可查看结果。',
       processingLargeJson: '正在处理大型JSON...',
       jsonParsingFailed: 'JSON解析失败',
       copiedJson: 'JSON已复制。',
       copyJson: '复制JSON',
+      copyPrettyJson: '复制Pretty JSON',
+      copyMinifiedJson: '复制Minified JSON',
       copiedPrettyJson: 'Pretty JSON已复制。',
       copiedMinifiedJson: 'Minified JSON已复制。',
       downloadPretty: '下载Pretty',
@@ -490,6 +511,7 @@ export const zhCN = {
       contextLines: '上下文',
       contextLinesTooltip: '每个更改周围显示的未更改行数。',
       expandCollapsed: '展开隐藏的{n}行',
+      collapseLines: '收起',
     },
     cron: {
       description: '解析Cron表达式，用通俗语言解释，并预览下次执行时间。',
@@ -732,6 +754,7 @@ export const zhCN = {
       showDecodedTooltip: '显示Decode（易读）的值。',
       showRawTooltip: '在Decode值旁显示Raw（编码）值。',
       encoded: '已编码',
+      raw: 'Raw',
       empty: '(空)',
       parsingFailed: '解析失败',
       noQueryStringFound: '未找到Query String。请输入带Query参数的URL。',
@@ -752,6 +775,8 @@ export const zhCN = {
       flags: 'Flags',
       testText: '测试文本',
       testTextPlaceholder: '输入要匹配的文本...',
+      replacement: '替换文本',
+      replaceMode: '要替换的匹配',
       replacementPreview: '替换预览',
       replacementPlaceholder:
         '输入替换字符串（使用$1、$2、$<name>表示分组）...',
@@ -776,7 +801,6 @@ export const zhCN = {
       appliedPreset: '已应用预设：{name}',
       presetApplied: '已应用预设：{name}',
       patternFeatures: '模式特性',
-      clickToExpand: '点击展开',
       note: '注意',
       securityNote: '此工具使用JavaScript RegExp引擎。请注意复杂模式。',
       flagsTooltip:
@@ -1027,7 +1051,6 @@ export const zhCN = {
       lines: '行数',
       bytes: '字节数（UTF-8）',
       statistics: '统计',
-      uploadFile: '上传文件',
       loadFromUrl: '从URL加载',
       loadSample: '示例',
       urlInputLabel: '输入URL',
