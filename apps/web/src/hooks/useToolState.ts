@@ -12,6 +12,7 @@ import {
   buildShareHash,
   decodeSharePayload,
   hasSharedPayload,
+  measureShareHash,
   readSharePayload,
 } from '@/lib/shareUrl';
 
@@ -95,9 +96,15 @@ export function useToolState<T extends object>(
      * This helps reduce URL length by excluding UI-only state or large computed values.
      */
     shareStateFilter?: (state: T) => Partial<T>;
+    /**
+     * Returns what to keep for the next visit, for example without a very large input:
+     * the state is written on every change. Define it outside of the component.
+     */
+    storedStateFilter?: (state: T) => Partial<T>;
   }
 ) {
   const { t } = useI18n();
+  const storedStateFilter = options?.storedStateFilter;
   const location = useLocation();
   const [state, setState] = useState<T>(() =>
     getInitialState(toolId, defaultState, location)
@@ -163,14 +170,14 @@ export function useToolState<T extends object>(
         storeItem(
           buildToolStateKey(toolId),
           JSON.stringify({
-            state: next,
+            state: storedStateFilter ? storedStateFilter(next) : next,
             updatedAt: Date.now(),
-          } satisfies StoredToolState<T>)
+          } satisfies StoredToolState<Partial<T>>)
         );
         return next;
       });
     },
-    [toolId]
+    [toolId, storedStateFilter]
   );
 
   const resetState = useCallback(() => {
@@ -249,8 +256,11 @@ export function useToolState<T extends object>(
       : [];
 
     // Calculate share URL length
-    const shareUrl = generateShareUrl();
-    const urlLength = shareUrl.length;
+    const { length, isMinimum } = measureShareHash(
+      { v: 1, tool: toolId, state: stateToShare },
+      MAX_SHARE_URL_LENGTH
+    );
+    const urlLength = window.location.origin.length + location.pathname.length + length;
     const isUrlTooLong = urlLength > MAX_SHARE_URL_LENGTH;
 
     return {
@@ -258,10 +268,11 @@ export function useToolState<T extends object>(
       excludedFields,
       stateToShare,
       urlLength,
+      isUrlLengthMinimum: isMinimum || undefined,
       maxUrlLength: MAX_SHARE_URL_LENGTH,
       isUrlTooLong,
     };
-  }, [state, options, generateShareUrl]);
+  }, [state, options, toolId, location.pathname]);
 
   const applyState = useCallback(
     (partial: Partial<T>) => {

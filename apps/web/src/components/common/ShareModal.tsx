@@ -15,6 +15,8 @@ interface ShareModalProps {
   isMobile?: boolean;
   /** Current URL length */
   urlLength?: number;
+  /** Whether the URL is even longer than urlLength */
+  isUrlLengthMinimum?: boolean;
   /** Maximum allowed URL length */
   maxUrlLength?: number;
   /** Whether the URL exceeds the maximum length */
@@ -34,6 +36,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   toolName,
   isMobile = false,
   urlLength,
+  isUrlLengthMinimum = false,
   maxUrlLength,
   isUrlTooLong = false,
 }) => {
@@ -90,7 +93,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 </p>
                 <p className="text-xs text-red-700 dark:text-red-300 mt-1">
                   {t('shareModal.urlTooLongDescription')
-                    .replace('{length}', urlLength?.toLocaleString() ?? '0')
+                    .replace(
+                      '{length}',
+                      `${isUrlLengthMinimum ? '> ' : ''}${urlLength?.toLocaleString() ?? '0'}`
+                    )
                     .replace('{maxLength}', maxUrlLength?.toLocaleString() ?? '8000')}
                 </p>
               </div>

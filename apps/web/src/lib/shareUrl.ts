@@ -20,6 +20,27 @@ export function buildShareHash<T>(envelope: ShareEnvelope<T>): string {
   return `#${PARAM}=${compressToEncodedURIComponent(JSON.stringify(envelope))}`;
 }
 
+/** Compressing this much takes a few milliseconds, all of a large document takes seconds */
+const MEASURED_LENGTH = 100_000;
+
+/**
+ * Length of buildShareHash(). For a large state it stops as soon as the link is certainly
+ * longer than the maximum; `isMinimum` is true then.
+ */
+export function measureShareHash<T>(
+  envelope: ShareEnvelope<T>,
+  maxLength: number
+): { length: number; isMinimum: boolean } {
+  const json = JSON.stringify(envelope);
+  const prefix = `#${PARAM}=`.length;
+  if (json.length > MEASURED_LENGTH) {
+    const length =
+      prefix + compressToEncodedURIComponent(json.slice(0, MEASURED_LENGTH)).length;
+    if (length > maxLength) return { length, isMinimum: true };
+  }
+  return { length: prefix + compressToEncodedURIComponent(json).length, isMinimum: false };
+}
+
 /** Router state set by the inline script, as opposed to state from another tool */
 export function hasSharedPayload(
   state: unknown

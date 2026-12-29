@@ -190,6 +190,36 @@ describe('compareResponses', () => {
     expect(compareResponses(side('[1e16]'), side('[10000000000000001]'))?.isSame).toBe(false);
   });
 
+  it.each([
+    ['0.1234567890123456788', '0.1234567890123456789'],
+    ['9007199254740993.5', '9007199254740993.25'],
+    ['1e400', '1e500'],
+    ['1e400', '-1e400'],
+    ['1e-400', '0'],
+    ['1e400', '{"source":"1e400"}'],
+    ['1e400', '{}'],
+  ])('tells %s from %s, which JavaScript rounds or could mix up', (a, b) => {
+    for (const [left, right] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const result = compareResponses(side(`{"v":${left}}`), side(`{"v":${right}}`))!;
+      expect(result.isSame).toBe(false);
+      expect(result.differentFields.map(({ path }) => path)).toEqual(['v']);
+      expect(formatDiffValue(result.differentFields[0].valueA)).toBe(left);
+      expect(formatDiffValue(result.differentFields[0].valueB)).toBe(right);
+    }
+  });
+
+  it.each([
+    ['1e400', '10.0E399'],
+    ['0.12345678901234567890', '1.234567890123456789e-1'],
+    ['-0', '0'],
+    ['0e400', '-0.0'],
+  ])('calls %s and %s the same value', (a, b) => {
+    expect(compareResponses(side(`[${a}]`), side(`[${b}]`))?.isSame).toBe(true);
+  });
+
   it('compares a JSON null body as a real value', () => {
     expect(compareResponses(side('null'), side('null'))?.isSame).toBe(true);
     expect(compareResponses(side('null'), side('0'))?.differentFields).toEqual([

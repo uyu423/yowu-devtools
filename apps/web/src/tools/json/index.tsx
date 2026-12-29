@@ -12,6 +12,7 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ResizablePanels } from '@/components/common/ResizablePanels';
 import { JsonTreeView } from '@/components/common/JsonTreeView';
+import { LargeTextView } from '@/components/common/LargeTextView';
 import { getMimeType } from '@/lib/fileUtils';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Select } from '@/components/ui/Select';
@@ -22,9 +23,12 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { useTextSearch } from '@/hooks/useTextSearch';
 import { copyToClipboard } from '@/lib/clipboard';
-import { formatJson, type FormattedJson, type JsonFormatRequest } from './formatJson';
-import 'react-json-view-lite/dist/index.css';
+import { indexJsonLines, type JsonLines } from '@/lib/jsonLines';
+import { cn } from '@/lib/utils';
+import { formatJson, type JsonFormatRequest } from './formatJson';
+import { SearchBar } from './SearchBar';
 
 interface JsonToolState {
   input: string;
@@ -51,6 +55,22 @@ const DEFAULT_STATE: JsonToolState = {
   search: '',
 };
 
+/** With 20 MB each step on the main thread still takes well below a second */
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
+/** The input is written to localStorage on every change, which blocks the page */
+const MAX_STORED_INPUT_LENGTH = 1_000_000;
+
+const withoutLargeInput = (state: JsonToolState): JsonToolState =>
+  state.input.length > MAX_STORED_INPUT_LENGTH ? { ...state, input: '' } : state;
+
+interface ParseResult {
+  formatted: string;
+  minified: string;
+  lines?: JsonLines;
+  error: string | null;
+}
+
 const JsonTool: React.FC = () => {
   const { t } = useI18n();
   const resolvedTheme = useResolvedTheme();
@@ -70,6 +90,7 @@ const JsonTool: React.FC = () => {
         viewMode,
         expandLevel,
       }),
+      storedStateFilter: withoutLargeInput,
     });
 
   const { handleShare, shareModalProps } = useShareModal({
@@ -105,7 +126,7 @@ const JsonTool: React.FC = () => {
   // Worker를 사용한 파싱
   const { result: workerResult, isProcessing, error: workerError } = useWebWorker<
     JsonFormatRequest,
-    Partial<FormattedJson> & { success: boolean; error?: string }
+    Partial<ParseResult> & { success: boolean }
   >({
     workerUrl: createJsonWorker,
     shouldUseWorker: shouldUseWorker && !!debouncedInput.trim(),
@@ -115,31 +136,30 @@ const JsonTool: React.FC = () => {
   const workerErrorText = describeWorkerError(workerError, t);
 
   // Worker 결과를 파싱 결과 형식으로 변환
-  const workerParseResult = React.useMemo(() => {
+  const workerParseResult = React.useMemo((): ParseResult => {
     // The hook reports failures and timeouts through error, not through result
     return {
-      data: workerResult?.data ?? null,
       formatted: workerResult?.formatted ?? '',
       minified: workerResult?.minified ?? '',
-      exactNumberPrefix: workerResult?.exactNumberPrefix,
+      lines: workerResult?.lines,
       error: workerErrorText,
     };
   }, [workerResult, workerErrorText]);
 
   // 메인 스레드 파싱 (작은 데이터용)
-  const mainThreadParseResult = useMemo((): FormattedJson & { error: string | null } => {
-    const empty = { data: null, formatted: '', minified: '' };
+  const mainThreadParseResult = useMemo((): ParseResult => {
+    const empty = { formatted: '', minified: '' };
     if (!debouncedInput.trim() || shouldUseWorker) {
       return { ...empty, error: null };
     }
 
     try {
-      const result = formatJson({
+      const { formatted, minified } = formatJson({
         input: debouncedInput,
         indent: state.indent,
         sortKeys: state.sortKeys,
       });
-      return { ...result, error: null };
+      return { formatted, minified, error: null };
     } catch (error) {
       return { ...empty, error: (error as Error).message };
     }
@@ -148,10 +168,23 @@ const JsonTool: React.FC = () => {
   // 최종 파싱 결과 (Worker 또는 메인 스레드)
   const parseResult = shouldUseWorker ? workerParseResult : mainThreadParseResult;
 
-  const highlightedPretty = useMemo(() => {
-    if (!parseResult.formatted) return '';
-    return highlightMatches(parseResult.formatted, state.search);
-  }, [parseResult.formatted, state.search]);
+  const lines = useMemo(
+    () => parseResult.lines ?? indexJsonLines(parseResult.formatted),
+    [parseResult.lines, parseResult.formatted]
+  );
+  const isMinified = state.viewMode === 'minified';
+  const {
+    search,
+    position: searchPosition,
+    count: matchCount,
+    isSearching,
+    move: moveToMatch,
+  } = useTextSearch(isMinified ? parseResult.minified : parseResult.formatted, state.search);
+  // The result scrolls inside its panel, which never gets taller than the window
+  const resultClassName = cn(
+    'flex-1 min-h-0 mx-px mb-4 px-4',
+    isRightPanelExpanded ? 'max-h-[85dvh]' : 'max-h-[70dvh]'
+  );
 
   const hasInput = Boolean(state.input.trim());
   // Every valid document has text, even if its value is 0, false, null or ""
@@ -260,13 +293,19 @@ const JsonTool: React.FC = () => {
                 }
                 className="flex-1 min-h-[140px] lg:min-h-0"
               />
+              <p
+                role="status"
+                className="mt-2 text-xs text-gray-500 dark:text-gray-400 empty:hidden"
+              >
+                {state.input.length > MAX_STORED_INPUT_LENGTH && t('tool.json.inputNotSaved')}
+              </p>
               <div className="mt-3">
                 <FileInput
                   onFileLoad={(content) => {
                     updateState({ input: content });
                   }}
                   accept=".json,application/json"
-                  maxSize={50 * 1024 * 1024} // 50MB
+                  maxSize={MAX_FILE_SIZE}
                   className="w-full"
                 />
               </div>
@@ -303,15 +342,14 @@ const JsonTool: React.FC = () => {
                   </button>
                 ))}
               </div>
-              {state.viewMode === 'pretty' && (
-                <input
-                  type="text"
-                  value={state.search}
-                  onChange={(e) => updateState({ search: e.target.value })}
-                  placeholder={t('tool.json.searchPlaceholder')}
-                  className="h-9 w-full max-w-xs rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 text-sm placeholder-gray-400 dark:placeholder-gray-500"
-                />
-              )}
+              <SearchBar
+                query={state.search}
+                onQueryChange={(value) => updateState({ search: value })}
+                position={searchPosition}
+                count={matchCount}
+                isSearching={isSearching || isProcessing || !isValid}
+                onMove={moveToMatch}
+              />
             </div>
 
             <div className="flex-1 min-h-0 flex flex-col rounded-md border dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner overflow-hidden">
@@ -374,15 +412,14 @@ const JsonTool: React.FC = () => {
                         </button>
                       </div>
                     </div>
-                    <div className="flex-1 min-h-0 overflow-auto p-4 json-tree-view text-sm font-mono">
-                      <JsonTreeView
-                        key={`json-view-${isDark ? 'dark' : 'light'}-${expandLevel}`}
-                        data={parseResult.data}
-                        expandLevel={expandLevel}
-                        isDark={isDark}
-                        exactNumberPrefix={parseResult.exactNumberPrefix}
-                      />
-                    </div>
+                    <JsonTreeView
+                      text={parseResult.formatted}
+                      lines={lines}
+                      expandLevel={expandLevel}
+                      isDark={isDark}
+                      search={search}
+                      className={resultClassName}
+                    />
                   </div>
                 )}
               {!parseResult.error &&
@@ -426,14 +463,13 @@ const JsonTool: React.FC = () => {
                         </button>
                       </div>
                     </div>
-                    <pre
-                      className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap break-all font-mono text-sm text-gray-800 dark:text-gray-200 p-4 m-0"
-                      dangerouslySetInnerHTML={{
-                        __html:
-                          state.viewMode === 'pretty'
-                            ? highlightedPretty
-                            : escapeHtml(parseResult.minified),
-                      }}
+                    <LargeTextView
+                      key={state.viewMode}
+                      text={isMinified ? parseResult.minified : parseResult.formatted}
+                      lines={isMinified ? undefined : lines}
+                      label={isMinified ? t('tool.json.minifiedJson') : t('tool.json.prettyJson')}
+                      search={search}
+                      className={resultClassName}
                     />
                   </div>
                 )}
@@ -467,34 +503,6 @@ const JsonTool: React.FC = () => {
     </div>
   );
 };
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-function highlightMatches(value: string, query: string) {
-  if (!query.trim()) return escapeHtml(value);
-  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(escapedQuery, 'gi');
-  let lastIndex = 0;
-  let result = '';
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(value)) !== null) {
-    const before = value.slice(lastIndex, match.index);
-    result += escapeHtml(before);
-    result += `<mark class="bg-yellow-200 dark:bg-yellow-800 text-gray-900 dark:text-yellow-100">${escapeHtml(
-      match[0]
-    )}</mark>`;
-    lastIndex = regex.lastIndex;
-  }
-
-  result += escapeHtml(value.slice(lastIndex));
-  return result;
-}
 
 export const jsonTool: ToolModule<JsonToolState> = {
   defaultState: DEFAULT_STATE,

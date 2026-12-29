@@ -80,6 +80,16 @@ function fillStorage() {
   });
 }
 
+describe('storedStateFilter', () => {
+  it('limits what is stored, not what is used', () => {
+    const storedStateFilter = (state: State) => ({ ...state, input: '' });
+    const result = setup('/json/', { storedStateFilter });
+    act(() => result.current.updateState({ input: 'large', indent: 4 }));
+    expect(result.current.state).toMatchObject({ input: 'large', indent: 4 });
+    expect(stored().state).toEqual({ ...DEFAULTS, indent: 4 });
+  });
+});
+
 describe('initial state', () => {
   it('starts with the defaults and stores nothing until something changes', () => {
     expect(setup().current.state).toEqual(DEFAULTS);

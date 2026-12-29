@@ -3,7 +3,7 @@
  */
 
 import type { DifferentField, ComparisonResult, ResponseSide } from '../types';
-import { getResponseJson, stringifyJson } from './json';
+import { ExactNumber, getResponseJson, stringifyJson } from './json';
 
 /**
  * Deep equality check ignoring object key order
@@ -12,6 +12,11 @@ import { getResponseJson, stringifyJson } from './json';
 export const deepEqualIgnoringKeyOrder = (a: unknown, b: unknown): boolean => {
   // Same reference or both null/undefined
   if (a === b) return true;
+
+  // Numbers that JavaScript cannot store
+  if (a instanceof ExactNumber || b instanceof ExactNumber) {
+    return a instanceof ExactNumber && a.equals(b);
+  }
 
   // Type check
   if (typeof a !== typeof b) return false;
@@ -74,6 +79,8 @@ export const findDifferentFields = (
     typeof a !== typeof b ||
     a === null ||
     b === null ||
+    a instanceof ExactNumber ||
+    b instanceof ExactNumber ||
     typeof a !== 'object' ||
     typeof b !== 'object'
   ) {
@@ -182,6 +189,6 @@ export const formatDiffValue = (value: unknown): string => {
   if (value === undefined) return '(missing)';
   if (value === null) return 'null';
   if (typeof value === 'string') return `"${value}"`;
-  if (typeof value === 'object') return stringifyJson(value);
+  if (typeof value === 'object' && !(value instanceof ExactNumber)) return stringifyJson(value);
   return String(value);
 };

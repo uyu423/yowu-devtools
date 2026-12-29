@@ -86,6 +86,18 @@ describe('first load of the source code', () => {
     ).not.toEqual([]);
   });
 
+  // From three tools on, a component would be loaded with every tool
+  it.each([
+    ['components/common/JsonTreeView.tsx', ['json', 'api-tester']],
+    ['components/common/LargeTextView.tsx', ['json']],
+    ['tools/json/SearchBar.tsx', ['json']],
+  ])('loads %s only for %j', (path, expected) => {
+    const users = tools
+      .map(({ id }) => id)
+      .filter((id) => reachableFrom(`tools/${id}/index.tsx`).includes(path));
+    expect(users).toEqual(expected);
+  });
+
   it('loads each tool from its own folder', () => {
     const code = byPath.get('tools/index.ts')!;
     expect(

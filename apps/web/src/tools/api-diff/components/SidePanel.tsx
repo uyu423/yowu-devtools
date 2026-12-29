@@ -10,7 +10,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import type { ResponseError, ResponseSide, ResponseTab, HttpMethod, KeyValuePair, DifferentField } from '../types';
 import { getStatusColor, formatBytes, formatMs } from '../types';
 import { DEFAULT_TIMEOUT_MS } from '../constants';
-import { generateCurl, getResponseJson, joinPath, stringifyJson } from '../utils';
+import { ExactNumber, generateCurl, getResponseJson, joinPath, stringifyJson } from '../utils';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -351,7 +351,7 @@ const JsonWithLinks: React.FC<{
     return <span className={cn('text-emerald-600 dark:text-emerald-400', highlightClass)}>"{data}"</span>;
   }
 
-  if (typeof data === 'number' || typeof data === 'bigint') {
+  if (typeof data === 'number' || typeof data === 'bigint' || data instanceof ExactNumber) {
     return <span className={cn('text-purple-600 dark:text-purple-400', highlightClass)}>{String(data)}</span>;
   }
 

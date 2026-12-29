@@ -87,16 +87,10 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
   // Get pretty formatted data for copy
   const getPrettyData = useCallback(() => {
     if (!parsedBody) return '';
-    if (parsedBody.type === 'json') {
-      return JSON.stringify(parsedBody.data, null, 2);
+    if (parsedBody.type === 'image' || parsedBody.type === 'binary') {
+      return response?.body?.data || '';
     }
-    if (parsedBody.type === 'yaml') {
-      return typeof parsedBody.data === 'string' ? parsedBody.data : String(parsedBody.data);
-    }
-    if (parsedBody.type === 'text') {
-      return parsedBody.data as string;
-    }
-    return response?.body?.data || '';
+    return parsedBody.data;
   }, [parsedBody, response]);
 
   const handleCopy = async () => {
@@ -139,9 +133,8 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
     setIsNavigating('json');
     
     try {
-      const jsonString = JSON.stringify(parsedBody.data, null, 2);
       const shareState = {
-        input: jsonString,
+        input: parsedBody.data,
         indent: 2,
         sortKeys: false,
         viewMode: 'tree',
@@ -165,9 +158,8 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
     setIsNavigating('yaml');
     
     try {
-      const yamlString = typeof parsedBody.data === 'string' ? parsedBody.data : '';
       const shareState = {
-        source: yamlString,
+        source: parsedBody.data,
         direction: 'yaml2json' as const,
         indent: 2,
       };
@@ -441,14 +433,19 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
             {parsedBody?.type === 'json' && (
               <>
                 {viewMode === 'tree' && (
-                  <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4 overflow-auto font-mono text-sm">
-                    <JsonTreeView data={parsedBody.data} expandLevel={Infinity} isDark={isDark} />
+                  <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg py-4">
+                    <JsonTreeView
+                      text={parsedBody.data}
+                      expandLevel={Infinity}
+                      isDark={isDark}
+                      className="max-h-[70dvh] px-4"
+                    />
                   </div>
                 )}
                 {viewMode === 'pretty' && (
                   <div className="w-full overflow-hidden">
                     <CodeMirror
-                      value={JSON.stringify(parsedBody.data, null, 2)}
+                      value={parsedBody.data}
                       height="auto"
                       maxHeight="600px"
                       extensions={[]}
@@ -470,7 +467,7 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
             {parsedBody?.type === 'yaml' && (
               <div className="w-full overflow-hidden">
                 <CodeMirror
-                  value={typeof parsedBody.data === 'string' ? parsedBody.data : String(parsedBody.data)}
+                  value={parsedBody.data}
                   height="auto"
                   maxHeight="600px"
                   extensions={[]}
@@ -484,14 +481,14 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
 
             {parsedBody?.type === 'text' && (
               <pre className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg text-sm font-mono text-gray-800 dark:text-gray-200 overflow-auto whitespace-pre-wrap break-all">
-                {parsedBody.data as string}
+                {parsedBody.data}
               </pre>
             )}
 
             {parsedBody?.type === 'image' && (
               <div className="flex justify-center p-4">
                 <img
-                  src={parsedBody.data as string}
+                  src={parsedBody.data}
                   alt={t('tool.apiTester.response')}
                   className="max-w-full max-h-96 rounded-lg shadow"
                 />

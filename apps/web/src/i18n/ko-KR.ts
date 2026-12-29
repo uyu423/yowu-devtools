@@ -327,6 +327,12 @@ export const koKR = {
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
       searchPlaceholder: '검색...',
+      searchPosition: '{count}개 중 {position}번째',
+      searchNoMatch: '일치하는 내용이 없습니다. 더 짧은 텍스트로 검색해 보세요.',
+      searchPrevious: '이전 검색 결과',
+      searchNext: '다음 검색 결과',
+      inputNotSaved:
+        '입력이 너무 커서 브라우저에 저장하지 않습니다. 새로고침하면 다시 열어야 합니다.',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

@@ -334,6 +334,12 @@ export const esES = {
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
       searchPlaceholder: 'Buscar...',
+      searchPosition: 'Coincidencia {position} de {count}',
+      searchNoMatch: 'No hay coincidencias. Prueba con un texto más corto.',
+      searchPrevious: 'Coincidencia anterior',
+      searchNext: 'Coincidencia siguiente',
+      inputNotSaved:
+        'Esta entrada es demasiado grande para guardarla en el navegador. Si recargas la página, tendrás que abrirla de nuevo.',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

@@ -81,6 +81,16 @@ describe('ShareModal', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('says when only the minimum length of a very long link is known', () => {
+    renderModal({
+      isUrlTooLong: true,
+      isUrlLengthMinimum: true,
+      urlLength: 12345,
+      maxUrlLength: 9000,
+    });
+    expect(screen.getByText(/\(> 12,345 characters, max 9,000\)/)).toBeTruthy();
+  });
+
   it('falls back to the default limit when no lengths are given', () => {
     renderModal({ isUrlTooLong: true });
     expect(screen.getByText(/0 characters, max 8000/)).toBeTruthy();

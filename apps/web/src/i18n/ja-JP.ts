@@ -329,6 +329,12 @@ export const jaJP = {
       viewPretty: 'Pretty',
       viewMinified: 'Minified',
       searchPlaceholder: '検索...',
+      searchPosition: '{count}件中{position}件目',
+      searchNoMatch: '一致するものがありません。短いテキストで試してください。',
+      searchPrevious: '前の一致',
+      searchNext: '次の一致',
+      inputNotSaved:
+        '入力が大きすぎるため、ブラウザには保存されません。再読み込みした後は、もう一度開いてください。',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

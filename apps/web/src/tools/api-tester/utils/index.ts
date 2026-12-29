@@ -2,6 +2,7 @@
  * API Tester - Utility Functions
  */
 
+import { formatJson as formatExactJson } from '@/tools/json/formatJson';
 import type { ApiTesterState, KeyValueItem, RequestBody, HttpMethod } from '../types';
 
 /**
@@ -272,22 +273,22 @@ export const validateJson = (text: string): { valid: boolean; error?: string } =
 };
 
 /**
- * Format JSON string with indentation
+ * Format JSON string with indentation. The result is sent, so all numbers keep their digits.
  */
-export const formatJson = (text: string, indent = 2): string => {
+export const formatJson = (text: string, indent: 2 | 4 = 2): string => {
   try {
-    return JSON.stringify(JSON.parse(text), null, indent);
+    return formatExactJson({ input: text, indent, sortKeys: false }).formatted;
   } catch {
     return text;
   }
 };
 
 /**
- * Minify JSON string
+ * Minify JSON string, also without changing numbers
  */
 export const minifyJson = (text: string): string => {
   try {
-    return JSON.stringify(JSON.parse(text));
+    return formatExactJson({ input: text, indent: 2, sortKeys: false }).minified;
   } catch {
     return text;
   }
@@ -301,11 +302,16 @@ export const base64ToBytes = (base64: string): Uint8Array<ArrayBuffer> =>
 
 /**
  * Parse response body based on content type
+ *
+ * For JSON, data is the formatted text: a parsed value would lose digits of large numbers.
  */
 export const parseResponseBody = (
   body: { kind: 'text' | 'base64'; data: string } | undefined,
   contentType?: string
-): { type: 'json' | 'yaml' | 'text' | 'image' | 'binary'; data: unknown } => {
+): { type: 'json' | 'yaml' | 'text' | 'image' | 'binary'; data: string } => {
+  const formatBody = (input: string) =>
+    formatExactJson({ input, indent: 2, sortKeys: false }).formatted;
+
   // An empty body has no type, even when it was read as binary data
   if (!body?.data) {
     return { type: 'text', data: '' };
@@ -325,7 +331,7 @@ export const parseResponseBody = (
   // Check for JSON
   if (lowerContentType.includes('json')) {
     try {
-      return { type: 'json', data: JSON.parse(body.data) };
+      return { type: 'json', data: formatBody(body.data) };
     } catch {
       return { type: 'text', data: body.data };
     }
@@ -341,8 +347,7 @@ export const parseResponseBody = (
     // Try JSON first
     if (body.data.trim().startsWith('{') || body.data.trim().startsWith('[')) {
       try {
-        const parsed = JSON.parse(body.data);
-        return { type: 'json', data: parsed };
+        return { type: 'json', data: formatBody(body.data) };
       } catch {
         // Not JSON, continue
       }

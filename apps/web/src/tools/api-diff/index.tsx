@@ -25,7 +25,8 @@ import React, {
 import { compareResponses, sanitizePathAndParams } from './utils';
 import { useApiDiffExecutor, useDomainPresets, useHistory } from './hooks';
 
-import { CorsModal } from '../api-tester/components';
+// Not from the index file: that would load all components of the API Tester
+import { CorsModal } from '../api-tester/components/CorsModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ShareModal } from '@/components/common/ShareModal';
 import type { ToolModule } from '../types';

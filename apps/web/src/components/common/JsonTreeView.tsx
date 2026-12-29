@@ -1,353 +1,431 @@
 /**
  * JsonTreeView - Reusable JSON tree viewer with collapsible nodes
  * Shared between JSON Viewer tool and API Tester response viewer
+ *
+ * Works on the lines of the formatted text and renders only the visible ones, so documents
+ * with millions of values stay usable.
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+import { useRowScroller } from '@/hooks/useRowScroller';
+import type { TextSearch } from '@/hooks/useTextSearch';
+import {
+  buildRows,
+  findLast,
+  getDepth,
+  getLineEnd,
+  getRowEnd,
+  getRowLength,
+  getStringEnd,
+  indexJsonLines,
+  translateLines,
+  type JsonLines,
+} from '@/lib/jsonLines';
+import type { RowSource } from '@/lib/rowScroller';
+import { cn } from '@/lib/utils';
+import { highlightMatches } from './highlightMatches';
+import { copySelectedRows } from './copySelectedRows';
 
-/**
- * Main JsonTreeView component
- */
-export const JsonTreeView: React.FC<{
-  data: unknown;
+/** Pixels per level */
+const INDENT = 16;
+const MUTED = 'text-gray-500 dark:text-gray-400';
+
+interface JsonTreeViewProps {
+  /** Output of JSON.stringify with an indent; numbers can have any number of digits */
+  text: string;
+  /** From indexJsonLines, if a worker has already prepared it */
+  lines?: JsonLines;
+  /** Levels that are open at first; a changed level replaces what the user has toggled */
   expandLevel: number | typeof Infinity;
   isDark: boolean;
-  /** Strings with this prefix are numbers, see FormattedJson in tools/json/formatJson.ts */
-  exactNumberPrefix?: string;
-}> = React.memo(({ data, expandLevel, isDark, exactNumberPrefix }) => {
-  return (
-    <JsonNode
-      data={data}
-      depth={0}
-      expandLevel={expandLevel}
-      isDark={isDark}
-      exactNumberPrefix={exactNumberPrefix}
-      isLast={true}
-    />
-  );
-});
+  search?: TextSearch;
+  /** Must limit the height: the tree scrolls by itself */
+  className?: string;
+}
+
+export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
+  ({ text, lines: preparedLines, expandLevel, isDark, search, className }) => {
+    const { t } = useOptionalI18n();
+    const lines = useMemo(() => preparedLines ?? indexJsonLines(text), [preparedLines, text]);
+    const match = search?.current ?? null;
+
+    /** toggled: lines of brackets that are open or closed against the level */
+    const [tree, setTree] = useState({
+      text,
+      lines,
+      expandLevel,
+      request: 0,
+      toggled: new Set<number>(),
+    });
+    const request = match?.request ?? tree.request;
+    if (
+      tree.text !== text ||
+      tree.lines !== lines ||
+      tree.expandLevel !== expandLevel ||
+      tree.request !== request
+    ) {
+      let { toggled } = tree;
+      if (tree.expandLevel !== expandLevel) toggled = new Set();
+      else if (tree.text !== text) toggled = translateLines(toggled, tree, { text, lines });
+      if (match && tree.request !== request) {
+        toggled = openParents(lines, findLast(lines.starts, match.start), expandLevel, toggled);
+      }
+      setTree({ text, lines, expandLevel, request, toggled });
+    }
+    const { toggled } = tree;
+
+    const createSource = useCallback(
+      (columns: number): RowSource => {
+        const rows = buildRows(text, lines.starts, getRowLength(columns, lines.maxLength), {
+          ends: lines.ends,
+          isOpen: (line, depth) => depth < expandLevel !== toggled.has(line),
+        });
+        return {
+          document: lines,
+          rows,
+          getLength: (row) => getRowEnd(text, lines.starts, rows, row) - rows.starts[row] + 2,
+        };
+      },
+      [text, lines, expandLevel, toggled]
+    );
+    const { view, containerRef, rowsRef, onScroll, focusRow } = useRowScroller(
+      createSource,
+      match
+    );
+    /** Offset of the row that has the focus: it stays rendered, or the focus would be lost */
+    const [focused, setFocused] = useState<number | null>(null);
+
+    const rows = view.source?.rows;
+    const isOpen = (line: number) =>
+      getDepth(lines, line) < expandLevel !== toggled.has(line);
+    const toggle = (line: number) =>
+      setTree((previous) => {
+        const next = new Set(previous.toggled);
+        if (!next.delete(line)) next.add(line);
+        return { ...previous, toggled: next };
+      });
+
+    const focusLine = (line: number) => {
+      const row = findLast(rows!.starts, lines.starts[line]);
+      focusRow(row, `button[data-line="${line}"]`);
+    };
+    const findBracket = (row: number, step: 1 | -1) => {
+      for (let next = row; next >= 0 && next < rows!.count; next += step) {
+        if (lines.ends[rows!.lines[next]] > 0) return rows!.lines[next];
+      }
+      return undefined;
+    };
+    /** Arrow keys as in other trees. Tab only reaches the brackets that are rendered. */
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+      const button = (event.target as HTMLElement).closest<HTMLElement>('button[data-line]');
+      if (!button || !rows || event.altKey || event.ctrlKey || event.metaKey) return;
+      const line = Number(button.dataset.line);
+      const row = findLast(rows.starts, lines.starts[line]);
+      let target: number | undefined;
+      switch (event.key) {
+        case 'ArrowDown':
+          target = findBracket(row + 1, 1);
+          break;
+        case 'ArrowUp':
+          target = findBracket(row - 1, -1);
+          break;
+        case 'Home':
+          target = findBracket(0, 1);
+          break;
+        case 'End':
+          target = findBracket(rows.count - 1, -1);
+          break;
+        case 'ArrowRight':
+          if (isOpen(line)) target = findBracket(row + 1, 1);
+          else toggle(line);
+          break;
+        case 'ArrowLeft':
+          if (isOpen(line)) toggle(line);
+          else if (lines.parents[line] > 0) target = lines.parents[line] - 1;
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      if (target !== undefined) focusLine(target);
+    };
+
+    const renderRow = (row: number, isPinned = false) => {
+      const line = rows!.lines[row];
+      const start = rows!.starts[row];
+      return (
+        <TreeRow
+          key={start}
+          text={text}
+          lines={lines}
+          line={line}
+          start={start}
+          end={getRowEnd(text, lines.starts, rows!, row)}
+          row={row}
+          rowCount={rows!.count}
+          isPinned={isPinned}
+          isOpen={lines.ends[line] > 0 && isOpen(line)}
+          isDark={isDark}
+          search={search}
+          t={t}
+          onToggle={toggle}
+        />
+      );
+    };
+
+    // Rows of an older text are replaced before the browser paints
+    const isCurrent = rows !== undefined && view.source?.document === lines;
+    const pinned = focused !== null && isCurrent ? findLast(rows.starts, focused) : -1;
+    const isPinned =
+      pinned >= 0 &&
+      rows!.starts[pinned] === focused &&
+      (pinned < view.first || pinned >= view.last);
+    const items: React.ReactNode[] = [];
+    if (isCurrent) {
+      // In document order, or React would move the focused element, which ends the focus
+      if (isPinned && pinned < view.first) items.push(renderRow(pinned, true));
+      for (let row = view.first; row < view.last; row++) items.push(renderRow(row));
+      if (isPinned && pinned >= view.last) items.push(renderRow(pinned, true));
+    }
+
+    return (
+      <div
+        ref={containerRef}
+        onScroll={onScroll}
+        onKeyDown={handleKeyDown}
+        onFocus={(event) => {
+          const row = event.target.closest<HTMLElement>('[data-start]');
+          setFocused(row ? Number(row.dataset.start) : null);
+        }}
+        onBlur={() => setFocused(null)}
+        onCopy={copySelectedRows}
+        className={cn(
+          'json-tree-view overflow-auto [overflow-anchor:none] font-mono text-sm',
+          className
+        )}
+      >
+        <div className="relative" style={{ height: view.height }}>
+          <div
+            ref={rowsRef}
+            role="list"
+            className="absolute inset-x-0"
+            style={{ top: view.offset }}
+          >
+            {items}
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
 JsonTreeView.displayName = 'JsonTreeView';
 
-/**
- * Opens and closes a node with the keyboard. It needs no click handler: the
- * click reaches the row, which stays clickable as a whole. Only the arrow is a
- * button so that the text of the row can still be selected and copied.
- */
-const NodeToggle: React.FC<{
-  isExpanded: boolean;
-  fieldName?: string;
-  summary: string;
-}> = ({ isExpanded, fieldName, summary }) => (
-  <button
-    type="button"
-    aria-expanded={isExpanded}
-    aria-label={
-      fieldName === undefined ? summary : `${fieldName} (${summary})`
-    }
-    className="text-gray-500 dark:text-gray-400 select-none mr-1 w-3 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-  >
-    {isExpanded ? '▾' : '▸'}
-  </button>
-);
+/** Opens the brackets around a line */
+function openParents(
+  lines: JsonLines,
+  line: number,
+  expandLevel: number,
+  toggled: Set<number>
+): Set<number> {
+  const next = new Set(toggled);
+  for (let parent = lines.parents[line]; parent > 0; parent = lines.parents[parent - 1]) {
+    const isOpenByLevel = getDepth(lines, parent - 1) < expandLevel;
+    if (isOpenByLevel) next.delete(parent - 1);
+    else next.add(parent - 1);
+  }
+  return next;
+}
 
-/**
- * Recursive JSON Node component with URL link support and collapse/expand functionality
- */
-const JsonNode: React.FC<{
-  data: unknown;
-  depth: number;
-  expandLevel: number | typeof Infinity;
+interface TreeRowProps {
+  text: string;
+  lines: JsonLines;
+  line: number;
+  /** Part of the text in this row: a line, or a part of a very long one */
+  start: number;
+  end: number;
+  row: number;
+  rowCount: number;
+  /** Outside the visible part, only kept for the focus */
+  isPinned: boolean;
+  isOpen: boolean;
   isDark: boolean;
-  exactNumberPrefix?: string;
-  fieldName?: string;
-  isLast?: boolean;
-}> = React.memo(({ data, depth, expandLevel, isDark, exactNumberPrefix, fieldName, isLast = false }) => {
-  const { t } = useOptionalI18n();
-  const [isExpanded, setIsExpanded] = React.useState(() => 
-    expandLevel === Infinity || depth < expandLevel
-  );
+  search?: TextSearch;
+  t: (key: string) => string;
+  onToggle: (line: number) => void;
+}
 
-  // A changed level replaces what the user has opened or closed
-  const [appliedLevel, setAppliedLevel] = React.useState(expandLevel);
-  if (appliedLevel !== expandLevel) {
-    setAppliedLevel(expandLevel);
-    setIsExpanded(expandLevel === Infinity || depth < expandLevel);
-  }
+const TreeRow: React.FC<TreeRowProps> = ({
+  text,
+  lines,
+  line,
+  start,
+  end,
+  row,
+  rowCount,
+  isPinned,
+  isOpen,
+  isDark,
+  search,
+  t,
+  onToggle,
+}) => {
+  const depth = getDepth(lines, line);
+  const lineStart = lines.starts[line];
+  const lineEnd = getLineEnd(text, lines.starts, line);
+  let valueStart = lineStart;
+  while (text[valueStart] === ' ') valueStart++;
+  const valueEnd = text[lineEnd - 1] === ',' ? lineEnd - 1 : lineEnd;
 
-  const toggleExpand = useCallback(() => {
-    setIsExpanded((prev) => !prev);
-  }, []);
+  const show = (from: number, to: number) =>
+    highlightMatches(text, Math.max(from, start), Math.min(to, end), search);
+  const isShown = (from: number, to: number) => from < end && to > start;
 
-  const indent = depth * 16;
-
-  // Null value
-  if (data === null) {
-    return (
-      <div className="flex items-start" style={{ paddingLeft: indent }}>
-        {fieldName !== undefined && (
-          <>
-            <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-            <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-          </>
-        )}
-        <span className="text-gray-500 dark:text-gray-400">null</span>
-        {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-      </div>
-    );
-  }
-
-  // Undefined value
-  if (data === undefined) {
-    return (
-      <div className="flex items-start" style={{ paddingLeft: indent }}>
-        {fieldName !== undefined && (
-          <>
-            <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-            <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-          </>
-        )}
-        <span className="text-gray-500 dark:text-gray-400">undefined</span>
-        {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-      </div>
-    );
-  }
-
-  const exactNumber =
-    exactNumberPrefix && typeof data === 'string' && data.startsWith(exactNumberPrefix)
-      ? data.slice(exactNumberPrefix.length)
-      : null;
-
-  // String value with URL detection
-  if (typeof data === 'string' && exactNumber === null) {
-    const isUrl = /^https?:\/\//i.test(data);
-    return (
-      <div className="flex items-start flex-wrap" style={{ paddingLeft: indent }}>
-        {fieldName !== undefined && (
-          <>
-            <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-            <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-          </>
-        )}
-        {isUrl ? (
-          <a
-            href={data}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 break-all"
-            onClick={(e) => e.stopPropagation()}
-          >
-            "{data}"
-            <ExternalLink className="w-3 h-3 shrink-0" />
-          </a>
-        ) : (
-          <span className={`break-all ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
-            "{data}"
-          </span>
-        )}
-        {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-      </div>
-    );
-  }
-
-  // Number value
-  if (typeof data === 'number' || exactNumber !== null) {
-    return (
-      <div className="flex items-start" style={{ paddingLeft: indent }}>
-        {fieldName !== undefined && (
-          <>
-            <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-            <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-          </>
-        )}
-        <span className={`break-all ${isDark ? 'text-purple-400' : 'text-purple-600'}`}>
-          {exactNumber ?? String(data)}
-        </span>
-        {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-      </div>
-    );
-  }
-
-  // Boolean value
-  if (typeof data === 'boolean') {
-    return (
-      <div className="flex items-start" style={{ paddingLeft: indent }}>
-        {fieldName !== undefined && (
-          <>
-            <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-            <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-          </>
-        )}
-        <span className={isDark ? 'text-orange-400' : 'text-orange-600'}>{data.toString()}</span>
-        {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-      </div>
-    );
-  }
-
-  // Array value
-  if (Array.isArray(data)) {
-    if (data.length === 0) {
-      return (
-        <div className="flex items-start" style={{ paddingLeft: indent }}>
-          {fieldName !== undefined && (
-            <>
-              <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-              <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-            </>
-          )}
-          <span className="text-gray-600 dark:text-gray-300">[]</span>
-          {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-        </div>
-      );
-    }
-
-    const summary = t('common.jsonItems').replace(
-      '{count}',
-      String(data.length)
-    );
-    return (
-      <div>
-        <div
-          className="flex items-start cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded"
-          style={{ paddingLeft: indent }}
-          onClick={toggleExpand}
-        >
-          <NodeToggle
-            isExpanded={isExpanded}
-            fieldName={fieldName}
-            summary={summary}
-          />
-          {fieldName !== undefined && (
-            <>
-              <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-              <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-            </>
-          )}
-          <span className="text-gray-600 dark:text-gray-300">[</span>
-          {!isExpanded && (
-            <>
-              <span className="text-gray-500 dark:text-gray-400 mx-1">...</span>
-              <span className="text-gray-600 dark:text-gray-300">]</span>
-              <span className="text-gray-400 dark:text-gray-500 ml-1 text-xs">
-                ({summary})
-              </span>
-              {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-            </>
-          )}
-        </div>
-        {isExpanded && (
-          <>
-            {data.map((item, index) => (
-              <JsonNode
-                key={index}
-                data={item}
-                depth={depth + 1}
-                expandLevel={expandLevel}
-                isDark={isDark}
-                exactNumberPrefix={exactNumberPrefix}
-                isLast={index === data.length - 1}
-              />
-            ))}
-            <div style={{ paddingLeft: indent }}>
-              <span className="text-gray-600 dark:text-gray-300 ml-4">]</span>
-              {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-            </div>
-          </>
-        )}
-      </div>
-    );
-  }
-
-  // Object value
-  if (typeof data === 'object' && data !== null) {
-    const entries = Object.entries(data);
-    if (entries.length === 0) {
-      return (
-        <div className="flex items-start" style={{ paddingLeft: indent }}>
-          {fieldName !== undefined && (
-            <>
-              <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-              <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-            </>
-          )}
-          <span className="text-gray-600 dark:text-gray-300">{'{}'}</span>
-          {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-        </div>
-      );
-    }
-
-    const summary = t('common.jsonKeys').replace(
-      '{count}',
-      String(entries.length)
-    );
-    return (
-      <div>
-        <div
-          className="flex items-start cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded"
-          style={{ paddingLeft: indent }}
-          onClick={toggleExpand}
-        >
-          <NodeToggle
-            isExpanded={isExpanded}
-            fieldName={fieldName}
-            summary={summary}
-          />
-          {fieldName !== undefined && (
-            <>
-              <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-              <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
-            </>
-          )}
-          <span className="text-gray-600 dark:text-gray-300">{'{'}</span>
-          {!isExpanded && (
-            <>
-              <span className="text-gray-500 dark:text-gray-400 mx-1">...</span>
-              <span className="text-gray-600 dark:text-gray-300">{'}'}</span>
-              <span className="text-gray-400 dark:text-gray-500 ml-1 text-xs">
-                ({summary})
-              </span>
-              {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-            </>
-          )}
-        </div>
-        {isExpanded && (
-          <>
-            {entries.map(([key, value], index) => (
-              <JsonNode
-                key={key}
-                data={value}
-                depth={depth + 1}
-                expandLevel={expandLevel}
-                isDark={isDark}
-                exactNumberPrefix={exactNumberPrefix}
-                fieldName={key}
-                isLast={index === entries.length - 1}
-              />
-            ))}
-            <div style={{ paddingLeft: indent }}>
-              <span className="text-gray-600 dark:text-gray-300 ml-4">{'}'}</span>
-              {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
-            </div>
-          </>
-        )}
-      </div>
-    );
-  }
-
-  // Other values
-  return (
-    <div className="flex items-start" style={{ paddingLeft: indent }}>
-      {fieldName !== undefined && (
+  let key: string | undefined;
+  let keyContent: React.ReactNode;
+  if (text[valueStart] === '"') {
+    const keyEnd = getStringEnd(text, valueStart);
+    if (text[keyEnd] === ':') {
+      key = text.slice(valueStart + 1, keyEnd - 1);
+      keyContent = (
         <>
-          <span className="text-gray-700 dark:text-gray-300">"{fieldName}"</span>
-          <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
+          {isShown(valueStart, keyEnd) && (
+            <span className="text-gray-700 dark:text-gray-300">{show(valueStart, keyEnd)}</span>
+          )}
+          {isShown(keyEnd, keyEnd + 1) && (
+            <span className={cn(MUTED, 'mx-1')}>{show(keyEnd, keyEnd + 1)}</span>
+          )}
         </>
+      );
+      valueStart = keyEnd + 2;
+    }
+  }
+
+  const position = {
+    role: 'listitem',
+    'data-row': isPinned ? undefined : row,
+    'data-start': start,
+    'data-continued': start > lineStart || undefined,
+    'aria-posinset': row + 1,
+    'aria-setsize': rowCount,
+  };
+  const className = cn(
+    'whitespace-break-spaces break-all [line-break:anywhere]',
+    isPinned && 'absolute top-0 h-0 overflow-hidden'
+  );
+  // Deep levels scroll sideways instead of getting narrower than a few characters
+  const style = { paddingLeft: depth * INDENT, minWidth: `calc(${depth * INDENT}px + 10rem)` };
+  const isLineEnd = end === lineEnd;
+  const closingLine = lines.ends[line];
+
+  if (closingLine > 0) {
+    const isArray = text[valueStart] === '[';
+    const summary = t(isArray ? 'common.jsonItems' : 'common.jsonKeys').replace(
+      '{count}',
+      String(lines.counts[line])
+    );
+    const hasComma = text[getLineEnd(text, lines.starts, closingLine) - 1] === ',';
+    return (
+      <div
+        {...position}
+        className={cn(
+          className,
+          'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded'
+        )}
+        style={style}
+        onClick={() => onToggle(line)}
+      >
+        {start === lineStart && (
+          // Needs no click handler: the click reaches the row, which stays clickable as a
+          // whole. Only the arrow is a button so that the text can be selected and copied.
+          <button
+            type="button"
+            data-line={line}
+            aria-expanded={isOpen}
+            aria-label={key === undefined ? summary : `${key} (${summary})`}
+            className={cn(
+              MUTED,
+              'select-none mr-1 w-3 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
+            )}
+          >
+            {isOpen ? '▾' : '▸'}
+          </button>
+        )}
+        {keyContent}
+        {isLineEnd && (
+          <span className="text-gray-600 dark:text-gray-300">{show(valueStart, valueEnd)}</span>
+        )}
+        {isLineEnd && !isOpen && (
+          <>
+            <span className={cn(MUTED, 'mx-1')}>...</span>
+            <span className="text-gray-600 dark:text-gray-300">{isArray ? ']' : '}'}</span>
+            <span className="text-gray-400 dark:text-gray-500 ml-1 text-xs">({summary})</span>
+            {hasComma && <span className={MUTED}>,</span>}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const isClosing = text[valueStart] === '}' || text[valueStart] === ']';
+  return (
+    <div {...position} className={className} style={style}>
+      {keyContent}
+      {isShown(valueStart, valueEnd) && (
+        <span className={isClosing ? 'ml-4 text-gray-600 dark:text-gray-300' : undefined}>
+          <TreeValue
+            text={text}
+            start={valueStart}
+            end={valueEnd}
+            isLastPart={end >= valueEnd}
+            isDark={isDark}
+          >
+            {show(valueStart, valueEnd)}
+          </TreeValue>
+        </span>
       )}
-      <span className="text-gray-600 dark:text-gray-300">{String(data)}</span>
-      {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
+      {valueEnd < lineEnd && isLineEnd && <span className={MUTED}>{show(valueEnd, lineEnd)}</span>}
     </div>
   );
-});
-JsonNode.displayName = 'JsonNode';
+};
 
+/** Color or link for a value, chosen by its first character */
+const TreeValue: React.FC<{
+  text: string;
+  start: number;
+  end: number;
+  isLastPart: boolean;
+  isDark: boolean;
+  children: React.ReactNode;
+}> = ({ text, start, end, isLastPart, isDark, children }) => {
+  switch (text[start]) {
+    case '"':
+      if (/^https?:\/\//i.test(text.slice(start + 1, start + 9))) {
+        return (
+          <a
+            href={JSON.parse(text.slice(start, end))}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            {children}
+            {isLastPart && <ExternalLink className="inline w-3 h-3 ml-1" />}
+          </a>
+        );
+      }
+      return <span className={isDark ? 'text-emerald-400' : 'text-emerald-600'}>{children}</span>;
+    case 't':
+    case 'f':
+      return <span className={isDark ? 'text-orange-400' : 'text-orange-600'}>{children}</span>;
+    case 'n':
+      return <span className={MUTED}>{children}</span>;
+    case '{':
+    case '[':
+    case '}':
+    case ']':
+      return <span className="text-gray-600 dark:text-gray-300">{children}</span>;
+    default:
+      return <span className={isDark ? 'text-purple-400' : 'text-purple-600'}>{children}</span>;
+  }
+};

@@ -285,6 +285,8 @@ export function shouldUseWorkerForText(
   if (!text.trim() || typeof Worker === 'undefined') {
     return false;
   }
+  // 큰 텍스트는 입력할 때마다 인코딩하고 줄을 나누면 느리다. UTF-8 크기는 글자 수보다 작을 수 없다.
+  if (text.length > sizeThreshold) return true;
   const size = new Blob([text]).size;
   const lines = text.split('\n').length;
   return shouldUseWorkerForData(size, lines, sizeThreshold, linesThreshold);

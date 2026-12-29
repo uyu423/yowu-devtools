@@ -230,10 +230,8 @@ describe('numbers that JavaScript would change', () => {
     open({ input: `${'\n'.repeat(10_001)}[1e400]` });
     FakeWorker.all.at(-1)!.answer({
       success: true,
-      data: ['n:1e400'],
       formatted: '[\n  1e400\n]',
       minified: '[1e400]',
-      exactNumberPrefix: 'n:',
     });
     expect(document.querySelector('.json-tree-view')?.textContent).toBe('▾[1e400]');
   });
@@ -261,16 +259,94 @@ describe('search', () => {
     expect(marks()).toEqual(['a.b']);
   });
 
-  it('is offered in the pretty view only', async () => {
-    const { user } = open({ input: '[1]' });
-    expect(screen.queryByPlaceholderText('Search...')).toBeNull();
-    await user.click(button('Pretty'));
-    expect(screen.getByPlaceholderText('Search...')).toBeTruthy();
-    await user.click(button('Minified'));
-    expect(screen.queryByPlaceholderText('Search...')).toBeNull();
-    expect(output()).toBe('[1]');
-    await user.click(button('Tree'));
+  it('works in every view', async () => {
+    const { user } = open({ input: '[1]', search: '1' });
     expect(screen.getByText('Tree View')).toBeTruthy();
+    expect(marks()).toEqual(['1']);
+    await user.click(button('Pretty'));
+    expect(output()).toBe('[\n  1\n]');
+    expect(marks()).toEqual(['1']);
+    await user.click(button('Minified'));
+    expect(output()).toBe('[1]');
+    expect(marks()).toEqual(['1']);
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Search...').value).toBe('1');
+  });
+
+  it('finds text in closed nodes and steps through the matches', async () => {
+    const { user } = open({
+      input: '{"a":{"b":"dog"},"c":["cat","dog"]}',
+      expandLevel: 1,
+    });
+    const status = () =>
+      screen.getByRole('search').querySelector('[role=status]')?.textContent;
+    const current = () =>
+      document.querySelector('mark[data-current]')?.closest('[data-row]')?.textContent;
+    expect(status()).toBe('');
+    expect(button('Next match').disabled).toBe(true);
+    const field = screen.getByRole('textbox', { name: 'Search...' });
+    await user.type(field, 'dog');
+    expect(status()).toBe('Match 1 of 2');
+    expect(current()).toBe('"b":"dog"');
+    expect(screen.queryByText('"cat"')).toBeNull();
+
+    await user.keyboard('{Enter}');
+    expect(status()).toBe('Match 2 of 2');
+    expect(current()).toBe('"dog"');
+    expect(screen.getByText('"cat"')).toBeTruthy();
+    await user.click(button('Next match'));
+    expect(status()).toBe('Match 1 of 2');
+    await user.click(button('Previous match'));
+    expect(status()).toBe('Match 2 of 2');
+    await user.click(field);
+    await user.keyboard('{Shift>}{Enter}{/Shift}');
+    expect(status()).toBe('Match 1 of 2');
+
+    await user.type(field, 'x{Enter}');
+    expect(status()).toBe('No matches. Try a shorter text.');
+    expect(button('Previous match').disabled).toBe(true);
+  });
+});
+
+describe('very large input', () => {
+  const notice = /too large to save in your browser/;
+  const storedState = () =>
+    JSON.parse(localStorage.getItem(buildToolStateKey('json'))!).state;
+
+  it('says that it is not stored, and stores the rest', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const { user } = open({ input: '[1]' });
+    expect(screen.queryByText(notice)).toBeNull();
+    const input = `["${'x'.repeat(1_000_000)}"]`;
+    fireEvent.change(editor(), { target: { value: input } });
+    expect(screen.getByText(notice).getAttribute('role')).toBe('status');
+    expect(editor().value).toHaveLength(input.length);
+    await user.click(button('Pretty'));
+    expect(storedState()).toMatchObject({ input: '', viewMode: 'pretty' });
+
+    fireEvent.change(editor(), { target: { value: '[2]' } });
+    expect(screen.queryByText(notice)).toBeNull();
+    expect(storedState().input).toBe('[2]');
+  });
+
+  it('accepts files up to 20 MB', async () => {
+    const { user } = renderApp(<jsonTool.Component />);
+    const upload = async (size: number, content: string) => {
+      const file = new File([], 'data.json');
+      Object.defineProperty(file, 'size', { value: size });
+      file.text = async () => content;
+      await user.upload(
+        document.querySelector<HTMLInputElement>('input[type="file"]')!,
+        file
+      );
+    };
+    const limit = 20 * 1024 * 1024;
+    const error = vi.spyOn(toast, 'error');
+    await upload(limit + 1, '["too large"]');
+    expect(editor().value).toBe('');
+    expect(error).toHaveBeenCalledOnce();
+    await upload(limit, '["accepted"]');
+    expect(await screen.findByText('"accepted"')).toBeTruthy();
+    expect(error).toHaveBeenCalledOnce();
   });
 });
 
@@ -413,7 +489,6 @@ describe('large documents', () => {
     expect(output()).toBeNull();
     worker.answer({
       success: true,
-      data: [1],
       formatted: '[\n    1\n]',
       minified: '[1]',
     });
@@ -462,7 +537,7 @@ describe('large documents', () => {
     open({ input: `${'\n'.repeat(10_001)}null` });
     FakeWorker.all
       .at(-1)!
-      .answer({ success: true, data: null, formatted: 'null', minified: 'null' });
+      .answer({ success: true, formatted: 'null', minified: 'null' });
     expect(document.querySelector('.json-tree-view')?.textContent).toBe('null');
     expect(button('Download Pretty').disabled).toBe(false);
   });
