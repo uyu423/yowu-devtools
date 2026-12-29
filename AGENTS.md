@@ -1,117 +1,65 @@
-# AGENTS.md — Repository Guidelines (Single Source of Truth)
+# AGENTS.md: rules for this repository
 
-This document defines the **workflow, coding standards, and verification rules** for this repository.  
-AI Agents and humans must follow it before and during any change.
-
----
-
-## 1) Think & Output Language
-
-- **Think phase:** write internal reasoning in **English**.
-- **Output phase:** return **all user-facing explanations and final results in Korean**.
-- **UI text:** must come from **i18n resources** (do not hard-code strings), regardless of output language.
+Workflow, coding rules and checks for people and AI agents. Follow it before and during any change, and update it in the same change when the workflow, the structure or a rule changes.
 
 ---
 
-## 2) Project Structure & Module Organization
+## 1) Languages
 
-- Monorepo managed by **pnpm + Turborepo**. **Run all commands from repo root.**
-- Packages:
-  - `apps/web/`: **Vite + React 19** client  
-    Key areas:
-    - `src/components/` — shared UI components
-    - `src/tools/` — tool pages/features
-    - `src/hooks/` — React hooks
-    - `src/lib/` — utilities, helpers, adapters
-    - `src/i18n/` — locale resources + i18n wiring
-    - `src/workers/` — web workers for heavy parsing/formatting
-    - `public/` — static assets
-  - `apps/extension/`: Chrome extension built with Vite; shares code via shared package
-  - `packages/shared/`: cross-package helpers/types exported from `src/`
-- Docs & fixtures:
-  - `docs/` holds reference docs
-  - `test-data/` contains sample payloads/fixtures for tests and manual verification
-- Build outputs:
-  - `dist/`, `dev-dist/` are **generated** and should remain **untracked**.
+- Think in **English**. Give the user all explanations and results in **Korean**.
+- Issues are written in Korean, commits, code comments and this file in English.
+- UI text comes from i18n resources, whatever the output language is.
 
 ---
 
-## 3) Build, Test, and Development Commands
+## 2) Structure
 
-### Install
+Monorepo with **pnpm + Turborepo**. **Run all commands from the repo root.**
+
+- `apps/web/`: client with Vite, React 19 and Tailwind 4 (tools.yowu.dev)
+  - `src/components/` shared UI, `src/hooks/`, `src/lib/` helpers, `src/workers/` web workers, `src/test/` test helpers
+  - `src/tools/<toolId>/` one folder per tool, `src/i18n/` texts
+  - `site-files.ts` HTML of all pages, sitemap and robots; `bundle.ts` limits for the first load
+- `apps/extension/`: Chrome extension that sends API requests without CORS limits. `apps/extension/README.md` has ids, tests in a browser and release.
+- `packages/shared/`: messages and types that both apps use
+- `test-data/`: large files (up to 2.6 MB) for tests by hand. They are just over the sizes from which the tools use a worker (`shouldUseWorkerForText`): `large-json.json` for JSON, `large-yaml.yaml` for YAML, `large-text-1.txt` with `large-text-2.txt` for Text Diff. `large-base64.txt` is a long input for Base64.
+- `dist/`, `dev-dist/` and everything in them (HTML per tool, `sitemap.xml`, `robots.txt`) are generated and stay untracked.
+
+---
+
+## 3) Commands
+
 - `pnpm install` (Node **24.15 or a later 24.x**, as in `.nvmrc`; the tests need it for jsdom)
+- `pnpm dev`, `pnpm build`: both apps; `:web` or `:extension` at the end for one of them
+- `pnpm lint`, `pnpm test`: all packages
+- `pnpm --filter @yowu-devtools/web test:coverage`, the same with `extension`
+- `pnpm --filter @yowu-devtools/web preview`: the built site
 
-### Dev
-- `pnpm dev` (all)
-- `pnpm dev:web` / `pnpm dev:extension` (scoped)
+### Before a commit
+- After a change of code, config, build settings or i18n: `pnpm lint` (fix warnings too), both `test:coverage` commands and `pnpm build`. For documents only, `pnpm lint` and `pnpm --filter @yowu-devtools/web test documentLinks` are enough.
+- State in the commit or PR which commands you ran.
 
-### Lint
-- `pnpm lint` (ESLint across packages)
-
-### Tests
-- `pnpm test` (Vitest; runs package-level suites)
-
-### Build
-- `pnpm build` (all)
-- `pnpm build:web` / `pnpm build:extension` (scoped)
-  - Web build typically runs `tsc -b` then `vite build`
-  - Generates per-tool HTML plus sitemap/robots
-
-### Preview (web)
-- `pnpm --filter @yowu-devtools/web preview` (after build)
+### Deploy
+- A push to `main` that changes `apps/web`, `packages` or the workspace files starts `deploy.yml`: lint, tests, build, GitHub Pages. Other changes do not deploy; `docs.yml` checks the links in documents on every push to `main` and in PRs.
+- GitHub Pages cannot send headers of its own. Something that needs them, such as `SharedArrayBuffer`, works on the dev server, which sets COOP and COEP, but not on the live site.
+- The extension is not deployed by a workflow.
 
 ---
 
-## 4) Post-Task Verification (Mandatory for Code/Config Changes)
+## 4) Coding Style
 
-**If you changed any code, config, build settings, or i18n resources, you MUST run:**
+- TypeScript, ES modules, functional React components, 2 spaces. Keep changes small and follow the patterns around them.
+- Components **PascalCase** (`JsonTool.tsx`), hooks `useX` (`useRecentTools.ts`), helpers **camelCase**. The file has the name of its export.
+- Import with `@/` from the `src/` of the same package. Never import from the other app; use `packages/shared`.
+- Import CommonJS packages by name where possible: their default export differs between Vitest and the build. Add code that uses a new one to `src/test/commonJsPackages.ts`; `commonJsPackages.test.ts` runs it as the build bundles it.
+- Before you add a package, check its size and that its licence fits GPL-3.0-or-later.
+- Run heavy parsing or formatting in `src/workers/`, so that large inputs do not block the page.
 
-1. **Lint:** `pnpm lint`  
-   - Fix **warnings as well as errors** when reasonable (especially for new/changed code).
-2. **Tests:** `pnpm test`, and `pnpm --filter @yowu-devtools/web test:coverage` before merging  
-   - Required if tests exist for the touched area (or if changes can affect parsing/formatting/core logic).
-3. **Build:** `pnpm build`  
-   - Mandatory for any code/config/i18n change.
-
-**Then verify generated artifacts** (do not commit outputs):
-- `dist/` / `dev-dist/` remain untracked
-- Web outputs include expected files (examples):
-  - per-tool HTML pages
-  - `sitemap.xml`
-  - `robots.txt`
-
-✅ **Docs-only changes:** You may skip `pnpm build` / `pnpm test` if you did not change code/config/i18n.
-
-When submitting work (commit/PR), state which commands you ran.
-
----
-
-## 5) Coding Style & Naming Conventions
-
-### General
-- TypeScript + ES modules
-- Functional React components
-- 2-space indentation
-- Keep changes minimal, focused, and consistent with existing patterns
-
-### Naming
-- Components: **PascalCase**  
-  - File name mirrors exported component: `JsonTool.tsx`
-- Hooks: `useX` naming (camelCase)  
-  - File name mirrors hook: `useRecentTools.ts`
-- Utilities/helpers: **camelCase**  
-  - File name mirrors contents where practical
-
-### Styling and Design System
+### Design System
 - `docs/design/DESIGN_SYSTEM.md` is the source of truth for the UI of `apps/web`: tokens, components, page patterns, mobile, writing and the checklist before merging. Read it before UI work and change it together with the code. It wins over design skills and existing code.
 - `.claude/rules/design-system.md` has the short rules for UI work. Claude Code loads it for UI files; every other agent must read it too.
 - `docs/design/AUDIT.md` lists what differs from the guide today and which issue changes it.
 - Tailwind utility classes; `clsx` / `tailwind-merge` for conditional classes.
-
-### Imports / Path Aliases
-- Use path aliases `@/` rooted at each package `src/`
-- Prefer local module boundaries (avoid cross-app imports unless via `packages/shared`)
-- Import CommonJS packages by name where possible: their default export differs between Vitest and the build. Add code that uses a new one to `src/test/commonJsPackages.ts`; `commonJsPackages.test.ts` runs it as the build bundles it.
 
 ### First Load
 - A page loads the app shell, one language and one tool. `src/tools/index.ts` has the metadata of all tools and loads each with `import()`. The file of a tool exports only `defaultState` and `Component`. `width` in the metadata must match the outer element of the tool (tested).
@@ -120,131 +68,114 @@ When submitting work (commit/PR), state which commands you ran.
 - `INITIAL_JS_LIMITS` in `apps/web/bundle.ts` limits the initial JavaScript, and `checkPrecache()` requires every script, language and `tool-info` file in the service worker. `pnpm build` fails otherwise. Look for a new static import before raising a limit.
 - Tests: `renderApp` loads all languages. Import `src/test/loadTools.ts` to open tools through `<App />`.
 
-### Tool Groups and Search
-- `src/tools/categories.ts` puts every tool into one group for the home page, the sidebar, the command palette and the static HTML. The build reads it, so it imports neither icons nor tools.
-- A new tool needs its id in `categories.ts`, `toolSummary.<key>` in every locale file and `keywords` in all 5 languages in `src/tools/index.ts`. Tests check the first two.
-- `src/lib/homeContent.ts` is the only source for the content of the home page, for both `HomePage.tsx` and `site-files.ts`. `usePageSeo.test.tsx` requires the same lines in both.
-
 ### Ads
 - One ad per tool page, only with `GoogleAdsenseBlock`, none on the home page. "Ads" in `docs/design/DESIGN_SYSTEM.md` has the rule for its place: never between action and result, 48px to controls, and no movement when a result grows.
 - Tests, local and test builds must never load real ads: Google counts them as page views. Ads and the AdSense script exist only on `PRODUCTION_HOST` (`src/lib/ads.ts`, inline script in `index.html`); other hosts show a placeholder. Do not add a script tag, preconnect or other request to Google.
-- A new tool needs an entry in `src/tools/adPlacement.test.tsx`. Do not change client, slot or format of the ad unit.
-
-### Performance & Workers
-- For heavy parsing/formatting or CPU-heavy operations, prefer `src/workers/` to keep UI responsive.
-- Avoid blocking the main thread for large inputs.
+- Do not change client, slot or format of the ad unit.
 
 ---
 
-## 6) Language & i18n (UI Text Rules)
+## 5) New Tools
 
-### Hard rules
-- **No hard-coded UI string literals** in components/tools.
-- All user-facing UI text must come from `src/i18n` resources.
+Tests or the build fail if a step marked with * is missing.
 
-### Usage
-- Use `t('namespace.key')` (or the project’s standard i18n accessor) consistently.
-- Add new keys to **all locale files** (e.g., `en-US.ts`, `ko-KR.ts`, etc.).
-- Keep keys **stable** and **semantic** (avoid embedding full sentences as keys).
-- Avoid duplicating near-identical strings—prefer shared keys when meaning is the same.
+1. `src/tools/<toolId>/index.tsx` exports `{ defaultState, Component }`. Keep the state with `useToolState`, and decide what a share link and the browser may keep (section 9).
+2. * Metadata in `src/tools/index.ts`, with `keywords` in all 5 languages (the languages are not tested).
+3. * Its id in one group in `src/tools/categories.ts`: home page, sidebar, command palette and static HTML use it. The build reads this file, so it imports neither icons nor tools.
+4. * In every locale file: `tool.<key>`, `toolSummary.<key>` and `meta.<key>`.
+5. * An entry in `TOOL_PAGES` in `apps/web/site-files.ts`, in the same order, and its features in `src/i18n/staticPages.ts`.
+6. * An entry in `src/tools/adPlacement.test.tsx`.
+7. Optional help in `src/i18n/toolHelp/`, one file with all languages, listed in its `index.ts`.
+8. Tests with 90% coverage for the tool alone, then `pnpm build`, and commit the changed `page-dates.json`.
 
-### Supported locales
-- `en-US` (default), `ko-KR`, `ja-JP`, `zh-CN`, `es-ES`
+`src/lib/homeContent.ts` is the only source for the content of the home page, for both `HomePage.tsx` and `site-files.ts`. `usePageSeo.test.tsx` requires the same lines in both.
 
 ---
 
-## 7) Testing Guidelines
+## 6) UI Text
 
-- Test stack: **Vitest + React Testing Library**
-- Place tests close to features:
-  - `*.test.ts` / `*.test.tsx` beside the module, or
-  - `src/<feature>/__tests__/` if the feature is large
-- Prefer deterministic unit tests over snapshot churn.
+- No string literals for users in components and tools: use `t('namespace.key')` with texts from `src/i18n`.
+- Add new keys to **all** locale files: `en-US` (default), `ko-KR`, `ja-JP`, `zh-CN`, `es-ES`.
+- Keys are stable and semantic, not sentences. Share a key when the meaning is the same.
 
-### Coverage: keep at least 90%
-- Lines, statements, functions and branches of `apps/web/src` must each stay at **90% or higher**, UI code included. Thresholds live in `apps/web/vite.config.ts`, and the deploy workflow fails below them.
-- The same minimum applies to `apps/extension/src` (thresholds in `apps/extension/vitest.config.ts`). Its tests use the fake `chrome` in `src/test/fakeChrome.ts`.
-- Check with `pnpm --filter @yowu-devtools/web test:coverage` and `pnpm --filter @yowu-devtools/extension test:coverage`.
-- New or changed code comes with tests, and a new tool must reach 90% on its own. A bug fix includes a test that fails without the fix.
+---
+
+## 7) Tests
+
+- **Vitest + React Testing Library**, in `*.test.ts(x)` beside the module or in `__tests__/`.
+- Lines, statements, functions and branches of `apps/web/src` and `apps/extension/src` must each stay at **90% or higher**, UI code included. The thresholds are in `apps/web/vite.config.ts` and `apps/extension/vitest.config.ts`, and the deploy workflow fails below them.
+- New or changed code comes with tests. A bug fix includes a test that fails without the fix.
 - Only locale data (`src/i18n`) and test helpers (`src/test`) are excluded. Do not lower thresholds, exclude source files or add coverage-ignore comments to pass.
-- Tests must assert behaviour with independently derived expected values, including error paths. Tests without assertions do not count.
-- Use `renderApp` from `src/test/renderApp.tsx` for UI that needs router, i18n or theme. Tests must pass in any system time zone.
-
-- Use `test-data/` fixtures when exercising parsers/formatters and edge cases.
-- If automated coverage is missing, include **manual verification steps** in the PR description.
+- Tests must assert behaviour with independently derived expected values, including error paths. Tests without assertions do not count. No snapshots.
+- Use `renderApp` from `src/test/renderApp.tsx` for UI that needs router, i18n or theme, and the fake `chrome` in `src/test/fakeChrome.ts` in the extension. Tests must pass in any system time zone.
+- Describe checks by hand in the PR where a test is not possible.
 
 ---
 
-## 8) Commit & Pull Request Guidelines
-
-### Commits
-- Use **Conventional Commits** in imperative mood:
-  - `feat: ...`, `fix: ...`, `refactor: ...`, `docs: ...`, `chore: ...`, `test: ...`, `perf: ...`, `style: ...`
-- Keep commits self-contained; avoid mixing unrelated changes.
-
-### PRs
-Include:
-- Summary + rationale + linked issues (if any)
-- Screenshots/GIFs for UI changes
-- Manual verification steps (especially when tests don’t exist)
-- Commands you ran (at minimum for code/config/i18n changes):
-  - `pnpm lint`
-  - `pnpm build`
-  - plus `pnpm test` when applicable
-
----
-
-## 9) Miscellaneous
-
-- Build artifacts (`dist/`, `dev-dist/`) and generated files (`sitemap.xml`, `robots.txt`, per-tool HTML) are created automatically during build and should stay untracked.
-
-## 10) Local Storage Key Rules
-
-- Prefix **`yowu-devtools:`**; legacy `v1` prefixes are not used.
-- Common settings live under `yowu-devtools:common:<name>` (theme, locale, favorites, recent-tools, sidebar state, tool-sort, PWA install dismissal).
-- Tool data uses `yowu-devtools:<toolId>:state` for primary state and `yowu-devtools:<toolId>:<category>` for related values (histories, presets, `ui:<slot>`, dismiss flags, etc.).
-- Cross-tool/shared caches use `yowu-devtools:share:<name>` (e.g., extension granted-origins).
-- Apply the same prefixing for sessionStorage when used; keep naming consistent with the localStorage scheme (e.g. `common:chunk-reload`, the note that a page reloaded itself for a missing file).
-
----
-
-## 11) Page URL Rules
+## 8) Pages, URLs and SEO
 
 - Page URLs end with a slash (`/json/`, `/ko-KR/json/`). GitHub Pages answers the slashless form with a 301, so canonical, hreflang, sitemap and internal links must never use it.
 - Build internal links with `buildLocalePath()`; build SEO URLs with `getPageUrl()` in `apps/web/site-files.ts`.
-
-### Titles and HTML content
 - Titles and descriptions for search engines live only in `meta` of the locale files, without the site name. `src/lib/seo.ts` adds it for both the build and the running app; do not set `document.title` anywhere else.
 - With the site name, titles have at most 60 characters (35 in Korean, Japanese and Chinese) and descriptions 155 (80). Name what people search for first, and claim only what the tool does.
 - The name of a page is the main phrase of its title: the title without a last `: …` or `(…)` (`getPageName` in `src/lib/seo.ts`). It is the `h1`, the name in structured data and, together with the short name of the sidebar, what the command palette finds. `src/i18n/index.ts` adds it as `tool.<key>.title` and `homepage.title`; do not write these into the locale files.
 - Each page has exactly one `h1`: the page name, for tools in `ToolHeader`. Headings below it start at `h2` and skip no level.
-- `apps/web/site-files.ts` generates every page with its content in `#root`; React replaces it. A new tool needs an entry in `TOOL_PAGES` there, `meta.<key>` in every locale file and its features in `src/i18n/staticPages.ts`. `siteFiles.test.ts` checks all of this.
-- The HTML must not say anything the running app does not show. `ToolInfoSection` shows help, features and related tools below each tool. It loads them from `tool-info/<locale>/<toolId>.json`, generated from the same data as the HTML, so do not import `staticPages.ts` or `toolHelp/` in the app. `usePageSeo.test.tsx` compares both for every page.
-- Help for a tool (what it does, steps, examples, questions) is optional: one file per tool with all languages in `src/i18n/toolHelp/`, listed in its `index.ts`. When a tool changes, check its help. `toolHelp.test.tsx` runs every example with the tool itself and checks the names of buttons and fields.
+- `apps/web/site-files.ts` generates every page with its content in `#root`; React replaces it. The HTML must not say anything the running app does not show. `usePageSeo.test.tsx` compares both for every page.
+- `ToolInfoSection` shows help, features and related tools below each tool. It loads them from `tool-info/<locale>/<toolId>.json`, generated from the same data as the HTML, so do not import `staticPages.ts` or `toolHelp/` in the app.
+- When a tool changes, check its help. `toolHelp.test.tsx` runs every example with the tool itself and checks the names of buttons and fields.
 - `lastmod` in the sitemap is the date on which the title, description or content of a page last changed. `apps/web/page-dates.json` stores it with a hash of these texts. After a change of texts, `pnpm build` updates the file: commit it. `siteFiles.test.ts` fails if it is out of date. For a merge conflict in it, take either side and build again.
 - After a deploy, the workflow submits the pages whose entry in `page-dates.json` differs from the one on the live site to search engines with IndexNow (`apps/web/indexnow.ts`). The build publishes `page-dates.json` and the key file `<key>.txt` for it; the key is public by design. A failed submission does not fail the deploy. Tests must never send real requests.
+
+---
+
+## 9) Privacy, Storage and PWA
+
+### Input of the user
+- There is no server of our own. Input is processed in the browser; only requests that the user starts leave it (API tools, loading a URL).
+- Tool input must not reach analytics, ads or any URL a third party can read. Pass state between tools with router state, and build share links with `src/lib/shareUrl.ts`.
+- The inline script in `index.html` that hides share payloads must stay before all third-party scripts.
+- Without `shareStateFilter` in `useToolState`, a share link contains the **whole** state. Leave out secrets, content of files, results and what only the view needs (search text, selection). If a secret must stay in, set `isSensitive`, which shows a warning.
+- The state is also saved unencrypted in localStorage; `storedStateFilter` leaves parts out. The help of a tool must say which secrets it saves or shares.
+
+### Storage keys
+- Define them in `src/lib/storageKeys.ts` with the prefix **`yowu-devtools:`**, for localStorage and sessionStorage: `common:<name>` for settings, `<toolId>:state` for the state of a tool, `<toolId>:<category>` for its other values (history, presets, `ui:<slot>`), `share:<name>` for what several tools use.
+
+### API Burst Test and extension
+- The limits of API Burst Test (`HARD_LIMITS` in its `types.ts`) keep it from being used to attack servers and protect the memory of the browser. Do not raise them or make them optional. `engine.ts` applies those for the load again, because shared or saved values bypass the form. The user confirms permission to test the server again on every visit: never save this answer.
+- The extension reaches users later than the web app, after a review by the store. The web app must keep working with older versions of it.
+- The extension asks for hosts only when a request needs them. A new permission also changes what `apps/extension/PRIVACY_POLICY.md` has to say.
+
+### PWA
+- The service worker is the only source for "an update is available" (`src/lib/pwa`). Do not compare version strings; `version.json` is still published only for clients older than v1.6.0.
+- Never reload a tab the user did not ask to update. The one exception is a tool or the first texts that cannot be loaded (`recover()` in `src/lib/chunkLoader.ts`): nothing the user entered is on the page then, and it reloads at most once.
 - The service worker serves `app-shell.html`, never `index.html`, which has the content of the home page.
 
 ---
 
-## 12) PWA & Privacy Rules
+## 10) Issues, Commits and PRs
 
-- The service worker is the only source for "an update is available" (`src/lib/pwa`). Do not compare version strings; `version.json` is still published only for clients older than v1.6.0.
-- Never reload a tab the user did not ask to update. The one exception is a tool or the first texts that cannot be loaded (`recover()` in `src/lib/chunkLoader.ts`): nothing the user entered is on the page then, and it reloads at most once.
-- Tool input must not reach analytics, ads or any URL a third party can read. Pass state between tools with router state, and build share links with `src/lib/shareUrl.ts`.
-- The inline script in `index.html` that hides share payloads must stay before all third-party scripts.
-
----
-
-## 13) Issue Workflow
-
-- Every change starts from a GitHub issue: bugs, metric-based improvements, dependencies, new tools. Search open and closed issues first, and use the templates in `.github/ISSUE_TEMPLATE`. Issues are written in Korean.
+- Every change starts from a GitHub issue: bugs, metric-based improvements, dependencies, new tools. Search open and closed issues first, and use the templates in `.github/ISSUE_TEMPLATE`.
 - Labels: one `priority:*`, plus `bug`, `enhancement`, `metrics`, `maintenance` or `new-tool`. Add `status:in-progress` when work starts and `needs-owner` when only the owner can decide.
-- Reference the issue in commits (`Refs #12`). Do not use closing keywords: merging is not the end of the work.
+- **Conventional Commits** in imperative mood (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`, `perf:`, `style:`), one topic per commit. Reference the issue (`Refs #12`). Do not use closing keywords: merging is not the end of the work.
+- A PR has a summary with the reason, the issue, screenshots for UI changes, the commands you ran and the checks by hand.
 - After the deploy, check the live site, tick the finished items, comment with the commits, the checks and the Actions link, then close. Leave unfinished items open or move them to a new issue.
 - The [project board](https://github.com/users/uyu423/projects/1) shows overall progress and mirrors the issues: closed, `needs-owner`, `status:verifying` (deployed, checking the live site), `status:in-progress`, otherwise waiting. Change labels, not the board.
 - The repository is public: never post visitor, search or revenue figures, credentials or personal data. Report security problems to the owner privately instead of opening an issue.
 
 ---
 
-If this repository’s workflow changes (scripts, structure, i18n conventions), **update this file immediately** so it remains accurate.
+## 11) Documents
+
+| File | For |
+| --- | --- |
+| `README.md` | Visitors and new contributors: purpose, privacy, start |
+| `AGENTS.md` (`CLAUDE.md` and `.cursorrules` point to it) | Everyone who changes the code |
+| `docs/design/DESIGN_SYSTEM.md`, `.claude/rules/` | UI work |
+| `docs/design/AUDIT.md` | #63 and #64; deleted when both are done |
+| `RELEASE_NOTES.md`, `apps/extension/CHANGELOG.md` | Users: what changed in each version |
+| `apps/extension/README.md` | Building, testing and releasing the extension |
+| `apps/extension/PRIVACY_POLICY.md` | Users of the extension. Its address is registered in the Chrome Web Store: do not move it |
+
+- Do not add plans, requirements, test logs or reports per version as files. Plans belong in GitHub issues, results in issue comments, history in git and `RELEASE_NOTES.md`.
+- Delete a document in the change that makes it obsolete, and the links to it. `documentLinks.test.ts` finds links to missing files.
+- Put a reason next to the code it explains. This file is loaded in every session: add only what the code cannot show.
