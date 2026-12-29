@@ -173,6 +173,39 @@ export const koKR = {
       medium: '중간',
       high: '높음 (최상)',
     },
+    // Image Studio and Video Studio
+    studio: {
+      pipeline: '파이프라인',
+      stepsOn: '켜진 단계: {count}',
+      resetPipeline: '파이프라인 설정 초기화',
+      runExport: '실행 및 내보내기',
+      preview: '미리보기',
+      aspectRatio: '종횡비',
+      aspectRatioHelp: '선택 영역의 너비와 높이 비율을 유지합니다.',
+      ratioWidth: '비율의 너비',
+      ratioHeight: '비율의 높이',
+      width: '너비 (px)',
+      height: '높이 (px)',
+      selectAll: '전체 선택',
+      cropHint:
+        '미리보기에서 선택 영역을 끌거나 방향키로 1픽셀씩 옮깁니다. Shift를 함께 누르면 10픽셀씩 움직입니다.',
+      moveSelection: '선택 영역 이동',
+      corner: {
+        nw: '선택 영역의 왼쪽 위 모서리',
+        ne: '선택 영역의 오른쪽 위 모서리',
+        sw: '선택 영역의 왼쪽 아래 모서리',
+        se: '선택 영역의 오른쪽 아래 모서리',
+      },
+      lockAspect: '종횡비 잠금',
+      resizeMode: '크기 조정 모드',
+      resizeModeHelp: '종횡비 차이를 처리하는 방법',
+      resizePresets: '자주 쓰는 크기',
+      useOriginal: '원본 크기 ({size})',
+      format: '형식',
+      suffix: '파일명 접미사',
+      suffixHelp: '원본 파일명에 추가할 텍스트',
+      outputFileName: '출력 파일명',
+    },
     // Chrome Extension Status (shared across tools)
     extension: {
       checking: 'Checking...',
@@ -1561,7 +1594,8 @@ export const koKR = {
       unsupportedFormat: '지원하지 않는 비디오 형식',
       fileTooLarge: '파일이 너무 큽니다. 최대 크기는 500MB입니다.',
       failedToLoadVideo: '비디오 로드 실패',
-      noVideoLoaded: '로드된 비디오 없음',
+      videoMissing: '비디오를 먼저 선택해 주세요.',
+      timeRange: '{min}부터 {max} 사이의 시간을 입력해 주세요.',
       exportInProgress: '비디오 내보내기가 진행 중입니다. 잠시 기다려주세요.',
       thumbnailInProgress: '썸네일 추출이 진행 중입니다. 잠시 기다려주세요.',
       leavePageWarning:
@@ -1582,11 +1616,11 @@ export const koKR = {
       processingTime: '처리 중: {time}',
       finalizing: '출력 마무리 중...',
       complete: '처리 완료',
-      cancelled: '처리 취소됨',
-      exportNotImplemented:
-        '내보내기 기능은 ffmpeg.wasm 통합과 함께 구현됩니다',
-      presetNotImplemented: '프리셋 기능은 다음 단계에서 구현됩니다',
       exportFailed: '비디오 내보내기 실패',
+      engineNotLoaded:
+        '비디오 처리 엔진을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+      outOfMemory:
+        '브라우저의 메모리가 부족합니다. 더 작은 비디오를 쓰거나 다른 탭을 닫아 주세요.',
       processingCancelled: '비디오 처리가 취소되었습니다',
       thumbnail: {
         title: '썸네일 추출',
@@ -1599,11 +1633,9 @@ export const koKR = {
         format: '출력 형식',
         extractButton: '썸네일 추출',
         extracting: '추출 중...',
-        extractNotImplemented: '썸네일 추출은 처리 단계에서 구현됩니다.',
         extractFailed: '썸네일 추출 실패',
+        noFrame: '이 시점에는 화면이 없습니다. 다른 시점을 선택해 주세요.',
         note: '썸네일 추출은 비디오 파이프라인과 별개의 작업입니다. 처리된 비디오가 아닌 이미지 파일을 출력합니다.',
-        previewHint:
-          '타임라인의 노란색 마커가 썸네일 위치를 나타냅니다. 탐색 시 미리보기가 업데이트됩니다.',
       },
       trim: {
         title: '트림',
@@ -1622,6 +1654,9 @@ export const koKR = {
         title: '구간 제거',
         segmentsToRemove: '제거할 구간',
         addSegment: '구간 추가',
+        segment: '구간 {number}',
+        removeSegment: '구간 {number} 삭제',
+        length: '길이: {time}',
         noSegments:
           '추가된 구간이 없습니다. "구간 추가"를 클릭하여 비디오의 일부를 제거하세요.',
         nothingLeft:

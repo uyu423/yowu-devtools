@@ -2,7 +2,8 @@ import React from 'react';
 import { Image, Clock, Download, ChevronDown, ChevronRight } from 'lucide-react';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
-import { formatTime, parseTime, THUMBNAIL_FORMAT_OPTIONS } from '../constants';
+import { FORMATS } from '../formats';
+import { formatTime, parseTime } from '../time';
 import { useTimeText } from '../hooks/useTimeText';
 import type { ThumbnailFormat } from '../types';
 
@@ -180,20 +181,20 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
             {t('tool.videoStudio.thumbnail.format')}
           </label>
           <div className="flex flex-wrap gap-1.5">
-            {THUMBNAIL_FORMAT_OPTIONS.map((opt) => (
+            {(['png', 'jpeg', 'webp'] as const).map((format) => (
               <button
-                key={opt.value}
+                key={format}
                 type="button"
-                onClick={() => onFormatChange(opt.value as ThumbnailFormat)}
+                onClick={() => onFormatChange(format)}
                 disabled={!hasVideo}
                 className={cn(
                   'flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors disabled:opacity-50',
-                  thumbnailFormat === opt.value
+                  thumbnailFormat === format
                     ? 'bg-amber-600 text-white'
                     : 'text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700'
                 )}
               >
-                {opt.label}
+                {FORMATS[format].label}
               </button>
             ))}
           </div>

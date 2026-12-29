@@ -172,6 +172,39 @@ export const enUS = {
       medium: 'Medium',
       high: 'High (Best)',
     },
+    // Image Studio and Video Studio
+    studio: {
+      pipeline: 'Pipeline',
+      stepsOn: 'Steps on: {count}',
+      resetPipeline: 'Reset pipeline settings',
+      runExport: 'Run & Export',
+      preview: 'Preview',
+      aspectRatio: 'Aspect Ratio',
+      aspectRatioHelp: 'The selection keeps this ratio of width to height.',
+      ratioWidth: 'Ratio width',
+      ratioHeight: 'Ratio height',
+      width: 'Width (px)',
+      height: 'Height (px)',
+      selectAll: 'Select All',
+      cropHint:
+        'Drag the selection in the preview, or move it with the arrow keys: by 1 pixel, with Shift by 10.',
+      moveSelection: 'Move selection',
+      corner: {
+        nw: 'Top left corner of the selection',
+        ne: 'Top right corner of the selection',
+        sw: 'Bottom left corner of the selection',
+        se: 'Bottom right corner of the selection',
+      },
+      lockAspect: 'Lock aspect ratio',
+      resizeMode: 'Resize Mode',
+      resizeModeHelp: 'How to handle aspect ratio differences',
+      resizePresets: 'Common sizes',
+      useOriginal: 'Use original ({size})',
+      format: 'Format',
+      suffix: 'File Name Suffix',
+      suffixHelp: 'Text to append to the original filename',
+      outputFileName: 'Output File Name',
+    },
     // Chrome Extension Status (shared across tools)
     extension: {
       checking: 'Checking...',
@@ -1595,7 +1628,8 @@ export const enUS = {
       unsupportedFormat: 'Unsupported video format',
       fileTooLarge: 'File is too large. Maximum size is 500MB.',
       failedToLoadVideo: 'Failed to load video',
-      noVideoLoaded: 'No video loaded',
+      videoMissing: 'Choose a video first.',
+      timeRange: 'Enter a time from {min} to {max}.',
       exportInProgress: 'Video export is in progress. Please wait.',
       thumbnailInProgress: 'Thumbnail extraction is in progress. Please wait.',
       leavePageWarning:
@@ -1616,12 +1650,11 @@ export const enUS = {
       processingTime: 'Processing: {time}',
       finalizing: 'Finalizing output...',
       complete: 'Processing complete',
-      cancelled: 'Processing cancelled',
-      exportNotImplemented:
-        'Export functionality will be implemented with ffmpeg.wasm integration',
-      presetNotImplemented:
-        'Preset functionality will be implemented in the next phase',
       exportFailed: 'Failed to export video',
+      engineNotLoaded:
+        'The video engine could not be loaded. Check your connection and try again.',
+      outOfMemory:
+        'The browser ran out of memory. Try a smaller video or close other tabs.',
       processingCancelled: 'Video processing was cancelled',
       thumbnail: {
         title: 'Extract Thumbnail',
@@ -1634,12 +1667,9 @@ export const enUS = {
         format: 'Output Format',
         extractButton: 'Extract Thumbnail',
         extracting: 'Extracting...',
-        extractNotImplemented:
-          'Thumbnail extraction will be implemented in the processing phase.',
         extractFailed: 'Failed to extract thumbnail',
+        noFrame: 'There is no picture at this time. Choose another time.',
         note: 'Thumbnail extraction is a separate action from the video pipeline. It outputs an image file, not a processed video.',
-        previewHint:
-          'The yellow marker on the timeline shows the thumbnail position. The preview will update when you seek.',
       },
       trim: {
         title: 'Trim',
@@ -1658,6 +1688,9 @@ export const enUS = {
         title: 'Remove Segments',
         segmentsToRemove: 'Segments to Remove',
         addSegment: 'Add Segment',
+        segment: 'Segment {number}',
+        removeSegment: 'Remove segment {number}',
+        length: 'Length: {time}',
         noSegments:
           'No segments added. Click "Add Segment" to remove parts of the video.',
         nothingLeft:

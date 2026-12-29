@@ -8,23 +8,17 @@ import {
 import { createPresetStore } from '@/hooks/createPresetStore';
 import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
-import {
-  DEFAULT_STATE,
-  EXPORT_FORMAT_OPTIONS,
-  PIPELINE_KEYS,
-  QUALITY_PRESET_OPTIONS,
-  RESIZE_MODE_OPTIONS,
-  type PipelineSettings,
-} from '../constants';
+import { EXPORT_FORMATS, QUALITY_PRESETS, RESIZE_MODES } from '../constants';
+import { DEFAULT_STATE, PIPELINE_KEYS, type PipelineSettings } from '../state';
 
 export type VideoPipelinePreset = PipelinePreset<PipelineSettings>;
 
 const DEFAULT_SETTINGS = pickSettings(DEFAULT_STATE, PIPELINE_KEYS);
 
-const OPTIONS: Partial<Record<keyof PipelineSettings, { value: unknown }[]>> = {
-  resizeMode: RESIZE_MODE_OPTIONS,
-  exportFormat: EXPORT_FORMAT_OPTIONS,
-  qualityPreset: QUALITY_PRESET_OPTIONS,
+const OPTIONS: Partial<Record<keyof PipelineSettings, unknown[]>> = {
+  resizeMode: RESIZE_MODES,
+  exportFormat: EXPORT_FORMATS,
+  qualityPreset: QUALITY_PRESETS,
 };
 
 /** Uses the default for missing settings. Null if one of them is not usable. */
@@ -33,7 +27,7 @@ function readSettings(value: unknown): PipelineSettings | null {
   const settings = { ...DEFAULT_SETTINGS, ...value };
   const isUsable = PIPELINE_KEYS.every((key) => {
     const setting: unknown = settings[key];
-    if (OPTIONS[key]) return OPTIONS[key].some((option) => option.value === setting);
+    if (OPTIONS[key]) return OPTIONS[key].includes(setting);
     if (typeof setting === 'number' && setting <= 0) return false;
     return typeof setting === typeof DEFAULT_SETTINGS[key];
   });

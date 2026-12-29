@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
 import type { ExportFormat, QualityPreset } from '../types';
-import { buildOutputFileName } from '../constants';
+import { buildOutputFileName } from '../formats';
 
 interface ExportPanelProps {
   format: ExportFormat;

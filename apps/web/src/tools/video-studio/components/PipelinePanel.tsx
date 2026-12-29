@@ -1,20 +1,38 @@
-import { Play, RotateCcw, Settings } from 'lucide-react';
-import type { ProcessingState, VideoStudioState } from '../types';
-
-import { PIPELINE_STEPS } from '../constants';
 import React from 'react';
+import {
+  Crop,
+  Download,
+  Maximize2,
+  Play,
+  RotateCcw,
+  Scissors,
+  ScissorsLineDashed,
+  Settings,
+} from 'lucide-react';
 import { PipelineStep } from '@/components/studio/PipelineStep';
 import { Button } from '@/components/ui/Button';
 import { iconButtonClasses } from '@/components/ui/controlStyles';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { getRunShortcut, isMac } from '@/lib/platform';
+import type { VideoStudioState } from '../types';
+
+const STEPS = [
+  { id: 'trim', icon: Scissors },
+  { id: 'cut', icon: ScissorsLineDashed },
+  { id: 'crop', icon: Crop },
+  { id: 'resize', icon: Maximize2 },
+  { id: 'export', icon: Download },
+] as const;
+
+type StepId = 'trim' | 'cut' | 'crop' | 'resize';
 
 interface PipelinePanelProps {
   state: VideoStudioState;
   hasVideo: boolean;
-  processingState: ProcessingState;
-  onToggleStep: (stepId: 'trim' | 'cut' | 'crop' | 'resize') => void;
+  /** Null unless an export is running */
+  progress: { label: string; value: number } | null;
+  onToggleStep: (stepId: StepId) => void;
   onResetPipeline: () => void;
   onExport: () => void;
   onCancel: () => void;
@@ -23,10 +41,10 @@ interface PipelinePanelProps {
   children?: React.ReactNode;
 }
 
-export const PipelinePanel: React.FC<PipelinePanelProps> = ({
+export function PipelinePanel({
   state,
   hasVideo,
-  processingState,
+  progress,
   onToggleStep,
   onResetPipeline,
   onExport,
@@ -34,50 +52,21 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
   onOpenPresets,
   t,
   children,
-}) => {
-  const [expandedSteps, setExpandedSteps] = React.useState<Set<string>>(
-    new Set(['trim', 'cut', 'crop', 'resize', 'export'])
-  );
-
-  const exportShortcut = getRunShortcut();
+}: PipelinePanelProps) {
+  const [closedSteps, setClosedSteps] = React.useState<string[]>([]);
+  const isProcessing = progress !== null;
   const resetShortcut = isMac() ? '⌘⇧R' : 'Ctrl+Shift+R';
-  const cancelShortcut = 'Esc';
 
-  const toggleExpand = (stepId: string) => {
-    setExpandedSteps((prev) => {
-      const next = new Set(prev);
-      if (next.has(stepId)) {
-        next.delete(stepId);
-      } else {
-        next.add(stepId);
-      }
-      return next;
-    });
-  };
+  const isEnabled = (id: (typeof STEPS)[number]['id']) =>
+    id === 'export' || state[`${id}Enabled`];
+  const enabledStepsCount = STEPS.filter(
+    ({ id }) => id !== 'export' && isEnabled(id)
+  ).length;
 
-  const getStepEnabled = (stepId: string): boolean => {
-    switch (stepId) {
-      case 'trim':
-        return state.trimEnabled;
-      case 'cut':
-        return state.cutEnabled;
-      case 'crop':
-        return state.cropEnabled;
-      case 'resize':
-        return state.resizeEnabled;
-      case 'export':
-        return true;
-      default:
-        return false;
-    }
-  };
-
-  const enabledStepsCount = [
-    state.trimEnabled,
-    state.cutEnabled,
-    state.cropEnabled,
-    state.resizeEnabled,
-  ].filter(Boolean).length;
+  const toggleOpen = (id: string) =>
+    setClosedSteps((ids) =>
+      ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
+    );
 
   return (
     <div className="flex flex-col h-full">
@@ -88,14 +77,12 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
             {t('tool.videoStudio.pipeline')}
           </h2>
           <Tooltip
-            content={`${t(
-              'tool.videoStudio.resetPipeline'
-            )} (${resetShortcut})`}
+            content={`${t('tool.videoStudio.resetPipeline')} (${resetShortcut})`}
           >
             <button
               type="button"
               onClick={onResetPipeline}
-              disabled={processingState.isProcessing}
+              disabled={isProcessing}
               aria-label={t('tool.videoStudio.resetPipeline')}
               className={iconButtonClasses('sm')}
             >
@@ -110,80 +97,59 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
 
       {/* Pipeline Steps */}
       <div className="flex-1 overflow-y-auto">
-        {PIPELINE_STEPS.map((step, index) => {
-          const isEnabled = getStepEnabled(step.id);
-          const isExpanded = expandedSteps.has(step.id);
-          const isExport = step.id === 'export';
-
-          return (
-            <PipelineStep
-              key={step.id}
-              number={index + 1}
-              icon={step.icon}
-              title={t(`tool.videoStudio.${step.id}.title`)}
-              isEnabled={isEnabled}
-              onToggleEnabled={
-                isExport
-                  ? undefined
-                  : () =>
-                      onToggleStep(
-                        step.id as 'trim' | 'cut' | 'crop' | 'resize'
-                      )
-              }
-              isOpen={isExpanded}
-              onToggleOpen={() => toggleExpand(step.id)}
-              t={t}
-            >
-              {React.Children.toArray(children).find(
-                (child) =>
-                  React.isValidElement<{ 'data-step'?: string }>(child) &&
-                  child.props['data-step'] === step.id
-              )}
-            </PipelineStep>
-          );
-        })}
+        {STEPS.map(({ id, icon }, index) => (
+          <PipelineStep
+            key={id}
+            number={index + 1}
+            icon={icon}
+            title={t(`tool.videoStudio.${id}.title`)}
+            isEnabled={isEnabled(id)}
+            onToggleEnabled={
+              id === 'export' ? undefined : () => onToggleStep(id)
+            }
+            isOpen={!closedSteps.includes(id)}
+            onToggleOpen={() => toggleOpen(id)}
+            t={t}
+          >
+            {React.Children.toArray(children).find(
+              (child) =>
+                React.isValidElement<{ 'data-step'?: string }>(child) &&
+                child.props['data-step'] === id
+            )}
+          </PipelineStep>
+        ))}
       </div>
 
-      {/* Processing Progress - Above Actions */}
-      {processingState.isProcessing && (
-        <ProgressBar
-          label={processingState.message}
-          value={processingState.progress}
-          className="border-t border-line px-4 py-3"
-        />
+      {progress && (
+        <ProgressBar {...progress} className="border-t border-line px-4 py-3" />
       )}
 
       {/* Actions */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-700 space-y-2">
-        {/* Cancel Button - Show only during processing */}
-        {processingState.isProcessing && processingState.canCancel && (
-          <Tooltip content={cancelShortcut} className="w-full">
+        {isProcessing && (
+          <Tooltip content="Esc" className="w-full">
             <Button variant="danger" onClick={onCancel} className="w-full">
               {t('common.cancel')}
             </Button>
           </Tooltip>
         )}
-
-        {/* Export Button */}
-        <Tooltip content={exportShortcut} className="w-full">
+        <Tooltip content={getRunShortcut()} className="w-full">
           <Button
             variant="primary"
             icon={Play}
             onClick={onExport}
-            disabled={!hasVideo || processingState.isProcessing}
+            disabled={!hasVideo || isProcessing}
             className="w-full"
           >
-            {processingState.isProcessing
+            {isProcessing
               ? t('common.processing')
               : t('tool.videoStudio.runExport')}
           </Button>
         </Tooltip>
-
-        {/* Presets Button */}
         <Button
           icon={Settings}
           onClick={onOpenPresets}
-          disabled={processingState.isProcessing}
+          disabled={isProcessing}
           className="w-full"
         >
           {t('common.preset.managePresets')}
@@ -191,4 +157,4 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
       </div>
     </div>
   );
-};
+}

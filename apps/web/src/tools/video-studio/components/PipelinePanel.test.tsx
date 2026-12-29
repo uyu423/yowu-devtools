@@ -2,31 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { enUS } from '@/i18n';
-import { DEFAULT_STATE } from '../constants';
-import type { ProcessingState } from '../types';
+import { DEFAULT_STATE } from '../state';
 import { PipelinePanel } from '.';
 
 const t = (key: string) =>
   key
     .split('.')
     .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], enUS) as string;
-
-const idle: ProcessingState = {
-  isProcessing: false,
-  progress: 0,
-  stage: 'idle',
-  message: '',
-  error: null,
-  canCancel: false,
-};
-const busy: ProcessingState = {
-  ...idle,
-  isProcessing: true,
-  progress: 42,
-  stage: 'processing',
-  message: 'Working',
-  canCancel: true,
-};
 
 function setup(props: Partial<React.ComponentProps<typeof PipelinePanel>> = {}) {
   const handlers = {
@@ -40,7 +22,7 @@ function setup(props: Partial<React.ComponentProps<typeof PipelinePanel>> = {}) 
     <PipelinePanel
       state={DEFAULT_STATE}
       hasVideo
-      processingState={idle}
+      progress={null}
       t={t}
       {...handlers}
       {...props}
@@ -96,18 +78,15 @@ it('cannot export without a video', () => {
 });
 
 it('shows progress and allows only cancelling while processing', async () => {
-  const { user, onCancel } = setup({ processingState: busy });
+  const { user, onCancel } = setup({
+    progress: { label: 'Working', value: 42 },
+  });
   expect(screen.getByText('Working')).toBeTruthy();
   expect(screen.getByText('42%')).toBeTruthy();
   expect(button('Processing...').disabled).toBe(true);
   expect(button('Manage Presets').disabled).toBe(true);
   await user.click(button('Cancel'));
   expect(onCancel).toHaveBeenCalledTimes(1);
-});
-
-it('hides Cancel when the operation cannot be cancelled', () => {
-  setup({ processingState: { ...busy, canCancel: false } });
-  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 });
 
 it.each([

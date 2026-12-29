@@ -173,6 +173,39 @@ export const jaJP = {
       medium: '中',
       high: '高（最高品質）',
     },
+    // Image Studio and Video Studio
+    studio: {
+      pipeline: 'パイプライン',
+      stepsOn: '有効なステップ: {count}',
+      resetPipeline: 'パイプライン設定をリセット',
+      runExport: '実行＆エクスポート',
+      preview: 'プレビュー',
+      aspectRatio: 'アスペクト比',
+      aspectRatioHelp: '選択範囲の幅と高さの比率を保ちます。',
+      ratioWidth: '比率の幅',
+      ratioHeight: '比率の高さ',
+      width: '幅 (px)',
+      height: '高さ (px)',
+      selectAll: 'すべて選択',
+      cropHint:
+        'プレビューで選択範囲をドラッグするか、矢印キーで1ピクセルずつ動かします。Shiftを押すと10ピクセルずつ動きます。',
+      moveSelection: '選択範囲を移動',
+      corner: {
+        nw: '選択範囲の左上の角',
+        ne: '選択範囲の右上の角',
+        sw: '選択範囲の左下の角',
+        se: '選択範囲の右下の角',
+      },
+      lockAspect: 'アスペクト比をロック',
+      resizeMode: 'リサイズモード',
+      resizeModeHelp: 'アスペクト比の違いを処理する方法',
+      resizePresets: 'よく使うサイズ',
+      useOriginal: '元のサイズ ({size})',
+      format: '形式',
+      suffix: 'ファイル名接尾辞',
+      suffixHelp: '元のファイル名に追加するテキスト',
+      outputFileName: '出力ファイル名',
+    },
     // Chrome Extension Status (shared across tools)
     extension: {
       checking: 'Checking...',
@@ -1571,7 +1604,8 @@ export const jaJP = {
       unsupportedFormat: 'サポートされていない動画形式',
       fileTooLarge: 'ファイルが大きすぎます。最大サイズは500MBです。',
       failedToLoadVideo: '動画の読み込みに失敗しました',
-      noVideoLoaded: '動画が読み込まれていません',
+      videoMissing: '先に動画を選択してください。',
+      timeRange: '{min}から{max}までの時間を入力してください。',
       exportInProgress: '動画のエクスポート中です。しばらくお待ちください。',
       thumbnailInProgress: 'サムネイル抽出中です。しばらくお待ちください。',
       leavePageWarning:
@@ -1591,10 +1625,11 @@ export const jaJP = {
       processingTime: '処理中: {time}',
       finalizing: '出力を完了中...',
       complete: '処理完了',
-      cancelled: '処理がキャンセルされました',
-      exportNotImplemented: 'エクスポート機能はffmpeg.wasm統合で実装されます',
-      presetNotImplemented: 'プリセット機能は次のフェーズで実装されます',
       exportFailed: '動画のエクスポートに失敗しました',
+      engineNotLoaded:
+        '動画処理エンジンを読み込めませんでした。接続を確認して、もう一度お試しください。',
+      outOfMemory:
+        'ブラウザのメモリが不足しています。小さい動画を使うか、ほかのタブを閉じてください。',
       processingCancelled: '動画処理がキャンセルされました',
       thumbnail: {
         title: 'サムネイル抽出',
@@ -1607,11 +1642,9 @@ export const jaJP = {
         format: '出力形式',
         extractButton: 'サムネイル抽出',
         extracting: '抽出中...',
-        extractNotImplemented: 'サムネイル抽出は処理フェーズで実装されます。',
         extractFailed: 'サムネイル抽出に失敗しました',
+        noFrame: 'この位置には映像がありません。別の時間を選択してください。',
         note: 'サムネイル抽出は動画パイプラインとは別の操作です。処理済み動画ではなく、画像ファイルを出力します。',
-        previewHint:
-          'タイムラインの黄色いマーカーがサムネイル位置を示します。シーク時にプレビューが更新されます。',
       },
       trim: {
         title: 'トリミング',
@@ -1630,6 +1663,9 @@ export const jaJP = {
         title: 'セグメント削除',
         segmentsToRemove: '削除するセグメント',
         addSegment: 'セグメント追加',
+        segment: 'セグメント{number}',
+        removeSegment: 'セグメント{number}を削除',
+        length: '長さ: {time}',
         noSegments:
           'セグメントが追加されていません。「セグメント追加」をクリックして動画の一部を削除してください。',
         nothingLeft:

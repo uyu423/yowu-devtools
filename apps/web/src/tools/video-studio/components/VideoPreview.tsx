@@ -2,8 +2,10 @@ import React from 'react';
 import { Play, Pause, Volume2, VolumeX, Upload, AlertTriangle } from 'lucide-react';
 import { PEER_FOCUS_RING } from '@/components/ui/controlStyles';
 import { cn } from '@/lib/utils';
-import type { VideoMetadata, CropArea, TimeRange } from '../types';
-import { formatTime, MOBILE_WARNING_THRESHOLD } from '../constants';
+import type { VideoInfo, CropArea } from '../types';
+import { MOBILE_WARNING_THRESHOLD } from '../constants';
+import type { TimeRange } from '../processing/timeline';
+import { formatTime } from '../time';
 
 /** The player is dark in both themes, so its ring is white */
 const ON_DARK_FOCUS_RING =
@@ -11,7 +13,7 @@ const ON_DARK_FOCUS_RING =
 
 interface VideoPreviewProps {
   videoUrl: string | null;
-  metadata: VideoMetadata | null;
+  metadata: VideoInfo | null;
   cropArea: CropArea | null;
   trimRange: TimeRange | null;
   showCropOverlay: boolean;

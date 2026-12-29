@@ -1,103 +1,52 @@
-// Video Studio Types
+import type { CropArea } from '@/components/studio/cropArea';
 
-export interface CropArea {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+export type { CropArea };
 
 export type ResizeMode = 'contain' | 'cover' | 'stretch';
-
 export type QualityPreset = 'fast' | 'balanced' | 'high';
-
 export type ExportFormat = 'mp4' | 'webm';
+export type ThumbnailFormat = 'png' | 'jpeg' | 'webp';
 
-export interface TimeRange {
-  start: number; // seconds
-  end: number; // seconds
-}
-
+/** Part of the video to remove. Times in seconds. */
 export interface CutSegment {
   id: string;
-  start: number; // seconds
-  end: number; // seconds
+  start: number;
+  end: number;
+}
+
+/** What the browser says about the open video */
+export interface VideoInfo {
+  width: number;
+  height: number;
+  /** In seconds */
+  duration: number;
 }
 
 export interface VideoStudioState {
-  // Pipeline step activation (thumbnail is separate - outputs image, not video)
   trimEnabled: boolean;
   cutEnabled: boolean;
   cropEnabled: boolean;
   resizeEnabled: boolean;
 
-  // Thumbnail settings (separate from pipeline)
+  /** In seconds. The thumbnail is not a step: it has its own button. */
   thumbnailTime: number;
-  thumbnailFormat: ThumbnailFormat; // seconds
+  thumbnailFormat: ThumbnailFormat;
 
-  // Trim settings
-  trimStart: number; // seconds
-  trimEnd: number; // seconds
+  /** In seconds. An end of 0 stands for the end of the video. */
+  trimStart: number;
+  trimEnd: number;
 
-  // Cut settings
   cutSegments: CutSegment[];
 
-  // Crop settings
+  /** Null until a video is open */
   cropArea: CropArea | null;
 
-  // Resize settings
   resizeWidth: number;
   resizeHeight: number;
   resizeLockAspect: boolean;
   resizeMode: ResizeMode;
 
-  // Export settings
   exportFormat: ExportFormat;
   qualityPreset: QualityPreset;
   exportSuffix: string;
 }
-
-export interface VideoMetadata {
-  fileName: string;
-  fileSize: number;
-  width: number;
-  height: number;
-  duration: number; // seconds
-  type: string;
-}
-
-export interface PipelineStep {
-  id: 'trim' | 'cut' | 'crop' | 'resize' | 'export';
-  name: string;
-  enabled: boolean;
-  icon: React.ElementType;
-}
-
-export type ThumbnailFormat = 'png' | 'jpeg' | 'webp';
-
-export type ProcessingStage =
-  | 'idle'
-  | 'loading-engine'
-  | 'preparing'
-  | 'processing'
-  | 'finalizing'
-  | 'complete'
-  | 'error'
-  | 'cancelled';
-
-export interface ProcessingState {
-  isProcessing: boolean;
-  progress: number; // 0-100
-  stage: ProcessingStage;
-  message: string;
-  error: string | null;
-  canCancel: boolean;
-}
-
-export interface Preset {
-  id: string;
-  name: string;
-  createdAt: number;
-  state: Omit<VideoStudioState, 'cropArea' | 'cutSegments'>;
-}
-

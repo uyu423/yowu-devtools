@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enUS } from '@/i18n';
-import type { CropArea, VideoMetadata } from '../types';
+import type { CropArea, VideoInfo } from '../types';
 import { VideoPreview } from '.';
 
 const t = (key: string) =>
@@ -10,14 +10,7 @@ const t = (key: string) =>
     .split('.')
     .reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], enUS) as string;
 
-const metadata: VideoMetadata = {
-  fileName: 'clip.mp4',
-  fileSize: 100,
-  width: 1920,
-  height: 1080,
-  duration: 60,
-  type: 'video/mp4',
-};
+const metadata: VideoInfo = { width: 1920, height: 1080, duration: 60 };
 const area: CropArea = { x: 100, y: 100, width: 800, height: 600 };
 const clip = new File(['v'], 'clip.mp4', { type: 'video/mp4' });
 const MB = 1024 * 1024;

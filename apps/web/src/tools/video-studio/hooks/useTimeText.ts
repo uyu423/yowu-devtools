@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatTime } from '../constants';
+import { formatTime } from '../time';
 
 /** Editable text of a time field. A changed time replaces the text. */
 export function useTimeText(time: number) {

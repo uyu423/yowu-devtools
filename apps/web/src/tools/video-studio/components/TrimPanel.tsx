@@ -2,7 +2,7 @@ import React from 'react';
 import { Clock, Scissors } from 'lucide-react';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { cn } from '@/lib/utils';
-import { formatTime, parseTime } from '../constants';
+import { formatTime, parseTime } from '../time';
 import { useTimeText } from '../hooks/useTimeText';
 
 interface TrimPanelProps {

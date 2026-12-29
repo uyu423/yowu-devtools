@@ -178,6 +178,39 @@ export const esES = {
       medium: 'Media',
       high: 'Alta (Mejor)',
     },
+    // Image Studio and Video Studio
+    studio: {
+      pipeline: 'Pipeline',
+      stepsOn: 'Pasos activos: {count}',
+      resetPipeline: 'Restablecer configuración del pipeline',
+      runExport: 'Ejecutar y exportar',
+      preview: 'Vista previa',
+      aspectRatio: 'Relación de aspecto',
+      aspectRatioHelp: 'La selección mantiene esta relación entre ancho y alto.',
+      ratioWidth: 'Ancho de la relación',
+      ratioHeight: 'Alto de la relación',
+      width: 'Ancho (px)',
+      height: 'Alto (px)',
+      selectAll: 'Seleccionar todo',
+      cropHint:
+        'Arrastra la selección en la vista previa o muévela con las flechas: 1 píxel, o 10 con Mayús.',
+      moveSelection: 'Mover la selección',
+      corner: {
+        nw: 'Esquina superior izquierda de la selección',
+        ne: 'Esquina superior derecha de la selección',
+        sw: 'Esquina inferior izquierda de la selección',
+        se: 'Esquina inferior derecha de la selección',
+      },
+      lockAspect: 'Bloquear relación de aspecto',
+      resizeMode: 'Modo de redimensionamiento',
+      resizeModeHelp: 'Cómo manejar las diferencias de relación de aspecto',
+      resizePresets: 'Tamaños habituales',
+      useOriginal: 'Usar original ({size})',
+      format: 'Formato',
+      suffix: 'Sufijo del nombre de archivo',
+      suffixHelp: 'Texto para añadir al nombre de archivo original',
+      outputFileName: 'Nombre del archivo de salida',
+    },
     // Chrome Extension Status (shared across tools)
     extension: {
       checking: 'Verificando...',
@@ -1624,7 +1657,8 @@ export const esES = {
       fileTooLarge:
         'El archivo es demasiado grande. El tamaño máximo es 500MB.',
       failedToLoadVideo: 'Error al cargar el video',
-      noVideoLoaded: 'No hay video cargado',
+      videoMissing: 'Elige primero un video.',
+      timeRange: 'Introduce un tiempo de {min} a {max}.',
       exportInProgress: 'Exportación de video en progreso. Por favor espere.',
       thumbnailInProgress:
         'Extracción de miniatura en progreso. Por favor espere.',
@@ -1646,12 +1680,11 @@ export const esES = {
       processingTime: 'Procesando: {time}',
       finalizing: 'Finalizando salida...',
       complete: 'Procesamiento completado',
-      cancelled: 'Procesamiento cancelado',
-      exportNotImplemented:
-        'La funcionalidad de exportación se implementará con la integración de ffmpeg.wasm',
-      presetNotImplemented:
-        'La funcionalidad de presets se implementará en la próxima fase',
       exportFailed: 'Error al exportar el video',
+      engineNotLoaded:
+        'No se pudo cargar el motor de video. Comprueba la conexión e inténtalo de nuevo.',
+      outOfMemory:
+        'El navegador se quedó sin memoria. Usa un video más pequeño o cierra otras pestañas.',
       processingCancelled: 'El procesamiento de video fue cancelado',
       thumbnail: {
         title: 'Extraer miniatura',
@@ -1665,12 +1698,9 @@ export const esES = {
         format: 'Formato de salida',
         extractButton: 'Extraer miniatura',
         extracting: 'Extrayendo...',
-        extractNotImplemented:
-          'La extracción de miniaturas se implementará en la fase de procesamiento.',
         extractFailed: 'Error al extraer la miniatura',
+        noFrame: 'No hay imagen en este momento. Elige otro.',
         note: 'La extracción de miniaturas es una acción separada del pipeline de vídeo. Produce un archivo de imagen, no un vídeo procesado.',
-        previewHint:
-          'El marcador amarillo en la línea de tiempo muestra la posición de la miniatura. La vista previa se actualiza al buscar.',
       },
       trim: {
         title: 'Recortar tiempo',
@@ -1689,6 +1719,9 @@ export const esES = {
         title: 'Eliminar segmentos',
         segmentsToRemove: 'Segmentos a eliminar',
         addSegment: 'Añadir segmento',
+        segment: 'Segmento {number}',
+        removeSegment: 'Eliminar segmento {number}',
+        length: 'Duración: {time}',
         noSegments:
           'No hay segmentos añadidos. Haz clic en "Añadir segmento" para eliminar partes del video.',
         nothingLeft:

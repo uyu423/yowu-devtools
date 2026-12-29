@@ -8,50 +8,19 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { koKR } from '@/i18n/ko-KR';
 import { buildToolStateKey, STORAGE_KEYS } from '@/lib/storageKeys';
 import { decodeSharePayload } from '@/lib/shareUrl';
+import { createVideoFile, fakeFFmpeg as fake } from '@/test/fakeFFmpeg';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { videoStudioTool } from '.';
-import { cleanupFFmpeg, resetCancelledState } from './processing';
+import { cleanupFFmpeg } from './processing/ffmpeg';
 import type { VideoStudioState } from './types';
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-const fake = vi.hoisted(() => {
-  type LogHandler = (event: { message: string }) => void;
-  const calls = {
-    load: vi.fn(),
-    exec: vi.fn(),
-    writeFile: vi.fn(),
-    readFile: vi.fn(),
-    deleteFile: vi.fn(),
-    terminate: vi.fn(),
-    toBlobURL: vi.fn(),
-  };
-  const logHandlers: LogHandler[] = [];
-  class FFmpeg {
-    load = calls.load;
-    exec = calls.exec;
-    writeFile = calls.writeFile;
-    readFile = calls.readFile;
-    deleteFile = calls.deleteFile;
-    terminate = calls.terminate;
-    on(event: string, handler: LogHandler) {
-      if (event === 'log') logHandlers.push(handler);
-    }
-  }
-  const reset = () => {
-    logHandlers.length = 0;
-    Object.values(calls).forEach((fn) => fn.mockReset());
-    calls.exec.mockResolvedValue(0);
-    calls.readFile.mockResolvedValue(new Uint8Array([1, 2, 3]));
-    calls.toBlobURL.mockImplementation(async (url: string) => `blob:${url}`);
-  };
-  return { ...calls, FFmpeg, logHandlers, reset };
-});
-vi.mock('@ffmpeg/ffmpeg', () => ({ FFmpeg: fake.FFmpeg }));
-vi.mock('@ffmpeg/util', () => ({ toBlobURL: fake.toBlobURL }));
+vi.mock('@ffmpeg/ffmpeg', () => import('@/test/fakeFFmpeg'));
+vi.mock('@ffmpeg/util', () => import('@/test/fakeFFmpeg'));
 
 // Full-page tests get slow when other test files run in parallel
 vi.setConfig({ testTimeout: 20_000 });
@@ -72,7 +41,7 @@ beforeEach(() => {
   fake.reset();
   downloads.length = 0;
   loadEvent = 'loadedmetadata';
-  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 
   let urls = 0;
   URL.createObjectURL = vi.fn(() => `blob:${++urls}`);
@@ -94,17 +63,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanupFFmpeg();
-  resetCancelledState();
   Reflect.deleteProperty(URL, 'createObjectURL');
   Reflect.deleteProperty(URL, 'revokeObjectURL');
 });
 
-const videoFile = (name = 'holiday.mov', type = 'video/quicktime', size?: number) => {
-  const file = new File(['data'], name, { type });
-  file.arrayBuffer = async () => new Uint8Array([7, 8]).buffer;
-  if (size) Object.defineProperty(file, 'size', { value: size });
-  return file;
-};
+const videoFile = (name = 'holiday.mov', type = 'video/quicktime', size?: number) =>
+  createVideoFile(name, type, size);
 const choose = (file: File, label: RegExp = /Drop a video file here/) =>
   fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
 
@@ -127,15 +91,8 @@ async function openWithVideo() {
 }
 /** Leaves the export running until the returned function is called. */
 function holdExport() {
-  let finish!: (exitCode: number) => void;
-  fake.exec.mockImplementation(
-    (_args, _timeout, { signal }: { signal: AbortSignal }) =>
-      new Promise((resolve, reject) => {
-        finish = resolve;
-        signal.addEventListener('abort', () => reject(new Error('terminated')));
-      })
-  );
-  return () => act(async () => finish(0));
+  const finish = fake.hold();
+  return () => act(async () => finish());
 }
 async function openWhileExporting() {
   const finish = holdExport();
@@ -389,13 +346,33 @@ describe('exporting', () => {
     fake.exec.mockResolvedValueOnce(1);
     const { user } = await openWithVideo();
     await user.click(button('Run & Export'));
-    expect(await screen.findByText('FFmpeg command failed with exit code 1')).toBeTruthy();
-    expect(toast.error).toHaveBeenCalledWith('Failed to export video');
+    expect((await screen.findByRole('alert')).textContent).toContain('Failed to export video');
+    await user.click(button('Details'));
+    expect(screen.getByText('FFmpeg exit code 1')).toBeTruthy();
     expect(downloads).toEqual([]);
 
     await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(screen.queryByText('FFmpeg command failed with exit code 1')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    [
+      'the engine does not load',
+      () => fake.load.mockRejectedValue(new Error('blocked')),
+      /engine could not be loaded/,
+    ],
+    [
+      'the memory is full',
+      () => fake.exec.mockRejectedValue(new Error('out of memory')),
+      /ran out of memory/,
+    ],
+  ])('says what to do when %s', async (_, fail, advice) => {
+    fail();
+    const { user } = await openWithVideo();
+    await user.click(button('Run & Export'));
+    expect(await screen.findByText(advice)).toBeTruthy();
+    expect(asksBeforeUnload()).toBe(false);
   });
 
   it('shows progress while FFmpeg works', async () => {
@@ -620,12 +597,11 @@ describe('extracting a thumbnail', () => {
   });
 
   it('shows why the extraction failed', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
     fake.readFile.mockResolvedValue(new Uint8Array());
     const { user } = await openPanel();
     await user.click(button('Extract Thumbnail'));
-    expect(await screen.findByText(/Extracted frame is empty/)).toBeTruthy();
-    expect(toast.error).toHaveBeenCalledWith('Failed to extract thumbnail');
+    expect(await screen.findByText('Failed to extract thumbnail')).toBeTruthy();
+    expect(screen.getByText(/no picture at this time/)).toBeTruthy();
     expect(button('Extract Thumbnail').disabled).toBe(false);
     expect(downloads).toEqual([]);
   });

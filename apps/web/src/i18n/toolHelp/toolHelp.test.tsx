@@ -46,10 +46,8 @@ import { urlTool } from '@/tools/url';
 import { urlParserTool } from '@/tools/url-parser';
 import { uuidTool } from '@/tools/uuid';
 import { videoStudioTool } from '@/tools/video-studio';
-import {
-  MAX_FILE_SIZE as MAX_VIDEO_SIZE,
-  parseTime,
-} from '@/tools/video-studio/constants';
+import { MAX_FILE_SIZE as MAX_VIDEO_SIZE } from '@/tools/video-studio/constants';
+import { parseTime } from '@/tools/video-studio/time';
 import { convert } from '@/tools/yaml/convert';
 import type { ToolKey } from '../staticPages';
 import { TOOL_HELP } from '.';
