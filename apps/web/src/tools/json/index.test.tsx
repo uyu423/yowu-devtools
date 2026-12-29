@@ -201,6 +201,44 @@ describe('formatting', () => {
   });
 });
 
+describe('numbers that JavaScript would change', () => {
+  const input = '{"id":9007199254740993,"max":1e400}';
+  const pretty = '{\n  "id": 9007199254740993,\n  "max": 1e400\n}';
+
+  it('keeps them in every view, in copies and in downloads', async () => {
+    const files = captureDownloads();
+    const { user } = open({ input, search: '40993' });
+    expect(document.querySelector('.json-tree-view')?.textContent).toBe(
+      '▾{"id":9007199254740993,"max":1e400}'
+    );
+    await user.click(screen.getByTitle('Copy JSON'));
+    expect(await navigator.clipboard.readText()).toBe(pretty);
+    await user.click(button('Pretty'));
+    expect(output()).toBe(pretty);
+    expect(document.querySelector('mark')?.textContent).toBe('40993');
+    await user.click(button('Minified'));
+    expect(output()).toBe(input);
+    await user.click(screen.getByTitle('Copy Minified JSON'));
+    expect(await navigator.clipboard.readText()).toBe(input);
+    await user.click(button('Download Pretty'));
+    await user.click(button('Download Minified'));
+    expect(await Promise.all(files.map(({ text }) => text))).toEqual([pretty, input]);
+  });
+
+  it('shows them in the tree when the answer comes from the worker', () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    open({ input: `${'\n'.repeat(10_001)}[1e400]` });
+    FakeWorker.all.at(-1)!.answer({
+      success: true,
+      data: ['n:1e400'],
+      formatted: '[\n  1e400\n]',
+      minified: '[1e400]',
+      exactNumberPrefix: 'n:',
+    });
+    expect(document.querySelector('.json-tree-view')?.textContent).toBe('▾[1e400]');
+  });
+});
+
 describe('search', () => {
   const marks = () =>
     Array.from(document.querySelectorAll('mark'), (node) => node.textContent);

@@ -4,6 +4,14 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.11.1 (December 2026) - Exact Numbers in JSON Viewer, Narrow Panels in API Tester
+
+- 🐛 **JSON Viewer**: large integers, long decimals and numbers such as `1e400` keep every digit in all views, copies and downloads. `9007199254740993` became `9007199254740992` without a warning
+- 🐛 **API Tester**: parameters, headers and form fields fit into narrow panels. The value field could be outside the visible area
+- 🐛 **API Tester / API Diff**: the CORS error dialog closes with Escape, keeps the keyboard focus inside and returns it afterwards
+
+---
+
 ## v1.11.0 (December 2026) - Help Below Every Tool, API Tester in Five Languages
 
 ### App

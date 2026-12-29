@@ -17,8 +17,9 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 
+import { useDialog } from '@/components/ui/useDialog';
 import { EXTENSION_STORE_URL } from '@/lib/extension';
 import type { ExtensionStatus } from '@/lib/extension';
 import { cn } from '@/lib/utils';
@@ -64,6 +65,8 @@ export const CorsModal: React.FC<CorsModalProps> = ({
   const { t } = useI18n();
   const [rememberChoice, setRememberChoice] = useState(true);
   const isMobile = useMemo(() => isMobileDevice(), []);
+  const dialogRef = useDialog(isOpen, onClose);
+  const titleId = useId();
 
   if (!isOpen) return null;
 
@@ -86,20 +89,26 @@ export const CorsModal: React.FC<CorsModalProps> = ({
 
       {/* Modal */}
       <div
-        className="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="relative w-full max-w-md outline-none bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-amber-500" />
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            <h2 id={titleId} className="text-lg font-semibold text-gray-900 dark:text-white">
               {t('tool.apiTester.corsErrorTitle')}
             </h2>
           </div>
           <button
             onClick={onClose}
             className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+            aria-label={t('common.close')}
           >
             <X className="w-5 h-5 text-gray-400" />
           </button>

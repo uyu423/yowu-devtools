@@ -9,6 +9,17 @@ import { cn } from '@/lib/utils';
 import type { KeyValueItem } from '../types';
 import { createKeyValueItem } from '../utils';
 
+/**
+ * The panel can be narrow in a wide window, so the layout depends on the width of the editor:
+ * the value is below the name and the delete button below the checkbox until there is enough
+ * space for one line. minmax(0, …) lets the fields become narrower than their default size.
+ */
+const ROW = cn(
+  'grid items-center gap-x-2 gap-y-1 grid-cols-[1.75rem_minmax(0,1fr)]',
+  '[@container(min-width:20rem)]:grid-cols-[1.75rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem]'
+);
+const VALUE_CELL = 'col-start-2 [@container(min-width:20rem)]:col-start-3';
+
 interface KeyValueEditorProps {
   items: KeyValueItem[];
   onChange: (items: KeyValueItem[]) => void;
@@ -54,25 +65,23 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
   }, [items]);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 [container-type:inline-size]">
       {/* Header */}
-      <div className="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 px-1">
-        <div className="w-6" /> {/* Checkbox space */}
-        <div className="flex-1">{keyPlaceholder}</div>
-        <div className="flex-1">{valuePlaceholder}</div>
-        <div className="w-8" /> {/* Delete button space */}
+      <div className={cn(ROW, 'text-xs font-medium text-gray-500 dark:text-gray-400')}>
+        <div className="col-start-2">{keyPlaceholder}</div>
+        <div className={VALUE_CELL}>{valuePlaceholder}</div>
       </div>
 
       {/* Items */}
       {items.map((item) => (
-        <div key={item.id} className="flex items-center gap-2">
+        <div key={item.id} className={ROW}>
           {/* Enable checkbox */}
           <input
             type="checkbox"
             checked={item.enabled}
             onChange={(e) => handleUpdateItem(item.id, 'enabled', e.target.checked)}
             disabled={disabled}
-            className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
+            className="justify-self-center w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500"
           />
 
           {/* Key input */}
@@ -84,7 +93,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             disabled={disabled}
             list={keyAutocomplete ? `${item.id}-key-autocomplete` : undefined}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded border',
+              'w-full h-8 px-2 py-1 text-sm rounded border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
@@ -111,7 +120,8 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             disabled={disabled}
             list={valueAutocomplete ? `${item.id}-value-autocomplete` : undefined}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded border',
+              VALUE_CELL,
+              'w-full h-8 px-2 py-1 text-sm rounded border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
@@ -134,6 +144,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
             onClick={() => handleRemoveItem(item.id)}
             disabled={disabled}
             className={cn(
+              'col-start-1 row-start-2 [@container(min-width:20rem)]:col-start-4 [@container(min-width:20rem)]:row-start-1',
               'p-1.5 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20',
               'transition-colors',
               'disabled:opacity-50 disabled:cursor-not-allowed'

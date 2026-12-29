@@ -14,13 +14,16 @@ export const JsonTreeView: React.FC<{
   data: unknown;
   expandLevel: number | typeof Infinity;
   isDark: boolean;
-}> = React.memo(({ data, expandLevel, isDark }) => {
+  /** Strings with this prefix are numbers, see FormattedJson in tools/json/formatJson.ts */
+  exactNumberPrefix?: string;
+}> = React.memo(({ data, expandLevel, isDark, exactNumberPrefix }) => {
   return (
     <JsonNode
       data={data}
       depth={0}
       expandLevel={expandLevel}
       isDark={isDark}
+      exactNumberPrefix={exactNumberPrefix}
       isLast={true}
     />
   );
@@ -57,9 +60,10 @@ const JsonNode: React.FC<{
   depth: number;
   expandLevel: number | typeof Infinity;
   isDark: boolean;
+  exactNumberPrefix?: string;
   fieldName?: string;
   isLast?: boolean;
-}> = React.memo(({ data, depth, expandLevel, isDark, fieldName, isLast = false }) => {
+}> = React.memo(({ data, depth, expandLevel, isDark, exactNumberPrefix, fieldName, isLast = false }) => {
   const { t } = useOptionalI18n();
   const [isExpanded, setIsExpanded] = React.useState(() => 
     expandLevel === Infinity || depth < expandLevel
@@ -110,8 +114,13 @@ const JsonNode: React.FC<{
     );
   }
 
+  const exactNumber =
+    exactNumberPrefix && typeof data === 'string' && data.startsWith(exactNumberPrefix)
+      ? data.slice(exactNumberPrefix.length)
+      : null;
+
   // String value with URL detection
-  if (typeof data === 'string') {
+  if (typeof data === 'string' && exactNumber === null) {
     const isUrl = /^https?:\/\//i.test(data);
     return (
       <div className="flex items-start flex-wrap" style={{ paddingLeft: indent }}>
@@ -143,7 +152,7 @@ const JsonNode: React.FC<{
   }
 
   // Number value
-  if (typeof data === 'number') {
+  if (typeof data === 'number' || exactNumber !== null) {
     return (
       <div className="flex items-start" style={{ paddingLeft: indent }}>
         {fieldName !== undefined && (
@@ -152,7 +161,9 @@ const JsonNode: React.FC<{
             <span className="text-gray-500 dark:text-gray-400 mx-1">:</span>
           </>
         )}
-        <span className={isDark ? 'text-purple-400' : 'text-purple-600'}>{data}</span>
+        <span className={`break-all ${isDark ? 'text-purple-400' : 'text-purple-600'}`}>
+          {exactNumber ?? String(data)}
+        </span>
         {!isLast && <span className="text-gray-500 dark:text-gray-400">,</span>}
       </div>
     );
@@ -234,6 +245,7 @@ const JsonNode: React.FC<{
                 depth={depth + 1}
                 expandLevel={expandLevel}
                 isDark={isDark}
+                exactNumberPrefix={exactNumberPrefix}
                 isLast={index === data.length - 1}
               />
             ))}
@@ -308,6 +320,7 @@ const JsonNode: React.FC<{
                 depth={depth + 1}
                 expandLevel={expandLevel}
                 isDark={isDark}
+                exactNumberPrefix={exactNumberPrefix}
                 fieldName={key}
                 isLast={index === entries.length - 1}
               />

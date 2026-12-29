@@ -65,6 +65,17 @@ describe('KeyValueEditor', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith([items[1]]);
   });
 
+  // jsdom has no layout, so this only checks the rules that let the fields shrink
+  it('sizes the fields by the width of the editor', () => {
+    setup();
+    for (const field of screen.getAllByRole('textbox')) {
+      const row = field.parentElement!;
+      expect(row.className).toContain('grid-cols-[1.75rem_minmax(0,1fr)]');
+      expect(row.parentElement!.className).toContain('[container-type:inline-size]');
+      expect(field.className).toContain('w-full');
+    }
+  });
+
   it('suggests keys and values', () => {
     setup({
       items: [items[0]],

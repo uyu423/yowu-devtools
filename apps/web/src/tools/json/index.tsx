@@ -23,6 +23,7 @@ import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
+import { formatJson, type FormattedJson, type JsonFormatRequest } from './formatJson';
 import 'react-json-view-lite/dist/index.css';
 
 interface JsonToolState {
@@ -103,8 +104,8 @@ const JsonTool: React.FC = () => {
 
   // Worker를 사용한 파싱
   const { result: workerResult, isProcessing, error: workerError } = useWebWorker<
-    { input: string; indent: 2 | 4; sortKeys: boolean },
-    { success: boolean; data?: unknown; formatted?: string; minified?: string; error?: string }
+    JsonFormatRequest,
+    Partial<FormattedJson> & { success: boolean; error?: string }
   >({
     workerUrl: createJsonWorker,
     shouldUseWorker: shouldUseWorker && !!debouncedInput.trim(),
@@ -120,34 +121,27 @@ const JsonTool: React.FC = () => {
       data: workerResult?.data ?? null,
       formatted: workerResult?.formatted ?? '',
       minified: workerResult?.minified ?? '',
+      exactNumberPrefix: workerResult?.exactNumberPrefix,
       error: workerErrorText,
     };
   }, [workerResult, workerErrorText]);
 
   // 메인 스레드 파싱 (작은 데이터용)
-  const mainThreadParseResult = useMemo(() => {
+  const mainThreadParseResult = useMemo((): FormattedJson & { error: string | null } => {
+    const empty = { data: null, formatted: '', minified: '' };
     if (!debouncedInput.trim() || shouldUseWorker) {
-      return {
-        data: null,
-        formatted: '',
-        minified: '',
-        error: null as string | null,
-      };
+      return { ...empty, error: null };
     }
 
     try {
-      const parsed = JSON.parse(debouncedInput);
-      const normalized = state.sortKeys ? sortJsonKeys(parsed) : parsed;
-      const formatted = JSON.stringify(normalized, null, state.indent);
-      const minified = JSON.stringify(normalized);
-      return { data: normalized, formatted, minified, error: null };
+      const result = formatJson({
+        input: debouncedInput,
+        indent: state.indent,
+        sortKeys: state.sortKeys,
+      });
+      return { ...result, error: null };
     } catch (error) {
-      return {
-        data: null,
-        formatted: '',
-        minified: '',
-        error: (error as Error).message,
-      };
+      return { ...empty, error: (error as Error).message };
     }
   }, [debouncedInput, state.indent, state.sortKeys, shouldUseWorker]);
 
@@ -386,6 +380,7 @@ const JsonTool: React.FC = () => {
                         data={parseResult.data}
                         expandLevel={expandLevel}
                         isDark={isDark}
+                        exactNumberPrefix={parseResult.exactNumberPrefix}
                       />
                     </div>
                   </div>
@@ -472,24 +467,6 @@ const JsonTool: React.FC = () => {
     </div>
   );
 };
-
-function sortJsonKeys(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortJsonKeys);
-  }
-  if (value && typeof value === 'object') {
-    // Code unit order, as in json-parser.worker.ts. fromEntries keeps "__proto__".
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map((key) => [
-          key,
-          sortJsonKeys((value as Record<string, unknown>)[key]),
-        ])
-    );
-  }
-  return value;
-}
 
 function escapeHtml(value: string) {
   return value
