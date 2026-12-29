@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { verifyJwtSignature } from '@/lib/jwtUtils';
-import { STORAGE_KEYS, buildToolStateKey } from '@/lib/storageKeys';
+import { buildToolStateKey } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
 import { jwtDecoderTool } from '.';
 
@@ -52,8 +52,8 @@ function open(token: string, verifyKey = '') {
   return renderApp(<jwtDecoderTool.Component />);
 }
 const pageText = () => document.body.textContent!;
-const localTime = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleString();
+const localTime = (seconds: number, locale = 'en-US') =>
+  new Date(seconds * 1000).toLocaleString(locale);
 
 describe('decoding', () => {
   it('decodes the RFC 7515 example token', () => {
@@ -92,7 +92,9 @@ describe('decoding', () => {
 
   it('copies header, payload and signature', async () => {
     const { user } = open(SIGNED[0][1]);
-    const [header, payload, signature] = screen.getAllByTitle('Copy');
+    const [header, payload, signature] = ['Header', 'Payload', 'Signature'].map(
+      (part) => screen.getByRole('button', { name: `Copy ${part}` })
+    );
     await user.click(header);
     expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
       alg: 'HS256',
@@ -110,19 +112,28 @@ describe('decoding', () => {
     );
   });
 
-  it('forgets the token on reset', async () => {
+  it('forgets the token and the key on reset', async () => {
     const { user } = open(SIGNED[0][1], SECRET);
     await user.click(screen.getByTitle('Reset Tool'));
     expect(screen.queryByText('Validation Status')).toBeNull();
     expect(
       JSON.parse(localStorage.getItem(buildToolStateKey('jwt-decoder'))!).state
-    ).toEqual({ token: '', verifyKey: '' });
+    ).toEqual({ token: '' });
+    fireEvent.change(screen.getByPlaceholderText(/^Paste JWT token/), {
+      target: { value: SIGNED[0][1] },
+    });
+    expect(
+      screen.getByPlaceholderText<HTMLTextAreaElement>(/^Enter HMAC secret key/)
+        .value
+    ).toBe('');
   });
 
-  it('decodes in the dark theme too', () => {
-    localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
-    open(SIGNED[0][1]);
-    expect(screen.getByText('"John Doe"').closest('.text-gray-100')).toBeTruthy();
+  it('shows the parts as they are in the token, named in the language of the page', () => {
+    seed({ token: SIGNED[0][1] });
+    renderApp(<jwtDecoderTool.Component />, '/ko-KR/jwt-decoder/');
+    const [header, payload] = SIGNED[0][1].split('.');
+    expect(screen.getByText(`원본: ${header}`)).toBeTruthy();
+    expect(screen.getByText(`원본: ${payload}`)).toBeTruthy();
   });
 
   it('warns before sharing a token', async () => {
@@ -209,7 +220,7 @@ describe('time claims', () => {
     });
     renderApp(<jwtDecoderTool.Component />, `/${locale}/jwt-decoder/`);
     const line = (text: string, seconds: number) =>
-      text.replace('#', localTime(seconds));
+      text.replace('#', localTime(seconds, locale));
     expect(screen.getByText(`(${line(expired, 1400000000)})`)).toBeTruthy();
     expect(screen.getByText(`(${line(from, 1600000000)})`)).toBeTruthy();
     expect(screen.getByText(line(issued, 1300000000))).toBeTruthy();

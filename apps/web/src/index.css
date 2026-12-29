@@ -394,11 +394,6 @@ body {
   }
 }
 
-.child-fields-container {
-  margin: 0;
-  padding-left: 1rem;
-}
-
 /* 체크박스 스타일 개선 */
 input[type='checkbox'] {
   appearance: none;
@@ -463,77 +458,6 @@ input[type='number']::-webkit-inner-spin-button {
 
 input[type='number'] {
   -moz-appearance: textfield; /* Firefox */
-}
-
-/* react-json-view-lite 스타일 */
-/* CSS Modules를 사용하므로 속성 선택자를 사용하여 오버라이드 */
-
-/* 배경색 - 밝은 회색을 투명하게 변경 (밝은 모드) */
-[class*='_2IvMF'] {
-  background: transparent !important;
-  background-color: transparent !important;
-}
-
-/* JSON 뷰의 모든 배경 요소 투명화 (밝은 모드) */
-[class*='_GzYRV'] {
-  background: transparent !important;
-  background-color: transparent !important;
-}
-
-/* 다크 모드에서도 투명 유지 */
-.dark [class*='_2IvMF'] {
-  background: transparent !important;
-  background-color: transparent !important;
-}
-
-.dark [class*='_GzYRV'] {
-  background: transparent !important;
-  background-color: transparent !important;
-}
-
-/* 기본 텍스트 색상 */
-.dark [class*='_1MGIk'],
-.dark [class*='_3uHL6'],
-.dark [class*='_oLqym'],
-.dark [class*='_2AXVT'],
-.dark [class*='_2KJWg'],
-.dark [class*='_GzYRV'] {
-  color: rgb(243 244 246) !important; /* gray-100 */
-}
-
-/* 키 색상 */
-.dark [class*='_1bQdo'] {
-  color: rgb(147 197 253) !important; /* blue-300 */
-}
-
-/* 문자열 색상 */
-.dark [class*='_3zQKs'] {
-  color: rgb(134 239 172) !important; /* green-300 */
-}
-
-/* 숫자 색상 */
-.dark [class*='_vGjyY'] {
-  color: rgb(251 191 36) !important; /* amber-400 */
-}
-
-/* 불리언 색상 */
-.dark [class*='_2T6PJ'],
-.dark [class*='_1Gho6'] {
-  color: rgb(251 146 60) !important; /* orange-400 */
-}
-
-/* null 색상 */
-.dark [class*='_1xvuR'] {
-  color: rgb(168 85 247) !important; /* purple-400 */
-}
-
-/* 확장 아이콘 색상 */
-.dark [class*='_f10Tu'] {
-  color: rgb(156 163 175) !important; /* gray-400 */
-}
-
-.dark [class*='_f10Tu']:hover {
-  color: rgb(243 244 246) !important; /* gray-100 */
 }
 
 /* JSON Tree View - 긴 값 줄바꿈 처리 */

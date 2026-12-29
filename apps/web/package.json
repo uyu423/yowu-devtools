@@ -44,8 +44,6 @@
     "lz-string": "^1.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-json-tree": "^0.20.1",
-    "react-json-view-lite": "^2.5.0",
     "react-router-dom": "^7.18.8",
     "sonner": "^2.0.8",
     "sql-formatter": "^15.10.1",
