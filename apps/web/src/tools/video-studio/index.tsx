@@ -57,7 +57,7 @@ import {
   CancelConfirmModal,
 } from './components';
 import { usePipelinePresets } from './hooks/usePipelinePresets';
-import { setPopStateGuard } from './popStateGuard';
+import { setPopStateGuard } from '@/lib/popStateGuard';
 
 const getStepNames = (settings: PipelineSettings) => [
   ...(settings.trimEnabled ? ['Trim'] : []),

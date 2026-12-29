@@ -2,9 +2,9 @@ type PopStateHandler = (event: PopStateEvent) => void;
 
 let guard: PopStateHandler | null = null;
 
-// Browsers call popstate listeners in the order they were added, even with `capture`.
-// This one is added while the app's modules load, so it runs before the listener of the
-// router, which would otherwise already have replaced the page.
+// Some browsers call the listeners of popstate in the order they were added, even with
+// `capture`. App.tsx loads this file before the router starts, so that this listener
+// runs first. The router would otherwise already have replaced the page.
 window.addEventListener('popstate', (event) => guard?.(event));
 
 /** Sees Back and Forward before the router does; null removes the handler. */

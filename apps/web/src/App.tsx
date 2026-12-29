@@ -1,3 +1,4 @@
+import '@/lib/popStateGuard';
 import { SUPPORTED_LOCALES } from '@/lib/constants';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { getToolPathFromUrl } from '@/lib/i18nUtils';
