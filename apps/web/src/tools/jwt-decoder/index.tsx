@@ -182,39 +182,42 @@ const JwtDecoderTool: React.FC = () => {
     }
   }, [state.token, t]);
 
-  const [signatureVerification, setSignatureVerification] = React.useState<{
-    verified: boolean | null;
+  const [lastVerification, setLastVerification] = React.useState<{
+    token: string;
+    verifyKey: string;
+    verified: boolean;
     error?: string;
-  }>({ verified: null });
+  } | null>(null);
 
-  // The last result stays while a changed key or token is checked, but not without them
-  const canVerify = decoded !== null && state.verifyKey !== '';
-  if (!canVerify && signatureVerification.verified !== null) {
-    setSignatureVerification({ verified: null });
-  }
+  // A result is only shown for the token and key it was made with
+  const signatureVerification: { verified: boolean | null; error?: string } =
+    lastVerification?.token === state.token &&
+    lastVerification.verifyKey === state.verifyKey
+      ? lastVerification
+      : { verified: null };
 
   React.useEffect(() => {
-    if (!decoded || !state.verifyKey) return;
+    const { token, verifyKey } = state;
+    if (!decoded || !verifyKey) return;
 
+    let isCurrent = true;
     const verifySignature = async () => {
+      let result: { verified: boolean; error?: string };
       try {
         const alg = decoded.header.alg as string;
-        const verified = await verifyJwtSignature(
-          state.token.trim(),
-          state.verifyKey,
-          alg
-        );
-        setSignatureVerification({ verified });
+        result = { verified: await verifyJwtSignature(token.trim(), verifyKey, alg) };
       } catch (error) {
-        setSignatureVerification({
-          verified: false,
-          error: (error as Error).message,
-        });
+        result = { verified: false, error: (error as Error).message };
       }
+      // A late result must not replace the one for the current token and key
+      if (isCurrent) setLastVerification({ token, verifyKey, ...result });
     };
 
     verifySignature();
-  }, [decoded, state.verifyKey, state.token]);
+    return () => {
+      isCurrent = false;
+    };
+  }, [decoded, state]);
 
   const error = useMemo((): string | null => {
     if (!state.token) {
@@ -355,7 +358,7 @@ const JwtDecoderTool: React.FC = () => {
                     {t('common.error')}: {signatureVerification.error}
                   </div>
                 )}
-                {signatureVerification.verified === null && state.verifyKey && (
+                {!state.verifyKey && (
                   <div className="text-sm text-gray-500 dark:text-gray-400">
                     {t('tool.jwtDecoder.enterKeyToVerify')}
                   </div>
