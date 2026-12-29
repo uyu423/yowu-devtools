@@ -291,12 +291,13 @@ const CronTool: React.FC = () => {
 
   // Handle spec change
   const handleSpecChange = (newSpec: CronSpec) => {
-    updateState({ spec: newSpec });
     // Auto-update hasSeconds based on spec
     if (newSpec === 'unix-seconds' || newSpec === 'quartz') {
-      updateState({ hasSeconds: true });
+      updateState({ spec: newSpec, hasSeconds: true });
     } else if (newSpec === 'unix' || newSpec === 'k8s' || newSpec === 'jenkins') {
-      updateState({ hasSeconds: false });
+      updateState({ spec: newSpec, hasSeconds: false });
+    } else {
+      updateState({ spec: newSpec });
     }
   };
 
@@ -368,7 +369,6 @@ const CronTool: React.FC = () => {
             checked={state.hasSeconds}
             onChange={(checked) => updateState({ hasSeconds: checked })}
             disabled={state.spec === 'unix' || state.spec === 'k8s' || state.spec === 'jenkins'}
-            useTransitionOnChange
             label={t('tool.cron.includeSeconds')}
             help={t('tool.cron.secondsTooltip')}
           />

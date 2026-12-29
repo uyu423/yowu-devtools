@@ -1,5 +1,5 @@
  
-import React, { useMemo } from 'react';
+import React, { useDeferredValue, useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -81,7 +81,9 @@ const DiffTool: React.FC = () => {
   const debouncedLeft = useDebouncedValue(state.left, 250);
   const debouncedRight = useDebouncedValue(state.right, 250);
 
-  const { ignoreWhitespace, ignoreCase } = state;
+  // The checkbox answers at once, the comparison of long texts follows
+  const ignoreWhitespace = useDeferredValue(state.ignoreWhitespace);
+  const ignoreCase = useDeferredValue(state.ignoreCase);
   const ignoreOptions = useMemo(
     () => ({ ignoreWhitespace, ignoreCase }),
     [ignoreWhitespace, ignoreCase]
@@ -252,14 +254,14 @@ const DiffTool: React.FC = () => {
           <CheckboxWithLabel
             checked={state.ignoreWhitespace}
             onChange={(checked) => updateState({ ignoreWhitespace: checked })}
-            useTransitionOnChange
+            isLoading={ignoreWhitespace !== state.ignoreWhitespace}
             label={t('tool.diff.ignoreWhitespace')}
             help={t('tool.diff.ignoreWhitespaceTooltip')}
           />
           <CheckboxWithLabel
             checked={state.ignoreCase}
             onChange={(checked) => updateState({ ignoreCase: checked })}
-            useTransitionOnChange
+            isLoading={ignoreCase !== state.ignoreCase}
             label={t('tool.diff.ignoreCase')}
             help={t('tool.diff.ignoreCaseTooltip')}
           />

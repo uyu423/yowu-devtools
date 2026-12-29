@@ -1,4 +1,4 @@
-import React, { useId, useTransition } from 'react';
+import React, { useId } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FOCUS_RING } from './controlStyles';
@@ -13,10 +13,8 @@ interface CheckboxProps {
   /** For a label outside. `CheckboxWithLabel` brings its own. */
   id?: string;
   'aria-label'?: string;
-  /** Show loading spinner (external loading state) */
+  /** The result of the change is still being calculated, see `useDeferredValue` in Text Diff */
   isLoading?: boolean;
-  /** Use transition for non-urgent updates (prevents UI freeze) */
-  useTransitionOnChange?: boolean;
 }
 
 export const Checkbox: React.FC<CheckboxProps> = ({
@@ -27,22 +25,8 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   id,
   'aria-label': ariaLabel,
   isLoading = false,
-  useTransitionOnChange = false,
 }) => {
-  const [isPending, startTransition] = useTransition();
-  const showLoading = isLoading || isPending;
-
-  const handleClick = () => {
-    if (useTransitionOnChange) {
-      startTransition(() => {
-        onChange(!checked);
-      });
-    } else {
-      onChange(!checked);
-    }
-  };
-
-  const Icon = showLoading ? Loader2 : Check;
+  const Icon = isLoading ? Loader2 : Check;
   return (
     <button
       type="button"
@@ -50,9 +34,9 @@ export const Checkbox: React.FC<CheckboxProps> = ({
       id={id}
       aria-label={ariaLabel}
       aria-checked={checked}
-      aria-busy={showLoading}
-      disabled={disabled || showLoading}
-      onClick={handleClick}
+      aria-busy={isLoading}
+      disabled={disabled || isLoading}
+      onClick={() => onChange(!checked)}
       className={cn(
         'inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm border',
         'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
@@ -63,11 +47,11 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         className
       )}
     >
-      {(checked || showLoading) && (
+      {(checked || isLoading) && (
         <Icon
           aria-hidden
           strokeWidth={3}
-          className={cn('size-3', showLoading && 'animate-spin')}
+          className={cn('size-3', isLoading && 'animate-spin')}
         />
       )}
     </button>

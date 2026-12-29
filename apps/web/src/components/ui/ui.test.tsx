@@ -31,11 +31,9 @@ describe('Checkbox', () => {
     expect(checkbox('Sort keys').getAttribute('aria-checked')).toBe('false');
   });
 
-  it('reports the new value when updates run as a transition', async () => {
+  it('reports the new value', async () => {
     const onChange = vi.fn();
-    const { user } = renderApp(
-      <Checkbox checked onChange={onChange} useTransitionOnChange />
-    );
+    const { user } = renderApp(<Checkbox checked onChange={onChange} />);
     await user.click(checkbox());
     expect(onChange).toHaveBeenCalledExactlyOnceWith(false);
   });

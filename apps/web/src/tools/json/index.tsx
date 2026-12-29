@@ -1,5 +1,5 @@
  
-import React, { useMemo } from 'react';
+import React, { useDeferredValue, useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
 import {
   Infinity as InfinityIcon,
@@ -126,6 +126,8 @@ const JsonTool: React.FC = () => {
 
   const [isRightPanelExpanded, setIsRightPanelExpanded] = React.useState(false);
   const debouncedInput = useDebouncedValue(state.input, 300);
+  // The checkbox answers at once, the sorted result follows
+  const sortKeys = useDeferredValue(state.sortKeys);
 
   // Worker 사용 여부 결정 (디바운싱 전 state.input을 기준으로 결정하여 붙여넣기 시 즉시 Worker 모드 전환)
   const shouldUseWorker = React.useMemo(
@@ -142,9 +144,9 @@ const JsonTool: React.FC = () => {
     return {
       input: debouncedInput,
       indent: state.indent,
-      sortKeys: state.sortKeys,
+      sortKeys,
     };
-  }, [shouldUseWorker, debouncedInput, state.indent, state.sortKeys]);
+  }, [shouldUseWorker, debouncedInput, state.indent, sortKeys]);
 
   // Worker를 사용한 파싱
   const { result: workerResult, isProcessing, error: workerError } = useWebWorker<
@@ -180,13 +182,13 @@ const JsonTool: React.FC = () => {
       const { formatted, minified } = formatJson({
         input: debouncedInput,
         indent: state.indent,
-        sortKeys: state.sortKeys,
+        sortKeys,
       });
       return { formatted, minified, error: null };
     } catch (error) {
       return { ...empty, error: (error as Error).message };
     }
-  }, [debouncedInput, state.indent, state.sortKeys, shouldUseWorker]);
+  }, [debouncedInput, state.indent, sortKeys, shouldUseWorker]);
 
   // 최종 파싱 결과 (Worker 또는 메인 스레드)
   const parseResult = shouldUseWorker ? workerParseResult : mainThreadParseResult;
@@ -254,7 +256,7 @@ const JsonTool: React.FC = () => {
       <CheckboxWithLabel
         checked={state.sortKeys}
         onChange={(checked) => updateState({ sortKeys: checked })}
-        useTransitionOnChange
+        isLoading={sortKeys !== state.sortKeys}
         label={t('tool.json.sortKeys')}
         help={t('tool.json.sortKeysTooltip')}
       />
