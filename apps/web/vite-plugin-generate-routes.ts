@@ -1,7 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import type { Plugin } from 'vite';
-import { generateSiteFiles, generateToolInfoFiles } from './site-files';
+import {
+  generateSiteFiles,
+  generateToolInfoFiles,
+  updatePageDates,
+  type PageDates,
+} from './site-files';
 
 /** Serves the texts below the tools in development, where dist/ is not used. */
 export function serveToolInfo(): Plugin {
@@ -18,6 +23,23 @@ export function serveToolInfo(): Plugin {
       });
     },
   };
+}
+
+/**
+ * Dates for the sitemap. They are in a committed file because a checkout does
+ * not tell when a page changed. The build updates it; siteFiles.test.ts fails,
+ * and with it the deploy, when the updated file was not committed.
+ */
+function readPageDates(today: string): PageDates {
+  const file = './page-dates.json';
+  const known = fs.readFileSync(file, 'utf-8');
+  const dates = updatePageDates(JSON.parse(known), today);
+  const updated = `${JSON.stringify(dates, null, 2)}\n`;
+  if (updated !== known) {
+    fs.writeFileSync(file, updated, 'utf-8');
+    console.log('📅 Updated page-dates.json: commit it with your change');
+  }
+  return dates;
 }
 
 /** Writes the per-page HTML and the other site files to dist/ after the build. */
@@ -38,7 +60,7 @@ export function generateRoutes(): Plugin {
       const files = {
         ...generateSiteFiles(
           fs.readFileSync(indexHtmlPath, 'utf-8'),
-          buildTime.split('T')[0]
+          readPageDates(buildTime.split('T')[0])
         ),
         // GitHub Pages: no Jekyll, custom domain
         '.nojekyll': '',

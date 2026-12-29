@@ -258,6 +258,9 @@ const alternates = (toolPath: string) => [
   { hreflang: 'x-default', href: getPageUrl(DEFAULT_LOCALE, toolPath) },
 ];
 
+/** Open Graph writes ko_KR */
+const ogLocale = (locale: LocaleCode) => locale.replace('-', '_');
+
 // The static content is for clients that do not run the app. With scripts it
 // stays hidden until React replaces it, so nothing jumps. If the app itself
 // fails to load, it is shown.
@@ -290,13 +293,14 @@ const NORMALIZE_SCRIPT = `<script>
 function headTags(locale: LocaleCode, tool?: ToolPage): string {
   const { title, description } = getPageSeo(I18N[locale].meta, tool?.i18nKey);
   const url = getPageUrl(locale, tool?.path);
+  const name = tool ? I18N[locale].tool[tool.i18nKey].title : SITE_NAME;
   const image = `${SITE_URL}/opengraph.png`;
   const meta = (attribute: 'name' | 'property', key: string, value: string) =>
     `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
   const app = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: tool ? title : SITE_NAME,
+    name,
     url,
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'Web',
@@ -321,7 +325,7 @@ function headTags(locale: LocaleCode, tool?: ToolPage): string {
       {
         '@type': 'ListItem',
         position: 2,
-        name: I18N[locale].tool[tool.i18nKey].title,
+        name,
         item: url,
       },
     ],
@@ -343,7 +347,10 @@ function headTags(locale: LocaleCode, tool?: ToolPage): string {
     meta('property', 'og:image', image),
     meta('property', 'og:image:alt', SITE_NAME),
     meta('property', 'og:site_name', SITE_NAME),
-    meta('property', 'og:locale', locale),
+    meta('property', 'og:locale', ogLocale(locale)),
+    ...SUPPORTED_LOCALES.filter(({ code }) => code !== locale).map(({ code }) =>
+      meta('property', 'og:locale:alternate', ogLocale(code))
+    ),
     meta('name', 'twitter:card', 'summary_large_image'),
     meta('name', 'twitter:title', title),
     meta('name', 'twitter:description', description),
@@ -455,8 +462,51 @@ function replaceOnce(html: string, marker: string | RegExp, text: string) {
   return parts.join(text);
 }
 
+const pageContent = (locale: LocaleCode, tool?: ToolPage) =>
+  tool ? toolContent(locale, tool) : homeContent(locale);
+
+/**
+ * When the texts of each page last changed, by address: the date and a hash of
+ * the texts, "2026-12-29 1a2b3c4d". Stored in page-dates.json.
+ */
+export type PageDates = Readonly<Record<string, string>>;
+
+/** FNV-1a. It only has to notice a change; Node's crypto is not available here. */
+function hashText(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Pages whose title, description or content changed get the date `today`. */
+export function updatePageDates(known: PageDates, today: string): PageDates {
+  return Object.fromEntries(
+    SUPPORTED_LOCALES.flatMap(({ code }) =>
+      [undefined, ...TOOL_PAGES].map((tool) => {
+        const { title, description } = getPageSeo(
+          I18N[code].meta,
+          tool?.i18nKey
+        );
+        // Without markup: a new layout is not new content
+        const content = pageContent(code, tool)
+          .join('\n')
+          .replace(/<[^>]*>/g, '');
+        const hash = hashText([title, description, content].join('\n'));
+        const address = getPagePath(code, tool?.path);
+        const entry = known[address];
+        return [
+          address,
+          entry?.endsWith(` ${hash}`) ? entry : `${today} ${hash}`,
+        ];
+      })
+    )
+  );
+}
+
 function pageHtml(template: string, locale: LocaleCode, tool?: ToolPage) {
-  const content = tool ? toolContent(locale, tool) : homeContent(locale);
+  const content = pageContent(locale, tool);
   let html = replaceOnce(template, /<html[^>]*>/, `<html lang="${locale}">`);
   html = replaceOnce(html, TITLE, headTags(locale, tool));
   return replaceOnce(
@@ -475,7 +525,7 @@ const appShellHtml = (template: string) =>
     `<title>${escapeHtml(SITE_NAME)}</title>\n    <meta name="robots" content="noindex" />`
   );
 
-function sitemapXml(lastmod: string): string {
+function sitemapXml(dates: PageDates): string {
   // Developers search for single tools ("json formatter"), so tools rank
   // above the home page
   const pages = [
@@ -497,7 +547,7 @@ ${alternates(path)
       `    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`
   )
   .join('\n')}
-    <lastmod>${lastmod}</lastmod>
+    <lastmod>${dates[getPagePath(code, path)].split(' ')[0]}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${code === DEFAULT_LOCALE ? priority : localized}</priority>
   </url>`
@@ -543,11 +593,11 @@ function notFoundHtml(): string {
 /**
  * All generated files, by path inside dist/.
  * @param template - index.html as built by Vite
- * @param lastmod - date for the sitemap (YYYY-MM-DD)
+ * @param dates - for the sitemap, with an entry for every page
  */
 export function generateSiteFiles(
   template: string,
-  lastmod: string
+  dates: PageDates
 ): Record<string, string> {
   const files: Record<string, string> = {};
   for (const { code } of SUPPORTED_LOCALES) {
@@ -564,7 +614,7 @@ export function generateSiteFiles(
     ...generateToolInfoFiles(),
     [APP_SHELL]: appShellHtml(template),
     '404.html': notFoundHtml(),
-    'sitemap.xml': sitemapXml(lastmod),
+    'sitemap.xml': sitemapXml(dates),
     'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml`,
   };
 }

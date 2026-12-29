@@ -281,7 +281,6 @@ export const jaJP = {
     removeFromFavorites: 'お気に入りから削除',
   },
   homepage: {
-    title: "Yowu's DevTools",
     heroDescription:
       'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど18以上のツールを提供。高速、安全、信頼性が高い。',
     whyItExists: 'なぜ作ったのか',
@@ -310,7 +309,6 @@ export const jaJP = {
   },
   tool: {
     json: {
-      title: 'JSON Pretty Viewer',
       description:
         'ツリービューと構文ハイライトでJSONをフォーマット、検証、ナビゲートします。',
       inputTitle: 'JSON入力',
@@ -342,7 +340,6 @@ export const jaJP = {
         'ツリービューで自動的に展開されるネストレベルを制御します。',
     },
     url: {
-      title: 'URL Encode/Decode',
       description:
         '特殊文字をエンコードし、パーセントエンコードされたURLを即座にデコードします。',
       inputPlaceholder: '内容を入力または貼り付け...',
@@ -355,7 +352,6 @@ export const jaJP = {
       decodingFailed: 'Decode失敗',
     },
     base64: {
-      title: 'Base64 Converter',
       description:
         'UTF-8およびURLセーフサポートでテキストをBase64にエンコード、またはデコードします。',
       textInput: 'テキスト入力',
@@ -372,7 +368,6 @@ export const jaJP = {
         'このデータは有効なUTF-8テキストではありません。読み取れないバイトは\uFFFDで表示されます。',
     },
     time: {
-      title: 'Epoch / ISO Converter',
       description:
         'タイムゾーンサポートでUnixタイムスタンプとISO 8601日付を変換します。',
       epochTimestamp: 'Epoch Timestamp',
@@ -416,7 +411,6 @@ export const jaJP = {
       utcTooltip: 'UTC (協定世界時) を基準に表示します。',
     },
     yaml: {
-      title: 'YAML ↔ JSON',
       description: '構文検証付きでYAMLとJSON形式を双方向に変換します。',
       yamlInput: 'YAML入力',
       jsonInput: 'JSON入力',
@@ -429,7 +423,6 @@ export const jaJP = {
       indentTooltip: '変換された出力のインデント幅を調整します。',
     },
     diff: {
-      title: 'Text Diff',
       description:
         '2つのテキストを並べて比較し、追加、削除、変更をハイライトします。',
       original: 'Original',
@@ -457,7 +450,6 @@ export const jaJP = {
       expandCollapsed: '非表示の{n}行を展開',
     },
     cron: {
-      title: 'Cron Parser',
       description:
         'Cron式を解析し、わかりやすい言葉で説明し、次の実行時間をプレビューします。',
       cronExpression: 'Cron式',
@@ -558,7 +550,6 @@ export const jaJP = {
       copiedNextRuns: '次の実行時間がコピーされました。',
     },
     hash: {
-      title: 'Hash Generator',
       description: 'テキストまたはファイルのHash値とHMAC署名を計算します',
       modeHash: 'Hash',
       modeHmac: 'HMAC',
@@ -631,7 +622,6 @@ export const jaJP = {
       failedToCalculateFileHash: 'ファイルHash計算失敗',
     },
     uuid: {
-      title: 'UUID Generator',
       description: 'UUID v4, UUID v7, ULID識別子を生成します',
       type: 'タイプ',
       count: '数',
@@ -660,7 +650,6 @@ export const jaJP = {
       resultPlaceholder: '生成されたIDがここに表示されます',
     },
     password: {
-      title: 'Password Generator',
       description:
         'カスタム長さと文字ルールで暗号学的に安全なパスワードを生成します。',
       length: '長さ',
@@ -700,7 +689,6 @@ export const jaJP = {
       countTooltip: '一度に生成するパスワードの数 (1-20)。',
     },
     urlParser: {
-      title: 'URL Parser',
       description:
         'URLをプロトコル、ホスト、パス、クエリパラメータ、フラグメントに分解します。',
       inputPlaceholder:
@@ -735,7 +723,6 @@ export const jaJP = {
       copiedParameter: '"{key}"パラメータをコピーしました。',
     },
     regex: {
-      title: 'Regex Tester',
       description:
         'ライブマッチハイライト、グループキャプチャ、置換プレビューで正規表現パターンをテストします。',
       pattern: 'パターン',
@@ -986,7 +973,6 @@ export const jaJP = {
         '\\P{Letter}は文字以外の任意の文字にマッチ',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
       description:
         'JWTをデコードしてヘッダー、ペイロード、有効期限を確認し、署名を検証します。',
       jwtToken: 'JWT Token',
@@ -1053,7 +1039,6 @@ export const jaJP = {
       raw: 'Raw',
     },
     stringLength: {
-      title: 'String Length',
       description: 'テキストの文字、単語、行、バイト数を計算します。',
       inputPlaceholder:
         'テキストを入力するか、ファイルをドロップしてください...',
@@ -1078,7 +1063,6 @@ export const jaJP = {
       loadButton: '読み込み',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
       description:
         'カスタムヘッダー、ペイロード、HMACアルゴリズムで署名付きJWTを作成します。',
       headerJson: 'Header (JSON)',
@@ -1107,7 +1091,6 @@ export const jaJP = {
         'サポートされていないアルゴリズム: {alg}。HS256、HS384、HS512、noneのみサポートされています。',
     },
     curl: {
-      title: 'cURL Parser',
       description:
         'cURLコマンドをメソッド、URL、ヘッダー、クッキー、ボディコンポーネントに解析します。',
       pasteHint: 'cURLコマンドを貼り付け',
@@ -1173,7 +1156,6 @@ export const jaJP = {
       openInJsonViewer: 'JSON Viewerで開く',
     },
     apiTester: {
-      title: 'API Tester',
       description:
         'ヘッダー、ボディ付きでHTTPリクエストをビルドし、拡張機能でCORSをバイパスします。',
       urlPlaceholder: 'URLを入力またはcURLコマンドを貼り付け',
@@ -1292,7 +1274,6 @@ export const jaJP = {
       hideErrorDetails: '詳細を隠す',
     },
     apiDiff: {
-      title: 'API Response Diff',
       description:
         '2つのAPIエンドポイントを同時に呼び出し、JSONレスポンスの差異をハイライトします。',
       domains: 'ドメイン',
@@ -1396,7 +1377,6 @@ export const jaJP = {
     },
     // TODO: Translate to Japanese
     imageStudio: {
-      title: 'Image Studio',
       description:
         '画像の切り抜き、サイズ変更、回転、変換を行います。すべての処理はブラウザ内で行われます。',
       pipeline: 'パイプライン',
@@ -1476,7 +1456,6 @@ export const jaJP = {
       },
     },
     videoStudio: {
-      title: 'Video Studio',
       description:
         '動画のトリミング、カット、切り抜き、サイズ変更、変換を行います。すべての処理はブラウザ内で行われます。',
       pipeline: 'パイプライン',
@@ -1609,7 +1588,6 @@ export const jaJP = {
       },
     },
     apiBurstTest: {
-      title: 'API Burst Test',
       description: 'シンプルなブラウザベース負荷テストツール',
       run: '実行',
       stop: '停止',
