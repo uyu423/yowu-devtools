@@ -2,49 +2,32 @@
  * useDomainPresets - Domain Preset 관리 훅
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import type { DomainPreset, DomainPresetsStore } from '../types';
 import { generateId } from '../constants';
+import { useStoredValue } from '@/hooks/useStoredValue';
+import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import type { StoredFormat } from '@/lib/storedValue';
 
-const STORAGE_KEY = STORAGE_KEYS.apiDiff.domainPresets;
+const isPreset = (preset: unknown): preset is DomainPreset =>
+  isRecord(preset) &&
+  typeof preset.id === 'string' &&
+  typeof preset.title === 'string' &&
+  typeof preset.domain === 'string';
 
-const DEFAULT_STORE: DomainPresetsStore = {
-  version: 1,
-  presets: [],
+const PRESETS: StoredFormat<DomainPreset[]> = {
+  key: STORAGE_KEYS.apiDiff.domainPresets,
+  empty: [],
+  parse: (data) =>
+    isRecord(data) && data.version === 1 && Array.isArray(data.presets)
+      ? data.presets.filter(isPreset)
+      : null,
+  toJson: (presets): DomainPresetsStore => ({ version: 1, presets }),
 };
 
-function loadPresets(): DomainPresetsStore {
-  if (typeof window === 'undefined') return DEFAULT_STORE;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return DEFAULT_STORE;
-    const parsed = JSON.parse(stored);
-    if (parsed.version === 1 && Array.isArray(parsed.presets)) {
-      return parsed;
-    }
-    return DEFAULT_STORE;
-  } catch {
-    return DEFAULT_STORE;
-  }
-}
-
-function savePresets(store: DomainPresetsStore): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 export function useDomainPresets() {
-  const [presets, setPresets] = useState<DomainPreset[]>(() => loadPresets().presets);
-
-  // Sync to localStorage when presets change
-  useEffect(() => {
-    savePresets({ version: 1, presets });
-  }, [presets]);
+  const [presets, changePresets] = useStoredValue(PRESETS);
 
   // Add a new preset
   const addPreset = useCallback((title: string, domain: string) => {
@@ -53,13 +36,13 @@ export function useDomainPresets() {
       title: title.trim(),
       domain: domain.trim(),
     };
-    setPresets((prev) => [...prev, newPreset]);
+    changePresets((prev) => [...prev, newPreset]);
     return newPreset;
-  }, []);
+  }, [changePresets]);
 
   // Update a preset
   const updatePreset = useCallback((id: string, updates: Partial<Omit<DomainPreset, 'id'>>) => {
-    setPresets((prev) =>
+    changePresets((prev) =>
       prev.map((p) =>
         p.id === id
           ? {
@@ -70,17 +53,17 @@ export function useDomainPresets() {
           : p
       )
     );
-  }, []);
+  }, [changePresets]);
 
   // Remove a preset
   const removePreset = useCallback((id: string) => {
-    setPresets((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+    changePresets((prev) => prev.filter((p) => p.id !== id));
+  }, [changePresets]);
 
   // Clear all presets
   const clearAllPresets = useCallback(() => {
-    setPresets([]);
-  }, []);
+    changePresets(() => []);
+  }, [changePresets]);
 
   // Export presets as JSON
   const exportPresets = useCallback(() => {
@@ -117,7 +100,7 @@ export function useDomainPresets() {
                 title: String(p.title).trim(),
                 domain: String(p.domain).trim(),
               }));
-            setPresets(validPresets);
+            changePresets(() => validPresets);
             resolve({ success: true, count: validPresets.length });
           } else {
             resolve({ success: false, count: 0, error: 'common.preset.invalidFormat' });
@@ -131,7 +114,7 @@ export function useDomainPresets() {
       };
       reader.readAsText(file);
     });
-  }, []);
+  }, [changePresets]);
 
   return {
     presets,

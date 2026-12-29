@@ -2,8 +2,11 @@
  * usePipelinePresets - Pipeline Preset 관리 훅 (Image Studio)
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useStoredValue } from '@/hooks/useStoredValue';
+import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import type { StoredFormat } from '@/lib/storedValue';
 import {
   ASPECT_RATIO_OPTIONS,
   DEFAULT_STATE,
@@ -12,8 +15,6 @@ import {
   RESIZE_MODE_OPTIONS,
   ROTATION_OPTIONS,
 } from '../constants';
-
-const STORAGE_KEY = STORAGE_KEYS.imageStudio.pipelinePresets;
 
 import type {
   AspectRatio,
@@ -58,17 +59,9 @@ interface PipelinePresetsStore {
   presets: ImagePipelinePreset[];
 }
 
-const DEFAULT_STORE: PipelinePresetsStore = {
-  version: 1,
-  presets: [],
-};
-
 function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const OPTIONS: Partial<Record<keyof typeof DEFAULT_STATE, { value: unknown }[]>> = {
   cropAspectRatio: ASPECT_RATIO_OPTIONS,
@@ -95,10 +88,11 @@ function completeSettings(settings: Record<string, unknown>): ImagePipelinePrese
 
 /** Reads presets from a file or from storage, leaving out entries that are not presets. */
 function readPresets(entries: unknown[]): ImagePipelinePreset[] {
-  return entries.flatMap((entry) => {
+  return entries.flatMap((entry, index) => {
     if (!isRecord(entry) || typeof entry.name !== 'string' || !isRecord(entry.settings)) return [];
     return {
-      id: typeof entry.id === 'string' ? entry.id : generateId(),
+      // The same each time it is read, or it could not be deleted
+      id: typeof entry.id === 'string' ? entry.id : `stored-${index}`,
       name: entry.name.trim(),
       description: entry.description ? String(entry.description).trim() : undefined,
       createdAt: typeof entry.createdAt === 'number' ? entry.createdAt : Date.now(),
@@ -111,37 +105,18 @@ function readPresets(entries: unknown[]): ImagePipelinePreset[] {
 const isSamePreset = (a: ImagePipelinePreset, b: ImagePipelinePreset) =>
   JSON.stringify({ ...a, id: '' }) === JSON.stringify({ ...b, id: '' });
 
-function loadPresets(): PipelinePresetsStore {
-  if (typeof window === 'undefined') return DEFAULT_STORE;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return DEFAULT_STORE;
-    const parsed = JSON.parse(stored);
-    if (parsed.version === 1 && Array.isArray(parsed.presets)) {
-      return { version: 1, presets: readPresets(parsed.presets) };
-    }
-    return DEFAULT_STORE;
-  } catch {
-    return DEFAULT_STORE;
-  }
-}
-
-function savePresets(store: PipelinePresetsStore): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage errors
-  }
-}
+const PRESETS: StoredFormat<ImagePipelinePreset[]> = {
+  key: STORAGE_KEYS.imageStudio.pipelinePresets,
+  empty: [],
+  parse: (data) =>
+    isRecord(data) && data.version === 1 && Array.isArray(data.presets)
+      ? readPresets(data.presets)
+      : null,
+  toJson: (presets): PipelinePresetsStore => ({ version: 1, presets }),
+};
 
 export function usePipelinePresets() {
-  const [presets, setPresets] = useState<ImagePipelinePreset[]>(() => loadPresets().presets);
-
-  // Sync to localStorage when presets change
-  useEffect(() => {
-    savePresets({ version: 1, presets });
-  }, [presets]);
+  const [presets, changePresets] = useStoredValue(PRESETS);
 
   // Add a new preset
   const addPreset = useCallback(
@@ -153,16 +128,16 @@ export function usePipelinePresets() {
         createdAt: Date.now(),
         settings,
       };
-      setPresets((prev) => [...prev, newPreset]);
+      changePresets((prev) => [...prev, newPreset]);
       return newPreset;
     },
-    []
+    [changePresets]
   );
 
   // Update a preset
   const updatePreset = useCallback(
     (id: string, updates: Partial<Omit<ImagePipelinePreset, 'id' | 'createdAt'>>) => {
-      setPresets((prev) =>
+      changePresets((prev) =>
         prev.map((p) =>
           p.id === id
             ? {
@@ -177,18 +152,18 @@ export function usePipelinePresets() {
         )
       );
     },
-    []
+    [changePresets]
   );
 
   // Remove a preset
   const removePreset = useCallback((id: string) => {
-    setPresets((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+    changePresets((prev) => prev.filter((p) => p.id !== id));
+  }, [changePresets]);
 
   // Clear all presets
   const clearAllPresets = useCallback(() => {
-    setPresets([]);
-  }, []);
+    changePresets(() => []);
+  }, [changePresets]);
 
   // Export presets as JSON
   const exportPresets = useCallback(() => {
@@ -224,7 +199,7 @@ export function usePipelinePresets() {
                 return;
               }
               // Added to the existing presets; importing the same file twice changes nothing
-              setPresets((prev) => [
+              changePresets((prev) => [
                 ...prev,
                 ...imported.filter((preset) => !prev.some((other) => isSamePreset(other, preset))),
               ]);
@@ -242,7 +217,7 @@ export function usePipelinePresets() {
         reader.readAsText(file);
       });
     },
-    []
+    [changePresets]
   );
 
   return {

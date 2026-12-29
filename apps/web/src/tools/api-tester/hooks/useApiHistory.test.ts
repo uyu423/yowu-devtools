@@ -33,7 +33,9 @@ describe('useApiHistory', () => {
   it('does not quote damaged history in the console', () => {
     localStorage.setItem(HISTORY_KEY, 's3cret');
     expect(setup().current.history).toEqual([]);
-    expect(vi.mocked(console.error).mock.calls).toEqual([['Failed to load API history']]);
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      [`Failed to read localStorage key "${HISTORY_KEY}"`],
+    ]);
   });
 
   it('stores a request with its response summary and only the headers in use', () => {

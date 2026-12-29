@@ -134,9 +134,41 @@ describe('useHistory', () => {
     localStorage.setItem(KEY, '{broken');
     expect(renderHook(() => useHistory()).result.current.items).toEqual([]);
     // A parse error would quote the stored requests
-    expect(log.mock.calls).toEqual([['Failed to load history from localStorage']]);
+    expect(log.mock.calls).toEqual([[`Failed to read localStorage key "${KEY}"`]]);
     localStorage.setItem(KEY, JSON.stringify({ version: 1, items: [{ id: 'old' }] }));
     expect(renderHook(() => useHistory()).result.current.items).toEqual([]);
+  });
+
+  it('does not replace the history of a newer version', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const newer = '{"version":3,"requests":[]}';
+    localStorage.setItem(KEY, newer);
+    const { result } = renderHook(() => useHistory());
+    act(() => result.current.addItem(state()));
+    expect(result.current.items.map((i) => i.name)).toEqual(['GET /users']);
+    expect(localStorage.getItem(KEY)).toBe(newer);
+  });
+
+  it('does not bring back an entry that was deleted during a request', () => {
+    const { result } = renderHook(() => useHistory());
+    act(() => result.current.addItem(state({ path: '/one' })));
+    // The page calls the function it had when the request was sent
+    const { addItem } = result.current;
+    act(() => result.current.deleteItem(result.current.items[0].id));
+    act(() => addItem(state({ path: '/two' })));
+    expect(result.current.items.map((i) => i.name)).toEqual(['GET /two']);
+    expect(stored().items.map((i: { name: string }) => i.name)).toEqual(['GET /two']);
+  });
+
+  it('keeps requests that another tab has added', () => {
+    const here = renderHook(() => useHistory()).result;
+    const there = renderHook(() => useHistory()).result;
+    act(() => there.current.addItem(state({ path: '/there' })));
+    act(() => here.current.addItem(state({ path: '/here' })));
+    expect(stored().items.map((i: { name: string }) => i.name)).toEqual([
+      'GET /here',
+      'GET /there',
+    ]);
   });
 
   it('keeps working in memory when storage is full', () => {

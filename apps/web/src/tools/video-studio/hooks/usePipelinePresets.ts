@@ -2,11 +2,11 @@
  * usePipelinePresets - Pipeline Preset 관리 훅 (Video Studio)
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useStoredValue } from '@/hooks/useStoredValue';
+import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
-
-const STORAGE_KEY = STORAGE_KEYS.videoStudio.pipelinePresets;
-
+import type { StoredFormat } from '@/lib/storedValue';
 import {
   DEFAULT_STATE,
   EXPORT_FORMAT_OPTIONS,
@@ -42,11 +42,6 @@ interface PipelinePresetsStore {
   version: number;
   presets: VideoPipelinePreset[];
 }
-
-const DEFAULT_STORE: PipelinePresetsStore = {
-  version: 1,
-  presets: [],
-};
 
 function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -87,10 +82,13 @@ function readSettings(value: unknown): VideoPipelinePreset['settings'] | null {
 
 /** Keeps the presets that have a name and usable settings. */
 function readPresets(values: unknown[]): VideoPipelinePreset[] {
-  return values.flatMap((value) => {
+  return values.flatMap((value, index) => {
     const preset = value as VideoPipelinePreset | null | undefined;
     const settings = readSettings(preset?.settings);
-    return preset && settings && typeof preset.name === 'string' ? [{ ...preset, settings }] : [];
+    if (!preset || !settings || typeof preset.name !== 'string') return [];
+    // The same each time it is read, or it could not be deleted
+    const id = typeof preset.id === 'string' ? preset.id : `stored-${index}`;
+    return [{ ...preset, id, settings }];
   });
 }
 
@@ -105,37 +103,18 @@ function isSamePreset(a: VideoPipelinePreset, b: VideoPipelinePreset): boolean {
   );
 }
 
-function loadPresets(): PipelinePresetsStore {
-  if (typeof window === 'undefined') return DEFAULT_STORE;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return DEFAULT_STORE;
-    const parsed = JSON.parse(stored);
-    if (parsed.version === 1 && Array.isArray(parsed.presets)) {
-      return { version: 1, presets: readPresets(parsed.presets) };
-    }
-    return DEFAULT_STORE;
-  } catch {
-    return DEFAULT_STORE;
-  }
-}
-
-function savePresets(store: PipelinePresetsStore): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage errors
-  }
-}
+const PRESETS: StoredFormat<VideoPipelinePreset[]> = {
+  key: STORAGE_KEYS.videoStudio.pipelinePresets,
+  empty: [],
+  parse: (data) =>
+    isRecord(data) && data.version === 1 && Array.isArray(data.presets)
+      ? readPresets(data.presets)
+      : null,
+  toJson: (presets): PipelinePresetsStore => ({ version: 1, presets }),
+};
 
 export function usePipelinePresets() {
-  const [presets, setPresets] = useState<VideoPipelinePreset[]>(() => loadPresets().presets);
-
-  // Sync to localStorage when presets change
-  useEffect(() => {
-    savePresets({ version: 1, presets });
-  }, [presets]);
+  const [presets, changePresets] = useStoredValue(PRESETS);
 
   // Add a new preset
   const addPreset = useCallback(
@@ -147,16 +126,16 @@ export function usePipelinePresets() {
         createdAt: Date.now(),
         settings,
       };
-      setPresets((prev) => [...prev, newPreset]);
+      changePresets((prev) => [...prev, newPreset]);
       return newPreset;
     },
-    []
+    [changePresets]
   );
 
   // Update a preset
   const updatePreset = useCallback(
     (id: string, updates: Partial<Omit<VideoPipelinePreset, 'id' | 'createdAt'>>) => {
-      setPresets((prev) =>
+      changePresets((prev) =>
         prev.map((p) =>
           p.id === id
             ? {
@@ -171,18 +150,18 @@ export function usePipelinePresets() {
         )
       );
     },
-    []
+    [changePresets]
   );
 
   // Remove a preset
   const removePreset = useCallback((id: string) => {
-    setPresets((prev) => prev.filter((p) => p.id !== id));
-  }, []);
+    changePresets((prev) => prev.filter((p) => p.id !== id));
+  }, [changePresets]);
 
   // Clear all presets
   const clearAllPresets = useCallback(() => {
-    setPresets([]);
-  }, []);
+    changePresets(() => []);
+  }, [changePresets]);
 
   // Export presets as JSON
   const exportPresets = useCallback(() => {
@@ -221,9 +200,13 @@ export function usePipelinePresets() {
                 return;
               }
               // Add to the current presets instead of replacing them
-              const added = imported.filter((p) => !presets.some((q) => isSamePreset(p, q)));
-              setPresets((prev) => [...prev, ...added]);
-              resolve({ success: true, count: added.length });
+              let count = 0;
+              changePresets((prev) => {
+                const added = imported.filter((p) => !prev.some((q) => isSamePreset(p, q)));
+                count = added.length;
+                return [...prev, ...added];
+              });
+              resolve({ success: true, count });
             } else {
               resolve({ success: false, count: 0, error: 'common.preset.invalidFormat' });
             }
@@ -237,7 +220,7 @@ export function usePipelinePresets() {
         reader.readAsText(file);
       });
     },
-    [presets]
+    [changePresets]
   );
 
   return {

@@ -42,8 +42,14 @@ function detectExportFormats(): Set<ExportFormat> {
 const ImageStudioTool: React.FC = () => {
   const { t } = useI18n();
 
-  const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
-    useToolState<ImageStudioState>('image-studio', DEFAULT_STATE, {
+  const {
+    state: storedState,
+    updateState,
+    resetState,
+    copyShareLink,
+    shareViaWebShare,
+    getShareStateInfo,
+  } = useToolState<ImageStudioState>('image-studio', DEFAULT_STATE, {
       shareStateFilter: ({
         cropEnabled,
         resizeEnabled,
@@ -82,6 +88,16 @@ const ImageStudioTool: React.FC = () => {
       }),
     });
 
+  // Not stored: opening the tool must not change the saved choice
+  const [supportedFormats] = React.useState(detectExportFormats);
+  const state = React.useMemo<ImageStudioState>(
+    () =>
+      supportedFormats.has(storedState.exportFormat)
+        ? storedState
+        : { ...storedState, exportFormat: 'png' },
+    [storedState, supportedFormats]
+  );
+
   const { handleShare, shareModalProps } = useShareModal({
     copyShareLink,
     shareViaWebShare,
@@ -106,15 +122,6 @@ const ImageStudioTool: React.FC = () => {
     exportPresets,
     importPresets,
   } = usePipelinePresets();
-
-  const [supportedFormats] = React.useState(detectExportFormats);
-
-  // If current format is not supported, fallback to png
-  React.useEffect(() => {
-    if (!supportedFormats.has('webp') && state.exportFormat === 'webp') {
-      updateState({ exportFormat: 'png' });
-    }
-  }, [supportedFormats, state.exportFormat, updateState]);
 
   // Handle file selection
   const handleFileSelect = React.useCallback((file: File) => {

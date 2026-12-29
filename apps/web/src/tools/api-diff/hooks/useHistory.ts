@@ -2,9 +2,12 @@
  * useHistory - Hook for managing API Diff execution history
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import type { HistoryItem, ApiDiffState } from '../types';
 import { STORAGE_KEY_HISTORY, MAX_HISTORY_ITEMS, generateId } from '../constants';
+import { useStoredValue } from '@/hooks/useStoredValue';
+import { isRecord } from '@/lib/safeStorage';
+import type { StoredFormat } from '@/lib/storedValue';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 
 interface HistoryStore {
@@ -69,77 +72,54 @@ const generateHistoryName = (state: ApiDiffState): string => {
   return `${state.method} ${truncatedPath}${queryString}`;
 };
 
-/**
- * Load history from localStorage
- */
-const loadHistoryFromStorage = (): HistoryItem[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY_HISTORY);
-    if (stored) {
-      const parsed = JSON.parse(stored) as HistoryStore;
-      if (parsed.version === 2 && Array.isArray(parsed.items)) {
-        return parsed.items;
-      }
-    }
-  } catch {
-    // The message of a parse error quotes the stored requests
-    console.error('Failed to load history from localStorage');
-  }
-  return [];
+const isHistoryItem = (item: unknown): item is HistoryItem =>
+  isRecord(item) &&
+  typeof item.id === 'string' &&
+  typeof item.name === 'string' &&
+  typeof item.share === 'string';
+
+const HISTORY: StoredFormat<HistoryItem[]> = {
+  key: STORAGE_KEY_HISTORY,
+  empty: [],
+  parse: (data) =>
+    isRecord(data) && data.version === 2 && Array.isArray(data.items)
+      ? data.items.filter(isHistoryItem)
+      : null,
+  toJson: (items): HistoryStore => ({ version: 2, items }),
 };
 
 export const useHistory = (): UseHistoryReturn => {
-  const [items, setItems] = useState<HistoryItem[]>(loadHistoryFromStorage);
+  const [items, changeItems] = useStoredValue(HISTORY);
 
-  // Save history to localStorage
-  const saveHistory = useCallback((newItems: HistoryItem[]) => {
-    setItems(newItems);
-    try {
-      const store: HistoryStore = { version: 2, items: newItems };
-      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(store));
-    } catch (error) {
-      console.error('Failed to save history to localStorage:', error);
-    }
-  }, []);
-
-  // Add a new history item
+  // Add a new history item. Called after the requests: entries may have been
+  // deleted since they started.
   const addItem = useCallback(
     (state: ApiDiffState) => {
-      const share = encodeShare(state);
-      const name = generateHistoryName(state);
-
-      // Remove duplicate (same share value)
-      const filtered = items.filter((item) => item.share !== share);
-
-      // Create new item
       const newItem: HistoryItem = {
         id: generateId(),
         ts: Date.now(),
-        name,
-        share,
+        name: generateHistoryName(state),
+        share: encodeShare(state),
       };
-
-      // Add to front and limit to MAX_HISTORY_ITEMS
-      const newItems = [newItem, ...filtered].slice(0, MAX_HISTORY_ITEMS);
-      saveHistory(newItems);
+      changeItems((prev) =>
+        // Remove duplicate (same share value)
+        [newItem, ...prev.filter((item) => item.share !== newItem.share)].slice(
+          0,
+          MAX_HISTORY_ITEMS
+        )
+      );
     },
-    [items, saveHistory]
+    [changeItems]
   );
 
   // Delete a history item
   const deleteItem = useCallback(
-    (id: string) => {
-      const newItems = items.filter((item) => item.id !== id);
-      saveHistory(newItems);
-    },
-    [items, saveHistory]
+    (id: string) => changeItems((prev) => prev.filter((item) => item.id !== id)),
+    [changeItems]
   );
 
   // Clear all history
-  const clearAll = useCallback(() => {
-    saveHistory([]);
-  }, [saveHistory]);
+  const clearAll = useCallback(() => changeItems(() => []), [changeItems]);
 
   // Load state from history item
   const loadItem = useCallback((item: HistoryItem): ApiDiffState | null => {
