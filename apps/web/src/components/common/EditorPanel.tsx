@@ -1,6 +1,6 @@
 import React from 'react';
-import CodeMirror from '@uiw/react-codemirror';
-import { EditorView, Decoration } from '@codemirror/view';
+import CodeMirror, { Prec } from '@uiw/react-codemirror';
+import { EditorView, Decoration, keymap } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { ChevronDown, ChevronUp, CircleAlert, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,12 @@ import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 const KEYBOARD_STEP = 20;
 /** Change per button click, in pixels */
 const BUTTON_STEP = 60;
+
+/** Swallow Mod-Enter before the default keymap inserts a blank line, so the
+ *  key still reaches window listeners that run a request on Ctrl/Cmd+Enter. */
+const modEnterKeymap = Prec.highest(
+  keymap.of([{ key: 'Mod-Enter', run: () => true }])
+);
 
 interface HighlightRange {
   from: number;
@@ -317,6 +323,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           editable={!readOnly}
           placeholder={placeholder}
           extensions={[
+            modEnterKeymap,
             EditorView.lineWrapping,
             EditorView.contentAttributes.of(attributes),
             ...highlightExtension,
