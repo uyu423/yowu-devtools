@@ -4,6 +4,31 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.16.0 (December 2026) - New Home Page and Sidebar
+
+### Home Page
+
+- ✨ The tools are on the first screen, in 5 groups and with one short line each (#62). The text about the project follows below
+- ✨ A search field filters the tools while typing, by name, description and keywords in all five languages. Arrow keys and Enter open a result
+- ✨ Favorites and recently used tools come first, if there are any
+
+### Sidebar and Search
+
+- ✨ The sidebar lists the tools in the same groups. The current page is easier to see, and the star is always visible
+- ✨ A search button in the sidebar and in the top bar of small screens opens the command palette. Before, it had only the shortcut `⌘K` / `Ctrl+K`
+- ✨ Language, theme and the other settings can be reached while the sidebar is collapsed
+- ✨ The command palette shows groups and what each tool does, and screen readers announce the selected result
+- 🔧 Recent tools leave out favorites and the open tool
+- 🔧 The order of the tools is in the settings and applies inside each group. A saved order stays. Without one, the tools have the default order instead of the newest first
+
+### All Pages
+
+- 🔧 The offer to install the app no longer covers the page. It is in the sidebar, or on the home page of small screens
+- ✨ A link at the start of each page skips the navigation, and the keyboard focus moves to a tool when it is opened
+- 🐛 On phones, the bar of the browser no longer covers the bottom of the page
+
+---
+
 ## v1.15.0 (December 2026) - Same Buttons, Fields and Dialogs in All Tools
 
 ### All Tools
