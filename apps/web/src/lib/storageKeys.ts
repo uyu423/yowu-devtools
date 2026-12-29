@@ -49,5 +49,9 @@ export const SESSION_KEYS = {
 export const buildToolStateKey = (toolId: string) =>
   `${STORAGE_KEY_PREFIX}${toolId}:state`;
 
+/** Whether the user wants the secret key of a tool to be stored */
+export const buildRememberKeyKey = (toolId: string) =>
+  `${STORAGE_KEY_PREFIX}${toolId}:remember-key`;
+
 export const buildUiKey = (suffix: string) =>
   `${STORAGE_KEY_PREFIX}${suffix}`;

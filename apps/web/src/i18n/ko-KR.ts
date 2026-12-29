@@ -5,6 +5,7 @@ export const koKR = {
   common: {
     copy: '복사',
     copyItem: '{name} 복사',
+    copyAll: '전체 복사',
     copied: '복사됨!',
     copyFailed: '복사 실패',
     paste: '붙여넣기',
@@ -67,12 +68,26 @@ export const koKR = {
     fileLoadedSuccess: '파일 "{name}"이(가) 로드되었습니다',
     fileReadFailed: '파일 읽기에 실패했습니다',
     loadingFile: '파일 로드 중...',
-    dropFileOrClick: '파일을 여기에 드래그하거나 클릭하여 선택',
     accepted: '허용 형식',
     allTextFiles: '모든 텍스트 파일',
     max: '최대',
     chooseFile: '파일 선택',
     fileTypeNotAccepted: '지원하지 않는 파일 형식입니다. 허용 형식: {types}',
+    allFiles: '모든 파일',
+    // Fields
+    numberRange: '{min}부터 {max}까지의 정수를 입력해 주세요.',
+    secretKey: {
+      show: '키 표시',
+      hide: '키 숨기기',
+      remember: '이 브라우저에 키 저장',
+      notRemembered:
+        '키는 저장되지 않습니다. 페이지를 새로고침하거나 닫으면 사라집니다.',
+      remembered:
+        '이 설정을 끄거나 ‘도구 초기화’를 누를 때까지 키가 암호화되지 않은 채 이 브라우저에 저장됩니다.',
+      legacyTitle: '저장되어 있던 키를 브라우저에서 삭제했습니다',
+      legacy:
+        '이전 버전이 키를 암호화하지 않고 저장했습니다. 페이지를 새로고침하거나 닫기 전까지는 계속 쓸 수 있습니다. 키를 보관하려면 ‘이 브라우저에 키 저장’을 켜 주세요.',
+    },
     // Shared controls
     selectPlaceholder: '선택...',
     resizePanels: '패널 크기 조절',
@@ -213,7 +228,7 @@ export const koKR = {
     urlTooLongTitle: '공유 링크가 너무 깁니다',
     urlTooLongDescription:
       '공유 링크가 너무 깁니다 ({length}자, 최대 {maxLength}자). 공유 가능한 링크를 만들려면 입력 데이터를 줄여주세요.',
-    secretsFound: '입력한 내용에 비밀번호, 토큰 또는 쿠키가 있는 것 같습니다.',
+    secretsFound: '입력한 내용에 비밀번호, 키, 토큰 또는 쿠키가 있는 것 같습니다.',
     secretsTitle: '발견된 비밀 정보',
     secretsDescription:
       '비밀 정보를 제외하면 링크에 이름만 남고 값은 비워집니다. 내가 입력한 내용은 바뀌지 않습니다. 비밀 정보를 포함하면 링크를 받은 사람은 누구나 값을 읽을 수 있습니다.',
@@ -230,6 +245,7 @@ export const koKR = {
       credentials: '사용자 이름과 비밀번호',
       body: '바디',
       option: 'cURL 옵션',
+      key: '키',
     },
   },
   pwa: {
@@ -632,15 +648,10 @@ export const koKR = {
       modeHmac: 'HMAC',
       mode: '모드',
       text: '텍스트',
-      inputTypeText: '텍스트',
-      inputTypeFile: '파일',
-      inputType: '입력 유형',
-      inputTypeTooltip: '입력 유형을 선택합니다: 텍스트 또는 파일.',
       algorithm: '알고리즘',
       outputEncoding: '출력 인코딩',
       keyEncoding: 'Key 인코딩',
       hmacKey: 'HMAC Key',
-      hmacKeyPlaceholder: 'HMAC Key를 입력하세요...',
       enterHmacKeyPlaceholder: 'HMAC Key를 입력하세요...',
       hmacKeyRequired: 'HMAC을 계산하려면 Key를 입력하세요.',
       invalidHexKey: '잘못된 Key 인코딩: Hex Key에는 0-9와 a-f만 사용할 수 있습니다',
@@ -648,31 +659,19 @@ export const koKR = {
       invalidBase64Key: '잘못된 Key 인코딩: 올바른 Base64 Key가 아닙니다',
       verification: '검증',
       verificationTooltip: '예상 값과 Hash/HMAC를 검증합니다.',
-      expectedMacPlaceholder: '검증할 예상 MAC를 입력하세요...',
       enterExpectedMacPlaceholder: '검증할 예상 MAC를 입력하세요...',
-      saveKeyInShareLinks: '공유 링크에 Key 저장',
-      saveKeyWarning:
-        '경고: 공유 링크에 HMAC Key를 저장하면 민감한 정보가 노출될 수 있습니다.',
       generateRandom: '랜덤 생성',
-      generateRandomKey: '랜덤 Key 생성',
       hashResult: 'Hash 결과',
-      calculating: '계산 중...',
-      dropFileHere: '파일을 여기에 드롭하거나 클릭하여 찾아보기',
-      maxFileSize: '최대 100MB',
       file: '파일',
-      fileName: '파일',
       fileSize: '크기',
-      size: '크기',
       modified: '수정일',
-      matchSuccess: '일치: MAC 검증 성공',
-      matchFailed: '불일치: MAC 검증 실패',
+      removeFile: '파일 제거',
       verificationSuccess: '일치: MAC 검증 성공',
       verificationFailed: '불일치: MAC 검증 실패',
       randomKeyGenerated: '랜덤 Key가 생성되었습니다',
       failedToGenerateKey: '랜덤 Key 생성 실패',
-      hashCopied: 'Hash가 클립보드에 복사되었습니다',
       fileSharingNotSupported:
-        '파일 공유는 지원되지 않습니다. 텍스트 모드로 전환해 주세요.',
+        '파일은 공유할 수 없습니다. 텍스트와 설정을 공유하려면 파일을 제거해 주세요.',
       enterTextPlaceholder: 'Hash할 텍스트를 입력하세요...',
       resultPlaceholder: 'Hash 결과가 여기에 표시됩니다...',
       note: '참고',
@@ -681,12 +680,7 @@ export const koKR = {
       securityWarning: '보안 경고',
       algorithmWarning:
         '{algorithm}은 암호학적으로 취약하므로 보안 목적으로 사용하지 마세요. SHA-256 또는 SHA-512를 사용하세요.',
-      hmacKeyWarning:
-        '경고: 공유 링크에 HMAC Key를 저장하면 민감한 정보가 노출될 수 있습니다.',
-      rawText: 'Raw Text (UTF-8)',
       rawTextUtf8: 'Raw Text (UTF-8)',
-      hex: 'Hex',
-      base64: 'Base64',
       modeTooltip:
         '일반 Hash 또는 HMAC (Hash 기반 메시지 인증 코드)를 선택합니다.',
       algorithmTooltip:
@@ -694,7 +688,6 @@ export const koKR = {
       outputEncodingTooltip:
         '출력 형식을 선택합니다. Hex는 읽기 쉽고, Base64는 간결합니다.',
       keyEncodingTooltip: 'HMAC Key 인코딩 형식입니다.',
-      webCryptoNotSupported: '브라우저에서 Web Crypto API를 지원하지 않습니다.',
       failedToCalculateHash: 'Hash 계산 실패',
       failedToCalculateFileHash: '파일 Hash 계산 실패',
     },
@@ -717,7 +710,6 @@ export const koKR = {
       generatedIds: '생성된 ID',
       idCopied: 'ID가 클립보드에 복사되었습니다',
       allIdsCopied: '모든 ID가 클립보드에 복사되었습니다',
-      copyAll: '전체 복사',
       typeTooltip:
         'ID 유형을 선택합니다 (UUID v4: 랜덤, UUID v7: Timestamp 기반, ULID: 더 짧음).',
       countTooltip: '생성할 ID 개수 (1-100).',
@@ -1106,14 +1098,13 @@ export const koKR = {
         'JWT Payload Decode 실패. 유효하지 않은 Base64URL 인코딩입니다.',
       headerNotObject: 'JWT Header는 JSON 객체여야 합니다.',
       payloadNotObject: 'JWT Payload는 JSON 객체여야 합니다.',
-      failedToDecodeToken: 'JWT 토큰 디코딩 실패.',
       enterJwtToDecode: 'Decode할 JWT Token을 입력하세요.',
       enterTokenToDecode: 'Decode할 JWT Token을 입력하세요.',
       signatureNote:
         '참고: Decode만으로는 Signature를 검증하지 않습니다. 위의 검증 Key를 입력하면 브라우저에서 검증합니다.',
       signatureIsValid: 'Signature가 유효합니다.',
       verificationFailed: '검증 실패',
-      raw: 'Raw',
+      raw: '원본',
     },
     jwtEncoder: {
       description:
@@ -1129,7 +1120,7 @@ export const koKR = {
       algorithm: '알고리즘',
       algorithmTooltip:
         'HS256/384/512는 SHA-256/384/512를 사용하는 HMAC입니다. "none"은 서명되지 않은 토큰을 생성합니다 (프로덕션에서는 권장하지 않음).',
-      algorithmNote: '(header.alg 업데이트)',
+      algorithmNote: 'Header의 “alg”도 함께 바뀝니다.',
       secretKey: 'Secret Key',
       secretKeyTooltip:
         'JWT 서명에 사용되는 비밀 키입니다. 이 키를 안전하게 보관하세요 - 이 키가 있으면 누구나 유효한 토큰을 생성할 수 있습니다.',
@@ -1139,7 +1130,6 @@ export const koKR = {
       invalidHeaderJson: 'Header의 JSON이 유효하지 않습니다',
       invalidPayloadJson: 'Payload의 JSON이 유효하지 않습니다',
       secretKeyRequired: '서명에 Secret Key가 필요합니다',
-      signingFailed: 'Token에 서명하지 못했습니다',
       unsupportedAlgorithm:
         '지원하지 않는 알고리즘: {alg}. HS256, HS384, HS512, none만 지원됩니다.',
     },

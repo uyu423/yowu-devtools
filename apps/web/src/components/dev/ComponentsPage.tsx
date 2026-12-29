@@ -15,9 +15,11 @@ import { toast } from 'sonner';
 import { ActionBar } from '@/components/common/ActionBar';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { FileInput } from '@/components/common/FileInput';
+import { GenerateButton } from '@/components/common/GenerateButton';
+import { GeneratedList } from '@/components/common/GeneratedList';
 import { HistoryDrawer, HistoryRow } from '@/components/common/HistoryDrawer';
 import { IssueList } from '@/components/common/IssueList';
+import { KeyField } from '@/components/common/KeyField';
 import { Notice } from '@/components/common/Notice';
 import { Panel } from '@/components/common/Panel';
 import { PipelineStep } from '@/components/common/PipelineStep';
@@ -41,6 +43,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Menu } from '@/components/ui/Menu';
 import { MethodBadge } from '@/components/ui/MethodBadge';
+import { NumberField } from '@/components/ui/NumberField';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -104,6 +107,9 @@ export function ComponentsPage() {
   const [isChecked, setIsChecked] = useState(true);
   const [text, setText] = useState('{"name": "value"}');
   const [term, setTerm] = useState('');
+  const [key, setKey] = useState('secret');
+  const [isRemembered, setIsRemembered] = useState(false);
+  const [count, setCount] = useState(3);
   const [isStepOpen, setIsStepOpen] = useState(true);
   const [isStepOn, setIsStepOn] = useState(true);
   const close = () => setOverlay(null);
@@ -403,7 +409,7 @@ export function ComponentsPage() {
         </Panel>
       </Section>
 
-      <Section title="EditorPanel, ActionBar, ResultPanel, FileInput">
+      <Section title="EditorPanel, ActionBar, ResultPanel">
         <EditorPanel
           title="Input"
           titleTooltip="Explanation"
@@ -440,8 +446,48 @@ export function ComponentsPage() {
           disabled
           className="h-24"
         />
-        <FileInput accept=".json,.txt" onFileLoad={setText} />
-        <FileInput disabled onFileLoad={setText} />
+      </Section>
+
+      <Section title="KeyField, NumberField, GenerateButton, GeneratedList">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <KeyField
+            label="Secret key"
+            help="Explanation"
+            value={key}
+            onChange={setKey}
+            memory={{ isRemembered, setRemembered: setIsRemembered, isLegacy: false }}
+            actions={<CopyButton value={key} label="Copy key" />}
+          />
+          <KeyField
+            label="Secret key or public key"
+            isMultiline
+            value={key}
+            onChange={setKey}
+            error="The key is not valid"
+            memory={{ isRemembered, setRemembered: setIsRemembered, isLegacy: true }}
+          />
+          <NumberField
+            label="Count"
+            hint="Between 1 and 20"
+            min={1}
+            max={20}
+            value={count}
+            onChange={setCount}
+          />
+        </div>
+        <Row>
+          <GenerateButton onClick={say('Generated')}>Generate</GenerateButton>
+        </Row>
+        <GeneratedList
+          title="Result"
+          help="Explanation"
+          items={Array.from({ length: count }, (_, index) => ({
+            value: `value-${index + 1}`,
+            badge: { text: 'Strong', tone: 'success' },
+          }))}
+          copyMessage="Copied"
+          copyAllMessage="Copied all"
+        />
       </Section>
 
       <Section title="Dialog, ConfirmDialog, Drawer, PresetDialog, HistoryDrawer">

@@ -68,7 +68,7 @@ describe('ShareModal', () => {
     const description = document.getElementById(
       dialog.getAttribute('aria-describedby')!
     );
-    expect(description?.textContent).toMatch(/passwords, tokens or cookies/);
+    expect(description?.textContent).toMatch(/passwords, keys, tokens or cookies/);
     expect(document.activeElement).toBe(dialog);
     await user.keyboard('{Enter}');
     expect(onConfirm).not.toHaveBeenCalled();

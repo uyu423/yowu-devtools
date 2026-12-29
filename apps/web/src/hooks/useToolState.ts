@@ -15,7 +15,15 @@ import {
   measureShareHash,
   readSharePayload,
 } from '@/lib/shareUrl';
-import type { WithoutSecrets } from '@/lib/secrets';
+import type { Secret, WithoutSecrets } from '@/lib/secrets';
+import {
+  getLegacyKey,
+  isKeyRemembered,
+  keepKey,
+  removeLegacyKey,
+  restoreKey,
+  setKeyRemembered,
+} from '@/lib/toolKey';
 
 interface StoredToolState<T> {
   state: T;
@@ -70,9 +78,10 @@ function fitsDefault(value: unknown, fallback: unknown): boolean {
 /** Null if there is no usable state; damaged fields are left out */
 function readStoredState<T extends object>(
   toolId: string,
-  defaultState: T
+  defaultState: T,
+  keyField?: string
 ): Partial<T> | null {
-  return safeLocalStorage.readJson(buildToolStateKey(toolId), (data) => {
+  const stored = safeLocalStorage.readJson(buildToolStateKey(toolId), (data) => {
     if (!isRecord(data) || !isRecord(data.state)) return null;
     return Object.fromEntries(
       Object.entries(data.state).filter(([name, value]) =>
@@ -80,6 +89,7 @@ function readStoredState<T extends object>(
       )
     ) as Partial<T>;
   });
+  return stored && keyField ? restoreKey(toolId, keyField, stored) : stored;
 }
 
 function hasSameContent(a: OpenedLocation, b: OpenedLocation): boolean {
@@ -91,7 +101,8 @@ function hasSameContent(a: OpenedLocation, b: OpenedLocation): boolean {
 function getInitialState<T extends object>(
   toolId: string,
   defaultState: T,
-  location: OpenedLocation
+  location: OpenedLocation,
+  keyField?: string
 ): T {
   if (typeof window === 'undefined') {
     return cloneState(defaultState);
@@ -104,8 +115,16 @@ function getInitialState<T extends object>(
     ...cloneState(defaultState),
     ...(readHandoff<T>(location.state, toolId) ??
       (payload ? decodeSharePayload<Partial<T>>(payload, toolId) : null) ??
-      readStoredState(toolId, defaultState)),
+      readStoredState(toolId, defaultState, keyField)),
   };
+}
+
+/** What `KeyField` needs to let the user choose whether the key is stored */
+export interface KeyMemory {
+  isRemembered: boolean;
+  setRemembered: (isRemembered: boolean) => void;
+  /** An earlier version has stored the key on the page. It is not stored any more. */
+  isLegacy: boolean;
 }
 
 export function useToolState<T extends object>(
@@ -127,14 +146,31 @@ export function useToolState<T extends object>(
      * chooses in the share dialog whether the link contains them.
      */
     removeSecrets?: (shared: Partial<T>) => WithoutSecrets<Partial<T>>;
+    /**
+     * Field with a secret key of the user. It is stored only if the user turns that on
+     * (`keyMemory`), and shared only if the user chooses so in the share dialog.
+     */
+    keyField?: keyof T & string;
   }
 ) {
   const { t } = useI18n();
   const storedStateFilter = options?.storedStateFilter;
+  const keyField = options?.keyField;
   const location = useLocation();
   const [state, setState] = useState<T>(() =>
-    getInitialState(toolId, defaultState, location)
+    getInitialState(toolId, defaultState, location, keyField)
   );
+  const [isRemembered, setIsRemembered] = useState(
+    () => keyField !== undefined && isKeyRemembered(toolId)
+  );
+  const [legacyKey] = useState(() =>
+    keyField === undefined ? null : getLegacyKey(toolId, keyField)
+  );
+
+  // The only write without a change of the user: a key must not stay in the storage
+  useEffect(() => {
+    if (keyField !== undefined) removeLegacyKey(toolId, keyField);
+  }, [toolId, keyField]);
 
   const handledLocationRef = useRef<Location | null>(null);
   const isEditedRef = useRef(false);
@@ -178,7 +214,7 @@ export function useToolState<T extends object>(
 
     // Leaving a shared link brings back the saved state
     if (previous && readSharePayload(previous) && !isEditedRef.current) {
-      const saved = readStoredState(toolId, defaultState);
+      const saved = readStoredState(toolId, defaultState, keyField);
       if (saved) open(saved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,17 +229,28 @@ export function useToolState<T extends object>(
           typeof updater === 'function'
             ? (updater as (prev: T) => T)(prev)
             : updater;
+        const kept = storedStateFilter ? storedStateFilter(next) : next;
         safeLocalStorage.write(
           buildToolStateKey(toolId),
           JSON.stringify({
-            state: storedStateFilter ? storedStateFilter(next) : next,
+            state: keyField ? keepKey(toolId, keyField, kept) : kept,
             updatedAt: Date.now(),
           } satisfies StoredToolState<Partial<T>>)
         );
         return next;
       });
     },
-    [toolId, storedStateFilter]
+    [toolId, storedStateFilter, keyField]
+  );
+
+  const setRemembered = useCallback(
+    (next: boolean) => {
+      setKeyRemembered(toolId, next);
+      setIsRemembered(next);
+      // Writes the state again, with or without the key
+      setAndPersist((prev) => ({ ...prev }));
+    },
+    [toolId, setAndPersist]
   );
 
   const resetState = useCallback(() => {
@@ -216,12 +263,16 @@ export function useToolState<T extends object>(
     const shared: Partial<T> = options?.shareStateFilter
       ? options.shareStateFilter(state)
       : state;
-    const { state: safe, secrets } = options?.removeSecrets?.(shared) ?? {
-      state: shared,
-      secrets: [],
-    };
-    return { shared, safe: secrets.length > 0 ? safe : shared, secrets };
-  }, [state, options]);
+    const found = options?.removeSecrets?.(shared);
+    const secrets: Secret[] = [...(found?.secrets ?? [])];
+    let safe = found && secrets.length > 0 ? found.state : shared;
+    if (keyField && shared[keyField]) {
+      safe = { ...safe };
+      delete safe[keyField];
+      secrets.push({ name: keyField, kind: 'key' });
+    }
+    return { shared, safe, secrets };
+  }, [state, options, keyField]);
 
   // Generate share URL without copying/sharing. Secrets are only in it on request.
   const generateShareUrl = useCallback((includeSecrets = false) => {
@@ -288,9 +339,11 @@ export function useToolState<T extends object>(
   const getShareStateInfo = useCallback(() => {
     const { shared, safe, secrets } = readSharedState();
 
-    const includedFields = Object.keys(shared);
+    // A secret key is named by the warning in the dialog instead
+    const includedFields = Object.keys(safe);
+    // Not of the state: it can have fields of an earlier version
     const excludedFields = options?.shareStateFilter
-      ? Object.keys(state).filter((key) => !(key in shared))
+      ? Object.keys(defaultState).filter((key) => !(key in shared))
       : [];
 
     // Calculate share URL length
@@ -319,7 +372,7 @@ export function useToolState<T extends object>(
         isTooLongWithSecrets: measure(shared).isUrlTooLong,
       }),
     };
-  }, [state, options, toolId, location.pathname, readSharedState]);
+  }, [defaultState, options, toolId, location.pathname, readSharedState]);
 
   const applyState = useCallback(
     (partial: Partial<T>) => {
@@ -337,5 +390,15 @@ export function useToolState<T extends object>(
     copyShareLink, // PC: Copy to clipboard immediately
     shareViaWebShare, // Mobile: Use Web Share API
     getShareStateInfo, // v1.2.0: Get share state info for ShareModal
+    /** For `KeyField`, only of use with `keyField` */
+    keyMemory: {
+      isRemembered,
+      setRemembered,
+      isLegacy:
+        !isRemembered &&
+        keyField !== undefined &&
+        !!legacyKey &&
+        state[keyField] === legacyKey,
+    } satisfies KeyMemory,
   } as const;
 }

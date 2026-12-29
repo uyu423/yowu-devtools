@@ -3,7 +3,10 @@ import { toast } from 'sonner';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 export interface FileSource {
-  onLoad: (content: string, fileName: string) => void;
+  /** Gets the content of a text file */
+  onLoad?: (content: string, fileName: string) => void;
+  /** Gets the file itself, of any type, instead of its text */
+  onFile?: (file: File) => void;
   /** Like the attribute, for example ".json,.txt" */
   accept?: string;
   /** In bytes. Default: 10 MB. */
@@ -36,13 +39,13 @@ function isAccepted(file: File, accept: string) {
     });
 }
 
-/** Reads a text file that is chosen in a dialog or dropped on an element */
+/** Takes a file that is chosen in a dialog or dropped on an element */
 export function useFileLoader({
   onLoad,
+  onFile,
   accept,
   maxSize = 10 * 1024 * 1024,
-  disabled = false,
-}: Partial<FileSource> & { disabled?: boolean }) {
+}: FileSource) {
   const { t } = useOptionalI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -54,6 +57,10 @@ export function useFileLoader({
       toast.error(
         t('common.fileTooLarge').replace('{size}MB', formatLimit(maxSize))
       );
+      return;
+    }
+    if (onFile) {
+      onFile(file);
       return;
     }
 
@@ -75,12 +82,12 @@ export function useFileLoader({
   const handleDrag = (event: DragEvent, isOver: boolean) => {
     event.preventDefault();
     event.stopPropagation();
-    setIsDragging(isOver && !disabled);
+    setIsDragging(isOver);
   };
 
   const types = accept
     ? `${t('common.accepted')}: ${accept}`
-    : t('common.allTextFiles');
+    : t(onFile ? 'common.allFiles' : 'common.allTextFiles');
 
   return {
     inputRef,
@@ -104,7 +111,6 @@ export function useFileLoader({
     },
     onDrop: (event: DragEvent) => {
       handleDrag(event, false);
-      if (disabled) return;
       const file = event.dataTransfer.files[0];
       if (accept && file && !isAccepted(file, accept)) {
         toast.error(t('common.fileTypeNotAccepted').replace('{types}', accept));

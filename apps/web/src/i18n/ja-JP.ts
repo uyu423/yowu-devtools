@@ -5,6 +5,7 @@ export const jaJP = {
   common: {
     copy: 'コピー',
     copyItem: '{name}をコピー',
+    copyAll: 'すべてコピー',
     copied: 'コピー済み',
     copyFailed: 'コピーに失敗しました',
     paste: '貼り付け',
@@ -67,12 +68,26 @@ export const jaJP = {
     fileLoadedSuccess: 'ファイル「{name}」が読み込まれました',
     fileReadFailed: 'ファイルの読み込みに失敗しました',
     loadingFile: 'ファイルを読み込み中...',
-    dropFileOrClick: 'ここにファイルをドロップするか、クリックして選択',
     accepted: '許可された形式',
     allTextFiles: 'すべてのテキストファイル',
     max: '最大',
     chooseFile: 'ファイルを選択',
     fileTypeNotAccepted: '対応していないファイル形式です。許可された形式: {types}',
+    allFiles: 'すべてのファイル',
+    // Fields
+    numberRange: '{min}から{max}までの整数を入力してください。',
+    secretKey: {
+      show: '鍵を表示',
+      hide: '鍵を隠す',
+      remember: 'このブラウザに鍵を保存',
+      notRemembered:
+        '鍵は保存されません。ページを再読み込みするか閉じると消えます。',
+      remembered:
+        'この設定をオフにするか「ツールをリセット」を押すまで、鍵は暗号化されずにこのブラウザに保存されます。',
+      legacyTitle: '保存されていた鍵をブラウザから削除しました',
+      legacy:
+        '以前のバージョンが鍵を暗号化せずに保存していました。ページを再読み込みするか閉じるまでは引き続き使えます。残しておくには「このブラウザに鍵を保存」をオンにしてください。',
+    },
     // Shared controls
     selectPlaceholder: '選択...',
     resizePanels: 'パネルのサイズを変更',
@@ -214,7 +229,7 @@ export const jaJP = {
     urlTooLongTitle: '共有リンクが長すぎます',
     urlTooLongDescription:
       '共有リンクが長すぎます（{length}文字、最大{maxLength}文字）。共有可能なリンクを作成するには、入力データを減らしてください。',
-    secretsFound: '入力内容にパスワード、トークン、クッキーが含まれているようです。',
+    secretsFound: '入力内容にパスワード、鍵、トークン、クッキーが含まれているようです。',
     secretsTitle: '見つかった機密情報',
     secretsDescription:
       '機密情報を除くと、リンクには名前だけが残り、値は空になります。自分の入力内容は変わりません。機密情報を含めると、リンクを受け取った人は誰でも値を読めます。',
@@ -231,6 +246,7 @@ export const jaJP = {
       credentials: 'ユーザー名とパスワード',
       body: 'ボディ',
       option: 'cURLオプション',
+      key: '鍵',
     },
   },
   pwa: {
@@ -636,15 +652,10 @@ export const jaJP = {
       modeHmac: 'HMAC',
       mode: 'モード',
       text: 'テキスト',
-      inputTypeText: 'テキスト',
-      inputTypeFile: 'ファイル',
-      inputType: '入力タイプ',
-      inputTypeTooltip: '入力タイプを選択：テキストまたはファイル。',
       algorithm: 'アルゴリズム',
       outputEncoding: '出力エンコーディング',
       keyEncoding: 'Keyエンコーディング',
       hmacKey: 'HMAC Key',
-      hmacKeyPlaceholder: 'HMAC Keyを入力...',
       enterHmacKeyPlaceholder: 'HMAC Keyを入力...',
       hmacKeyRequired: 'HMACを計算するにはKeyを入力してください。',
       invalidHexKey: '無効なKeyエンコーディング: Hex Keyに使用できるのは0-9とa-fのみです',
@@ -652,31 +663,19 @@ export const jaJP = {
       invalidBase64Key: '無効なKeyエンコーディング: Base64 Keyが正しくありません',
       verification: '検証',
       verificationTooltip: '期待値とHash/HMACを検証します。',
-      expectedMacPlaceholder: '検証する予想MACを入力...',
       enterExpectedMacPlaceholder: '検証する予想MACを入力...',
-      saveKeyInShareLinks: '共有リンクにKeyを保存',
-      saveKeyWarning:
-        '警告: 共有リンクにHMAC Keyを保存すると、機密情報が露出する可能性があります。',
       generateRandom: 'ランダム生成',
-      generateRandomKey: 'ランダムKey生成',
       hashResult: 'Hash結果',
-      calculating: '計算中...',
-      dropFileHere: 'ファイルをドロップまたはクリックして参照',
-      maxFileSize: '最大100MB',
       file: 'ファイル',
-      fileName: 'ファイル',
       fileSize: 'サイズ',
-      size: 'サイズ',
       modified: '更新日',
-      matchSuccess: '一致: MAC検証成功',
-      matchFailed: '不一致: MAC検証失敗',
+      removeFile: 'ファイルを削除',
       verificationSuccess: '一致: MAC検証成功',
       verificationFailed: '不一致: MAC検証失敗',
       randomKeyGenerated: 'ランダムKeyが生成されました',
       failedToGenerateKey: 'ランダムKey生成失敗',
-      hashCopied: 'Hashをクリップボードにコピーしました',
       fileSharingNotSupported:
-        'ファイル共有はサポートされていません。テキストモードに切り替えてください。',
+        'ファイルは共有できません。テキストと設定を共有するには、ファイルを削除してください。',
       enterTextPlaceholder: 'Hashするテキストを入力...',
       resultPlaceholder: 'Hash結果がここに表示されます...',
       note: '注',
@@ -685,12 +684,7 @@ export const jaJP = {
       securityWarning: 'セキュリティ警告',
       algorithmWarning:
         '{algorithm}は暗号学的に脆弱です。セキュリティ目的にはSHA-256またはSHA-512を使用してください。',
-      hmacKeyWarning:
-        '警告: 共有リンクにHMAC Keyを保存すると、機密情報が露出する可能性があります。',
-      rawText: 'Raw Text (UTF-8)',
       rawTextUtf8: 'Raw Text (UTF-8)',
-      hex: 'Hex',
-      base64: 'Base64',
       modeTooltip:
         '通常のHashまたはHMAC (Hashベースのメッセージ認証コード) を選択します。',
       algorithmTooltip:
@@ -698,7 +692,6 @@ export const jaJP = {
       outputEncodingTooltip:
         '出力形式を選択します。Hexは読みやすく、Base64は簡潔です。',
       keyEncodingTooltip: 'HMAC Keyエンコーディング形式。',
-      webCryptoNotSupported: 'ブラウザがWeb Crypto APIをサポートしていません。',
       failedToCalculateHash: 'Hash計算失敗',
       failedToCalculateFileHash: 'ファイルHash計算失敗',
     },
@@ -713,7 +706,7 @@ export const jaJP = {
       uuidV4Desc:
         '完全ランダムなUUID。順序が重要でないユニーク識別子に最適です。',
       uuidV7Desc:
-        'Timestampベースのlーク識別子UUIDです。生成時間順に自然にソートされます。',
+        'TimestampベースのUUIDです。生成時間順に自然にソートされます。',
       ulidDesc: '26文字の識別子。辞書順ソート可能で、UUIDより短いです。',
       lowercase: '小文字',
       uppercase: '大文字',
@@ -721,7 +714,6 @@ export const jaJP = {
       generatedIds: '生成されたID',
       idCopied: 'IDをクリップボードにコピーしました',
       allIdsCopied: 'すべてのIDをクリップボードにコピーしました',
-      copyAll: 'すべてコピー',
       typeTooltip:
         'IDタイプを選択 (UUID v4: ランダム, UUID v7: Timestampベース, ULID: 短い)。',
       countTooltip: '生成するIDの数 (1-100)。',
@@ -1113,14 +1105,13 @@ export const jaJP = {
         'JWT Payload Decode失敗。無効なBase64URLエンコーディングです。',
       headerNotObject: 'JWT HeaderはJSONオブジェクトである必要があります。',
       payloadNotObject: 'JWT PayloadはJSONオブジェクトである必要があります。',
-      failedToDecodeToken: 'JWTトークンのデコードに失敗しました。',
       enterJwtToDecode: 'DecodeするJWT Tokenを入力してください。',
       enterTokenToDecode: 'DecodeするJWT Tokenを入力してください。',
       signatureNote:
         '注: DecodeだけではSignatureは検証されません。上の検証Keyを入力すると、ブラウザ内で検証します。',
       signatureIsValid: 'Signatureは有効です。',
       verificationFailed: '検証失敗',
-      raw: 'Raw',
+      raw: '元の値',
     },
     stringLength: {
       description: 'テキストの文字、単語、行、バイト数を計算します。',
@@ -1159,7 +1150,7 @@ export const jaJP = {
       algorithm: 'アルゴリズム',
       algorithmTooltip:
         'HS256/384/512はSHA-256/384/512を使用したHMACです。「none」は署名なしのトークンを作成します（本番環境では推奨しません）。',
-      algorithmNote: '(header.algを更新)',
+      algorithmNote: 'Headerの「alg」も変更されます。',
       secretKey: 'Secret Key',
       secretKeyTooltip:
         'JWTに署名するために使用される秘密鍵です。この鍵を安全に保管してください。この鍵があれば誰でも有効なトークンを作成できます。',
@@ -1169,7 +1160,6 @@ export const jaJP = {
       invalidHeaderJson: 'Headerに無効なJSON',
       invalidPayloadJson: 'Payloadに無効なJSON',
       secretKeyRequired: '署名にはSecret Keyが必要です',
-      signingFailed: 'Tokenに署名できませんでした',
       unsupportedAlgorithm:
         'サポートされていないアルゴリズム: {alg}。HS256、HS384、HS512、noneのみサポートされています。',
     },
