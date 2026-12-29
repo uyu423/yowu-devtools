@@ -1,6 +1,6 @@
 # UI audit of apps/web
 
-State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools of that version. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target.
+State of the code at v1.12.1 (December 2026), for issue #59. It covers the app shell, the shared components and all 21 tools of that version. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) defines the target. Delete this file, and the links to it, when #63 and #64 are both done.
 
 Since v1.13.0 there are 23 tools. The new ones, sql and properties-yaml, were written with the guide and are not part of the findings and counts below. They use the tokens and change further only with the shared components (#61).
 

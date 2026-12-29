@@ -1,0 +1,34 @@
+name: Check links in documents
+
+# Without a filter for paths: deploy.yml does not start for changes of documents
+# only, and any change can move or delete a file that a document links to.
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check links
+        run: pnpm --filter @yowu-devtools/web test documentLinks

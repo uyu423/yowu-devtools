@@ -1,36 +1,31 @@
 ---
-name: Bug Report
-about: Report a bug or unexpected behavior
-title: '[BUG] '
+name: 버그 신고 (Bug report)
+about: 버그나 예상과 다른 동작
+title: ''
 labels: bug
 assignees: ''
 ---
 
-## Description
-A clear and concise description of what the bug is.
+<!--
+오류는 자동으로 수집되지 않으므로 자세히 적어 주세요. English is welcome too.
+공개 저장소입니다. 예시에서 토큰, 비밀번호, 개인정보를 지워 주세요.
+보안 문제는 이슈로 올리지 말고 저장소 소유자에게 비공개로 알려 주세요.
+-->
 
-## Steps to Reproduce
-1. Go to '...'
-2. Click on '...'
-3. Enter '...'
-4. See error
+## 증상
+무엇이 잘못되었는지 적습니다.
 
-## Expected Behavior
-A clear and concise description of what you expected to happen.
+## 재현 방법
+1.
+2.
 
-## Actual Behavior
-A clear and concise description of what actually happened.
+## 예상한 동작
 
-## Screenshots
-If applicable, add screenshots to help explain your problem.
+## 실제 동작
+오류 메시지나 화면이 있으면 함께 적습니다.
 
-## Environment
-- **Browser**: [e.g. Chrome 120, Firefox 121, Safari 17]
-- **OS**: [e.g. macOS 14, Windows 11, Ubuntu 22.04]
-- **Tool**: [e.g. JSON Viewer, JWT Decoder, URL Encoder]
-- **URL**: [e.g. https://tools.yowu.dev/json/]
-
-## Additional Context
-Add any other context about the problem here.
-
-**Note**: Errors are not reported automatically, so please provide as much detail as possible. Issues are public: remove tokens, passwords and private data from your examples.
+## 환경
+- 도구와 주소 (예: https://tools.yowu.dev/json/):
+- 브라우저와 버전:
+- 운영체제:
+- 확장 프로그램 버전 (API 도구에서 쓰는 경우):

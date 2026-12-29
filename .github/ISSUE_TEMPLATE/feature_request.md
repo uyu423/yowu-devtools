@@ -1,27 +1,21 @@
 ---
-name: Feature Request
-about: Suggest a new feature or enhancement
-title: '[FEATURE] '
+name: 기능 제안 (Feature request)
+about: 새 기능이나 개선 제안
+title: ''
 labels: enhancement
 assignees: ''
 ---
 
-## Description
-A clear and concise description of the feature you'd like to see.
+<!-- 먼저 열린 이슈와 닫힌 이슈에서 같은 제안이 있는지 찾아 주세요. English is welcome too. -->
 
-## Problem Statement
-What problem does this feature solve? What use case does it address?
+## 해결하려는 문제
+어떤 작업을 할 때 무엇이 불편한지 적습니다.
 
-## Proposed Solution
-Describe how you envision this feature working.
+## 제안
+원하는 동작을 적습니다. 입력과 결과의 예가 있으면 함께 적습니다.
 
-## Alternatives Considered
-Have you considered any alternative solutions or features?
+## 다른 방법
+지금 쓰는 방법이나 검토한 대안이 있으면 적습니다.
 
-## Additional Context
-Add any other context, mockups, or examples about the feature request here.
-
-**Note**: Please check `SAS.md` and existing issues to see if this feature has already been discussed or is in the backlog.
-
-
-
+## 참고
+화면, 링크, 예시를 적습니다. 공개 저장소이므로 토큰, 비밀번호, 개인정보는 지웁니다.
