@@ -45,7 +45,7 @@ const ARROWS: Record<string, [number, number]> = {
 };
 
 /** The picture can have any colour, so the ring has two */
-const RING = 'outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2';
+const RING = 'outline-hidden focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2';
 
 const percent = (part: number, total: number) => `${(part / total) * 100}%`;
 const formatSize = ({ width, height }: Size) =>

@@ -1,16 +1,16 @@
 # Design system of apps/web
 
-This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over design skills, over older documents and over existing code. [AUDIT.md](AUDIT.md) lists where the code differs.
+This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over design skills, over older documents and over existing code. [AUDIT.md](AUDIT.md) lists the checks that are still missing.
 
 ## Status
 
-Most of this guide is a specification. As of v1.19.0 the code has:
+As of v1.20.0 the code has all parts of this guide except the automatic checks:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page and all tools except image-studio and video-studio. The parts of these two that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`, used everywhere. No component has a class of the Tailwind palette | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
-| Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
+| Defaults of Tailwind 4, see "Defaults of Tailwind" | Yes. The ones of Tailwind 3 are gone | Done in #63 (v1.20.0) |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
 | `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
 | `Notice`, `PresetDialog`, `HistoryDrawer` | Yes, in `src/components/common` | Done in #61 |
@@ -21,7 +21,7 @@ Most of this guide is a specification. As of v1.19.0 the code has:
 | `KeyValueEditor`, `KeyValueTable`, `RequestBar`, `RunButton`, `AllowedOrigins`, `CodeView`, `PlainText` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
-| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0), curl-parser, api-tester, api-diff and api-burst-test (v1.19.0). image-studio and video-studio partly | #63 |
+| Page patterns in the tools | Yes, in all tools | Done in #63 (v1.17.0 to v1.20.0) |
 | Automatic checks | No | #64 |
 
 Update this table when an issue is done.
@@ -61,7 +61,7 @@ Values are hex on purpose: the default palette of Tailwind 4 uses other values, 
 
 `src/lib/designTokens.test.ts` fails if the table and `index.css` differ. Change both together.
 
-"Replaces" is the palette class that existing pages have until #63. Do not use it in new code.
+"Replaces" is the palette class for which the token stands, to convert older code or examples. Do not use palette classes: Tailwind still has them, with other values than before v1.20.0.
 
 | Token | Light | Dark | Use | Replaces |
 |---|---|---|---|---|
@@ -102,6 +102,14 @@ Values are hex on purpose: the default palette of Tailwind 4 uses other values, 
 | `code-keyword` | `#c2410c` | `#fdba74` | Booleans, keywords | `text-orange-700 dark:text-orange-300` |
 | `match` | `#fef08a` | `#713f12` | Search match | `bg-yellow-200 dark:bg-yellow-900` |
 | `match-current` | `#fdba74` | `#9a3412` | Current search match | `bg-orange-300 dark:bg-orange-800` |
+| `mark-1` | `#bfdbfe` | `#1e3a8a` | Group 1 of a match in regex, and so on up to 8 | `bg-blue-200 dark:bg-blue-900` |
+| `mark-2` | `#bbf7d0` | `#14532d` | Group 2 | `bg-green-200 dark:bg-green-900` |
+| `mark-3` | `#fef08a` | `#713f12` | Group 3 | `bg-yellow-200 dark:bg-yellow-900` |
+| `mark-4` | `#e9d5ff` | `#581c87` | Group 4 | `bg-purple-200 dark:bg-purple-900` |
+| `mark-5` | `#fce7f3` | `#831843` | Group 5 | `bg-pink-100 dark:bg-pink-900` |
+| `mark-6` | `#c7d2fe` | `#312e81` | Group 6 | `bg-indigo-200 dark:bg-indigo-900` |
+| `mark-7` | `#fecaca` | `#7f1d1d` | Group 7 | `bg-red-200 dark:bg-red-900` |
+| `mark-8` | `#fed7aa` | `#7c2d12` | Group 8 | `bg-orange-200 dark:bg-orange-900` |
 
 "Replaces" names the nearest palette class. For `surface-muted`, `muted` and `control` in dark mode and `control` in light mode it is not the same colour.
 
@@ -111,6 +119,7 @@ Rules:
 - `primary` is for the one primary action. A selected option uses `surface-selected`, `link` and an `accent` border. In dark mode `primary` has only 2.84:1 against `surface`, so it never marks a state.
 - `line` has too little contrast to show where a control is. Use `control` for that.
 - Status is never shown by colour alone: add an icon, a sign (`+`, `-`) or a word.
+- `mark-1` to `mark-8` only tell parts of a text apart. They have no meaning, so the parts must also be listed, as `MatchPanel` does with the groups.
 - HTTP methods use the status tokens, always with the name of the method: GET `success`, POST `info`, PUT and PATCH `warning`, DELETE `danger`, all others neutral (`muted` on `surface-muted`). They have no tokens of their own.
 - Do not reduce the contrast of text with opacity. Disabled controls are the only exception.
 
@@ -144,8 +153,18 @@ Contrast by WCAG 2, light / dark. Text needs 4.5:1, borders of controls and focu
 | `code-number` on `surface` / `surface-muted` | 6.98 / 6.35 | 8.30 / 9.16 |
 | `code-keyword` on `surface` / `surface-muted` | 5.18 / 4.71 | 8.70 / 9.60 |
 | `foreground` on `match` / `match-current` | 15.24 / 10.52 | 7.88 / 6.64 |
+| `foreground` on `mark-1` to `mark-8` | 4.5 or more | 4.5 or more |
 
 `node docs/design/contrast.mjs` reads the token table above and checks all of these pairs. `pnpm test` runs the same pairs with the values of `index.css`.
+
+### Defaults of Tailwind
+
+Tailwind 4 decides what an element without classes looks like. The shared components set all of this, so it matters only for something new:
+
+- A border has the colour of the text: every `border` needs a colour next to it (`border-line`).
+- A button has the normal mouse pointer (`cursor-pointer`), a field has no background and no border.
+- `hover:` has no effect on touch devices.
+- A table cell has no padding.
 
 ## Type
 
@@ -289,7 +308,7 @@ Switch between views of the same result (body and headers, summary and details).
 
 ### Slider
 
-For a value that is found by trying: a position in a video, the quality of an image. `onChange` gets the value once, at the end of a drag or when the key is released, because it writes the storage. `onDrag` gets every value, for example to move the preview. `keyStep` is what an arrow key changes, page up and down change 10 times as much. Next to a slider stands the exact value, as a field if the user may need it.
+For a value that is found by trying: a position in a video, the quality of an image. `onChange` gets the value once, at the end of a drag or when the key is released, because it writes the storage. `onDrag` gets every value, for example to move the preview. A small state can be written there too, if the result has to follow at once (length in password, depth of the tree in json). `keyStep` is what an arrow key changes, page up and down change 10 times as much. Next to a slider stands the exact value, as a field if the user may need it.
 
 ### Panel and ActionBar
 

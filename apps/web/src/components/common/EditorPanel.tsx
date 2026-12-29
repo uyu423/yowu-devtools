@@ -1,7 +1,6 @@
 import React from 'react';
 import CodeMirror from '@uiw/react-codemirror';
-import { EditorView, Decoration, ViewPlugin } from '@codemirror/view';
-import type { DecorationSet } from '@codemirror/view';
+import { EditorView, Decoration } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { ChevronDown, ChevronUp, CircleAlert, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -21,10 +20,10 @@ const KEYBOARD_STEP = 20;
 /** Change per button click, in pixels */
 const BUTTON_STEP = 60;
 
-// We'll add more extensions later based on mode
 interface HighlightRange {
   from: number;
   to: number;
+  /** Colour of the background, such as `bg-match` */
   className: string;
 }
 
@@ -58,89 +57,17 @@ interface EditorPanelProps {
   heightStorageKey?: string;
 }
 
-// Color mapping for highlights
-const getHighlightColor = (className: string, isDark: boolean): string => {
-  // Match colors
-  if (className.includes('yellow')) {
-    return isDark ? '#713f12' : '#fef08a';
-  }
-  // Group colors
-  if (className.includes('blue')) {
-    return isDark ? '#1e3a8a' : '#bfdbfe';
-  }
-  if (className.includes('green')) {
-    return isDark ? '#14532d' : '#bbf7d0';
-  }
-  if (className.includes('purple')) {
-    return isDark ? '#581c87' : '#e9d5ff';
-  }
-  if (className.includes('pink')) {
-    return isDark ? '#831843' : '#fce7f3';
-  }
-  if (className.includes('indigo')) {
-    return isDark ? '#312e81' : '#c7d2fe';
-  }
-  if (className.includes('red')) {
-    return isDark ? '#7f1d1d' : '#fecaca';
-  }
-  if (className.includes('orange')) {
-    return isDark ? '#7c2d12' : '#fed7aa';
-  }
-  return isDark ? '#713f12' : '#fef08a'; // default yellow
-};
-
-// Create highlight extension
-const createHighlightExtension = (highlights: HighlightRange[], isDark: boolean) => {
-  // Create a plugin that updates decorations when highlights change
-  const highlightPlugin = ViewPlugin.fromClass(
-    class {
-      decorations: DecorationSet;
-      private highlights: HighlightRange[];
-      private isDark: boolean;
-
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      constructor(_view: EditorView) {
-        this.highlights = highlights;
-        this.isDark = isDark;
-        this.decorations = this.buildDecorations();
-      }
-
-      update() {
-        // Rebuild decorations when highlights change
-        const newDecos = this.buildDecorations();
-        if (newDecos.size !== this.decorations.size || 
-            newDecos !== this.decorations) {
-          this.decorations = newDecos;
-          return true;
-        }
-        return false;
-      }
-
-      buildDecorations(): DecorationSet {
-        if (this.highlights.length === 0) {
-          return Decoration.none;
-        }
-        const decos = this.highlights.map(({ from, to, className }) => {
-          const bgColor = getHighlightColor(className, this.isDark);
-          const isBold = className.includes('font-semibold');
-          
-          return Decoration.mark({
-            attributes: {
-              // The text colour of the dark editor theme is too weak on some of them
-              style: `color: var(--color-foreground); background-color: ${bgColor}; ${isBold ? 'font-weight: 600;' : ''}`,
-            },
-          }).range(from, to);
-        });
-        return Decoration.set(decos);
-      }
-    },
-    {
-      decorations: (v) => v.decorations,
-    }
+const createHighlightExtension = (highlights: HighlightRange[]) =>
+  EditorView.decorations.of(
+    Decoration.set(
+      highlights.map(({ from, to, className }) =>
+        Decoration.mark({
+          // The text colour of the dark editor theme is too weak on some of them
+          class: cn('text-foreground', className),
+        }).range(from, to)
+      )
+    )
   );
-
-  return highlightPlugin;
-};
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({ 
   value, 
@@ -336,8 +263,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     if (highlights.length === 0) {
       return [];
     }
-    return [createHighlightExtension(highlights, isDark)];
-  }, [highlights, isDark]); // Recreate when highlights or theme changes
+    return [createHighlightExtension(highlights)];
+  }, [highlights]);
 
   const attributes: Record<string, string> = {};
   if (label) attributes['aria-label'] = label;

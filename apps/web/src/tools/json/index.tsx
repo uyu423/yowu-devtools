@@ -22,13 +22,13 @@ import { JsonTreeView } from '@/components/common/JsonTreeView';
 import { LargeTextView } from '@/components/common/LargeTextView';
 import { getMimeType } from '@/lib/fileUtils';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
-import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
+import { Slider } from '@/components/ui/Slider';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -267,17 +267,15 @@ const JsonTool: React.FC = () => {
         <OptionLabel tooltip={t('tool.json.treeDepthTooltip')}>
           {t('tool.json.treeDepth')}
         </OptionLabel>
-        <input
-          type="range"
-          aria-label={t('tool.json.treeDepth')}
+        <Slider
+          label={t('tool.json.treeDepth')}
           min={1}
           max={6}
           value={Math.min(expandLevel, 6)}
-          onChange={(e) => updateState({ expandLevel: Number(e.target.value) })}
-          className={cn(
-            'h-6 w-24 cursor-pointer rounded-sm accent-accent',
-            FOCUS_RING
-          )}
+          // Also while dragging: the tree and the number beside it follow
+          onDrag={(level) => updateState({ expandLevel: level })}
+          onChange={(level) => updateState({ expandLevel: level })}
+          className="w-24"
         />
         <span className="min-w-[2ch] text-right text-xs text-muted tabular-nums">
           {expandLevel === Infinity ? '∞' : expandLevel}

@@ -130,7 +130,7 @@ describe('findFeatures', () => {
 });
 
 describe('buildHighlights', () => {
-  const YELLOW = 'bg-yellow-200 dark:bg-yellow-900';
+  const YELLOW = 'bg-match';
   const match = { index: 1, length: 3, namedGroups: [] };
 
   it('marks groups only for the selected match', () => {
@@ -143,10 +143,21 @@ describe('buildHighlights', () => {
       {
         from: 2,
         to: 3,
-        className: 'font-semibold bg-blue-200 dark:bg-blue-900',
+        className: 'font-semibold bg-mark-1',
       },
       { from: 3, to: 4, className: YELLOW },
     ]);
+  });
+
+  it('gives 8 groups their own colours and starts again after them', () => {
+    const groups = Array.from({ length: 9 }, (_, i): [number, number] => [i, i + 1]);
+    const highlights = buildHighlights(
+      [{ index: 0, length: 9, namedGroups: [], groups }],
+      0
+    );
+    const colors = highlights.map(({ className }) => className);
+    expect(new Set(colors).size).toBe(8);
+    expect(colors[8]).toBe(colors[0]);
   });
 
   it('marks the whole match if the positions of groups are unknown', () => {
