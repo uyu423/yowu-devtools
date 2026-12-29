@@ -17,6 +17,7 @@ import {
   toolPaths,
 } from '@/test/sitePages';
 import { getToolI18nKey, tools } from '@/tools';
+import { INDEXNOW_KEY } from '../../indexnow';
 import pageDates from '../../page-dates.json';
 import {
   APP_SHELL,
@@ -477,6 +478,12 @@ it('has one small file per tool and language for the running app', () => {
       hasHelp ? 6000 : 2500
     );
   }
+});
+
+it('publishes the key and the page dates for IndexNow', () => {
+  expect(files[`${INDEXNOW_KEY}.txt`]).toBe(INDEXNOW_KEY);
+  const published = generateSiteFiles(template, pageDates)['page-dates.json'];
+  expect(JSON.parse(published)).toEqual(pageDates);
 });
 
 it('gives the service worker a page without content', () => {

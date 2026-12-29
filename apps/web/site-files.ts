@@ -1,6 +1,7 @@
 // Contents of the HTML pages, tool-info/, sitemap.xml, robots.txt and 404.html.
 // vite-plugin-generate-routes.ts writes them to dist/ after the build.
 // No Node APIs and no `@/` alias here: vite.config.ts and the tests both load it.
+import { INDEXNOW_KEY, PAGE_DATES_FILE, SITE } from './indexnow';
 import { I18N } from './src/i18n';
 import { STATIC_PAGES, type ToolKey } from './src/i18n/staticPages';
 import { TOOL_HELP, TOOL_HELP_TITLES } from './src/i18n/toolHelp';
@@ -12,7 +13,7 @@ import {
 import { getPageSeo, SITE_NAME } from './src/lib/seo';
 import { getToolInfoFile, type ToolInfo } from './src/lib/toolInfo';
 
-export const SITE_URL = 'https://tools.yowu.dev';
+export const SITE_URL = SITE;
 
 /** Page for the service worker: the app without the content of any page. */
 export const APP_SHELL = 'app-shell.html';
@@ -650,5 +651,8 @@ export function generateSiteFiles(
     '404.html': notFoundHtml(),
     'sitemap.xml': sitemapXml(dates),
     'robots.txt': `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml`,
+    // For indexnow.ts
+    [`${INDEXNOW_KEY}.txt`]: INDEXNOW_KEY,
+    [PAGE_DATES_FILE]: JSON.stringify(dates),
   };
 }
