@@ -9,7 +9,6 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
@@ -207,7 +206,6 @@ function findMatches(regex: RegExp, text: string): MatchResult[] {
 
 const RegexTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.regex.title'));
   const {
     state,
     updateState,

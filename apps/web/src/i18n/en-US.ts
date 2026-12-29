@@ -1879,122 +1879,120 @@ export const enUS = {
       corsNotice: 'CORS-enabled APIs only. Browser restrictions apply.',
     },
   },
+  // Page titles and descriptions for search results and browser tabs, used by
+  // the build and the app through lib/seo.ts, which appends the site name.
+  // Start with the words people search for. With the site name, a title has up
+  // to 60 characters (35 in ko, ja, zh), a description up to 155 (80).
   meta: {
     home: {
-      title: "Yowu's DevTools",
+      title: 'Free Online Developer Tools',
       description:
-        'A privacy-first toolbox for developers. JSON formatting, password generation, hash calculation, UUID creation, and more. All processing happens in your browser.',
+        'Online tools for developers: format JSON, convert Unix timestamps and Base64, test regex and APIs, decode JWTs. Your input is processed in your browser.',
     },
     json: {
-      title: 'JSON Viewer',
+      title: 'JSON Formatter & Viewer',
       description:
-        'Free online JSON viewer, formatter, and validator. Format JSON with syntax highlighting, collapsible tree view, search, and one-click copy.',
+        'Format, validate and view JSON online. Browse it as a collapsible tree, search, sort keys, minify, and copy or download the result.',
     },
     url: {
-      title: 'URL Encoder',
+      title: 'URL Encoder & Decoder',
       description:
-        'Free online URL encoder and decoder. Percent-encode special characters or decode URLs with full Unicode and UTF-8 support.',
+        'Percent-encode text for URLs or decode encoded URLs back to readable text. Handles Unicode as UTF-8 and can write spaces as + instead of %20.',
     },
     base64: {
-      title: 'Base64 Converter',
+      title: 'Base64 Encode & Decode',
       description:
-        'Free online Base64 encoder and decoder. Encode text to Base64 or decode Base64 strings with UTF-8 and URL-safe variant support.',
+        'Encode text to Base64 or decode Base64 to text online. Supports UTF-8, including emoji and CJK characters, and URL-safe Base64.',
     },
     time: {
-      title: 'Time Converter',
+      title: 'Unix Timestamp Converter: Epoch to Date',
       description:
-        'Free online epoch timestamp converter. Convert Unix timestamps (seconds/milliseconds) to ISO 8601 dates and vice versa with timezone support.',
+        'Convert Unix timestamps in seconds or milliseconds to dates, and ISO 8601 dates back to epoch time. Shows local time, UTC and other time zones.',
     },
     yaml: {
-      title: 'YAML Converter',
+      title: 'YAML to JSON & JSON to YAML Converter',
       description:
-        'Free online YAML-JSON converter. Convert between YAML and JSON formats bidirectionally with syntax validation and error reporting.',
+        'Convert YAML to JSON or JSON to YAML online. Points to the line of a YAML syntax error. Open a file, set the indent, copy or download.',
     },
     diff: {
-      title: 'Text Diff',
+      title: 'Text Compare & Diff Checker',
       description:
-        'Free online text diff tool. Compare two text blocks side-by-side or in unified view with line-by-line and character-level highlighting.',
+        'Compare two texts online and see what was added, removed or changed, down to the character. Split or unified view, ignore case or whitespace.',
     },
     cron: {
-      title: 'Cron Parser',
+      title: 'Cron Expression Parser & Next Run Times',
       description:
-        'Free online cron expression parser. Explain cron schedules in plain English and preview next execution times with multiple dialect support.',
+        'Explain a cron expression in plain English and list its next run times. Supports UNIX, Quartz, AWS EventBridge, Kubernetes and Jenkins syntax.',
     },
     hash: {
-      title: 'Hash Generator',
+      title: 'SHA-256, MD5 Hash & HMAC Generator',
       description:
-        'Free online hash generator. Calculate MD5, SHA-1, SHA-256, SHA-512 hashes for text or files, plus HMAC signatures with key support.',
+        'Generate MD5, SHA-1, SHA-256 and SHA-512 hashes for text or files up to 100 MB. Create and verify HMAC signatures with your own key.',
     },
     uuid: {
-      title: 'UUID Generator',
+      title: 'UUID Generator: v4, v7 & ULID',
       description:
-        'Free online UUID and ULID generator. Generate cryptographically random UUID v4, timestamp-based UUID v7, and sortable ULID identifiers.',
+        'Generate random UUID v4, time-ordered UUID v7 and ULID online. Create up to 100 IDs at once in lowercase or uppercase and copy them all.',
     },
     password: {
-      title: 'Password Generator',
+      title: 'Random Password Generator',
       description:
-        'Free online password generator. Create cryptographically secure passwords with custom length, character types, and exclusion rules.',
+        'Generate random passwords of 4 to 128 characters. Choose letters, numbers and symbols, leave out look-alike characters, and see the strength.',
     },
     urlParser: {
-      title: 'URL Parser',
+      title: 'URL Parser & Query String Viewer',
       description:
-        'Free online URL parser. Break down URLs into protocol, host, path, query parameters, and fragment with decoded value display.',
+        'Split a URL into protocol, host, path, query parameters and fragment. See decoded and raw parameter values and copy any part.',
     },
     regex: {
-      title: 'Regex Tester',
+      title: 'Regex Tester for JavaScript',
       description:
-        'Free online regular expression tester. Test regex patterns with live match highlighting, capture groups, and replacement preview.',
+        'Test JavaScript regular expressions as you type. See matches highlighted, inspect capture groups and named groups, and preview replacements.',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
+      title: 'JWT Decoder & Signature Verifier',
       description:
-        'Free online JWT decoder. Decode JSON Web Tokens to inspect header, payload, expiration, and optionally verify HMAC/RSA signatures.',
+        'Decode a JWT online to read its header and payload and check its expiry. Verify the signature with an HMAC secret or an RSA or ECDSA public key.',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
+      title: 'JWT Encoder & Generator (HS256)',
       description:
-        'Free online JWT encoder. Create signed JSON Web Tokens with custom header, payload, and HS256/HS384/HS512 HMAC algorithms.',
+        'Create a JWT from your own header and payload and sign it with HS256, HS384 or HS512. The token is generated in your browser.',
     },
     stringLength: {
-      title: 'String Length',
+      title: 'Character Counter: String Length & Bytes',
       description:
-        'Free online string length counter. Count characters, words, lines, and UTF-8 bytes in your text with file upload support.',
+        'Count characters with and without spaces, words, lines and UTF-8 bytes. Type or paste text, open a file, or load text from a URL.',
     },
     curl: {
-      title: 'cURL Parser',
+      title: 'cURL Command Parser & Viewer',
       description:
-        'Free online cURL command parser. Parse cURL into method, URL, headers, cookies, and body components with one-click API Tester import.',
+        'Paste a cURL command to see its method, URL, query parameters, headers, cookies and body. Mask secrets or open the request in the API Tester.',
     },
     apiTester: {
-      title: 'API Tester',
+      title: 'Online API Tester & REST Client',
       description:
-        'Free online API tester. Build HTTP requests with all methods, headers, body types, and bypass CORS restrictions via browser extension.',
-      curlPaste: {
-        applied: 'cURL parsed and applied',
-        failed: 'cURL parse failed',
-        pasteAsUrl: 'Paste as URL',
-        undo: 'Undo',
-      },
+        'Send GET, POST, PUT, PATCH and DELETE requests from your browser. Edit headers and body, paste cURL, view JSON responses and keep a history.',
     },
     apiDiff: {
-      title: 'API Response Diff',
+      title: 'Compare API Responses (JSON Diff)',
       description:
-        'Free online API response comparison tool. Call two endpoints simultaneously and highlight JSON response differences side-by-side.',
+        'Send the same request to two domains and compare the JSON responses side by side. Different values and missing fields are highlighted.',
     },
     imageStudio: {
-      title: 'Image Studio',
+      title: 'Image Resizer, Cropper & Converter',
       description:
-        'Free online image editor. Crop, resize, rotate, and convert images to PNG, JPEG, or WebP. All processing happens in your browser.',
+        'Crop, resize, rotate and flip images, then export them as PNG, JPEG or WebP. Images are edited in your browser and never uploaded.',
     },
     videoStudio: {
-      title: 'Video Studio',
+      title: 'Video Trimmer, Cropper & Converter',
       description:
-        'Free online video editor. Trim, cut, crop, resize, and convert videos. Extract thumbnails and export to MP4 or WebM. Browser-based processing.',
+        'Trim, split, crop and resize videos and export them as MP4 or WebM. Videos are processed in your browser and never uploaded.',
     },
     apiBurstTest: {
-      title: 'API Burst Test',
+      title: 'HTTP API Load Testing Tool',
       description:
-        'Free online HTTP load testing tool. Measure API performance with latency distribution, RPS metrics, and status code analysis. Browser-based testing.',
+        'Run a quick load test on your own API from the browser. See requests per second, p50 to p99 latency, status codes and errors.',
     },
   },
   ads: {

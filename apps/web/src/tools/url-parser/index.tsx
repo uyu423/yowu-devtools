@@ -10,7 +10,6 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -60,7 +59,6 @@ const decodeComponent = (text: string): string => {
 
 const QueryStringTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.urlParser.title'));
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<QueryStringToolState>('url-parser', DEFAULT_STATE);
   

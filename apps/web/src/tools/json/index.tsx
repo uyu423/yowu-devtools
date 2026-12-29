@@ -19,7 +19,6 @@ import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useTitle } from '@/hooks/useTitle';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -53,7 +52,6 @@ const DEFAULT_STATE: JsonToolState = {
 
 const JsonTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.json.title'));
   const resolvedTheme = useResolvedTheme();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<JsonToolState>('json', DEFAULT_STATE, {

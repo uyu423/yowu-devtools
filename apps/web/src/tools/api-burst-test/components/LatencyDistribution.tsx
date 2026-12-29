@@ -57,9 +57,9 @@ export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
       'bg-white dark:bg-gray-800',
       'border border-gray-200 dark:border-gray-700'
     )}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
+      <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
         {t('tool.apiBurstTest.results.latencyDistribution')}
-      </h3>
+      </h2>
 
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">

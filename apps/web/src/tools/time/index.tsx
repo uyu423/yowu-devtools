@@ -267,9 +267,9 @@ const TimeTool: React.FC = () => {
         <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
           {/* Basic Formats Section */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               {t('tool.time.basicFormats')}
-            </h3>
+            </h2>
           </div>
           <div className="p-4 space-y-1">
             <TimeFormatItem
@@ -296,9 +296,9 @@ const TimeTool: React.FC = () => {
 
           {/* Standard Formats Section */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               {t('tool.time.standardFormats')}
-            </h3>
+            </h2>
           </div>
           <div className="p-4 space-y-1">
             <TimeFormatItem
@@ -317,9 +317,9 @@ const TimeTool: React.FC = () => {
 
           {/* Human Readable Formats Section */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               {t('tool.time.humanReadable')}
-            </h3>
+            </h2>
           </div>
           <div className="p-4 space-y-1">
             <TimeFormatItem
@@ -344,9 +344,9 @@ const TimeTool: React.FC = () => {
 
           {/* Timezone Formats Section */}
           <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               {t('tool.time.timezoneFormats')}
-            </h3>
+            </h2>
           </div>
           <div className="p-4 space-y-1">
             <TimeFormatItem

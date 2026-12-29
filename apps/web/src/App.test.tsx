@@ -26,13 +26,9 @@ const recentIds = () =>
   ).map((tool) => tool.toolId);
 
 const expectTool = (id: string, locale: LocaleCode) => {
-  const title = toolTitle(id, locale);
-  // Beta tools have a badge inside the heading
-  expect(
-    page()
-      .getAllByRole('heading', { level: 2 })
-      .some((heading) => heading.textContent?.startsWith(title))
-  ).toBe(true);
+  expect(page().getByRole('heading', { level: 1 }).textContent).toBe(
+    toolTitle(id, locale)
+  );
 };
 const expectHome = (locale: LocaleCode) =>
   expect(
@@ -112,10 +108,10 @@ describe('home page', () => {
     expectTool('hash', 'es-ES');
   });
 
-  it('sets the page title', () => {
+  it.each(['/', '/nope'])('sets the page title at %s', (entry) => {
     document.title = 'old';
-    renderApp(<App />, '/');
-    expect(document.title).toBe("Yowu's DevTools | Developer Tools");
+    renderApp(<App />, entry);
+    expect(document.title).toBe("Free Online Developer Tools | Yowu's DevTools");
   });
 });
 

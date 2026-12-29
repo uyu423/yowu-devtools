@@ -85,9 +85,9 @@ export const ThumbnailPanel: React.FC<ThumbnailPanelProps> = ({
           <Image className="w-4 h-4 text-amber-600 dark:text-amber-400" />
         </div>
         <div className="flex-1 text-left">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
             {t('tool.videoStudio.thumbnail.title')}
-          </h3>
+          </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {t('tool.videoStudio.thumbnail.description')}
           </p>

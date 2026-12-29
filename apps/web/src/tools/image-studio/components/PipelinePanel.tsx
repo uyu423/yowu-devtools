@@ -91,9 +91,9 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
             {t('tool.imageStudio.pipeline')}
-          </h3>
+          </h2>
           <Tooltip
             content={`${t(
               'tool.imageStudio.resetPipeline'

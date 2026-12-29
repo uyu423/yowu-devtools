@@ -1,6 +1,5 @@
 import { useToolState } from './useToolState';
 import { useI18n } from './useI18nHooks';
-import { useTitle } from './useTitle';
 import { useShareModal } from './useShareModal';
 
 interface UseToolSetupOptions<T extends object> {
@@ -19,7 +18,6 @@ interface UseToolSetupOptions<T extends object> {
  * Combined hook for common tool setup patterns.
  * Reduces boilerplate code in tool components by combining:
  * - useI18n for translations
- * - useTitle for page title
  * - useToolState for state management
  * - ShareModal state management
  * - Mobile device detection
@@ -51,7 +49,6 @@ export function useToolSetup<T extends object>(
   options?: UseToolSetupOptions<T>
 ) {
   const { t } = useI18n();
-  useTitle(t(`tool.${i18nKey}.title`));
 
   const {
     state,

@@ -19,7 +19,6 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useToolState } from '@/hooks/useToolState';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -42,7 +41,6 @@ import {
 const CurlParserTool: React.FC = () => {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
-  useTitle(t('tool.curl.title'));
 
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<CurlParserState>('curl-parser', DEFAULT_STATE, {

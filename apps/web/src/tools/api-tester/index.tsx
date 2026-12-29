@@ -71,7 +71,6 @@ import { toast } from 'sonner';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useNavigate } from 'react-router-dom';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useToolState } from '@/hooks/useToolState';
 
 const DEFAULT_STATE: ApiTesterState = {
@@ -125,7 +124,6 @@ const withRowIds = (state: ApiTesterState): ApiTesterState => ({
 const ApiTesterTool: React.FC = () => {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
-  useTitle(t('tool.apiTester.title'));
 
   // Check for stored cURL parse result on mount
   const [initialStateFromCurl] = React.useState<Partial<ApiTesterState> | null>(
@@ -921,9 +919,9 @@ const ApiTesterTool: React.FC = () => {
                 {/* Body Section - only for methods that support it */}
                 {supportsBody && (
                   <div className="border-b border-gray-200 dark:border-gray-700 p-4">
-                    <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                    <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                       Request Body
-                    </h3>
+                    </h2>
                     <BodyEditor
                       body={state.body}
                       onChange={(body) => updateState({ body })}

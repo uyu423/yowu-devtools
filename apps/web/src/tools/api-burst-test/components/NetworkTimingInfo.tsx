@@ -59,9 +59,9 @@ export const NetworkTimingInfo: React.FC<NetworkTimingInfoProps> = ({
     >
       <div className="flex items-center gap-2 mb-3">
         <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+        <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
           {t('tool.apiBurstTest.networkTiming.title')}
-        </h4>
+        </h2>
         <Tooltip
           content={t('tool.apiBurstTest.tooltip.networkTiming')}
           position="right"

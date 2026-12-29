@@ -9,7 +9,6 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
@@ -107,7 +106,6 @@ const decodeHmacKey = (
 
 const HashTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.hash.title'));
   
   // HMAC 키는 기본적으로 공유 링크에 포함하지 않음
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } = useToolState<HashToolState>(

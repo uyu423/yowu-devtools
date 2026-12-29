@@ -1816,120 +1816,114 @@ export const koKR = {
   },
   meta: {
     home: {
-      title: '요우의 개발자 도구',
+      title: '온라인 개발자 도구 모음',
       description:
-        '개발자를 위한 프라이버시 우선 도구 모음. JSON 포맷팅, 비밀번호 생성, 해시 계산, UUID 생성 등. 모든 처리는 브라우저에서 이루어집니다.',
+        'JSON 정렬, 타임스탬프와 Base64 변환, 정규식과 API 테스트, JWT 디코딩까지. 입력한 내용은 브라우저에서 처리합니다.',
     },
     json: {
-      title: 'JSON Viewer',
+      title: 'JSON 포맷터 & 뷰어',
       description:
-        '무료 온라인 JSON 뷰어, 포매터, 검증기. 구문 강조, 접이식 트리 뷰, 검색, 원클릭 복사 기능으로 JSON을 포맷합니다.',
+        'JSON을 보기 좋게 정렬하고 문법 오류를 검사합니다. 트리로 펼쳐 보고 검색하고, 키 정렬이나 압축 결과를 복사하거나 내려받으세요.',
     },
     url: {
-      title: 'URL Encoder',
+      title: 'URL 인코딩 디코딩 변환기',
       description:
-        '무료 온라인 URL 인코더/디코더. 특수 문자를 퍼센트 인코딩하거나 전체 유니코드 및 UTF-8을 지원하여 URL을 디코딩합니다.',
+        '한글과 특수문자를 URL 인코딩하거나 %EA처럼 깨져 보이는 주소를 원래 글자로 디코딩합니다. 공백을 +로 바꾸는 옵션도 있습니다.',
     },
     base64: {
-      title: 'Base64 Converter',
+      title: 'Base64 인코딩 디코딩',
       description:
-        '무료 온라인 Base64 인코더/디코더. UTF-8 및 URL-safe 변형을 지원하여 텍스트를 Base64로 인코딩하거나 디코딩합니다.',
+        '텍스트를 Base64로 인코딩하거나 Base64를 텍스트로 디코딩합니다. 한글과 이모지(UTF-8), URL-safe Base64를 지원합니다.',
     },
     time: {
-      title: 'Time Converter',
+      title: '유닉스 타임스탬프 변환기',
       description:
-        '무료 온라인 Epoch Timestamp 변환기. 타임존 지원으로 Unix Timestamp(초/밀리초)를 ISO 8601 날짜로 또는 그 반대로 변환합니다.',
+        '초나 밀리초 단위 타임스탬프(epoch)를 날짜로, ISO 8601 날짜를 타임스탬프로 변환합니다. 한국 시간과 UTC를 함께 보여 줍니다.',
     },
     yaml: {
-      title: 'YAML Converter',
+      title: 'YAML JSON 변환기',
       description:
-        '무료 온라인 YAML-JSON 변환기. 구문 검증 및 오류 표시와 함께 YAML과 JSON 형식을 양방향으로 변환합니다.',
+        'YAML을 JSON으로, JSON을 YAML로 변환합니다. YAML 문법 오류가 난 줄을 알려 주고, 파일 열기와 결과 다운로드를 지원합니다.',
     },
     diff: {
-      title: 'Text Diff',
+      title: '텍스트 비교 (Diff)',
       description:
-        '무료 온라인 텍스트 Diff 도구. 두 텍스트 블록을 나란히 또는 통합 뷰로 비교하고 줄 단위 및 문자 단위로 하이라이트합니다.',
+        '두 텍스트를 비교해 추가, 삭제, 변경된 부분을 글자 단위로 표시합니다. 나란히 보기와 통합 보기, 공백과 대소문자 무시를 지원합니다.',
     },
     cron: {
-      title: 'Cron Parser',
+      title: '크론(Cron) 표현식 해석',
       description:
-        '무료 온라인 Cron 표현식 파서. 다양한 방언을 지원하여 Cron 스케줄을 일반 언어로 설명하고 다음 실행 시간을 미리 봅니다.',
+        '크론 표현식을 우리말로 풀어 주고 다음 실행 시간을 계산합니다. UNIX, Quartz, AWS, Kubernetes, Jenkins 지원.',
     },
     hash: {
-      title: 'Hash Generator',
+      title: 'SHA256·MD5 해시 생성기',
       description:
-        '무료 온라인 Hash 생성기. 텍스트 또는 파일의 MD5, SHA-1, SHA-256, SHA-512 해시와 키를 지원하는 HMAC 서명을 계산합니다.',
+        '텍스트나 100MB 이하 파일의 MD5, SHA-1, SHA-256, SHA-512 해시를 구합니다. HMAC 서명도 만들고 검증합니다.',
     },
     uuid: {
-      title: 'UUID Generator',
+      title: 'UUID 생성기 (v4·v7)',
       description:
-        '무료 온라인 UUID 및 ULID 생성기. 암호학적으로 안전한 UUID v4, 타임스탬프 기반 UUID v7, 정렬 가능한 ULID 식별자를 생성합니다.',
+        '랜덤 UUID v4, 시간순으로 정렬되는 UUID v7, ULID를 만듭니다. 한 번에 100개까지 생성하고 대소문자도 고를 수 있습니다.',
     },
     password: {
-      title: 'Password Generator',
+      title: '랜덤 비밀번호 생성기',
       description:
-        '무료 온라인 비밀번호 생성기. 사용자 지정 길이, 문자 유형, 제외 규칙으로 암호학적으로 안전한 비밀번호를 생성합니다.',
+        '4~128자 비밀번호를 무작위로 만듭니다. 대소문자, 숫자, 특수문자를 고르고 헷갈리는 글자를 뺄 수 있으며 강도도 보여 줍니다.',
     },
     urlParser: {
-      title: 'URL Parser',
+      title: 'URL 파싱 · 쿼리스트링 분석',
       description:
-        '무료 온라인 URL 파서. 디코딩된 값 표시와 함께 URL을 프로토콜, 호스트, 경로, 쿼리 파라미터, 프래그먼트로 분해합니다.',
+        'URL을 프로토콜, 호스트, 경로, 쿼리 파라미터, 프래그먼트로 나눠 보여 줍니다. 파라미터의 디코딩된 값과 원본 값을 확인하고 복사하세요.',
     },
     regex: {
-      title: 'Regex Tester',
+      title: '정규표현식(정규식) 테스트',
       description:
-        '무료 온라인 정규식 테스터. 실시간 매치 하이라이트, 캡처 그룹, 치환 미리보기로 정규식 패턴을 테스트합니다.',
+        'JavaScript 정규식을 입력하면 일치하는 부분을 바로 표시합니다. 캡처 그룹과 이름 있는 그룹, 치환 결과도 미리 볼 수 있습니다.',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
+      title: 'JWT 디코더 · 서명 검증',
       description:
-        '무료 온라인 JWT 디코더. JSON Web Token을 디코딩하여 헤더, 페이로드, 만료 시간을 확인하고 선택적으로 HMAC/RSA 서명을 검증합니다.',
+        'JWT 토큰의 헤더와 페이로드를 디코딩하고 만료 시간을 확인합니다. HMAC 비밀 키나 RSA, ECDSA 공개 키로 서명도 검증합니다.',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
+      title: 'JWT 토큰 생성기',
       description:
-        '무료 온라인 JWT 인코더. 사용자 지정 헤더, 페이로드, HS256/HS384/HS512 HMAC 알고리즘으로 서명된 JSON Web Token을 생성합니다.',
+        '헤더와 페이로드를 입력하고 HS256, HS384, HS512로 서명한 JWT를 만듭니다. 토큰은 브라우저에서 생성됩니다.',
     },
     stringLength: {
-      title: 'String Length',
+      title: '글자수 세기 · 바이트 계산',
       description:
-        '무료 온라인 문자열 길이 계산기. 파일 업로드를 지원하여 텍스트의 문자 수, 단어 수, 줄 수, UTF-8 바이트 수를 계산합니다.',
+        '공백 포함과 공백 제외 글자수, 단어 수, 줄 수, UTF-8 바이트 수를 셉니다. 텍스트를 붙여넣거나 파일, URL에서 불러오세요.',
     },
     curl: {
-      title: 'cURL Parser',
+      title: 'curl 명령어 분석기',
       description:
-        '무료 온라인 cURL 명령어 파서. cURL을 메서드, URL, 헤더, 쿠키, 바디 구성요소로 파싱하고 원클릭으로 API Tester로 가져옵니다.',
+        'curl 명령어를 메서드, URL, 헤더, 쿠키, 본문으로 나눠 보여 줍니다. 민감한 값은 가리고 API Tester로 보낼 수 있습니다.',
     },
     apiTester: {
-      title: 'API Tester',
+      title: '온라인 API 테스트 도구',
       description:
-        '무료 온라인 API 테스터. 모든 HTTP 메서드, 헤더, 바디 유형으로 요청을 빌드하고 브라우저 확장 프로그램을 통해 CORS 제한을 우회합니다.',
-      curlPaste: {
-        applied: 'cURL이 파싱되어 적용되었습니다',
-        failed: 'cURL 파싱 실패',
-        pasteAsUrl: 'URL로 붙여넣기',
-        undo: '실행 취소',
-      },
+        '브라우저에서 GET, POST, PUT, DELETE 요청을 보내고 JSON 응답을 확인합니다. curl 붙여넣기와 요청 기록을 지원합니다.',
     },
     apiDiff: {
-      title: 'API Response Diff',
+      title: 'API 응답 비교 (JSON)',
       description:
-        '무료 온라인 API 응답 비교 도구. 두 엔드포인트를 동시에 호출하고 JSON 응답 차이를 나란히 하이라이트합니다.',
+        '같은 요청을 두 도메인에 보내 JSON 응답을 나란히 비교합니다. 값이 다르거나 한쪽에만 있는 필드를 표시해 줍니다.',
     },
     imageStudio: {
-      title: 'Image Studio',
+      title: '이미지 크기 조절·자르기',
       description:
-        '무료 온라인 이미지 편집기. 이미지를 자르고, 크기 조정, 회전하고 PNG, JPEG, WebP로 변환합니다. 모든 처리는 브라우저에서 이루어집니다.',
+        '이미지를 자르고 크기를 줄이고 회전한 뒤 PNG, JPEG, WebP로 저장합니다. 업로드 없이 브라우저에서 처리합니다.',
     },
     videoStudio: {
-      title: 'Video Studio',
+      title: '동영상 자르기·MP4 변환',
       description:
-        '무료 온라인 비디오 편집기. 비디오를 자르고, 잘라내고, 크기 조정하고 MP4 또는 WebM으로 변환합니다. 썸네일을 추출합니다. 브라우저 기반 처리.',
+        '동영상의 필요한 구간만 자르고 화면 크기를 바꿔 MP4나 WebM으로 저장합니다. 업로드 없이 브라우저에서 처리합니다.',
     },
     apiBurstTest: {
-      title: 'API Burst Test',
+      title: 'API 부하 테스트 도구',
       description:
-        '무료 온라인 HTTP 부하 테스트 도구. 지연시간 분포, RPS 메트릭, 상태 코드 분석으로 API 성능을 측정합니다. 브라우저 기반 테스트.',
+        '브라우저에서 내 API에 간단한 부하 테스트를 실행합니다. 초당 요청 수, p50~p99 응답 시간, 상태 코드와 오류를 보여 줍니다.',
     },
   },
   ads: {

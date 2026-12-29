@@ -2,7 +2,7 @@ import { APP_VERSION, SUPPORTED_LOCALES } from '@/lib/constants';
 import { Command, Github, Keyboard } from 'lucide-react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
-import { getToolI18nKey, tools } from '@/tools';
+import { getToolByPath, getToolI18nKey, tools } from '@/tools';
 import { useEffect, useState } from 'react';
 
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -11,6 +11,7 @@ import { PWAPrompt } from '@/components/common/PWAPrompt';
 import { Toaster } from 'sonner';
 import { trackPageView } from '@/lib/analytics';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { usePageSeo } from '@/hooks/usePageSeo';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 
@@ -179,25 +180,20 @@ function AppContent() {
   // Extract tool path (without locale prefix)
   const toolPath = getToolPathFromUrl(location.pathname);
 
-  // 메인 페이지 타이틀 설정
-  useEffect(() => {
-    if (toolPath === '/') {
-      document.title = "Yowu's DevTools | Developer Tools";
-    }
-  }, [toolPath]);
+  const currentTool = getToolByPath(toolPath);
+
+  usePageSeo(currentTool && getToolI18nKey(currentTool));
 
   // 도구 페이지 진입 시 최근 사용한 도구에 추가
   useEffect(() => {
-    const currentTool = tools.find((tool) => tool.path === toolPath);
     if (currentTool) {
       addRecentTool(currentTool.id);
     }
-  }, [toolPath, addRecentTool]);
+  }, [currentTool, addRecentTool]);
 
   useEffect(() => {
-    const currentTool = tools.find((tool) => tool.path === toolPath);
     trackPageView(currentTool?.id ?? 'home', locale);
-  }, [toolPath, locale]);
+  }, [currentTool, locale]);
 
   return (
     <Routes>

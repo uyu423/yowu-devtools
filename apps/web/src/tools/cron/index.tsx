@@ -491,9 +491,9 @@ const CronTool: React.FC = () => {
         {/* Human Readable Description */}
         {!cronResult.error && cronResult.description && (
           <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800 rounded-lg p-4">
-            <h3 className="text-sm font-medium text-blue-900 dark:text-blue-300 uppercase tracking-wider mb-1">
+            <h2 className="text-sm font-medium text-blue-900 dark:text-blue-300 uppercase tracking-wider mb-1">
               {t('tool.cron.humanReadable')}
-            </h3>
+            </h2>
             <p className="text-lg text-blue-800 dark:text-blue-200 font-semibold">
               {cronResult.description}
             </p>

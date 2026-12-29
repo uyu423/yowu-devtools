@@ -36,14 +36,12 @@ import { toast } from 'sonner';
 import { useCorsAllowlist } from '../api-tester/hooks';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useToolState } from '@/hooks/useToolState';
 
 // Note: Data transfer from API Tester is handled via location.state in useToolState
 
 const ApiDiffTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.apiDiff.title'));
 
   // History sidebar visibility state
   const [showHistory, setShowHistory] = useState(false);

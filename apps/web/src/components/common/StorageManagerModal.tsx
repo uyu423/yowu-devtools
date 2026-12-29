@@ -68,13 +68,7 @@ export const StorageManagerModal: React.FC<StorageManagerModalProps> = ({
       }
 
       const toolId = root || t('sidebar.storageMenuUnknown');
-      const tool = getToolById(toolId);
-      const metaKey = `meta.${toolId}.title`;
-      const translatedTitle = t(metaKey);
-      const toolTitle =
-        translatedTitle !== metaKey
-          ? translatedTitle
-          : tool?.title ?? toolId;
+      const toolTitle = getToolById(toolId)?.title ?? toolId;
 
       return {
         groupId: `tool:${toolId}`,

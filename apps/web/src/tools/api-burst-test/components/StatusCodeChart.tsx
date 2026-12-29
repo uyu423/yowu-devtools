@@ -58,9 +58,9 @@ export const StatusCodeChart: React.FC<StatusCodeChartProps> = ({
       'bg-white dark:bg-gray-800',
       'border border-gray-200 dark:border-gray-700'
     )}>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
+      <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
         {t('tool.apiBurstTest.results.statusCodes')}
-      </h3>
+      </h2>
 
       {/* Stacked bar */}
       <div className="h-6 rounded-lg overflow-hidden flex mb-4">

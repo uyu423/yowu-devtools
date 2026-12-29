@@ -8,7 +8,6 @@ import { OptionLabel } from '@/components/ui/OptionLabel';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { copyToClipboard } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
@@ -136,7 +135,6 @@ function generatePassword(state: PasswordToolState): string {
 
 const PasswordTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.password.title'));
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } = useToolState<PasswordToolState>(
     'password',
     DEFAULT_STATE,

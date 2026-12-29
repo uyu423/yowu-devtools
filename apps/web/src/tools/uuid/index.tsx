@@ -11,7 +11,6 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { copyToClipboard } from '@/lib/clipboard';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
-import { useTitle } from '@/hooks/useTitle';
 import { useToolState } from '@/hooks/useToolState';
 
 // Detect Mac for keyboard shortcut display
@@ -80,7 +79,6 @@ const generateUlid = (): string => {
 
 const UuidTool: React.FC = () => {
   const { t } = useI18n();
-  useTitle(t('tool.uuid.title'));
   const {
     state,
     updateState,

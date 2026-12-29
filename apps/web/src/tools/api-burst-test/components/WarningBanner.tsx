@@ -97,7 +97,7 @@ const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
     >
       <span className={cn('flex-shrink-0 mt-0.5', colors.icon)}>{icon}</span>
       <div className="flex-1 min-w-0 pr-8">
-        <h4 className={cn('text-sm font-semibold', colors.title)}>{title}</h4>
+        <h2 className={cn('text-sm font-semibold', colors.title)}>{title}</h2>
         <div className={cn('mt-1 text-sm leading-relaxed', colors.text)}>{children}</div>
       </div>
       <button

@@ -1876,120 +1876,114 @@ export const esES = {
   },
   meta: {
     home: {
-      title: "Yowu's DevTools",
+      title: 'Herramientas online para desarrolladores',
       description:
-        'Caja de herramientas para desarrolladores con privacidad prioritaria. Formato JSON, generación de contraseñas, cálculo de hash, creación de UUID y más. Todo el procesamiento ocurre en su navegador.',
+        'Formatea JSON, convierte timestamps y Base64, prueba regex y APIs, decodifica JWT y mucho más. Tus datos se procesan en el navegador.',
     },
     json: {
-      title: 'JSON Viewer',
+      title: 'Formatear y validar JSON online',
       description:
-        'Visor, formateador y validador JSON online gratuito. Embellece JSON con resaltado de sintaxis, vista de árbol, búsqueda y funciones de copia.',
+        'Formatea, valida y visualiza JSON online. Explóralo en forma de árbol, busca, ordena las claves, minifícalo y copia o descarga el resultado.',
     },
     url: {
-      title: 'URL Encoder',
+      title: 'Codificar y decodificar URL online',
       description:
-        'Codificador y decodificador de URL online gratuito. Codifica y decodifica cadenas URL con soporte para caracteres especiales y Unicode.',
+        'Codifica texto para usarlo en una URL o decodifica una URL con %20 y otros códigos. Admite tildes, eñes y Unicode en UTF-8, y espacios como +.',
     },
     base64: {
-      title: 'Base64 Converter',
+      title: 'Codificar y decodificar Base64',
       description:
-        'Codificador y decodificador Base64 online gratuito. Convierte texto a Base64 con soporte para variante segura para URL.',
+        'Convierte texto a Base64 o decodifica Base64 a texto online. Admite UTF-8, con tildes y emojis, y la variante de Base64 segura para URL.',
     },
     time: {
-      title: 'Time Converter',
+      title: 'Convertir timestamp Unix a fecha',
       description:
-        'Conversor de timestamp Epoch online gratuito. Convierte entre Unix timestamp y fechas ISO 8601 con soporte de zona horaria.',
+        'Convierte timestamps Unix en segundos o milisegundos a fecha y fechas ISO 8601 a timestamp. Muestra la hora local, UTC y otras zonas horarias.',
     },
     yaml: {
-      title: 'YAML Converter',
+      title: 'Convertir YAML a JSON y JSON a YAML',
       description:
-        'Conversor YAML-JSON online gratuito. Convierte entre formatos YAML y JSON con validación de sintaxis.',
+        'Convierte YAML a JSON o JSON a YAML online. Indica la línea de los errores de sintaxis YAML. Abre archivos, ajusta la sangría y descarga.',
     },
     diff: {
-      title: 'Text Diff',
+      title: 'Comparar textos online (diff)',
       description:
-        'Herramienta de diferencias de texto online gratuita. Compara dos bloques de texto y visualiza diferencias en vista dividida o unificada.',
+        'Compara dos textos y descubre qué se ha añadido, eliminado o cambiado, carácter a carácter. Puedes ignorar los espacios y las mayúsculas.',
     },
     cron: {
-      title: 'Cron Parser',
+      title: 'Expresiones cron: significado y horarios',
       description:
-        'Analizador de expresiones cron online gratuito. Explica programaciones cron y previsualiza próximos tiempos de ejecución.',
+        'Explica en español una expresión cron y muestra sus próximas ejecuciones. Admite la sintaxis de UNIX, Quartz, AWS, Kubernetes y Jenkins.',
     },
     hash: {
-      title: 'Hash Generator',
+      title: 'Generador de hash SHA-256, MD5 y HMAC',
       description:
-        'Generador de hash online gratuito. Calcula hashes MD5, SHA-1, SHA-256, SHA-512 y firmas HMAC.',
+        'Calcula hashes MD5, SHA-1, SHA-256 y SHA-512 de textos o archivos de hasta 100 MB. También genera y verifica firmas HMAC con tu clave.',
     },
     uuid: {
-      title: 'UUID/ULID Generator',
+      title: 'Generador de UUID v4, v7 y ULID',
       description:
-        'Generador de UUID y ULID online gratuito. Genera identificadores UUID v4, UUID v7 y ULID.',
+        'Genera UUID v4 aleatorios, UUID v7 ordenados por fecha y ULID. Crea hasta 100 a la vez, en mayúsculas o minúsculas, y cópialos todos.',
     },
     password: {
-      title: 'Password Generator',
+      title: 'Generador de contraseñas aleatorias',
       description:
-        'Generador de contraseñas online gratuito. Crea contraseñas seguras con opciones personalizables de longitud y caracteres.',
+        'Genera contraseñas aleatorias de 4 a 128 caracteres. Elige letras, números y símbolos, excluye caracteres parecidos y comprueba su seguridad.',
     },
     urlParser: {
-      title: 'URL Parser',
+      title: 'Analizar URL y parámetros de consulta',
       description:
-        'Analizador de URL online gratuito. Analiza componentes de URL incluyendo protocol, host, path y parámetros query.',
+        'Divide una URL en protocolo, host, ruta, parámetros y fragmento. Consulta los valores decodificados y originales y copia la parte que necesites.',
     },
     regex: {
-      title: 'Regex Tester',
+      title: 'Probar expresiones regulares (regex)',
       description:
-        'Probador de expresiones regulares online gratuito. Prueba y visualiza regex con resaltado de coincidencias.',
+        'Prueba expresiones regulares de JavaScript mientras escribes. Resalta las coincidencias, muestra los grupos y previsualiza los reemplazos.',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
+      title: 'Decodificar JWT y verificar la firma',
       description:
-        'Decodificador JWT online gratuito. Decodifica e inspecciona JSON Web Tokens con verificación de firma.',
+        'Decodifica un JWT para ver su cabecera y su payload y saber si ha caducado. Verifica la firma con una clave HMAC o una clave pública RSA o ECDSA.',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
+      title: 'Generar y firmar JWT online',
       description:
-        'Codificador JWT online gratuito. Crea JSON Web Tokens con header y payload personalizados.',
+        'Crea un JWT con tu propia cabecera y payload y fírmalo con HS256, HS384 o HS512. El token se genera en tu navegador.',
     },
     stringLength: {
-      title: 'String Length',
+      title: 'Contador de caracteres, palabras y bytes',
       description:
-        'Calculadora de longitud de cadena online gratuita. Cuenta caracteres, palabras, líneas y bytes (UTF-8) de texto o archivos. Soporta carga de archivos y URL.',
+        'Cuenta caracteres con y sin espacios, palabras, líneas y bytes UTF-8. Escribe o pega un texto, abre un archivo o cárgalo desde una URL.',
     },
     curl: {
-      title: 'cURL Parser',
-      description: 'Analizar y visualizar comandos cURL',
+      title: 'Analizar comandos cURL online',
+      description:
+        'Pega un comando cURL y consulta su método, URL, parámetros, cabeceras, cookies y cuerpo. Oculta datos sensibles o ábrelo en API Tester.',
     },
     apiTester: {
-      title: 'API Tester',
+      title: 'Probar APIs REST online (cliente HTTP)',
       description:
-        'Probador de API online gratuito. Construye y envía solicitudes HTTP con soporte para todos los métodos, encabezados, cuerpo y bypass de CORS mediante extensión.',
-      curlPaste: {
-        applied: 'cURL analizado y aplicado',
-        failed: 'Error al analizar cURL',
-        pasteAsUrl: 'Pegar como URL',
-        undo: 'Deshacer',
-      },
+        'Envía peticiones GET, POST, PUT, PATCH y DELETE desde el navegador. Edita cabeceras y cuerpo, pega cURL y consulta las respuestas JSON.',
     },
     apiDiff: {
-      title: 'API Response Diff',
+      title: 'Comparar respuestas de API en JSON',
       description:
-        'Compare respuestas de API de dos dominios lado a lado con resaltado de diferencias.',
+        'Envía la misma petición a dos dominios y compara las respuestas JSON en paralelo. Resalta los valores distintos y los campos que faltan.',
     },
-    // TODO: Translate to Spanish
     imageStudio: {
-      title: 'Image Studio',
+      title: 'Redimensionar y recortar imágenes',
       description:
-        'Editor de imágenes en línea gratuito. Recorta, redimensiona, rota y convierte imágenes. Procesamiento en el navegador.',
+        'Recorta, redimensiona, gira y voltea imágenes y expórtalas en PNG, JPEG o WebP. Se procesan en tu navegador y nunca se suben a un servidor.',
     },
     videoStudio: {
-      title: 'Video Studio',
+      title: 'Recortar y convertir vídeos online',
       description:
-        'Editor de video en línea gratuito. Recorta, corta, redimensiona y convierte videos. Extrae miniaturas. Procesamiento en el navegador.',
+        'Corta fragmentos de vídeo, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
     },
     apiBurstTest: {
-      title: 'API Burst Test',
+      title: 'Prueba de carga para API HTTP',
       description:
-        'Herramienta de prueba de carga HTTP en línea gratuita. Mide el rendimiento de API con distribución de latencia, métricas RPS y análisis de códigos de estado. Pruebas basadas en navegador.',
+        'Lanza una prueba de carga sencilla contra tu API desde el navegador. Mide peticiones por segundo, latencia p50 a p99, códigos de estado y errores.',
     },
   },
   ads: {
