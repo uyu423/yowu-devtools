@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 import { Notice } from './Notice';
 import { PresetDialog, type PresetDialogProps } from './PresetDialog';
 
@@ -26,8 +27,8 @@ export interface PipelinePresetDialogProps<S>
   getSteps: (settings: S) => string[];
 }
 
-const formatDate = (timestamp: number) =>
-  new Date(timestamp).toLocaleDateString(undefined, {
+const formatDate = (timestamp: number, locale: string) =>
+  new Date(timestamp).toLocaleDateString(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -42,6 +43,7 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
   ...props
 }: PipelinePresetDialogProps<S>) {
   const { t } = props;
+  const { locale } = useOptionalI18n();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
@@ -69,7 +71,7 @@ export function PipelinePresetDialog<S extends { exportFormat: string }>({
           <span className="flex items-baseline gap-2">
             <span className="truncate font-medium">{preset.name}</span>
             <span className="shrink-0 text-xs text-muted">
-              {formatDate(preset.createdAt)}
+              {formatDate(preset.createdAt, locale)}
             </span>
           </span>
           {preset.description && (

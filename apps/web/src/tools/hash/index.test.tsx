@@ -315,7 +315,7 @@ describe('files', () => {
     await user.upload(fileInput(), binaryFile([0, 255, 128, 1, 254], 'raw.bin'));
     await waitFor(() => expect(output()).toBe(digest));
     expect(screen.getByText('raw.bin')).toBeTruthy();
-    expect(screen.getByText('5 byte')).toBeTruthy();
+    expect(screen.getByText('5 B')).toBeTruthy();
   });
 
   it('hashes a dropped file again when the algorithm changes', async () => {

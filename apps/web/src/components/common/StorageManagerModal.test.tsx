@@ -68,10 +68,10 @@ describe('inspecting', () => {
     expect(
       within(entry(YAML_KEY)).getByText(`${'x'.repeat(400)}…`)
     ).toBeTruthy();
-    expect(within(entry(YAML_KEY)).getByText('2.0 KB')).toBeTruthy();
+    expect(within(entry(YAML_KEY)).getByText('2 KB')).toBeTruthy();
     // Counted in bytes, not characters
     expect(
-      within(entry(buildToolStateKey('hash'))).getByText('1.3 MB')
+      within(entry(buildToolStateKey('hash'))).getByText('1.34 MB')
     ).toBeTruthy();
   });
 

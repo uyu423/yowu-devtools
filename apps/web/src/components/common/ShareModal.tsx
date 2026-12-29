@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatNumber } from '@/lib/format';
 import type { Secret } from '@/lib/secrets';
 import { Notice } from './Notice';
 
@@ -44,14 +45,14 @@ export function ShareModal({
   isSensitive = false,
   toolName,
   isMobile = false,
-  urlLength,
+  urlLength = 0,
   isUrlLengthMinimum = false,
-  maxUrlLength,
+  maxUrlLength = 8000,
   isUrlTooLong = false,
   secrets = [],
   isTooLongWithSecrets = false,
 }: ShareModalProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const hasSecrets = secrets.length > 0;
   const confirmLabel = hasSecrets
     ? isMobile
@@ -96,9 +97,9 @@ export function ShareModal({
             {t('shareModal.urlTooLongDescription')
               .replace(
                 '{length}',
-                `${isUrlLengthMinimum ? '> ' : ''}${urlLength?.toLocaleString() ?? '0'}`
+                `${isUrlLengthMinimum ? '> ' : ''}${formatNumber(urlLength, locale)}`
               )
-              .replace('{maxLength}', maxUrlLength?.toLocaleString() ?? '8000')}
+              .replace('{maxLength}', formatNumber(maxUrlLength, locale))}
           </Notice>
         )}
         {isSensitive && (

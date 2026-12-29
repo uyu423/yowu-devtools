@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import type { ControlSize } from '@/components/ui/controlStyles';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { downloadFile } from '@/lib/download';
 
 interface FileDownloadProps {
   content: string;
@@ -31,15 +32,7 @@ export function FileDownload({
 
   const handleDownload = () => {
     try {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      downloadFile(content, fileName, mimeType);
       toast.success(t('common.fileDownloadSuccess'));
     } catch (error) {
       console.error('Error downloading file:', error);

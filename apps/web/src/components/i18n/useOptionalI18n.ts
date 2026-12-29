@@ -16,5 +16,9 @@ const englishText = (key: string) =>
  * where they fall back to English. It must have been loaded before.
  */
 export function useOptionalI18n() {
-  return { t: useContext(I18nContext)?.t ?? englishText };
+  const i18n = useContext(I18nContext);
+  return {
+    t: i18n?.t ?? englishText,
+    locale: i18n?.locale ?? DEFAULT_LOCALE,
+  };
 }

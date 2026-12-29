@@ -11,6 +11,7 @@ import { useShareModal } from '@/hooks/useShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { downloadFile } from '@/lib/download';
 import { toast } from 'sonner';
 
 import type {
@@ -32,8 +33,6 @@ import {
   executeVideoPipeline,
   getOutputDuration,
   extractThumbnail,
-  downloadResult,
-  downloadThumbnail,
   cancelFFmpeg,
   resetCancelledState,
   wasCancelled,
@@ -498,7 +497,7 @@ const VideoStudioTool: React.FC = () => {
         // Set downloading flag to skip beforeunload handler during download
         isDownloadingRef.current = true;
         setIsExtractingThumbnail(false);
-        downloadThumbnail(result.blobs[0], config.fileName);
+        downloadFile(result.blobs[0], config.fileName);
         isDownloadingRef.current = false;
         toast.success(t('common.fileDownloadSuccess'));
       } else {
@@ -645,7 +644,7 @@ const VideoStudioTool: React.FC = () => {
         // The download link.click() triggers beforeunload, but we want to allow it
         isDownloadingRef.current = true;
         setProcessingState(INITIAL_PROCESSING_STATE);
-        downloadResult(result.blobs[0], config.export.fileName);
+        downloadFile(result.blobs[0], config.export.fileName);
         isDownloadingRef.current = false;
         toast.success(t('common.fileDownloadSuccess'));
       } else {

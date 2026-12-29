@@ -1,4 +1,4 @@
 // Video Processing Operations
 
-export { extractThumbnail, downloadThumbnail } from './thumbnail';
+export { extractThumbnail } from './thumbnail';
 

@@ -17,8 +17,9 @@
 // - Canvas is reused when possible
 // - Memory is cleaned up after processing
 
+import { downloadFile } from '@/lib/download';
 import type { PipelineConfig, ProcessingProgress, ProcessingResult } from './types';
-import { loadImage, createCanvas, canvasToBlob, downloadBlob, getFileExtension } from './utils';
+import { loadImage, createCanvas, canvasToBlob, getFileExtension } from './utils';
 import { applyCrop } from './operations/crop';
 import { applyResize } from './operations/resize';
 import { applyRotate } from './operations/rotate';
@@ -163,7 +164,7 @@ export async function executeAndDownload(
   if (result.success && result.blob) {
     const extension = getFileExtension(config.export.format);
     const fileName = config.export.fileName.replace(/\.[^/.]+$/, '') + extension;
-    downloadBlob(result.blob, fileName);
+    downloadFile(result.blob, fileName);
   }
 
   return result;

@@ -7,6 +7,7 @@ import { PipelineStep } from '@/components/common/PipelineStep';
 import { Button } from '@/components/ui/Button';
 import { iconButtonClasses } from '@/components/ui/controlStyles';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { getRunShortcut, isMac } from '@/lib/platform';
 
 interface PipelinePanelProps {
   state: ImageStudioState;
@@ -39,13 +40,9 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
     new Set(['crop', 'resize', 'rotate', 'export'])
   );
 
-  // Detect Mac for keyboard shortcut display
-  const isMac =
-    typeof navigator !== 'undefined' &&
-    /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-  const copyShortcut = isMac ? '⌘C' : 'Ctrl+C';
-  const exportShortcut = isMac ? '⌘↵' : 'Ctrl+Enter';
-  const resetShortcut = isMac ? '⌘⇧R' : 'Ctrl+Shift+R';
+  const copyShortcut = isMac() ? '⌘C' : 'Ctrl+C';
+  const exportShortcut = getRunShortcut();
+  const resetShortcut = isMac() ? '⌘⇧R' : 'Ctrl+Shift+R';
 
   const toggleExpand = (stepId: string) => {
     setExpandedSteps((prev) => {

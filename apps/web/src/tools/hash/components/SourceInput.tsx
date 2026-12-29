@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { useFileLoader } from '@/hooks/useFileLoader';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { formatFileSize } from '@/lib/fileUtils';
+import { formatFileSize } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
