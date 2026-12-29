@@ -18,6 +18,7 @@ import type {
   TimeSeriesPoint,
 } from '../types';
 import { HARD_LIMITS, NO_BODY_METHODS, getMaxConcurrency } from '../types';
+import { createTimeLimit } from '@/lib/http';
 import {
   calculateLatencyMetrics,
   calculateRps,
@@ -304,14 +305,7 @@ async function executeRequest(
   let networkTiming: NetworkTimingSample | null = null;
 
   // One time limit for the whole exchange: the wait for the headers and the body
-  const controller = new AbortController();
-  const { signal } = controller;
-  const stop = () => controller.abort();
-  const timeoutId = setTimeout(
-    () => controller.abort(new DOMException('Request timed out', 'TimeoutError')),
-    timeoutMs
-  );
-  abortSignal.addEventListener('abort', stop);
+  const { signal, release } = createTimeLimit(timeoutMs, abortSignal);
 
   const exchange = async (): Promise<void> => {
     const response = await executor(url, { ...options, signal }, timeoutMs);
@@ -390,11 +384,9 @@ async function executeRequest(
     networkTiming = getNetworkTiming(url);
 
   } catch (error) {
-    const classified = classifyError(error, abortSignal.aborted);
-    errorType = classified.type;
+    errorType = abortSignal.aborted ? 'aborted' : classifyError(error, url, options);
   } finally {
-    clearTimeout(timeoutId);
-    abortSignal.removeEventListener('abort', stop);
+    release();
   }
 
   const latencyMs = performance.now() - startTime;

@@ -2,6 +2,8 @@
  * API Tester Tool - Types
  */
 
+import type { HttpFailure } from '@/lib/http';
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 
 export type BodyKind = 'none' | 'text' | 'json' | 'urlencoded' | 'multipart';
@@ -64,12 +66,7 @@ export interface ResponseData {
     data: string;
   };
   timingMs?: number;
-  error?: {
-    code: string;
-    message: string;
-    /** Detailed error information for debugging */
-    details?: string;
-  };
+  error?: HttpFailure;
   method?: 'cors' | 'no-cors' | 'extension';
 }
 

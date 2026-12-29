@@ -41,7 +41,7 @@ import type {
 import { Flame } from 'lucide-react';
 import { DEFAULT_BURST_STATE, NO_BODY_METHODS, withItemIds } from './types';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { runBurstTest, type RequestExecutor } from './core';
+import { createExtensionExecutor, runBurstTest, type RequestExecutor } from './core';
 
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -64,9 +64,6 @@ import { useToolState } from '@/hooks/useToolState';
 const isMac =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-
-// Statuses that must not have a body; the Response constructor rejects even an empty string
-const NULL_BODY_STATUSES = [204, 205, 304];
 
 const removeSharedSecrets = (shared: Partial<ApiBurstTestState>) =>
   removeSecrets((filter) => ({
@@ -211,90 +208,7 @@ const ApiBurstTestTool: React.FC = () => {
       return undefined; // Use default fetch
     }
 
-    // Return extension-based executor
-    return async (
-      url: string,
-      options: RequestInit,
-      timeoutMs: number
-    ): Promise<Response> => {
-      // Convert headers from Record to Array format expected by extension
-      const headersArray: Array<{
-        key: string;
-        value: string;
-        enabled: boolean;
-      }> = [];
-      if (options.headers) {
-        const h = options.headers as Record<string, string>;
-        Object.entries(h).forEach(([key, value]) => {
-          headersArray.push({ key, value, enabled: true });
-        });
-      }
-
-      // Build request body in RequestBody format
-      type RequestBody =
-        | { kind: 'none' }
-        | { kind: 'text'; text: string }
-        | { kind: 'json'; text: string };
-
-      let requestBody: RequestBody = { kind: 'none' };
-      if (options.body) {
-        const bodyStr = String(options.body);
-        // Check if it's JSON
-        const contentType =
-          headersArray.find((h) => h.key.toLowerCase() === 'content-type')
-            ?.value || '';
-        if (contentType.includes('application/json')) {
-          requestBody = { kind: 'json', text: bodyStr };
-        } else {
-          requestBody = { kind: 'text', text: bodyStr };
-        }
-      }
-
-      const responseSpec = await executeRequest({
-        id: crypto.randomUUID(),
-        method: (options.method || 'GET') as
-          | 'GET'
-          | 'POST'
-          | 'PUT'
-          | 'DELETE'
-          | 'PATCH'
-          | 'HEAD'
-          | 'OPTIONS',
-        url,
-        headers: headersArray,
-        body: requestBody,
-        options: {
-          timeoutMs,
-          redirect: 'follow',
-          credentials: state.includeCookies ? 'include' : 'omit',
-          includeCookies: state.includeCookies,
-        },
-      }, options.signal ?? undefined);
-
-      // The extension reports failed requests as a response without a status
-      if (responseSpec.error) {
-        const { code, message } = responseSpec.error;
-        throw code === 'TIMEOUT' ? new DOMException(message, 'TimeoutError') : new Error(message);
-      }
-
-      // Create a Response-like object from extension response
-      // responseSpec.body is { kind: 'text' | 'base64', data: string } or undefined
-      let bodyData: BodyInit | null = null;
-      if (responseSpec.body && !NULL_BODY_STATUSES.includes(responseSpec.status ?? 200)) {
-        if (responseSpec.body.kind === 'base64') {
-          // Decode to bytes; a string would be encoded as UTF-8 again
-          bodyData = Uint8Array.from(atob(responseSpec.body.data), (c) => c.charCodeAt(0));
-        } else {
-          bodyData = responseSpec.body.data;
-        }
-      }
-
-      return new Response(bodyData, {
-        status: responseSpec.status,
-        statusText: responseSpec.statusText,
-        headers: new Headers(responseSpec.headers || {}),
-      });
-    };
+    return createExtensionExecutor(executeRequest, state.includeCookies);
   }, [extensionStatus, executeRequest, state.includeCookies]);
 
   // Handlers

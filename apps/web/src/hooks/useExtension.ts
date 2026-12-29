@@ -7,13 +7,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { ExtensionStatus } from '@/lib/extension';
 import { EXTENSION_ID as DEFAULT_EXTENSION_ID } from '@/lib/extension';
-import {
-  ERROR_CODES,
-  type WebAppMessage,
-  type ExtensionResponse,
-  type RequestSpec,
-  type ResponseSpec,
+import type {
+  WebAppMessage,
+  ExtensionResponse,
+  RequestSpec,
+  ResponseSpec,
 } from '@yowu-devtools/shared';
+import { HttpError, cancelledError, untilAborted } from '@/lib/http';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { changeStored, loadStored, storedTextSet } from '@/lib/storedValue';
 
@@ -131,26 +131,6 @@ const sendMessage = <T extends ExtensionResponse>(
   });
 };
 
-const cancelledError = () =>
-  Object.assign(new Error('Request cancelled'), { code: ERROR_CODES.CANCELLED });
-
-/**
- * Wait for a promise, but fail with the code CANCELLED as soon as the signal is
- * aborted. A later result of the promise is ignored.
- */
-export const untilAborted = <T>(
-  promise: Promise<T>,
-  signal: AbortSignal
-): Promise<T> =>
-  new Promise((resolve, reject) => {
-    const abort = () => reject(cancelledError());
-    if (signal.aborted) abort();
-    signal.addEventListener('abort', abort);
-    promise
-      .then(resolve, reject)
-      .finally(() => signal.removeEventListener('abort', abort));
-  });
-
 export const useExtension = (
   options: UseExtensionOptions = {}
 ): UseExtensionReturn => {
@@ -254,14 +234,8 @@ export const useExtension = (
       if (response.type === 'ERROR') {
         // Only the code: the message can contain the URL
         console.error('[useExtension] Extension error:', response.error.code);
-        // Create error with details attached
-        const error = new Error(response.error.message) as Error & {
-          details?: string;
-          code?: string;
-        };
-        error.code = response.error.code;
-        error.details = `Error Code: ${response.error.code}\nMessage: ${response.error.message}`;
-        throw error;
+        const { code, message } = response.error;
+        throw new HttpError(code, message, `Error Code: ${code}\nMessage: ${message}`);
       }
 
       if (response.type === 'RESPONSE') {

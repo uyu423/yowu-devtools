@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils';
 import { Clock, Database, Download, FileCode2, FileJson, FileType, Send } from 'lucide-react';
 import type { ResponseData } from '../types';
 import { getStatusColor, getStatusText, formatBytes } from '../types';
-import { base64ToBytes, parseResponseBody } from '../utils';
+import { parseResponseBody } from '../utils';
+import { base64ToBytes } from '@/lib/base64';
+import type { HttpFailure } from '@/lib/http';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -53,30 +55,13 @@ export const ResponseViewer: React.FC<ResponseViewerProps> = ({ response, isLoad
 
   // Get translated error message based on error code
   const getErrorMessage = useCallback(
-    (error: { code: string; message: string }) => {
+    (error: HttpFailure) => {
       const key = ERROR_MESSAGE_KEYS[error.code];
-      if (!key) return error.message;
-
-      // Extract parameters from original message for interpolation
-      let translatedMessage = t(`tool.apiTester.${key}`);
-
-      // Handle timeout message with ms parameter
-      if (error.code === 'TIMEOUT') {
-        const msMatch = error.message.match(/(\d+)ms/);
-        if (msMatch) {
-          translatedMessage = translatedMessage.replace('{ms}', msMatch[1]);
-        }
-      }
-
-      // Handle permission denied with origin parameter
-      if (error.code === 'PERMISSION_DENIED') {
-        const originMatch = error.message.match(/for (\S+)\.(?:\s|$)/);
-        if (originMatch) {
-          translatedMessage = translatedMessage.replace('{origin}', originMatch[1]);
-        }
-      }
-
-      return translatedMessage;
+      return key
+        ? t(`tool.apiTester.${key}`)
+            .replace('{ms}', String(error.timeoutMs))
+            .replace('{origin}', String(error.origin))
+        : error.message;
     },
     [t]
   );

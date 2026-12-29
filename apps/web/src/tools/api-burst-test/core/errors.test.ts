@@ -1,45 +1,39 @@
-import { describe, expect, it } from 'vitest';
-import {
-  classifyError,
-  classifyHttpStatus,
-  createEmptyErrorBreakdown,
-  getErrorDisplayMessage,
-  getErrorRate,
-  getTotalErrors,
-  incrementErrorCount,
-  isLikelyCorsError,
-  type BurstErrorType,
-} from './errors';
+import { describe, expect, it, vi } from 'vitest';
+import { HttpError } from '@/lib/http';
+import { classifyError, classifyHttpStatus, type BurstErrorType } from './errors';
+
+const OTHER_ORIGIN = 'https://api.test/items';
 
 describe('classifyError', () => {
-  it('reports any error as aborted when the run was cancelled', () => {
-    const error = new TypeError('Failed to fetch');
-    expect(classifyError(error, true)).toMatchObject({ type: 'aborted', originalError: error });
-    expect(classifyError('stopped', true).originalError).toBeUndefined();
-  });
-
   it.each<[string, unknown, BurstErrorType]>([
     ['an AbortError', new DOMException('x', 'AbortError'), 'aborted'],
     ['a TimeoutError', new DOMException('x', 'TimeoutError'), 'timeout'],
+    ['another DOMException', new DOMException('x', 'DataError'), 'network'],
     ['the Chrome fetch failure', new TypeError('Failed to fetch'), 'cors'],
     ['the Firefox fetch failure', new TypeError('NetworkError when attempting to fetch resource.'), 'cors'],
-    ['a CORS message', new TypeError('Blocked by CORS policy'), 'cors'],
-    ['a refused connection', new TypeError('Connection refused'), 'network'],
-    ['a DNS failure', new TypeError('DNS lookup failed'), 'network'],
-    ['an unknown TypeError', new TypeError('Load failed'), 'cors'],
-    ['a timeout message', new Error('Gateway Timeout reached'), 'timeout'],
-    ['an abort message', new Error('Aborted by peer'), 'aborted'],
+    ['the Safari fetch failure', new TypeError('Load failed'), 'cors'],
+    ['a TypeError without a message', new TypeError(''), 'cors'],
+    ['a timeout of the extension', new HttpError('TIMEOUT', 'x'), 'timeout'],
+    ['a request cancelled in the extension', new HttpError('CANCELLED', 'x'), 'aborted'],
+    ['a missing permission', new HttpError('PERMISSION_DENIED', 'x'), 'network'],
+    ['a code that is not known', new HttpError('NEW_CODE', 'x'), 'network'],
     ['any other error', new Error('Socket closed'), 'network'],
     ['a thrown string', 'boom', 'network'],
   ])('classifies %s', (_name, error, type) => {
-    expect(classifyError(error).type).toBe(type);
+    expect(classifyError(error, OTHER_ORIGIN)).toBe(type);
   });
 
-  it('keeps the original message when there is one', () => {
-    expect(classifyError(new Error('Socket closed')).message).toBe('Socket closed');
-    expect(classifyError(new TypeError('Load failed')).message).toBe('Load failed');
-    expect(classifyError(404).message).toBe('404');
-    expect(classifyError(new TypeError('')).message).toMatch(/CORS/);
+  it('goes by the kind of the error, not by its text', () => {
+    expect(classifyError(new Error('timeout, aborted by CORS'), OTHER_ORIGIN)).toBe('network');
+    expect(classifyError(new HttpError('TIMEOUT', 'aborted'), OTHER_ORIGIN)).toBe('timeout');
+  });
+
+  it('does not blame CORS for requests that it cannot have blocked', () => {
+    const failure = new TypeError('Failed to fetch');
+    expect(classifyError(failure, '/items')).toBe('network');
+    expect(classifyError(failure, OTHER_ORIGIN, { headers: { 'not valid': '1' } })).toBe('network');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    expect(classifyError(failure, OTHER_ORIGIN)).toBe('network');
   });
 });
 
@@ -53,40 +47,4 @@ it.each([
   [599, 'http5xx'],
 ])('classifies HTTP status %i as %s', (status, type) => {
   expect(classifyHttpStatus(status)).toBe(type);
-});
-
-describe('error breakdown', () => {
-  it('counts one error without changing the previous breakdown', () => {
-    const before = createEmptyErrorBreakdown();
-    const after = incrementErrorCount(before, 'cors');
-    expect(after.cors).toBe(1);
-    expect(getTotalErrors(before)).toBe(0);
-    expect(getTotalErrors(after)).toBe(1);
-  });
-
-  it('adds up every category and gives the rate in percent', () => {
-    const errors = { timeout: 1, cors: 2, network: 4, aborted: 8, http4xx: 16, http5xx: 32 };
-    expect(getTotalErrors(errors)).toBe(63);
-    expect(getErrorRate(errors, 252)).toBe(25);
-    expect(getErrorRate(errors, 0)).toBe(0);
-  });
-});
-
-it.each<[BurstErrorType, RegExp]>([
-  ['timeout', /timed out/],
-  ['cors', /CORS/],
-  ['network', /Network/],
-  ['aborted', /aborted/],
-  ['http4xx', /4xx/],
-  ['http5xx', /5xx/],
-  ['other' as BurstErrorType, /Unknown/],
-])('describes a %s error', (type, message) => {
-  expect(getErrorDisplayMessage(type)).toMatch(message);
-});
-
-it('suspects CORS only for fetch TypeErrors', () => {
-  expect(isLikelyCorsError(new TypeError('Failed to fetch'))).toBe(true);
-  expect(isLikelyCorsError(new TypeError('cross-origin request blocked'))).toBe(true);
-  expect(isLikelyCorsError(new TypeError('x is not a function'))).toBe(false);
-  expect(isLikelyCorsError(new Error('Failed to fetch'))).toBe(false);
 });

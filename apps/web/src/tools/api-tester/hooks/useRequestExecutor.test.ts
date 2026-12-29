@@ -290,6 +290,7 @@ describe('stopping a request', () => {
     expect((await pending).error).toEqual({
       code: 'TIMEOUT',
       message: 'Request timeout after 5000ms',
+      timeoutMs: 5000,
     });
     expect(result.current.isLoading).toBe(false);
   });
@@ -351,6 +352,7 @@ describe('stopping a request', () => {
       expect((await pending).error).toEqual({
         code: 'TIMEOUT',
         message: 'Request timeout after 5000ms',
+        timeoutMs: 5000,
       });
       expect(result.current.response?.error?.code).toBe('TIMEOUT');
       expect(result.current.isLoading).toBe(false);
@@ -705,7 +707,7 @@ describe('requests through the extension', () => {
     expect(response).toMatchObject({
       ok: false,
       method: 'extension',
-      error: { code: 'PERMISSION_DENIED' },
+      error: { code: 'PERMISSION_DENIED', origin: 'https://api.test' },
     });
     expect(response.error!.message).toContain('https://api.test');
     expect(sent.map((message) => message.type)).not.toContain('EXECUTE_REQUEST');

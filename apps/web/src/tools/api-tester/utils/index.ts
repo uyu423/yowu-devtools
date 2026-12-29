@@ -295,12 +295,6 @@ export const minifyJson = (text: string): string => {
 };
 
 /**
- * Decode base64 to bytes
- */
-export const base64ToBytes = (base64: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-
-/**
  * Parse response body based on content type
  *
  * For JSON, data is the formatted text: a parsed value would lose digits of large numbers.
