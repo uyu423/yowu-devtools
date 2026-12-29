@@ -6,7 +6,7 @@
  * The matching days are calculated here. cron-parser supplies the times of each
  * day, because it handles daylight saving time.
  */
-import CronExpressionParser from 'cron-parser';
+import { CronExpressionParser } from 'cron-parser';
 import type { CronFieldType } from '../types';
 
 export type ScheduleSpec = 'quartz' | 'aws' | 'jenkins';
