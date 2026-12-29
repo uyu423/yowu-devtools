@@ -6,22 +6,6 @@ import { buildToolStateKey } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
 import { passwordTool } from '.';
 
-vi.mock('@uiw/react-codemirror', () => ({
-  default: (props: {
-    value: string;
-    onChange: (value: string) => void;
-    placeholder?: string;
-    editable?: boolean;
-  }) => (
-    <textarea
-      value={props.value}
-      placeholder={props.placeholder}
-      readOnly={props.editable === false}
-      onChange={(event) => props.onChange(event.target.value)}
-    />
-  ),
-}));
-
 function seed(state: object) {
   localStorage.setItem(
     buildToolStateKey('password'),
@@ -39,12 +23,14 @@ const NONE = {
   includeSymbols: false,
 };
 
-const result = () =>
-  screen.getByPlaceholderText<HTMLTextAreaElement>(
-    'Generated password will appear here'
-  ).value;
 const listed = () =>
   Array.from(document.querySelectorAll('code'), (node) => node.textContent!);
+/** The only password */
+const result = () => {
+  expect(listed()).toHaveLength(1);
+  return listed()[0];
+};
+const field = (name: string) => screen.getByRole('spinbutton', { name });
 
 /** Random bytes 0, 1, 2, ... so a long password walks through every allowed character */
 function mockSequentialBytes() {
@@ -144,8 +130,8 @@ describe('character rules', () => {
     expect(
       screen.getByText('At least one character type must be selected')
     ).toBeTruthy();
-    expect(result()).toBe('');
-    expect(screen.queryByTitle('Copy')).toBeNull();
+    expect(listed()).toEqual([]);
+    expect(screen.queryByRole('button', { name: /^Copy/ })).toBeNull();
   });
 });
 
@@ -155,21 +141,19 @@ describe('length and count', () => {
     expect(result()).toHaveLength(16);
     fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
     expect(result()).toHaveLength(40);
-    expect(screen.getByText('Length: 40')).toBeTruthy();
-    const [length] = screen.getAllByRole('spinbutton');
-    fireEvent.change(length, { target: { value: '12' } });
+    expect((field('Length') as HTMLInputElement).value).toBe('40');
+    fireEvent.change(field('Length'), { target: { value: '12' } });
     expect(result()).toHaveLength(12);
+    expect(screen.getByRole<HTMLInputElement>('slider').value).toBe('12');
   });
 
-  it.each([
-    ['1000', 128],
-    ['1', 4],
-    ['', 4],
-  ])('limits a typed length of %j to %i', (typed, expected) => {
+  it.each(['1000', '1', ''])('keeps the password for a typed length of %j and says why', (typed) => {
     renderApp(<passwordTool.Component />);
-    const [length] = screen.getAllByRole('spinbutton');
-    fireEvent.change(length, { target: { value: typed } });
-    expect(result()).toHaveLength(expected);
+    const before = result();
+    fireEvent.change(field('Length'), { target: { value: typed } });
+    fireEvent.blur(field('Length'));
+    expect(result()).toBe(before);
+    expect(screen.getByText('Enter a whole number from 4 to 128.')).toBeTruthy();
   });
 
   it.each([3, 129])('rejects a stored length of %i', (length) => {
@@ -178,26 +162,32 @@ describe('length and count', () => {
     expect(
       screen.getByText('Password length must be between 4 and 128')
     ).toBeTruthy();
-    expect(result()).toBe('');
+    expect(listed()).toEqual([]);
   });
 
-  it.each([
-    ['5', 5],
-    ['99', 20],
-    ['', 1],
-  ])('turns the count %j into %i passwords', (typed, expected) => {
+  it('follows a count within the limits', () => {
     seed({ count: 2 });
     renderApp(<passwordTool.Component />);
-    const count = screen.getAllByRole('spinbutton')[1];
-    fireEvent.change(count, { target: { value: typed } });
-    expect(
-      screen.getByText(`Generated Passwords (${expected})`)
-    ).toBeTruthy();
-    if (expected > 1) {
-      expect(new Set(listed()).size).toBe(expected);
-    } else {
-      expect(result()).toHaveLength(16);
-    }
+    fireEvent.change(field('Count'), { target: { value: '20' } });
+    expect(new Set(listed()).size).toBe(20);
+    fireEvent.change(field('Count'), { target: { value: '1' } });
+    expect(result()).toHaveLength(16);
+  });
+
+  it.each(['99', '0', ''])('keeps the passwords for the count %j and says why', (typed) => {
+    seed({ count: 2 });
+    renderApp(<passwordTool.Component />);
+    const before = listed();
+    fireEvent.change(field('Count'), { target: { value: typed } });
+    fireEvent.blur(field('Count'));
+    expect(listed()).toEqual(before);
+    expect(screen.getByText('Enter a whole number from 1 to 20.')).toBeTruthy();
+  });
+
+  it('makes at most 20 passwords for a link with a higher count', () => {
+    seed({ count: 100_000_000 });
+    renderApp(<passwordTool.Component />);
+    expect(listed()).toHaveLength(20);
   });
 
   it('creates new passwords on request', async () => {
@@ -206,6 +196,9 @@ describe('length and count', () => {
     await user.click(screen.getByRole('button', { name: 'Regenerate' }));
     expect(result()).toHaveLength(16);
     expect(result()).not.toBe(before);
+    const second = result();
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(result()).not.toBe(second);
   });
 
   it('restores the default options on reset', async () => {
@@ -257,7 +250,7 @@ describe('failures', () => {
     });
     renderApp(<passwordTool.Component />);
     expect(screen.getByText('no entropy')).toBeTruthy();
-    expect(result()).toBe('');
+    expect(listed()).toEqual([]);
   });
 
   it('shows a general message for an unknown failure', () => {
@@ -272,16 +265,19 @@ describe('failures', () => {
 describe('copying and sharing', () => {
   it('copies the single password', async () => {
     const { user } = renderApp(<passwordTool.Component />);
-    await user.click(screen.getByTitle('Copy'));
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
     expect(await navigator.clipboard.readText()).toBe(result());
   });
 
   it('copies the chosen password of a list', async () => {
     seed({ count: 3 });
     const { user } = renderApp(<passwordTool.Component />);
-    await user.click(screen.getAllByTitle('Copy')[2]);
+    await user.click(screen.getByRole('button', { name: 'Copy 3' }));
     expect(await navigator.clipboard.readText()).toBe(listed()[2]);
     expect(toast.success).toHaveBeenCalledWith('Password copied to clipboard');
+    await user.click(screen.getByRole('button', { name: 'Copy All' }));
+    expect(await navigator.clipboard.readText()).toBe(listed().join('\n'));
+    expect(toast.success).toHaveBeenCalledWith('All passwords copied to clipboard');
   });
 
   it('shares the options without any password', async () => {
@@ -324,7 +320,7 @@ describe('failed copies', () => {
     seed({ count });
     const { user } = renderApp(<passwordTool.Component />);
     rejectClipboard();
-    await user.click(screen.getAllByTitle('Copy')[0]);
+    await user.click(screen.getAllByRole('button', { name: /^Copy/ })[1]);
     expect(toast.error).toHaveBeenCalledWith('Unable to copy to clipboard.');
     expect(toast.success).not.toHaveBeenCalled();
   });
