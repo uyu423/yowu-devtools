@@ -623,7 +623,6 @@ export const koKR = {
         '출력 형식을 선택합니다. Hex는 읽기 쉽고, Base64는 간결합니다.',
       keyEncodingTooltip: 'HMAC Key 인코딩 형식입니다.',
       webCryptoNotSupported: '브라우저에서 Web Crypto API를 지원하지 않습니다.',
-      processingTimeout: '처리 시간 초과. 파일이 너무 클 수 있습니다.',
       failedToCalculateHash: 'Hash 계산 실패',
       failedToCalculateFileHash: '파일 Hash 계산 실패',
     },

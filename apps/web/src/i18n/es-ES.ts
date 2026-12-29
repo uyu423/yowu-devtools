@@ -645,8 +645,6 @@ export const esES = {
         'Selecciona el formato de salida. Hex es legible, Base64 es compacto.',
       keyEncodingTooltip: 'Formato de codificación de la key HMAC.',
       webCryptoNotSupported: 'Tu navegador no soporta Web Crypto API.',
-      processingTimeout:
-        'Tiempo de procesamiento agotado. El archivo puede ser muy grande.',
       failedToCalculateHash: 'Error al calcular hash',
       failedToCalculateFileHash: 'Error al calcular hash del archivo',
     },

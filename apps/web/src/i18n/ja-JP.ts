@@ -627,8 +627,6 @@ export const jaJP = {
         '出力形式を選択します。Hexは読みやすく、Base64は簡潔です。',
       keyEncodingTooltip: 'HMAC Keyエンコーディング形式。',
       webCryptoNotSupported: 'ブラウザがWeb Crypto APIをサポートしていません。',
-      processingTimeout:
-        '処理タイムアウト。ファイルが大きすぎる可能性があります。',
       failedToCalculateHash: 'Hash計算失敗',
       failedToCalculateFileHash: 'ファイルHash計算失敗',
     },

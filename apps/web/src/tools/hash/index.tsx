@@ -15,7 +15,13 @@ import { toast } from 'sonner';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { cn } from '@/lib/utils';
-import CryptoJS from 'crypto-js';
+import {
+  calculateDigest,
+  digestBytes,
+  encodeDigest,
+  type DigestEncoding,
+  type HashAlgorithm,
+} from '@/lib/hash';
 
 interface HashToolState {
   mode: 'hash' | 'hmac'; // Hash or HMAC mode
@@ -23,8 +29,8 @@ interface HashToolState {
   text?: string; // Text input
   // file은 공유/저장 대신 "마지막 파일명" 정도만 표시(실데이터 저장 금지)
   lastFileName?: string; // Last loaded file name (for display only)
-  algorithm: 'MD5' | 'SHA-1' | 'SHA-256' | 'SHA-512'; // Supported algorithms
-  outputEncoding: 'hex' | 'base64' | 'base64url'; // Output encoding format
+  algorithm: HashAlgorithm; // Supported algorithms
+  outputEncoding: DigestEncoding; // Output encoding format
   hmacKeyText?: string; // HMAC key (default: not saved/shared)
   hmacKeyEncoding?: 'raw' | 'hex' | 'base64'; // Key encoding format
   saveHmacKey?: boolean; // Whether to save HMAC key in share links (default: false)
@@ -41,67 +47,56 @@ const DEFAULT_STATE: HashToolState = {
   saveHmacKey: false,
 };
 
-// Convert ArrayBuffer to Hex string
-const arrayBufferToHex = (buffer: ArrayBuffer): string => {
-  const bytes = new Uint8Array(buffer);
-  return Array.from(bytes)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-};
-
-// Convert ArrayBuffer to Base64 string
-const arrayBufferToBase64 = (buffer: ArrayBuffer): string => {
-  const bytes = new Uint8Array(buffer);
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
-  return btoa(binary);
-};
-
-// Convert ArrayBuffer to Base64URL string
-const arrayBufferToBase64URL = (buffer: ArrayBuffer): string => {
-  const base64 = arrayBufferToBase64(buffer);
-  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-};
-
 const MAX_FILE_SIZE_MB = 100;
 
-// Convert hex string to ArrayBuffer
-const hexToArrayBuffer = (hex: string): ArrayBuffer => {
+// Text up to this length is hashed while rendering, which takes a few
+// milliseconds at most, so its digest is never out of date
+const MAX_SYNC_TEXT_LENGTH = 64 * 1024;
+
+interface DigestRequest {
+  source: string | File;
+  algorithm: HashAlgorithm;
+  key?: Uint8Array;
+}
+
+type DigestOutcome = { digest: Uint8Array } | { error: unknown };
+
+const digestShortText = ({ source, ...options }: DigestRequest): DigestOutcome => {
+  try {
+    const bytes = new TextEncoder().encode(source as string);
+    return { digest: digestBytes(bytes, options) };
+  } catch (error) {
+    return { error };
+  }
+};
+
+const hexToBytes = (hex: string): Uint8Array => {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
     bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
   }
-  return bytes.buffer;
+  return bytes;
 };
 
-// Convert base64 string to ArrayBuffer
-const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
-};
-
-// Decode the HMAC key; throws an error with an i18n key as its message
+// Decode the HMAC key; the error is an i18n key
 const decodeHmacKey = (
   key: string,
   encoding: HashToolState['hmacKeyEncoding']
-): ArrayBuffer => {
+): { bytes?: Uint8Array; error?: string } => {
   if (encoding === 'hex') {
     const hex = key.trim();
-    if (!/^[0-9a-f]*$/i.test(hex)) throw new Error('tool.hash.invalidHexKey');
-    if (hex.length % 2 !== 0) throw new Error('tool.hash.oddHexKey');
-    return hexToArrayBuffer(hex);
+    if (!/^[0-9a-f]*$/i.test(hex)) return { error: 'tool.hash.invalidHexKey' };
+    if (hex.length % 2 !== 0) return { error: 'tool.hash.oddHexKey' };
+    return { bytes: hexToBytes(hex) };
   }
   if (encoding === 'base64') {
     try {
-      return base64ToArrayBuffer(key);
+      return { bytes: Uint8Array.from(atob(key), (char) => char.charCodeAt(0)) };
     } catch {
-      throw new Error('tool.hash.invalidBase64Key');
+      return { error: 'tool.hash.invalidBase64Key' };
     }
   }
-  return new TextEncoder().encode(key).buffer;
+  return { bytes: new TextEncoder().encode(key) };
 };
 
 const HashTool: React.FC = () => {
@@ -151,24 +146,20 @@ const HashTool: React.FC = () => {
     toolName: t('tool.hash.title'),
   });
 
-  const debouncedText = useDebouncedValue(state.text || '', 300);
-  const debouncedHmacKey = useDebouncedValue(state.hmacKeyText || '', 300);
+  const text = state.text || '';
+  const hmacKeyText = state.hmacKeyText || '';
+  const isTextSettled = useDebouncedValue(text, 300) === text;
+  const isKeySettled = useDebouncedValue(hmacKeyText, 300) === hmacKeyText;
 
-  const [hashResult, setHashResult] = React.useState<string>('');
-  const [error, setError] = React.useState<string | null>(null);
-  const [isCalculating, setIsCalculating] = React.useState(false);
+  // Outcome of the last asynchronous calculation and the request it answers
+  const [finished, setFinished] = React.useState<{ request: DigestRequest; outcome: DigestOutcome } | null>(null);
   const [currentFile, setCurrentFile] = React.useState<File | null>(null);
   const [fileMetadata, setFileMetadata] = React.useState<{ name: string; size: number; lastModified: number } | null>(null);
-  const [verificationResult, setVerificationResult] = React.useState<'match' | 'mismatch' | null>(null);
-
-  // Check WebCrypto API support
-  const isWebCryptoSupported = React.useMemo(() => {
-    return typeof window !== 'undefined' && 'crypto' in window && 'subtle' in window.crypto;
-  }, []);
 
   // Generate random HMAC key
   const generateRandomKey = React.useCallback(async () => {
-    if (!isWebCryptoSupported) {
+    // Unlike crypto.subtle, this also exists on pages without HTTPS
+    if (typeof window.crypto?.getRandomValues !== 'function') {
       toast.error(t('tool.hash.webCryptoNotSupported'));
       return;
     }
@@ -179,240 +170,91 @@ const HashTool: React.FC = () => {
       crypto.getRandomValues(randomBytes);
       
       // Convert to hex string
-      const hexKey = arrayBufferToHex(randomBytes.buffer);
+      const hexKey = encodeDigest(randomBytes, 'hex');
       updateState({ hmacKeyText: hexKey, hmacKeyEncoding: 'hex' });
       toast.success(t('tool.hash.randomKeyGenerated'));
     } catch {
       toast.error(t('tool.hash.failedToGenerateKey'));
     }
-  }, [isWebCryptoSupported, updateState, t]);
-
-  // Check if algorithm uses WebCrypto API (SHA-256, SHA-512) or crypto-js (MD5, SHA-1)
-  const usesWebCrypto = React.useMemo(() => {
-    return state.algorithm === 'SHA-256' || state.algorithm === 'SHA-512';
-  }, [state.algorithm]);
+  }, [updateState, t]);
 
   // A blank hex or Base64 key has no bytes, but a space is a valid text key
   const isKeyMissing = (key: string) =>
     !(state.hmacKeyEncoding === 'hex' || state.hmacKeyEncoding === 'base64'
       ? key.trim()
       : key);
-  const hmacKeyMissing = state.mode === 'hmac' && isKeyMissing(debouncedHmacKey);
+  const showKeyHint = isKeyMissing(hmacKeyText);
 
-  // Calculate hash from ArrayBuffer or WordArray
-  const calculateHashFromBuffer = React.useCallback(
-    async (data: ArrayBuffer | CryptoJS.lib.WordArray): Promise<string> => {
-      const decodeKey = () => {
-        try {
-          return decodeHmacKey(debouncedHmacKey, state.hmacKeyEncoding);
-        } catch (err) {
-          throw new Error(t((err as Error).message));
-        }
-      };
+  const source = state.inputType === 'file' ? currentFile : text;
+  // Never pass off the plain hash as an HMAC
+  const hasInput = !!source && !(state.mode === 'hmac' && showKeyHint);
 
-      // Use crypto-js for MD5 and SHA-1
-      if (state.algorithm === 'MD5' || state.algorithm === 'SHA-1') {
-        let wordArray: CryptoJS.lib.WordArray;
-        
-        if (data instanceof ArrayBuffer) {
-          // Convert ArrayBuffer to WordArray
-          const bytes = new Uint8Array(data);
-          const words: number[] = [];
-          for (let i = 0; i < bytes.length; i += 4) {
-            words.push(
-              (bytes[i] << 24) |
-              (bytes[i + 1] << 16) |
-              (bytes[i + 2] << 8) |
-              (bytes[i + 3] || 0)
-            );
-          }
-          wordArray = CryptoJS.lib.WordArray.create(words, bytes.length);
-        } else {
-          wordArray = data;
-        }
-
-        let hash: CryptoJS.lib.WordArray;
-
-        // Never pass off the plain hash as an HMAC
-        if (hmacKeyMissing) return '';
-        if (state.mode === 'hmac') {
-          // HMAC calculation using crypto-js
-          const key = CryptoJS.enc.Hex.parse(arrayBufferToHex(decodeKey()));
-
-          // Calculate HMAC
-          if (state.algorithm === 'MD5') {
-            hash = CryptoJS.HmacMD5(wordArray, key);
-          } else {
-            // SHA-1
-            hash = CryptoJS.HmacSHA1(wordArray, key);
-          }
-        } else {
-          // Regular hash calculation
-          if (state.algorithm === 'MD5') {
-            hash = CryptoJS.MD5(wordArray);
-          } else {
-            // SHA-1
-            hash = CryptoJS.SHA1(wordArray);
-          }
-        }
-
-        // Convert to output format
-        if (state.outputEncoding === 'hex') {
-          return hash.toString(CryptoJS.enc.Hex);
-        } else if (state.outputEncoding === 'base64url') {
-          const base64 = hash.toString(CryptoJS.enc.Base64);
-          return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-        } else {
-          return hash.toString(CryptoJS.enc.Base64);
-        }
-      }
-
-      // Use WebCrypto API for SHA-256 and SHA-512
-      if (!isWebCryptoSupported) {
-        throw new Error(t('tool.hash.webCryptoNotSupported'));
-      }
-
-      if (hmacKeyMissing) return '';
-      const keyData = state.mode === 'hmac' ? decodeKey() : null;
-
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => {
-          reject(new Error(t('tool.hash.processingTimeout')));
-        }, 10_000);
-      });
-
-      let hashBuffer: ArrayBuffer;
-      const arrayBuffer = data instanceof ArrayBuffer ? data : dataToArrayBuffer(data);
-
-      if (keyData) {
-        // HMAC calculation
-        const cryptoKey = await Promise.race([
-          crypto.subtle.importKey(
-            'raw',
-            keyData,
-            { name: 'HMAC', hash: state.algorithm },
-            false,
-            ['sign']
-          ),
-          timeoutPromise,
-        ]);
-
-        hashBuffer = await Promise.race([
-          crypto.subtle.sign('HMAC', cryptoKey, arrayBuffer),
-          timeoutPromise,
-        ]);
-      } else {
-        // Regular hash calculation
-        hashBuffer = await Promise.race([
-          crypto.subtle.digest(state.algorithm, arrayBuffer),
-          timeoutPromise,
-        ]);
-      }
-
-      // Convert to output format
-      if (state.outputEncoding === 'hex') {
-        return arrayBufferToHex(hashBuffer);
-      } else if (state.outputEncoding === 'base64url') {
-        return arrayBufferToBase64URL(hashBuffer);
-      } else {
-        return arrayBufferToBase64(hashBuffer);
-      }
-    },
-    [state.mode, state.algorithm, state.outputEncoding, state.hmacKeyEncoding, debouncedHmacKey, hmacKeyMissing, isWebCryptoSupported, t]
+  const { bytes: key, error: keyError } = React.useMemo(
+    () =>
+      state.mode === 'hmac'
+        ? decodeHmacKey(hmacKeyText, state.hmacKeyEncoding)
+        : {},
+    [state.mode, hmacKeyText, state.hmacKeyEncoding]
   );
 
-  // Helper function to convert WordArray to ArrayBuffer
-  const dataToArrayBuffer = (wordArray: CryptoJS.lib.WordArray): ArrayBuffer => {
-    const words = wordArray.words;
-    const sigBytes = wordArray.sigBytes;
-    const bytes = new Uint8Array(sigBytes);
-    
-    for (let i = 0; i < sigBytes; i++) {
-      const byte = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
-      bytes[i] = byte;
-    }
-    
-    return bytes.buffer;
-  };
+  // A new object for every change of the input or the settings: an outcome is
+  // only shown if it belongs to this very request
+  const request = React.useMemo<DigestRequest | null>(
+    () =>
+      source && hasInput && !keyError
+        ? { source, algorithm: state.algorithm, key }
+        : null,
+    [source, hasInput, keyError, state.algorithm, key]
+  );
+  const isShortText =
+    typeof source === 'string' && source.length <= MAX_SYNC_TEXT_LENGTH;
+  const shortTextOutcome = React.useMemo(
+    () => (request && isShortText ? digestShortText(request) : null),
+    [request, isShortText]
+  );
 
-  // Calculate hash for text input
+  // Hash files and long text; a newer request aborts the previous calculation
+  const isSettled = isTextSettled && isKeySettled;
   React.useEffect(() => {
-    if (state.inputType !== 'text' || !debouncedText) {
-      if (state.inputType === 'text') {
-        setHashResult('');
-        setError(null);
-      }
-      return;
-    }
+    if (!request || isShortText || !isSettled) return;
 
-    setIsCalculating(true);
-    setError(null);
-
-    const calculateHash = async () => {
-      try {
-        let data: ArrayBuffer | CryptoJS.lib.WordArray;
-        
-        if (usesWebCrypto) {
-          // Use ArrayBuffer for WebCrypto API
-          const encoder = new TextEncoder();
-          data = encoder.encode(debouncedText).buffer;
-        } else {
-          // Use WordArray for crypto-js
-          data = CryptoJS.enc.Utf8.parse(debouncedText);
-        }
-        
-        const result = await calculateHashFromBuffer(data);
-        setHashResult(result);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t('tool.hash.failedToCalculateHash'));
-        setHashResult('');
-      } finally {
-        setIsCalculating(false);
-      }
+    const controller = new AbortController();
+    const { signal } = controller;
+    const finish = (outcome: DigestOutcome) => {
+      if (!signal.aborted) setFinished({ request, outcome });
     };
 
-    calculateHash();
-  }, [debouncedText, state.inputType, calculateHashFromBuffer, usesWebCrypto, t]);
+    const { source, ...options } = request;
+    calculateDigest(
+      typeof source === 'string' ? new TextEncoder().encode(source) : source,
+      { ...options, signal }
+    ).then(
+      (digest) => finish({ digest }),
+      (error) => finish({ error })
+    );
+    return () => controller.abort();
+  }, [request, isShortText, isSettled]);
 
-  // Calculate hash for file
-  const calculateFileHash = React.useCallback(
-    async (file: File) => {
-      setIsCalculating(true);
-      setError(null);
-      
-      try {
-        if (usesWebCrypto) {
-          // Use ArrayBuffer for WebCrypto API
-          const arrayBuffer = await file.arrayBuffer();
-          const result = await calculateHashFromBuffer(arrayBuffer);
-          setHashResult(result);
-        } else {
-          // Use WordArray for crypto-js
-          // Read file as ArrayBuffer first, then convert to WordArray
-          const arrayBuffer = await file.arrayBuffer();
-          const bytes = new Uint8Array(arrayBuffer);
-          const words: number[] = [];
-          for (let i = 0; i < bytes.length; i += 4) {
-            words.push(
-              (bytes[i] << 24) |
-              ((bytes[i + 1] || 0) << 16) |
-              ((bytes[i + 2] || 0) << 8) |
-              (bytes[i + 3] || 0)
-            );
-          }
-          const wordArray = CryptoJS.lib.WordArray.create(words, bytes.length);
-          const result = await calculateHashFromBuffer(wordArray);
-          setHashResult(result);
-        }
-      } catch (error) {
-        setError(error instanceof Error ? error.message : t('tool.hash.failedToCalculateFileHash'));
-        setHashResult('');
-      } finally {
-        setIsCalculating(false);
-      }
-    },
-    [calculateHashFromBuffer, usesWebCrypto, t]
-  );
+  const outcome =
+    shortTextOutcome ??
+    (request && finished?.request === request ? finished.outcome : null);
+  const hashResult =
+    outcome && 'digest' in outcome
+      ? encodeDigest(outcome.digest, state.outputEncoding)
+      : '';
+
+  let error: string | null = null;
+  if (hasInput && keyError) {
+    // A key is often invalid for a moment while it is typed
+    if (isKeySettled) error = t(keyError);
+  } else if (outcome && 'error' in outcome) {
+    const fallback =
+      state.inputType === 'text'
+        ? 'tool.hash.failedToCalculateHash'
+        : 'tool.hash.failedToCalculateFileHash';
+    error = outcome.error instanceof Error ? outcome.error.message : t(fallback);
+  }
+  const isCalculating = hasInput && !outcome && !error;
 
   // Handle file selection
   const handleFileSelect = React.useCallback((file: File) => {
@@ -427,33 +269,18 @@ const HashTool: React.FC = () => {
       lastModified: file.lastModified,
     });
     updateState({ lastFileName: file.name });
-    
-    // Calculate hash immediately
-    calculateFileHash(file);
-  }, [calculateFileHash, updateState, t]);
-
-  // Recalculate file hash when algorithm, mode, key, or encoding changes
-  React.useEffect(() => {
-    if (state.inputType === 'file' && currentFile) {
-      calculateFileHash(currentFile);
-    }
-  }, [state.algorithm, state.mode, state.outputEncoding, debouncedHmacKey, state.hmacKeyEncoding, state.inputType, currentFile, calculateFileHash]);
+  }, [updateState, t]);
 
   // Verify MAC
-  React.useEffect(() => {
-    if (!state.expectedMac || !hashResult) {
-      setVerificationResult(null);
-      return;
-    }
-
+  let verificationResult: 'match' | 'mismatch' | null = null;
+  if (state.expectedMac && hashResult) {
     // Only hex digits mean the same in both cases
     const normalize = (mac: string) =>
       state.outputEncoding === 'hex' ? mac.toLowerCase() : mac;
 
-    setVerificationResult(
-      normalize(state.expectedMac.trim()) === normalize(hashResult) ? 'match' : 'mismatch'
-    );
-  }, [state.expectedMac, state.outputEncoding, hashResult]);
+    verificationResult =
+      normalize(state.expectedMac.trim()) === normalize(hashResult) ? 'match' : 'mismatch';
+  }
 
   const handleCopy = async () => {
     if (hashResult) {
@@ -461,15 +288,10 @@ const HashTool: React.FC = () => {
     }
   };
 
-  const showKeyHint = isKeyMissing(state.hmacKeyText || '');
-
   const handleReset = () => {
     resetState();
     setCurrentFile(null);
     setFileMetadata(null);
-    setHashResult('');
-    setError(null);
-    setVerificationResult(null);
   };
 
   return (
@@ -552,10 +374,7 @@ const HashTool: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              updateState({ inputType: 'file' });
-              setHashResult('');
-            }}
+            onClick={() => updateState({ inputType: 'file' })}
             className={cn(
               'px-4 py-2 text-sm font-medium rounded-md transition-colors',
               state.inputType === 'file'
@@ -650,7 +469,7 @@ const HashTool: React.FC = () => {
             value={state.algorithm}
             onChange={(e) =>
               updateState({
-                algorithm: e.target.value as 'MD5' | 'SHA-1' | 'SHA-256' | 'SHA-512',
+                algorithm: e.target.value as HashAlgorithm,
               })
             }
             className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -673,7 +492,7 @@ const HashTool: React.FC = () => {
             value={state.outputEncoding}
             onChange={(e) =>
               updateState({
-                outputEncoding: e.target.value as 'hex' | 'base64' | 'base64url',
+                outputEncoding: e.target.value as DigestEncoding,
               })
             }
             className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"

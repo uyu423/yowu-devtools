@@ -600,7 +600,6 @@ export const zhCN = {
       outputEncodingTooltip: '选择输出格式。Hex易读，Base64更紧凑。',
       keyEncodingTooltip: 'HMAC Key编码格式。',
       webCryptoNotSupported: '浏览器不支持Web Crypto API。',
-      processingTimeout: '处理超时。文件可能太大。',
       failedToCalculateHash: 'Hash计算失败',
       failedToCalculateFileHash: '文件Hash计算失败',
     },
