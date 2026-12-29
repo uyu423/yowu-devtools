@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MAX_CONTENT_HEIGHT, RowHeights, RowScroller, type RowSource } from './rowScroller';
 
 const LINE_HEIGHT = 20;
@@ -81,6 +81,12 @@ function createList(getHeight: (number: number) => number = () => LINE_HEIGHT) {
     }
   };
   const detach = scroller.attach(element);
+  // As React does. Otherwise a timer could run after the end of all tests,
+  // when there is no window any more.
+  onTestFinished(() => {
+    detach!();
+    element.remove();
+  });
   scroller.attachRows(rowsElement);
 
   const rows = () =>
@@ -244,6 +250,17 @@ describe('more rows than the height of an element allows', () => {
     vi.advanceTimersByTime(1000);
     list.flush();
     expect(list.top(number)).toBeCloseTo(top - 30, 3);
+  });
+
+  it('leaves no timer behind when the list is removed', () => {
+    vi.useFakeTimers();
+    const list = open();
+    list.scrollBy(30);
+    list.layout.width = 400;
+    resized();
+    expect(vi.getTimerCount()).toBe(2);
+    list.detach!();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('reaches the last and the first row', () => {

@@ -4,7 +4,7 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
-## v1.13.0 (December 2026) - New Base for the Design
+## v1.14.0 (December 2026) - New Base for the Design
 
 - 🔧 The app needs Chrome 111, Edge 111, Safari 16.4 or Firefox 128, or a newer version. It is styled with Tailwind CSS 4 now, which requires them (#60)
 - 🔧 A design guide with colours for light and dark mode is the base for the next versions (#59, #60). Pages keep their layout and colours for now
@@ -12,6 +12,24 @@ RELEASE_NOTES.md must be written in English.
 - ✨ Checkboxes and radio buttons have borders with more contrast
 - 🔧 The smallest texts, for example in the sidebar, have 12px instead of 9 to 11px
 - 🐛 Pages in dark mode no longer start with a white background
+
+---
+
+## v1.13.0 (December 2026) - SQL Formatter with MyBatis Logs, Properties and YAML Converter
+
+### SQL Formatter (new)
+
+- ✨ Formats and minifies SQL for MySQL, MariaDB, PostgreSQL, Oracle, SQL Server and SQLite, with options for indentation and keyword case (#57)
+- ✨ MyBatis placeholders such as `#{id,jdbcType=BIGINT}` and `${name}` stay unchanged
+- ✨ Restores SQL from MyBatis logs: the logged parameters replace each `?`, also for batches and for several threads in one log. Values that can be read in more than one way are marked. The result is for reading and debugging, not for building queries
+- ✨ SQL that the formatter cannot handle gives a message instead of a damaged result
+
+### Properties and YAML Converter (new)
+
+- ✨ Converts Spring Boot `.properties` files to YAML and back, with lists, map keys in brackets, multiple documents and comments (#58)
+- ✨ Shows how Spring Boot reads values such as `0123`, `yes` and `12:30:45`, and puts quotes around text that YAML would read as another type
+- ✨ Writes letters outside ASCII as `\uXXXX`, because Spring Boot reads `.properties` files as ISO-8859-1 by default. This can be turned off
+- ✨ Warns about duplicate keys, gaps in lists, keys that have both a value and children, and expanded anchors
 
 ---
 

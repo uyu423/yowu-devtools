@@ -57,6 +57,7 @@ export const koKR = {
     workerTimeout: '처리가 {seconds}초를 넘겨 중단했습니다. 입력이 너무 클 수 있습니다.',
     workerCrash: '백그라운드 처리가 예기치 않게 중단되었습니다. 다시 시도해 주세요.',
     noDataFound: '데이터를 찾을 수 없습니다',
+    moreItems: '외 {count}건',
     invalidInput: '잘못된 입력입니다',
     // File operations
     fileDownloadSuccess: '파일이 다운로드되었습니다',
@@ -289,7 +290,7 @@ export const koKR = {
   },
   homepage: {
     heroDescription:
-      '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 18개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
+      '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 20개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
     whyItExists: '왜 만들었나요?',
     privacyFirst: '프라이버시 우선',
     privacyFirstDescription:
@@ -1598,6 +1599,124 @@ export const koKR = {
           '비디오 처리는 계산 집약적입니다. 대용량 파일은 처리하는 데 몇 분이 걸릴 수 있습니다.',
       },
     },
+    sql: {
+      description:
+        'SQL을 정렬하거나 한 줄로 줄입니다. MyBatis 플레이스홀더는 그대로 두고, MyBatis 로그의 파라미터를 SQL에 채워 넣습니다.',
+      restore: '로그에서 복원',
+      dialect: '데이터베이스',
+      dialectTooltip: '따옴표, 주석, 연산자의 규칙은 데이터베이스마다 다릅니다.',
+      formatResult: '결과 정렬',
+      tab: '탭',
+      keywordCase: '키워드',
+      upper: '대문자',
+      lower: '소문자',
+      preserve: '그대로',
+      sqlInput: 'SQL 입력',
+      logInput: 'MyBatis 로그 또는 ?가 있는 SQL',
+      parametersInput: '파라미터 별도 입력',
+      parametersTooltip:
+        'Parameters 줄이 없는 SQL에만 씁니다. 값(타입) 형식으로 쓰고 null에는 타입을 붙이지 않습니다.',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        '결과는 읽기와 디버깅에만 쓰세요. 쿼리를 안전하게 만드는 방법이 아니므로 프로그램에서는 계속 파라미터를 바인딩해야 합니다.',
+      failed: 'SQL을 처리하지 못했습니다',
+      line: '{line}번째 줄',
+      statement: '{number}번 SQL({line}번째 줄)',
+      checkStatements: '확인이 필요한 SQL',
+      problem: {
+        unclosed:
+          '따옴표나 주석이 닫히지 않았습니다. 닫는 기호를 넣거나 데이터베이스를 바르게 선택하세요.',
+        xmlTags:
+          '<if>, <foreach> 같은 매퍼 XML 태그가 있습니다. 이 도구는 태그를 해석하지 않습니다. 태그를 지우거나 로그에 찍힌 SQL을 쓰세요.',
+        syntax:
+          '포매터가 이 부분의 문법을 읽지 못했습니다. 괄호와 선택한 데이터베이스를 확인하세요.',
+        notPreserved:
+          '정렬하면 이 부분의 의미가 달라질 수 있어 결과를 만들지 않았습니다. 이 부분을 제외하고 나머지만 정렬하세요.',
+        isLog: '일반 SQL이 아니라 MyBatis 로그입니다.',
+      },
+      issue: {
+        countMismatch:
+          'SQL의 파라미터는 {expected}개인데 값은 {found}개입니다.',
+        commentHidesRest:
+          '로그의 SQL은 한 줄이라서 -- 주석 뒤가 모두 주석이 됩니다. 주석을 지우고 다시 시도하세요.',
+        missingParameters: '파라미터 {expected}개에 넣을 값이 없습니다.',
+        missingStatement: '이 값에 해당하는 Preparing 줄이 없습니다.',
+        unreadableValues:
+          '값을 읽지 못했습니다. 값(타입) 또는 null 형식이어야 합니다.',
+        ambiguousValues:
+          '값에 쉼표나 타입 표기가 들어 있을 수 있어 여러 방식으로 읽힙니다. 값을 하나씩 확인하세요.',
+        unclearPair:
+          '어느 값이 이 SQL에 해당하는지 로그에 나와 있지 않아 개수와 순서로 짝을 지었습니다.',
+        notInLog:
+          '로그에 {type} 객체의 참조만 있고 내용은 없습니다.',
+        notFormatted: '정렬하지 못해 원래 모양대로 보여 줍니다.',
+      },
+    },
+    propertiesYaml: {
+      description:
+        '.properties와 YAML을 Spring Boot가 읽는 방식대로 서로 변환합니다. 값이나 키의 의미가 달라질 수 있는 곳은 경고로 알려 줍니다.',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: '입력과 결과 바꾸기',
+      asciiOnly: '\\uXXXX로 쓰기',
+      asciiOnlyTooltip:
+        '키와 값에 있는 한글처럼 ASCII가 아닌 글자를 \\uXXXX로 씁니다. Spring Boot가 .properties 파일을 기본으로 ISO-8859-1로 읽기 때문입니다. 주석은 그대로 둡니다.',
+      propertiesInput: 'Properties 입력',
+      propertiesOutput: 'Properties 출력',
+      yamlInput: 'YAML 입력',
+      yamlOutput: 'YAML 출력',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: '변환하지 못했습니다',
+      line: '{line}번째 줄',
+      checkResult: '확인이 필요한 줄',
+      problem: {
+        badUnicode:
+          '{detail}은(는) 완전하지 않습니다. \\u 뒤에는 16진수 4자리가 필요합니다.',
+        rootNotMap:
+          'Spring 설정 문서의 최상위에는 목록이나 단일 값이 아니라 키가 있어야 합니다.',
+        badKey: '키는 문자열이나 숫자여야 합니다. 빈 키, 목록, 맵은 쓸 수 없습니다.',
+        badAlias:
+          '{detail}에 넣을 데이터가 없습니다. 앵커가 없거나, 자기 자신을 포함하거나, 맵이 아닙니다.',
+        badTag: '{detail} 태그는 지원하지 않거나 값과 맞지 않습니다.',
+        tooLarge: '별칭을 펼치면 값이 200,000개를 넘습니다.',
+      },
+      warning: {
+        duplicateKey:
+          '같은 맵에 {key} 키가 여러 번 나옵니다. Spring Boot는 이런 YAML로 시작되지 않습니다. 결과에는 마지막 값을 썼습니다.',
+        repeatedName: '{key} 키가 여러 번 나옵니다. 마지막 값을 사용합니다.',
+        inputNotAscii:
+          'ASCII가 아닌 글자가 처음 나오는 줄입니다. Spring Boot는 .properties 파일을 기본으로 ISO-8859-1로 읽으므로 지금 프로그램에서는 이런 글자가 깨집니다. YAML에는 보이는 그대로 썼습니다.',
+        outputNotAscii:
+          'ASCII가 아닌 글자가 처음 나오는 줄입니다. Spring Boot는 .properties 파일을 기본으로 ISO-8859-1로 읽으므로 이런 글자가 깨집니다. ‘\\uXXXX로 쓰기’를 켜세요.',
+        valueAndParent:
+          '{key}에 값이 있는데 하위 키도 있습니다. Spring이 둘 다 바인딩하지 못할 수 있습니다.',
+        listGap:
+          '{key}의 인덱스에 빈 번호가 있어 YAML 목록으로 쓰지 않았습니다. Spring은 번호가 빠진 목록을 바인딩하지 못합니다.',
+        mixedList:
+          '{key} 아래에 인덱스와 다른 키가 섞여 있어 YAML 목록으로 쓰지 않았습니다.',
+        separatorIgnored:
+          '바로 위나 아래 줄이 같은 문자로 시작하는 주석이라 이 ---는 문서를 나누지 않습니다.',
+        versionsDiffer:
+          '{key}: Spring Boot(YAML 1.1)는 {value}을(를) {read}(으)로 읽지만 YAML 1.2는 {other}(으)로 읽습니다. 문자열이면 따옴표로 감싸세요.',
+        valueChanged:
+          '{key}: {value}은(는) {read}(으)로 읽힙니다. 문자열이면 따옴표로 감싸세요.',
+        date: '{key}: Spring Boot는 {value}을(를) 문자열로 읽지만 다른 YAML 1.1 파서는 날짜로 읽습니다.',
+        keyRead:
+          '{key} 키는 문자열이 아니라서 Spring에서는 이름이 {read}입니다. 이름을 그대로 두려면 따옴표로 감싸세요.',
+        aliasExpanded: '{key}: 별칭 {value}을(를) 데이터의 복사본으로 바꿨습니다.',
+        mergeExpanded: '병합 키 <<를 데이터의 복사본으로 바꿨습니다.',
+        emptyList:
+          '{key}: properties에는 빈 목록이 없습니다. Spring은 빈 값으로 읽습니다.',
+        emptyMap:
+          '{key}: properties에는 빈 맵이 없습니다. Spring은 빈 값으로 읽습니다.',
+        commentMoved:
+          'Spring Boot는 주석 옆에 있는 --- 구분선을 무시하므로 {key}의 주석을 그 아래로 옮겼습니다.',
+      },
+    },
     apiBurstTest: {
       description: '간단한 브라우저 기반 부하 테스트 도구',
       run: '실행',
@@ -1914,6 +2033,16 @@ export const koKR = {
       title: '동영상 자르기·MP4 변환',
       description:
         '동영상의 필요한 구간만 자르고 화면 크기를 바꿔 MP4나 WebM으로 저장합니다. 업로드 없이 브라우저에서 처리합니다.',
+    },
+    sql: {
+      title: 'SQL 정렬·MyBatis 로그',
+      description:
+        'MySQL, PostgreSQL, Oracle 등의 SQL을 정렬하고 MyBatis 로그의 ?에 파라미터를 채워 보여 줍니다.',
+    },
+    propertiesYaml: {
+      title: 'Properties·YML 변환',
+      description:
+        'Spring Boot의 application.properties와 YAML을 서로 변환합니다. 주석을 유지하고 달리 읽히는 값은 경고합니다.',
     },
     apiBurstTest: {
       title: 'API 부하 테스트 도구',

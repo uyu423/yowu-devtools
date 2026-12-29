@@ -270,6 +270,33 @@ describe('ResultPanel', () => {
     renderApp(panel('stale', true));
     expect(copyButton().disabled).toBe(true);
   });
+
+  it('offers a file and shows progress only if the tool asks for it', () => {
+    const view = renderApp(panel('a'));
+    expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    view.unmount();
+
+    const downloadable = (isProcessing: boolean) => (
+      <ResultPanel
+        title="Result"
+        value="a"
+        copyMessage="Done"
+        disabled={isProcessing}
+        download={{ fileName: 'a.txt' }}
+        isProcessing={isProcessing}
+      />
+    );
+    const download = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Download' });
+    const busy = renderApp(downloadable(true));
+    expect(screen.getByRole('status').textContent).toBe('Processing...');
+    expect(download().disabled).toBe(true);
+    busy.unmount();
+    renderApp(downloadable(false));
+    expect(screen.getByRole('status').textContent).toBe('');
+    expect(download().disabled).toBe(false);
+  });
 });
 
 describe('LanguageSelector', () => {

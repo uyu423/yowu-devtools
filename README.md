@@ -16,6 +16,8 @@ An open toolbox for developers who would rather keep sensitive snippets on their
 - Tool registry under `apps/web/src/tools/` keeps features isolated but consistent (state storage, sharing, theming).
 - Toast-powered feedback for copy/share actions, and live conversion flows tuned for quick iteration.
 - LocalStorage + share-links let you hand off repro cases without inventing screenshots.
+- **SQL Formatter**: Format or minify SQL for six databases without touching MyBatis placeholders, and put the parameters of MyBatis logs back into their statements.
+- **Properties to YAML**: Convert Spring Boot `.properties` and YAML in both directions, with comments and warnings for values that YAML 1.1 and 1.2 read differently.
 - **SEO-optimized**: Each tool has its own page with dedicated meta tags for search engine indexing.
 - **Dark mode support**: System/Light/Dark theme toggle with consistent styling across all tools.
 - **i18n Support**: Multi-language support with 5 languages (English, Korean, Japanese, Chinese, Spanish).

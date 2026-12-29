@@ -57,6 +57,7 @@ export const jaJP = {
     workerTimeout: '処理が{seconds}秒を超えたため中断しました。入力が大きすぎる可能性があります。',
     workerCrash: 'バックグラウンド処理が予期せず停止しました。もう一度お試しください。',
     noDataFound: 'データが見つかりません',
+    moreItems: 'ほか{count}件',
     invalidInput: '無効な入力',
     // File operations
     fileDownloadSuccess: 'ファイルがダウンロードされました',
@@ -290,7 +291,7 @@ export const jaJP = {
   },
   homepage: {
     heroDescription:
-      'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど18以上のツールを提供。高速、安全、信頼性が高い。',
+      'ローカルでデータを安全に処理したい開発者のためのプライバシー優先ツールボックスです。入力内容はブラウザ内で処理され、当サイトのサーバーには送信されません。オープンソースで監査可能、JSONビューア、APIテスター、cURLパーサー、正規表現テスター、ハッシュジェネレーターなど20以上のツールを提供。高速、安全、信頼性が高い。',
     whyItExists: 'なぜ作ったのか',
     privacyFirst: 'プライバシー優先',
     privacyFirstDescription:
@@ -1605,6 +1606,124 @@ export const jaJP = {
           '動画処理は計算負荷が高いです。大きなファイルは処理に数分かかる場合があります。',
       },
     },
+    sql: {
+      description:
+        'SQLを整形または圧縮します。MyBatisのプレースホルダーはそのまま残し、MyBatisログのパラメータをSQLに戻します。',
+      restore: 'ログから復元',
+      dialect: 'データベース',
+      dialectTooltip: '引用符、コメント、演算子の規則はデータベースごとに異なります。',
+      formatResult: '結果を整形',
+      tab: 'タブ',
+      keywordCase: 'キーワード',
+      upper: '大文字',
+      lower: '小文字',
+      preserve: 'そのまま',
+      sqlInput: 'SQL入力',
+      logInput: 'MyBatisログ、または?を含むSQL',
+      parametersInput: 'パラメータの個別入力',
+      parametersTooltip:
+        'Parameters行がないSQLにだけ使います。値(型)の形式で書き、nullには型を付けません。',
+      sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
+      logPlaceholder:
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+      parametersPlaceholder: '1(Long), kim(String), null',
+      notForQueries:
+        '結果は確認とデバッグ用です。クエリを安全に組み立てる方法ではないため、プログラムでは引き続きパラメータをバインドしてください。',
+      failed: 'SQLを処理できませんでした',
+      line: '{line}行目',
+      statement: 'SQL {number}（{line}行目）',
+      checkStatements: '確認が必要なSQL',
+      problem: {
+        unclosed:
+          '引用符またはコメントが閉じていません。閉じるか、正しいデータベースを選んでください。',
+        xmlTags:
+          '<if>や<foreach>などのマッパーXMLのタグが含まれています。このツールはタグを評価しません。タグを削除するか、ログのSQLを使ってください。',
+        syntax:
+          'フォーマッターがこの部分の構文を読めませんでした。括弧と選択したデータベースを確認してください。',
+        notPreserved:
+          '整形するとこの部分の意味が変わる可能性があるため、結果を出していません。この部分を除いて整形してください。',
+        isLog: '通常のSQLではなくMyBatisのログです。',
+      },
+      issue: {
+        countMismatch:
+          'SQLのパラメータは{expected}個ですが、値は{found}個です。',
+        commentHidesRest:
+          'ログのSQLは1行なので、--コメントより後ろがすべてコメントになります。コメントを削除してやり直してください。',
+        missingParameters: 'パラメータ{expected}個分の値がありません。',
+        missingStatement: 'この値に対応するPreparing行がありません。',
+        unreadableValues:
+          '値を読み取れません。値(型)またはnullの形式にしてください。',
+        ambiguousValues:
+          '値にカンマや型の表記が含まれる可能性があり、複数の読み方ができます。値を1つずつ確認してください。',
+        unclearPair:
+          'どの値がこのSQLのものかログからは分からないため、個数と順序で対応させました。',
+        notInLog:
+          'ログには{type}型オブジェクトの参照だけがあり、内容はありません。',
+        notFormatted: '整形できなかったため、元の形のまま表示します。',
+      },
+    },
+    propertiesYaml: {
+      description:
+        '.propertiesとYAMLを、Spring Bootの読み方に従って相互に変換します。値やキーの意味が変わりうる箇所は警告します。',
+      toYaml: 'Properties → YAML',
+      toProperties: 'YAML → Properties',
+      swap: '入力と結果を入れ替え',
+      asciiOnly: '\\uXXXXで書く',
+      asciiOnlyTooltip:
+        'キーと値にあるASCII以外の文字を\\uXXXXで書きます。Spring Bootは.propertiesファイルを既定でISO-8859-1として読むためです。コメントはそのまま残します。',
+      propertiesInput: 'Properties入力',
+      propertiesOutput: 'Properties出力',
+      yamlInput: 'YAML入力',
+      yamlOutput: 'YAML出力',
+      propertiesPlaceholder: 'server.port=8080',
+      yamlPlaceholder: 'server:\n  port: 8080',
+      failed: '変換できませんでした',
+      line: '{line}行目',
+      checkResult: '確認が必要な行',
+      problem: {
+        badUnicode:
+          '{detail}は不完全です。\\uの後には16進数が4桁必要です。',
+        rootNotMap:
+          'Springの設定では、文書の最上位はリストや単独の値ではなくキーである必要があります。',
+        badKey: 'キーは文字列か数値にしてください。空のキー、リスト、マップは使えません。',
+        badAlias:
+          '{detail}に入れるデータがありません。アンカーがないか、自分自身を含むか、マップではありません。',
+        badTag: 'タグ{detail}は未対応か、値に合いません。',
+        tooLarge: 'エイリアスを展開すると値が200,000個を超えます。',
+      },
+      warning: {
+        duplicateKey:
+          '同じマップで{key}が複数回定義されています。Spring BootはこのYAMLでは起動しません。結果には最後の値を使っています。',
+        repeatedName: '{key}が複数回定義されています。最後の値を使います。',
+        inputNotAscii:
+          'ASCII以外の文字が最初に出てくる行です。Spring Bootは.propertiesファイルを既定でISO-8859-1として読むため、現在のプログラムでは文字化けします。YAMLには見えているとおりに書きます。',
+        outputNotAscii:
+          'ASCII以外の文字が最初に出てくる行です。Spring Bootは.propertiesファイルを既定でISO-8859-1として読むため、文字化けします。「\\uXXXXで書く」をオンにしてください。',
+        valueAndParent:
+          '{key}には値があり、下位のキーもあります。Springが両方をバインドできない場合があります。',
+        listGap:
+          '{key}の番号に抜けがあるため、YAMLのリストにはしていません。Springは番号の抜けたリストをバインドできません。',
+        mixedList:
+          '{key}には番号とほかのキーが混在しているため、YAMLのリストにはしていません。',
+        separatorIgnored:
+          '上または下の行が同じ文字で始まるコメントなので、この---は文書を区切りません。',
+        versionsDiffer:
+          '{key}: Spring Boot（YAML 1.1）は{value}を{read}と読みますが、YAML 1.2は{other}と読みます。文字列なら引用符で囲んでください。',
+        valueChanged:
+          '{key}: {value}は{read}と読まれます。文字列なら引用符で囲んでください。',
+        date: '{key}: Spring Bootは{value}を文字列として読みますが、ほかのYAML 1.1パーサーは日付として読みます。',
+        keyRead:
+          'キー{key}は文字列ではないため、Springでは{read}という名前になります。名前を保つには引用符で囲んでください。',
+        aliasExpanded: '{key}: エイリアス{value}をデータのコピーに置き換えました。',
+        mergeExpanded: 'マージキー<<をデータのコピーに置き換えました。',
+        emptyList:
+          '{key}: propertiesには空のリストがありません。Springは空の値として読みます。',
+        emptyMap:
+          '{key}: propertiesには空のマップがありません。Springは空の値として読みます。',
+        commentMoved:
+          'Spring Bootはコメントと隣り合う区切り行を無視するため、{key}のコメントをその下に移しました。',
+      },
+    },
     apiBurstTest: {
       description: 'シンプルなブラウザベース負荷テストツール',
       run: '実行',
@@ -1913,6 +2032,16 @@ export const jaJP = {
       title: '動画トリミング・変換',
       description:
         '動画の必要な部分だけを切り出し、画面の切り抜きやサイズ変更をしてMP4やWebMで保存します。アップロード不要でブラウザ内で処理します。',
+    },
+    sql: {
+      title: 'SQL整形・MyBatisログ復元',
+      description:
+        'MySQL、PostgreSQL、OracleなどのSQLを整形・圧縮。MyBatisログの?にパラメータを入れて読みやすいSQLに戻します。',
+    },
+    propertiesYaml: {
+      title: 'Properties・YAML変換',
+      description:
+        'Spring Bootのapplication.propertiesとYAMLを相互に変換。コメントを残し、値の読み方が変わる場合は警告します。',
     },
     apiBurstTest: {
       title: 'API負荷テストツール',

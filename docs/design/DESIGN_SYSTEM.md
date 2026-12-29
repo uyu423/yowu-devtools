@@ -12,7 +12,7 @@ Most of this guide is a specification. As of v1.13.0 the code has:
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar` | No | #61 |
-| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ModeToggle`, `FileInput`, `ErrorBanner`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, they do not meet every rule below | Changed in #61 |
+| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ModeToggle`, `FileInput`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, they do not meet every rule below | Changed in #61 |
 | Home and app shell as described | No | #62 |
 | Page patterns in the tools | Partly | #63 |
 | Automatic checks | No | #64 |
@@ -314,6 +314,7 @@ A button with chevron and `aria-expanded` that shows a section. Heading level fi
 | Error of a field | Text below the field | `aria-invalid`, says how to fix it |
 | Error of the input or a request | `ErrorBanner` directly above the result | `role="alert"`, technical details can be opened, input stays |
 | Partial or old result | `warning` box | Says what is missing |
+| Notes about parts of a result | `IssueList` below the result: `warning` box, or `danger` if a part has an error | `aria-live="polite"`. Names the line or part, shows at most 20 and counts the rest |
 | Success | Result itself, toast for copy, save and share | No box |
 
 Toasts are for confirmations. Never put an error only into a toast if the user has to act on it.
@@ -324,7 +325,7 @@ Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The t
 
 | Pattern | Tools | Options | Primary action | Result and errors |
 |---|---|---|---|---|
-| Converter | url, base64, yaml, hash, jwt-encoder | `ActionBar` between input and result | None if it converts while typing. Copy of the result is `secondary` | Below the input, or to its right from `xl` for Wide. Error above the result |
+| Converter | url, base64, yaml, properties-yaml, sql, hash, jwt-encoder | `ActionBar` between input and result | None if it converts while typing. Copy of the result is `secondary` | Below the input, or to its right from `xl` for Wide. Error above the result |
 | Generator | uuid, password | Panel on top | "Generate" at the end of the options | Below, copy per row and copy all in the header |
 | Viewer | json, diff, jwt-decoder, url-parser, curl-parser, string-length, regex, time, cron | `ActionBar` of the result, because options change the view | None | Next to or below the input. Search, copy and download in the header of the result |
 | Request | api-tester, api-diff, api-burst-test | Below the URL, in disclosures | "Send" or "Run" at the right end of the URL row, turns into "Stop" (`danger`) | To the right from `xl`, else below. `ErrorBanner` in place of the response |
