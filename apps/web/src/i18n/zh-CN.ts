@@ -206,6 +206,23 @@ export const zhCN = {
     urlTooLongTitle: '分享链接太长',
     urlTooLongDescription:
       '分享链接太长（{length}个字符，最大{maxLength}个字符）。请减少输入数据以创建可分享的链接。',
+    secretsFound: '您输入的内容似乎包含密码、令牌或Cookie。',
+    secretsTitle: '发现的机密信息',
+    secretsDescription:
+      '不含机密信息时，链接只保留这些名称，值为空。您自己的输入不会改变。包含机密信息时，拿到链接的人都能看到这些值。',
+    tooLongWithSecrets: '包含机密信息时，链接会太长。',
+    copyWithoutSecrets: '复制（不含机密信息）',
+    copyWithSecrets: '复制（含机密信息）',
+    shareWithoutSecrets: '分享（不含机密信息）',
+    shareWithSecrets: '分享（含机密信息）',
+    secretKind: {
+      header: '请求头',
+      parameter: '参数',
+      cookie: 'Cookie',
+      credentials: '用户名和密码',
+      body: '请求体',
+      option: 'cURL选项',
+    },
   },
   pwa: {
     appReadyOffline: '应用已准备好离线使用',

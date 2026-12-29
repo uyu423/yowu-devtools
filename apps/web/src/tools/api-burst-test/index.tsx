@@ -50,6 +50,7 @@ import { ToolHeader } from '@/components/common/ToolHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Disclosure } from '@/components/ui/Disclosure';
 import { Tabs } from '@/components/ui/Tabs';
+import { removeSecrets } from '@/lib/secrets';
 import { cn } from '@/lib/utils';
 import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 // Import extension hook from shared hooks
@@ -66,6 +67,18 @@ const isMac =
 
 // Statuses that must not have a body; the Response constructor rejects even an empty string
 const NULL_BODY_STATUSES = [204, 205, 304];
+
+const removeSharedSecrets = (shared: Partial<ApiBurstTestState>) =>
+  removeSecrets((filter) => ({
+    ...shared,
+    url: filter.url(shared.url ?? ''),
+    params: shared.params && filter.pairs(shared.params, 'parameter'),
+    headers: shared.headers && filter.pairs(shared.headers, 'header'),
+    body: shared.body && {
+      ...shared.body,
+      text: filter.body(shared.body.text),
+    },
+  }));
 
 /** Number of parameters or headers that are sent */
 const renderCount = (items: { key: string; enabled: boolean }[]) => {
@@ -131,6 +144,7 @@ const ApiBurstTestTool: React.FC = () => {
 
       return shareState;
     },
+    removeSecrets: removeSharedSecrets,
   });
 
   const params = React.useMemo(() => withItemIds(state.params), [state.params]);

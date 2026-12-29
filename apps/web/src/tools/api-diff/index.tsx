@@ -31,6 +31,7 @@ import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ShareModal } from '@/components/common/ShareModal';
 import type { ToolModule } from '../types';
 import { ToolHeader } from '@/components/common/ToolHeader';
+import { removeSecrets } from '@/lib/secrets';
 import { toast } from 'sonner';
 import { useCorsAllowlist } from '../api-tester/hooks';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
@@ -39,6 +40,17 @@ import { useShareModal } from '@/hooks/useShareModal';
 import { useToolState } from '@/hooks/useToolState';
 
 // Note: Data transfer from API Tester is handled via location.state in useToolState
+
+const removeSharedSecrets = (shared: Partial<ApiDiffState>) =>
+  removeSecrets((filter) => ({
+    ...shared,
+    domainA: filter.url(shared.domainA ?? ''),
+    domainB: filter.url(shared.domainB ?? ''),
+    path: filter.url(shared.path ?? ''),
+    params: filter.pairs(shared.params ?? [], 'parameter'),
+    headers: filter.pairs(shared.headers ?? [], 'header'),
+    body: filter.body(shared.body ?? ''),
+  }));
 
 const ApiDiffTool: React.FC = () => {
   const { t } = useI18n();
@@ -112,6 +124,7 @@ const ApiDiffTool: React.FC = () => {
       domainB,
       includeCookies,
     }),
+    removeSecrets: removeSharedSecrets,
   });
 
   const { handleShare, shareModalProps } = useShareModal({

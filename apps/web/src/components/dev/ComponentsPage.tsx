@@ -22,6 +22,7 @@ import { Notice } from '@/components/common/Notice';
 import { PipelineStep } from '@/components/common/PipelineStep';
 import { PresetDialog } from '@/components/common/PresetDialog';
 import { ResultPanel } from '@/components/common/ResultPanel';
+import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Badge } from '@/components/ui/Badge';
 import { BetaBadge } from '@/components/ui/BetaBadge';
@@ -78,6 +79,7 @@ const OVERLAYS = [
   'presets',
   'no-presets',
   'history',
+  'share-secrets',
 ] as const;
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -503,6 +505,18 @@ export function ComponentsPage() {
           ))}
         </ul>
       </HistoryDrawer>
+      <ShareModal
+        isOpen={overlay === 'share-secrets'}
+        onClose={close}
+        onConfirm={close}
+        toolName="API Tester"
+        includedFields={['method', 'url', 'headers']}
+        secrets={[
+          { name: 'Authorization', kind: 'header' },
+          { name: 'a_very_long_name_of_a_parameter_with_an_access_token', kind: 'parameter' },
+          { name: 'URL', kind: 'credentials' },
+        ]}
+      />
     </div>
   );
 }

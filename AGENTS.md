@@ -134,7 +134,7 @@ Tests or the build fail if a step marked with * is missing.
 - There is no server of our own. Input is processed in the browser; only requests that the user starts leave it (API tools, loading a URL).
 - Tool input must not reach analytics, ads or any URL a third party can read. Pass state between tools with router state, and build share links with `src/lib/shareUrl.ts`.
 - The inline script in `index.html` that hides share payloads must stay before all third-party scripts.
-- Without `shareStateFilter` in `useToolState`, a share link contains the **whole** state. Leave out secrets, content of files, results and what only the view needs (search text, selection). If a secret must stay in, set `isSensitive`, which shows a warning.
+- Without `shareStateFilter` in `useToolState`, a share link contains the **whole** state. Leave out secrets, content of files, results and what only the view needs (search text, selection). For requests, pass `removeSecrets`: `src/lib/secrets.ts` is the only place that decides what looks like a secret, and the user chooses in the share dialog. If a secret must stay in, set `isSensitive`, which shows a warning.
 - The state is also saved unencrypted in localStorage; `storedStateFilter` leaves parts out. The help of a tool must say which secrets it saves or shares.
 
 ### Storage keys

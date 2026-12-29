@@ -214,6 +214,23 @@ export const esES = {
     urlTooLongTitle: 'Enlace demasiado largo',
     urlTooLongDescription:
       'El enlace es demasiado largo ({length} caracteres, máximo {maxLength}). Por favor, reduzca los datos de entrada para crear un enlace compartible.',
+    secretsFound: 'Lo que has introducido parece contener contraseñas, tokens o cookies.',
+    secretsTitle: 'Secretos encontrados',
+    secretsDescription:
+      'Sin secretos, el enlace conserva estos nombres y deja vacíos sus valores. Lo que has introducido no cambia. Con secretos, cualquiera que tenga el enlace puede leerlos.',
+    tooLongWithSecrets: 'Con secretos, el enlace sería demasiado largo.',
+    copyWithoutSecrets: 'Copiar sin secretos',
+    copyWithSecrets: 'Copiar con secretos',
+    shareWithoutSecrets: 'Compartir sin secretos',
+    shareWithSecrets: 'Compartir con secretos',
+    secretKind: {
+      header: 'encabezado',
+      parameter: 'parámetro',
+      cookie: 'cookies',
+      credentials: 'usuario y contraseña',
+      body: 'cuerpo',
+      option: 'opción de cURL',
+    },
   },
   pwa: {
     appReadyOffline: 'La aplicación está lista para usar sin conexión',
