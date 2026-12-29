@@ -36,11 +36,17 @@ describe('ResizablePanels', () => {
     expect(widths()).toEqual([50, 50]);
   });
 
-  it.each(['20', '50', '62.5', '80'])(
-    'fills its container without overflow when the left panel has %s percent',
-    (saved) => {
+  it.each([
+    ['20', 'lg'],
+    ['50', 'lg'],
+    ['50', 'xl'],
+    ['62.5', 'xl'],
+    ['80', 'lg'],
+  ] as const)(
+    'fills its container without overflow when the left panel has %s percent from %s on',
+    (saved, splitFrom) => {
       localStorage.setItem(KEY, saved);
-      renderPanels({ storageKey: 'demo:split' });
+      renderPanels({ storageKey: 'demo:split', splitFrom });
       const [left, separator, right] = screen.getByText('Left').parentElement!.parentElement!
         .children as unknown as HTMLElement[];
       const root = left.parentElement!;
@@ -49,7 +55,9 @@ describe('ResizablePanels', () => {
       const size = (element: Element, pattern: RegExp) =>
         Number(pattern.exec(element.className)![1]) / 4;
       const panel = (element: Element) => {
-        const name = /lg:w-\[var\((--[\w-]+)\)\]/.exec(element.className)![1];
+        const name = new RegExp(
+          String.raw`(?:^| )${splitFrom}:w-\[var\((--[\w-]+)\)\]`
+        ).exec(element.className)![1];
         const [, percent, length, unit] = /^calc\(([\d.]+)% - ([\d.]+)(px|rem)\)$/.exec(
           root.style.getPropertyValue(name)
         )!;
@@ -62,7 +70,7 @@ describe('ResizablePanels', () => {
       expect(panel(left).percent).toBe(Number(saved));
       expect(panel(left).percent + panel(right).percent).toBe(100);
       expect(panel(left).rem + panel(right).rem).toBe(
-        2 * size(root, /lg:gap-([\d.]+)/) + size(separator, /(?:^| )w-([\d.]+)/)
+        2 * size(root, new RegExp(`(?:^| )${splitFrom}:gap-([\\d.]+)`)) + size(separator, /(?:^| )w-([\d.]+)/)
       );
       // The middle of the divider is at the saved percentage, under the pointer
       expect(panel(left).rem).toBe(panel(right).rem);

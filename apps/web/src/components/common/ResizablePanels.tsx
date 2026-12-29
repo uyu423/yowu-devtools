@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { buildUiKey } from '@/lib/storageKeys';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
@@ -8,6 +9,26 @@ import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 const KEYBOARD_STEP = 5;
 /** Change per button click, in percent */
 const BUTTON_STEP = 10;
+
+/** Complete class names: Tailwind does not find composed ones */
+const SPLIT = {
+  lg: {
+    root: 'lg:flex-row lg:gap-2',
+    panel: 'lg:shrink-0',
+    left: 'lg:w-[var(--left-panel-width)]',
+    right: 'lg:w-[var(--right-panel-width)]',
+    collapsed: 'lg:hidden',
+    divider: 'lg:flex',
+  },
+  xl: {
+    root: 'xl:flex-row xl:gap-2',
+    panel: 'xl:shrink-0',
+    left: 'xl:w-[var(--left-panel-width)]',
+    right: 'xl:w-[var(--right-panel-width)]',
+    collapsed: 'xl:hidden',
+    divider: 'xl:flex',
+  },
+};
 
 interface ResizablePanelsProps {
   /** Left panel content */
@@ -26,12 +47,14 @@ interface ResizablePanelsProps {
   className?: string;
   /** Hide left panel and expand right panel to full width */
   expandRightPanel?: boolean;
+  /** Smallest screen with both panels side by side. With the open sidebar, `lg` leaves only 736px. */
+  splitFrom?: keyof typeof SPLIT;
 }
 
 /**
  * A resizable two-panel layout component.
- * On desktop (lg+), panels are horizontal with a draggable divider.
- * On mobile, panels stack vertically without resizing.
+ * From `splitFrom` on, panels are horizontal with a draggable divider.
+ * Below, panels stack vertically without resizing.
  */
 export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   leftPanel,
@@ -42,8 +65,10 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   storageKey,
   className,
   expandRightPanel = false,
+  splitFrom = 'lg',
 }) => {
   const { t } = useOptionalI18n();
+  const split = SPLIT[splitFrom];
   const containerRef = useRef<HTMLDivElement>(null);
   const [leftWidth, setLeftWidth] = useState<number>(() => {
     if (storageKey && typeof window !== 'undefined') {
@@ -188,14 +213,13 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       aria-label={label}
       title={label}
       className={cn(
-        'absolute left-1/2 -translate-x-1/2 z-10 p-1 rounded-sm transition-colors',
-        'text-gray-500 dark:text-gray-400',
-        'enabled:hover:bg-gray-200 dark:enabled:hover:bg-gray-700',
-        'disabled:opacity-40 disabled:cursor-not-allowed',
+        'absolute left-1/2 z-10 -translate-x-1/2 cursor-pointer rounded-sm p-1 text-muted',
+        'transition-colors duration-150 not-disabled:hover:bg-surface-hover',
+        'disabled:cursor-not-allowed disabled:opacity-50',
         position
       )}
     >
-      <Icon className="w-4 h-4" />
+      <Icon aria-hidden className="size-4" />
     </button>
   );
 
@@ -203,7 +227,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   const rightWidth = 100 - leftWidth;
 
   // CSS custom property for dynamic panel widths. Each panel gives up half of the
-  // space between them: divider (w-1.5) and two gaps (lg:gap-2), 1.375rem in total
+  // space between them: divider (w-1.5) and two gaps (gap-2), 1.375rem in total
   const cssVars = {
     '--left-panel-width': `calc(${leftWidth}% - 0.6875rem)`,
     '--right-panel-width': `calc(${rightWidth}% - 0.6875rem)`,
@@ -213,8 +237,8 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
     <div
       ref={containerRef}
       className={cn(
-        'flex flex-col lg:flex-row flex-1 min-h-0 overflow-hidden',
-        'gap-6 lg:gap-2', // Gap: mobile 24px, desktop 8px
+        'flex min-h-0 flex-1 flex-col gap-4 overflow-hidden',
+        split.root,
         className
       )}
       style={expandRightPanel ? undefined : cssVars}
@@ -222,10 +246,11 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       {/* Left Panel - On mobile: full width, On desktop: resizable */}
       <div
         className={cn(
-          'flex flex-col min-h-0 lg:shrink-0 transition-all duration-300 ease-in-out',
+          'flex min-h-0 flex-col',
+          split.panel,
           expandRightPanel
-            ? 'w-0 opacity-0 overflow-hidden lg:hidden'
-            : 'w-full lg:w-[var(--left-panel-width)]'
+            ? ['w-0 overflow-hidden opacity-0', split.collapsed]
+            : ['w-full', split.left]
         )}
       >
         {leftPanel}
@@ -233,7 +258,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
 
       {/* Divider - Only visible on desktop when not expanded */}
       {!expandRightPanel && (
-        <div className="hidden lg:flex relative w-1.5 shrink-0">
+        <div className={cn('relative hidden w-1.5 shrink-0', split.divider)}>
           <div
             role="separator"
             tabIndex={0}
@@ -244,11 +269,10 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
             aria-valuemax={maxLeftWidth}
             onKeyDown={handleKeyDown}
             className={cn(
-              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500',
-              'flex items-center justify-center relative',
-              'w-full cursor-col-resize select-none',
-              'group hover:bg-blue-500/20 active:bg-blue-500/30 rounded-sm transition-colors',
-              isDragging && 'bg-blue-500/30'
+              'group flex w-full cursor-col-resize items-center justify-center rounded-sm select-none',
+              'transition-colors duration-150 hover:bg-surface-selected',
+              FOCUS_RING,
+              isDragging && 'bg-surface-selected'
             )}
             onMouseDown={handleMouseDown}
             onTouchStart={handleTouchStart}
@@ -257,18 +281,8 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
           >
             <div
               className={cn(
-                'w-1 h-16 rounded-full transition-colors',
-                'bg-gray-400 dark:bg-gray-500',
-                'group-hover:bg-blue-500 group-active:bg-blue-600',
-                'dark:group-hover:bg-blue-500 dark:group-active:bg-blue-600',
-                isDragging && 'bg-blue-600'
-              )}
-            />
-            <GripVertical
-              className={cn(
-                'absolute w-4 h-4 text-gray-500 dark:text-gray-400 opacity-0',
-                'group-hover:opacity-100 transition-opacity',
-                isDragging && 'opacity-100 text-blue-500'
+                'h-16 w-1 rounded-full transition-colors duration-150 group-hover:bg-accent',
+                isDragging ? 'bg-accent' : 'bg-control'
               )}
             />
           </div>
@@ -293,10 +307,9 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       {/* Right Panel - On mobile: full width, On desktop: fills remaining space or full width when expanded */}
       <div
         className={cn(
-          'flex flex-col min-h-0 lg:shrink-0 transition-all duration-300 ease-in-out',
-          expandRightPanel
-            ? 'w-full'
-            : 'w-full lg:w-[var(--right-panel-width)]'
+          'flex min-h-0 w-full flex-col',
+          split.panel,
+          !expandRightPanel && split.right
         )}
       >
         {rightPanel}
