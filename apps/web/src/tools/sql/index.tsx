@@ -115,7 +115,7 @@ const SqlTool: React.FC = () => {
           value={state.mode}
           onChange={(mode) => updateState({ mode })}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <OptionLabel tooltip={t('tool.sql.dialectTooltip')}>
             {t('tool.sql.dialect')}
           </OptionLabel>
@@ -135,7 +135,7 @@ const SqlTool: React.FC = () => {
         )}
         {hasLayout && (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span>{t('common.indent')}</span>
               <Select
                 label={t('common.indent')}
@@ -148,7 +148,7 @@ const SqlTool: React.FC = () => {
                 ]}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span>{t('tool.sql.keywordCase')}</span>
               <Select
                 label={t('tool.sql.keywordCase')}

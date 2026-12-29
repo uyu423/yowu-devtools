@@ -76,7 +76,7 @@ export const ParamsEditor: React.FC<ParamsEditorProps> = ({
             aria-label={t('tool.apiBurstTest.paramKey')}
             disabled={disabled}
             className={cn(
-              'flex-1 h-8 px-2 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',
@@ -95,7 +95,7 @@ export const ParamsEditor: React.FC<ParamsEditorProps> = ({
             aria-label={t('tool.apiBurstTest.paramValue')}
             disabled={disabled}
             className={cn(
-              'flex-1 h-8 px-2 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100',

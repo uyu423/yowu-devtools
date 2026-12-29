@@ -129,7 +129,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-w-0">
       {/* Panel Header */}
       <div className="mb-2">
         <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -146,8 +146,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
       <div className="flex-1 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800">
         {/* Response Meta - Status bar similar to API Tester */}
         {response && (
-          <div className="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-4 text-sm">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <span className={cn('font-medium', getStatusColor(response.status))}>
                 {response.status || t('common.error')}
               </span>
@@ -188,8 +188,8 @@ export const SidePanel: React.FC<SidePanelProps> = ({
         )}
 
         {/* Tabs + View Mode Selector */}
-        <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700">
-          <div className="flex">
+        <div className="flex flex-wrap items-center justify-between border-b border-gray-200 dark:border-gray-700">
+          <div className="flex min-w-0 flex-wrap">
             {(['body', 'headers', 'raw', 'curl'] as ResponseTab[]).map((tab) => (
               <button
                 key={tab}
@@ -208,7 +208,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({
           
           {/* View mode selector - only for body tab with JSON */}
           {activeTab === 'body' && exactJson !== undefined && (
-            <div className="flex items-center gap-1 pr-2">
+            <div className="ml-auto flex flex-wrap items-center gap-1 py-1 pr-2">
               {(['tree', 'pretty', 'raw'] as ViewMode[]).map((mode) => (
                 <button
                   key={mode}

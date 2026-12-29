@@ -98,7 +98,7 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             disabled={disabled}
             list={`header-key-${header.id}`}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100 font-mono',
@@ -124,7 +124,7 @@ export const HeadersEditor: React.FC<HeadersEditorProps> = ({
             disabled={disabled}
             list={`header-value-${header.id}`}
             className={cn(
-              'flex-1 h-8 px-2 py-1 text-sm rounded-sm border',
+              'flex-1 min-w-0 h-8 px-2 py-1 text-sm rounded-sm border',
               'border-gray-200 dark:border-gray-700',
               'bg-white dark:bg-gray-900',
               'text-gray-900 dark:text-gray-100 font-mono',

@@ -340,7 +340,7 @@ const CronTool: React.FC = () => {
           {/* Options */}
           <div className="mt-3 flex flex-wrap gap-4 text-sm text-gray-600 dark:text-gray-400">
             {/* Spec dropdown */}
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.cron.specTooltip')}>
                 {t('tool.cron.spec')}
               </OptionLabel>
@@ -367,7 +367,7 @@ const CronTool: React.FC = () => {
             />
 
             {/* Timezone */}
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.cron.timezoneTooltip')}>
                 {t('tool.cron.timezone')}
               </OptionLabel>
@@ -384,7 +384,7 @@ const CronTool: React.FC = () => {
             </div>
 
             {/* Next runs count */}
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.cron.nextRunsTooltip')}>
                 {t('tool.cron.nextRuns')}
               </OptionLabel>

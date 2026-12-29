@@ -286,7 +286,7 @@ const DiffTool: React.FC = () => {
             help={t('tool.diff.ignoreCaseTooltip')}
           />
           {state.view === 'hunk' && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <OptionLabel tooltip={t('tool.diff.contextLinesTooltip')}>
                 {t('tool.diff.contextLines')}
               </OptionLabel>

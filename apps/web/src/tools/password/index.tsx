@@ -367,8 +367,8 @@ const PasswordTool: React.FC = () => {
 
       {/* Output */}
       <div className="mb-4 flex-1 min-h-0">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
               {t('tool.password.generatedPasswords')} ({passwords.length})
             </label>

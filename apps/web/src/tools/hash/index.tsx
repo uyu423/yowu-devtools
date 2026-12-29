@@ -483,7 +483,7 @@ const HashTool: React.FC = () => {
         {state.mode === 'hmac' && (
           <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-md">
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
                 <OptionLabel tooltip={t('tool.hash.keyEncodingTooltip')}>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
                     {t('tool.hash.keyEncoding')}

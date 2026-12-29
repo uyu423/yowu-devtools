@@ -204,7 +204,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
               value={domainA}
               onChange={(e) => onDomainAChange(e.target.value)}
               placeholder="https://api-a.example.com"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+              className="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
             <button
               onClick={() => openPresetModal('A')}
@@ -227,7 +227,7 @@ export const TopSharedPanel: React.FC<TopSharedPanelProps> = ({
               value={domainB}
               onChange={(e) => onDomainBChange(e.target.value)}
               placeholder="https://api-b.example.com"
-              className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+              className="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
             />
             <button
               onClick={() => openPresetModal('B')}

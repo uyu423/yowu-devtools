@@ -46,7 +46,7 @@ export const RotatePanel: React.FC<RotatePanelProps> = ({
         </label>
         
         {/* Quick rotate buttons */}
-        <div className="flex items-center justify-center gap-3 mb-3">
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-3">
           <button
             type="button"
             onClick={handleRotateLeft}
@@ -75,7 +75,7 @@ export const RotatePanel: React.FC<RotatePanelProps> = ({
         </div>
 
         {/* Rotation presets */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {ROTATION_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -99,7 +99,7 @@ export const RotatePanel: React.FC<RotatePanelProps> = ({
         <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">
           {t('tool.imageStudio.rotate.flip')}
         </label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => onFlipHorizontalChange(!flipHorizontal)}

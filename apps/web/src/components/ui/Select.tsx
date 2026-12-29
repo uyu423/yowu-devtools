@@ -191,7 +191,7 @@ export function Select<T extends string = string>({
   };
 
   return (
-    <div className={cn('relative inline-block', className)} ref={dropdownRef}>
+    <div className={cn('relative inline-block max-w-full min-w-0', className)} ref={dropdownRef}>
       {/* 트리거 버튼 */}
       <button
         {...control}

@@ -247,7 +247,7 @@ const JsonTool: React.FC = () => {
                 help={t('tool.json.sortKeysTooltip')}
               />
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <OptionLabel tooltip={t('tool.json.treeDepthTooltip')}>
                   {t('tool.json.treeDepth')}
                 </OptionLabel>

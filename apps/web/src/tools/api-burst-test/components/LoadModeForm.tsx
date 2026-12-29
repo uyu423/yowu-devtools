@@ -112,7 +112,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
 
       {/* Concurrency */}
       <div>
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-x-2 mb-2">
           <OptionLabel tooltip={t('tool.apiBurstTest.tooltip.concurrency')}>
             <span className="text-sm font-medium">{t('tool.apiBurstTest.concurrency')}</span>
           </OptionLabel>
@@ -130,7 +130,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
             onChange={(e) => onConcurrencyChange(Number(e.target.value))}
             disabled={disabled}
             className={cn(
-              'flex-1 h-2 rounded-lg appearance-none cursor-pointer',
+              'flex-1 min-w-0 h-2 rounded-lg appearance-none cursor-pointer',
               'bg-gray-200 dark:bg-gray-700',
               showConcurrencyWarning ? 'accent-amber-500' : 'accent-blue-600'
             )}
@@ -249,7 +249,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
           {t('tool.apiBurstTest.rateLimit.label')}
         </label>
-        <div className="flex gap-2 mb-2">
+        <div className="flex flex-wrap gap-2 mb-2">
           <Tooltip content={t('tool.apiBurstTest.tooltip.rateLimitNone')}>
             <button
               onClick={() => onRateLimitChange({ ...rateLimit, type: 'none' })}
@@ -347,7 +347,7 @@ export const LoadModeForm: React.FC<LoadModeFormProps> = ({
         <OptionLabel tooltip={t('tool.apiBurstTest.tooltip.bodyHandling')} className="mb-2">
           <span className="text-sm font-medium">{t('tool.apiBurstTest.bodyHandling.label')}</span>
         </OptionLabel>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Tooltip content={t('tool.apiBurstTest.tooltip.bodyCancel')}>
             <button
               onClick={() => onBodyHandlingChange('cancel')}

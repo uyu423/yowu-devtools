@@ -356,6 +356,7 @@ The home page starts with one sentence, a search field and the tools in groups. 
 ## Mobile and touch
 
 - No horizontal scrolling of the page at 320px. Tables, code and diffs scroll in their own area.
+- A row with a label and a control wraps (`flex flex-wrap`), and a text field in a row can shrink (`flex-1 min-w-0`). `Select` shrinks by itself and cuts its value.
 - Order on small screens: input, options, primary action, error, result.
 - The first screen of a tool shows its input.
 - Use `dvh`, not `vh`, for heights that fill the screen.

@@ -100,7 +100,7 @@ const PropertiesYamlTool: React.FC = () => {
           onChange={(direction) => updateState({ direction })}
         />
         {isToYaml ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span>{t('common.indent')}</span>
             <Select
               label={t('common.indent')}

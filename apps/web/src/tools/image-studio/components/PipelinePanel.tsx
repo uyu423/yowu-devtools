@@ -144,7 +144,7 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
       {/* Actions */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-700 space-y-2">
         {/* Export Buttons */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Tooltip content={exportShortcut} className="flex-1">
             <Button
               variant="primary"
