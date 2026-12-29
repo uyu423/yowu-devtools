@@ -4,6 +4,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import { reactRefresh } from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import design from './eslint-rules/design.js'
+import { EXCEPTIONS } from './eslint-rules/exceptions.js'
 
 const STORAGES = ['localStorage', 'sessionStorage']
 const STORAGE_MESSAGE =
@@ -49,4 +51,35 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // The design system, also for class names kept in .ts files
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/i18n/**'],
+    plugins: { design },
+    rules: {
+      'design/no-palette-class': 'error',
+      'design/no-hex-color': 'error',
+      'design/no-small-text': 'error',
+      'design/no-static-click': 'error',
+    },
+  },
+  {
+    // Shared components are where buttons and overlays are built
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/**/*.test.{ts,tsx}',
+      'src/test/**',
+      'src/i18n/**',
+      'src/components/**',
+    ],
+    plugins: { design },
+    rules: {
+      'design/no-raw-element': 'error',
+      'design/no-fixed-overlay': 'error',
+    },
+  },
+  ...EXCEPTIONS.map(({ file, rule, allowed }) => ({
+    files: [file],
+    rules: { [`design/${rule}`]: ['error', { allowed }] },
+  })),
 ])
