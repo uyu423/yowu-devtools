@@ -24,6 +24,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+      build_time: ${{ steps.compare.outputs.build_time }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -74,6 +77,14 @@ jobs:
           fi
           echo "✅ Build output verified"
 
+      # The live site still has the previous deploy
+      - name: Find changed pages for search engines
+        id: compare
+        continue-on-error: true
+        timeout-minutes: 1
+        working-directory: apps/web
+        run: node indexnow-cli.ts compare
+
       - name: Upload static files
         uses: actions/upload-pages-artifact@v3
         with:
@@ -89,3 +100,32 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # A job of its own: without the permissions of the deploy, and unable to fail
+  # it. Skipped when no page changed or the previous state is unknown; the log
+  # of the build job says which.
+  notify-search-engines:
+    needs: [build, deploy]
+    if: needs.build.outputs.changed != '' && needs.build.outputs.changed != '[]'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Submit changed pages to IndexNow
+        working-directory: apps/web
+        env:
+          CHANGED: ${{ needs.build.outputs.changed }}
+          BUILD_TIME: ${{ needs.build.outputs.build_time }}
+        run: node indexnow-cli.ts submit

@@ -22,5 +22,11 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "vite-plugin-generate-routes.ts", "site-files.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite-plugin-generate-routes.ts",
+    "site-files.ts",
+    "indexnow.ts",
+    "indexnow-cli.ts"
+  ]
 }
