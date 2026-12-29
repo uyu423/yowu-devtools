@@ -38,7 +38,7 @@ import type {
   LoadMode,
   RateLimit,
 } from './types';
-import { ChevronDown, ChevronUp, Flame, Info } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { DEFAULT_BURST_STATE, NO_BODY_METHODS, withItemIds } from './types';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { runBurstTest, type RequestExecutor } from './core';
@@ -47,7 +47,9 @@ import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { Badge } from '@/components/ui/Badge';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { Tabs } from '@/components/ui/Tabs';
 import { cn } from '@/lib/utils';
 import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 // Import extension hook from shared hooks
@@ -64,6 +66,12 @@ const isMac =
 
 // Statuses that must not have a body; the Response constructor rejects even an empty string
 const NULL_BODY_STATUSES = [204, 205, 304];
+
+/** Number of parameters or headers that are sent */
+const renderCount = (items: { key: string; enabled: boolean }[]) => {
+  const count = items.filter((item) => item.enabled && item.key).length;
+  return count > 0 && <Badge>{count}</Badge>;
+};
 
 const ApiBurstTestTool: React.FC = () => {
   const { t } = useI18n();
@@ -153,9 +161,6 @@ const ApiBurstTestTool: React.FC = () => {
   const [results, setResults] = useState<BurstTestResults | null>(null);
   const [runFailed, setRunFailed] = useState(false);
   const [loadConfigExpanded, setLoadConfigExpanded] = useState(isDesktop);
-  const [paramsExpanded, setParamsExpanded] = useState(false);
-  const [headersExpanded, setHeadersExpanded] = useState(false);
-  const [bodyExpanded, setBodyExpanded] = useState(false);
   const [resultsTab, setResultsTab] = useState<'summary' | 'details'>(
     'summary'
   );
@@ -518,214 +523,88 @@ const ApiBurstTestTool: React.FC = () => {
           </div>
 
           {/* Load Configuration - Collapsible */}
-          <div
-            className={cn(
-              'rounded-xl',
-              'bg-white dark:bg-gray-800',
-              'border border-gray-200 dark:border-gray-700'
-            )}
+          <Disclosure
+            title={t('tool.apiBurstTest.loadConfig')}
+            headingLevel={2}
+            isOpen={loadConfigExpanded}
+            onToggle={setLoadConfigExpanded}
           >
-            <button
-              onClick={() => setLoadConfigExpanded(!loadConfigExpanded)}
-              className="w-full flex items-center justify-between p-4 text-left"
-            >
-              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                {t('tool.apiBurstTest.loadConfig')}
-              </h2>
-              {loadConfigExpanded ? (
-                <ChevronUp className="w-4 h-4 text-gray-400" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-              )}
-            </button>
-            {loadConfigExpanded && (
-              <div className="px-4 pb-4">
-                <LoadModeForm
-                  concurrency={state.concurrency}
-                  useHttp2={state.useHttp2}
-                  loadMode={state.loadMode}
-                  rateLimit={state.rateLimit}
-                  timeoutMs={state.timeoutMs}
-                  bodyHandling={state.bodyHandling}
-                  onConcurrencyChange={handleConcurrencyChange}
-                  onHttp2Change={(enabled) =>
-                    updateState({ useHttp2: enabled })
-                  }
-                  onLoadModeChange={handleLoadModeChange}
-                  onRateLimitChange={handleRateLimitChange}
-                  onTimeoutChange={handleTimeoutChange}
-                  onBodyHandlingChange={(bodyHandling) =>
-                    updateState({ bodyHandling })
-                  }
-                  disabled={isRunning}
-                />
-              </div>
-            )}
-          </div>
+            <LoadModeForm
+              concurrency={state.concurrency}
+              useHttp2={state.useHttp2}
+              loadMode={state.loadMode}
+              rateLimit={state.rateLimit}
+              timeoutMs={state.timeoutMs}
+              bodyHandling={state.bodyHandling}
+              onConcurrencyChange={handleConcurrencyChange}
+              onHttp2Change={(enabled) => updateState({ useHttp2: enabled })}
+              onLoadModeChange={handleLoadModeChange}
+              onRateLimitChange={handleRateLimitChange}
+              onTimeoutChange={handleTimeoutChange}
+              onBodyHandlingChange={(bodyHandling) =>
+                updateState({ bodyHandling })
+              }
+              disabled={isRunning}
+            />
+          </Disclosure>
 
           {/* Parameters - Collapsible */}
-          <div
-            className={cn(
-              'rounded-xl',
-              'bg-white dark:bg-gray-800',
-              'border border-gray-200 dark:border-gray-700'
-            )}
+          <Disclosure
+            title={t('tool.apiBurstTest.params')}
+            summary={renderCount(state.params)}
+            headingLevel={2}
           >
-            <button
-              onClick={() => setParamsExpanded(!paramsExpanded)}
-              className="w-full flex items-center justify-between p-4 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  {t('tool.apiBurstTest.params')}
-                </h2>
-                {state.params.filter((p) => p.enabled && p.key).length > 0 && (
-                  <span className="px-2 py-0.5 text-xs rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                    {state.params.filter((p) => p.enabled && p.key).length}
-                  </span>
-                )}
-              </div>
-              {paramsExpanded ? (
-                <ChevronUp className="w-4 h-4 text-gray-400" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-              )}
-            </button>
-            {paramsExpanded && (
-              <div className="px-4 pb-4">
-                <ParamsEditor
-                  params={params}
-                  onChange={handleParamsChange}
-                  disabled={isRunning}
-                />
-              </div>
-            )}
-          </div>
+            <ParamsEditor
+              params={params}
+              onChange={handleParamsChange}
+              disabled={isRunning}
+            />
+          </Disclosure>
 
           {/* Headers - Collapsible */}
-          <div
-            className={cn(
-              'rounded-xl',
-              'bg-white dark:bg-gray-800',
-              'border border-gray-200 dark:border-gray-700'
-            )}
+          <Disclosure
+            title={t('tool.apiBurstTest.headers')}
+            summary={renderCount(state.headers)}
+            headingLevel={2}
           >
-            <button
-              onClick={() => setHeadersExpanded(!headersExpanded)}
-              className="w-full flex items-center justify-between p-4 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  {t('tool.apiBurstTest.headers')}
-                </h2>
-                {state.headers.filter((h) => h.enabled && h.key).length > 0 && (
-                  <span className="px-2 py-0.5 text-xs rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                    {state.headers.filter((h) => h.enabled && h.key).length}
-                  </span>
-                )}
-              </div>
-              {headersExpanded ? (
-                <ChevronUp className="w-4 h-4 text-gray-400" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-              )}
-            </button>
-            {headersExpanded && (
-              <div className="px-4 pb-4">
-                <HeadersEditor
-                  headers={headers}
-                  onChange={handleHeadersChange}
-                  disabled={isRunning}
-                />
-              </div>
-            )}
-          </div>
+            <HeadersEditor
+              headers={headers}
+              onChange={handleHeadersChange}
+              disabled={isRunning}
+            />
+          </Disclosure>
 
-          {/* Body - Collapsible */}
-          <div
-            className={cn(
-              'rounded-xl',
-              'bg-white dark:bg-gray-800',
-              'border border-gray-200 dark:border-gray-700'
-            )}
-          >
-            <button
-              onClick={() => setBodyExpanded(!bodyExpanded)}
-              className="w-full flex items-center justify-between p-4 text-left"
-            >
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  {t('tool.apiBurstTest.body.label')}
-                </h2>
-                {!methodSupportsBody && (
-                  <Tooltip content={t('tool.apiBurstTest.body.notSupported')}>
-                    <Info className="w-4 h-4 text-gray-400" />
-                  </Tooltip>
-                )}
-              </div>
-              {bodyExpanded ? (
-                <ChevronUp className="w-4 h-4 text-gray-400" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-              )}
-            </button>
-            {bodyExpanded && (
-              <div className="px-4 pb-4">
-                <BodyEditor
-                  body={state.body}
-                  onChange={handleBodyChange}
-                  disabled={isRunning}
-                  methodSupportsBody={methodSupportsBody}
-                />
-              </div>
-            )}
-          </div>
+          {/* Body - Collapsible. Without a body, its content says why. */}
+          <Disclosure title={t('tool.apiBurstTest.body.label')} headingLevel={2}>
+            <BodyEditor
+              body={state.body}
+              onChange={handleBodyChange}
+              disabled={isRunning}
+              methodSupportsBody={methodSupportsBody}
+            />
+          </Disclosure>
         </div>
 
         {/* Right: Results */}
         <div className="w-full lg:w-1/2 flex flex-col gap-3 lg:gap-4 lg:overflow-y-auto">
           {/* Results Section */}
-          <div
-            className={cn(
-              'rounded-xl',
-              'bg-white dark:bg-gray-800',
-              'border border-gray-200 dark:border-gray-700',
-              'lg:flex-1 lg:overflow-hidden lg:flex lg:flex-col'
-            )}
-          >
-            {/* Results tabs header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex gap-1">
-                <button
-                  onClick={() => setResultsTab('summary')}
-                  className={cn(
-                    'px-4 py-2 text-sm font-medium rounded-lg',
-                    'transition-colors',
-                    resultsTab === 'summary'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
-                  )}
-                >
-                  {t('tool.apiBurstTest.results.summary')}
-                </button>
-                <button
-                  onClick={() => setResultsTab('details')}
-                  className={cn(
-                    'px-4 py-2 text-sm font-medium rounded-lg',
-                    'transition-colors',
-                    resultsTab === 'details'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
-                  )}
-                >
-                  {t('tool.apiBurstTest.results.details')}
-                </button>
-              </div>
-              <ExportButtons results={results} state={state} />
-            </div>
-
-            {/* Results content */}
-            <div className="p-4 lg:flex-1 lg:overflow-y-auto">
+          <div className="rounded-lg border border-line bg-surface lg:flex lg:flex-1 lg:flex-col lg:overflow-hidden">
+            <Tabs
+              label={t('common.result')}
+              tabs={[
+                { value: 'summary', label: t('tool.apiBurstTest.results.summary') },
+                { value: 'details', label: t('tool.apiBurstTest.results.details') },
+              ]}
+              value={resultsTab}
+              onChange={setResultsTab}
+              actions={
+                <div className="p-2">
+                  <ExportButtons results={results} state={state} />
+                </div>
+              }
+              className="lg:min-h-0 lg:flex-1"
+              panelClassName="p-4 lg:flex-1 lg:overflow-y-auto"
+            >
               {results ? (
                 resultsTab === 'summary' ? (
                   <div className="space-y-4">
@@ -787,7 +666,7 @@ const ApiBurstTestTool: React.FC = () => {
                   </div>
                 </div>
               )}
-            </div>
+            </Tabs>
           </div>
         </div>
       </div>

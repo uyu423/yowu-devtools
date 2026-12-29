@@ -31,6 +31,7 @@ export const UrlMethodInput: React.FC<UrlMethodInputProps> = ({
     <div className="flex items-stretch">
       {/* Method selector */}
       <select
+        aria-label={t('tool.apiBurstTest.method')}
         value={method}
         onChange={(e) => onMethodChange(e.target.value as BurstHttpMethod)}
         disabled={disabled}
@@ -54,6 +55,7 @@ export const UrlMethodInput: React.FC<UrlMethodInputProps> = ({
       {/* URL input */}
       <input
         type="text"
+        aria-label={t('tool.apiBurstTest.target')}
         value={url}
         onChange={(e) => onUrlChange(e.target.value)}
         placeholder={t('tool.apiBurstTest.urlPlaceholder')}

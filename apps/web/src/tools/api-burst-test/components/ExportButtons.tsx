@@ -214,6 +214,7 @@ ${Object.entries(results.statusCodes)
       <Tooltip content={t('tool.apiBurstTest.export.copyHeyCommand')}>
         <button
           onClick={handleCopyHeyCommand}
+          aria-label={t('tool.apiBurstTest.export.copyHeyCommand')}
           disabled={!state.url}
           className={cn(
             'flex items-center justify-center p-2 text-sm rounded-lg',
@@ -236,6 +237,7 @@ ${Object.entries(results.statusCodes)
       <Tooltip content={t('tool.apiBurstTest.export.copySummary')}>
         <button
           onClick={handleCopySummary}
+          aria-label={t('tool.apiBurstTest.export.copySummary')}
           disabled={disabled}
           className={cn(
             'flex items-center justify-center p-2 text-sm rounded-lg',

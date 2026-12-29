@@ -3,9 +3,12 @@
  */
 
 import React from 'react';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
 import type { BurstBody, BurstBodyMode } from '../types';
+
+const MODES: BurstBodyMode[] = ['raw', 'json', 'form'];
 
 interface BodyEditorProps {
   body: BurstBody;
@@ -47,27 +50,21 @@ export const BodyEditor: React.FC<BodyEditorProps> = ({
   return (
     <div className="space-y-3">
       {/* Mode toggle */}
-      <div className="flex gap-1">
-        {(['raw', 'json', 'form'] as BurstBodyMode[]).map((mode) => (
-          <button
-            key={mode}
-            onClick={() => handleModeChange(mode)}
-            disabled={disabled}
-            className={cn(
-              'px-3 py-1.5 text-xs font-medium rounded-lg',
-              'transition-colors',
-              body.mode === mode
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-            )}
-          >
-            {t(`tool.apiBurstTest.body.${mode}`)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        size="sm"
+        label={t('common.mode')}
+        options={MODES.map((mode) => ({
+          value: mode,
+          label: t(`tool.apiBurstTest.body.${mode}`),
+        }))}
+        value={body.mode}
+        onChange={handleModeChange}
+        disabled={disabled}
+      />
 
       {/* Text area */}
       <textarea
+        aria-label={t('tool.apiBurstTest.body.label')}
         value={body.text}
         onChange={(e) => handleTextChange(e.target.value)}
         placeholder={

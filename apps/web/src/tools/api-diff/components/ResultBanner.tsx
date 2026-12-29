@@ -7,7 +7,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
   FileDiff,
   GripHorizontal,
   Minus,
@@ -22,6 +21,8 @@ import {
 } from '../constants';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { cn } from '@/lib/utils';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { formatDiffValue, parseJson, stringifyJson } from '../utils';
@@ -160,7 +161,7 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
         )}
       >
         {/* Header */}
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-500 dark:bg-red-600">
             <X className="w-4 h-4 text-white" strokeWidth={3} />
           </div>
@@ -186,42 +187,19 @@ export const ResultBanner: React.FC<ResultBannerProps> = ({
           {/* Actions */}
           <div className="flex items-center gap-2">
             {(rawBodyA || rawBodyB) && (
-              <button
-                onClick={handleCompareInTextDiff}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md',
-                  'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
-                  'border border-blue-200 dark:border-blue-800',
-                  'hover:bg-blue-100 dark:hover:bg-blue-900/30',
-                  'hover:border-blue-300 dark:hover:border-blue-700',
-                  'transition-all duration-200',
-                  'shadow-xs hover:shadow-sm'
-                )}
-              >
-                <FileDiff className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">
-                  {t('tool.apiDiff.compareInTextDiff')}
-                </span>
-                <ExternalLink className="w-3 h-3 opacity-70" />
-              </button>
+              <Button size="sm" icon={FileDiff} onClick={handleCompareInTextDiff}>
+                {t('tool.apiDiff.compareInTextDiff')}
+              </Button>
             )}
 
             {diffCount > 0 && (
-              <button
+              <IconButton
+                icon={isExpanded ? ChevronUp : ChevronDown}
+                size="sm"
+                label={t('common.details')}
+                aria-expanded={isExpanded}
                 onClick={() => setIsExpanded(!isExpanded)}
-                className={cn(
-                  'flex items-center justify-center w-8 h-8 rounded-md',
-                  'text-gray-500 dark:text-gray-400',
-                  'hover:bg-gray-200 dark:hover:bg-gray-700',
-                  'transition-colors'
-                )}
-              >
-                {isExpanded ? (
-                  <ChevronUp className="w-4 h-4" />
-                ) : (
-                  <ChevronDown className="w-4 h-4" />
-                )}
-              </button>
+              />
             )}
           </div>
         </div>

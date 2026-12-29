@@ -6,6 +6,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { KeyValuePair } from '../types';
 import { generateId } from '../constants';
+import { IconButton } from '@/components/ui/IconButton';
 import { getScrollBehavior } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -120,6 +121,7 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
                 value={item.key}
                 onChange={(e) => updateItem(item.id, 'key', e.target.value)}
                 placeholder={keyPlaceholder ?? t('tool.apiDiff.editor.key')}
+                aria-label={keyPlaceholder ?? t('tool.apiDiff.editor.key')}
                 className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
               <input
@@ -127,16 +129,15 @@ export const KeyValueEditor: React.FC<KeyValueEditorProps> = ({
                 value={item.value}
                 onChange={(e) => updateItem(item.id, 'value', e.target.value)}
                 placeholder={valuePlaceholder ?? t('tool.apiDiff.editor.value')}
+                aria-label={valuePlaceholder ?? t('tool.apiDiff.editor.value')}
                 className="flex-1 min-w-0 px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               />
-              <button
-                type="button"
+              <IconButton
+                icon={Trash2}
+                size="sm"
+                label={t('tool.apiDiff.editor.remove')}
                 onClick={() => removeItem(item.id)}
-                className="p-1.5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors shrink-0"
-                title={t('tool.apiDiff.editor.remove')}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             </div>
           ))}
         </div>

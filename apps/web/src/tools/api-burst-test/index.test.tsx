@@ -117,10 +117,10 @@ describe('running a test', () => {
     expect(textOf('Errors')).toBe('Errors25.0%');
     expect(textOf('[404]')).toBe('[404]1 (25.0%)');
 
-    await user.click(screen.getByRole('button', { name: 'Details' }));
+    await user.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByText('3 / 1')).toBeTruthy();
     expect(screen.getByRole('row', { name: 'HTTP 4xx 1 25.00%' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Summary' }));
+    await user.click(screen.getByRole('tab', { name: 'Summary' }));
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -145,7 +145,7 @@ describe('running a test', () => {
     await act(() => vi.advanceTimersByTimeAsync(1100));
     expect(screen.getByText('2 / 4')).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(1000));
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     // 4 requests of 500 ms: 2 per second
     expect(screen.getByText('RPS Over Time').parentElement!.textContent).toContain('Max: 2req/s');
     expect(screen.getByText('Latency Over Time').parentElement!.textContent).toContain('Max: 500.0ms');
@@ -200,7 +200,7 @@ describe('stopping a test', () => {
     stop();
     await waitFor(() => expect(runButton().disabled).toBe(false));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Details' }));
+    await user.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByRole('row', { name: 'Aborted 1 100.00%' })).toBeTruthy();
   });
 
@@ -264,13 +264,14 @@ describe('configuration', () => {
     const headers = screen.getByRole('button', { name: 'Headers 1' });
     await user.click(params);
     fireEvent.change(screen.getAllByPlaceholderText('Key')[1], { target: { value: 'b' } });
-    expect(params.textContent).toBe('Parameters2');
+    expect(params.textContent).toBe('Parameters 2');
+    expect(params.getAttribute('aria-expanded')).toBe('true');
     expect(stored().params.map((p) => p.key)).toEqual(['a', 'b']);
     await user.click(params);
     expect(screen.queryByPlaceholderText('Key')).toBeNull();
     await user.click(headers);
     await user.click(screen.getByRole('checkbox'));
-    expect(headers.textContent).toBe('Headers');
+    expect(headers.textContent!.trim()).toBe('Headers');
     expect(stored().headers[0].enabled).toBe(false);
   });
 
@@ -381,7 +382,7 @@ describe('with the Chrome extension', () => {
     startRun();
     await screen.findByRole('button', { name: 'Run' });
     await waitFor(() => expect(screen.queryByText('Configure a target URL and run the test')).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
   };
 
   it('sends requests through the extension, with cookies when asked', async () => {
@@ -471,7 +472,7 @@ describe('with the Chrome extension', () => {
       message.type === type && 'payload' in message && 'id' in message.payload ? [message.payload.id] : []);
     expect(ids('EXECUTE_REQUEST')).toHaveLength(2);
     expect(ids('CANCEL_REQUEST')).toEqual(ids('EXECUTE_REQUEST'));
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByRole('row', { name: `${error} 2 100.00%` })).toBeTruthy();
   });
 
