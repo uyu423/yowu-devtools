@@ -351,7 +351,7 @@ export function VideoStudioTool() {
         <CropSettings
           ratios={CROP_RATIOS}
           ratio={cropRatio}
-          area={state.cropArea}
+          area={media && state.cropArea}
           source={info}
           onChange={({ ratio, area }) => {
             if (ratio) setCropRatio(ratio);

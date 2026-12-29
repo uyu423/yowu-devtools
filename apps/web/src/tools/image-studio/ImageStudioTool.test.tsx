@@ -1,13 +1,17 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
+import { buildToolStateKey } from '@/lib/storageKeys';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import type { ImageStudioState } from './types';
 import { imageStudioTool } from '.';
 
-const STATE_KEY = 'yowu-devtools:image-studio:state';
+// Full-page tests get slow when other test files run in parallel
+vi.setConfig({ testTimeout: 20_000 });
+
+const STATE_KEY = buildToolStateKey('image-studio');
 const image = (name = 'photo.png', type = 'image/png') =>
   new File([new Uint8Array(2048)], name, { type });
 
@@ -43,7 +47,6 @@ beforeEach(() => {
   ) {
     return {
       drawImage: (_source: unknown, ...args: number[]) => drawn.push({ canvas: this, args }),
-      clearRect: () => {},
       translate: () => {},
       rotate: () => {},
       scale: () => {},
@@ -71,63 +74,71 @@ const pickFile = (file: File) =>
   fireEvent.change(screen.getByLabelText(/Drop an image here|Change File/), {
     target: { files: [file] },
   });
+const queryImage = () => screen.queryByRole<HTMLImageElement>('img', { name: /^photo/ });
 
 async function setup(state?: Partial<ImageStudioState>, file: File | null = image()) {
   if (state) localStorage.setItem(STATE_KEY, JSON.stringify({ state }));
   const view = renderApp(<imageStudioTool.Component />, '/image-studio/');
   if (file) {
     pickFile(file);
-    await screen.findByAltText('Preview');
+    await screen.findByAltText(file.name);
   }
   return view;
 }
 
 const stored = (): ImageStudioState => JSON.parse(localStorage.getItem(STATE_KEY)!).state;
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
+const toggle = (step: 'Crop' | 'Rotate / Flip' | 'Resize') =>
+  screen.getByRole('switch', { name: step });
+const field = (name: string) => screen.getByRole<HTMLInputElement>('spinbutton', { name });
+/** Only one step with fields for width and height can be open */
+const enter = (name: string, value: string) =>
+  fireEvent.change(field(name), { target: { value } });
+const enterSuffix = (value: string) =>
+  fireEvent.change(screen.getByRole('textbox', { name: 'File Name Suffix' }), {
+    target: { value },
+  });
+const alertText = () => screen.getByRole('alert').textContent;
 
-/** Header row and settings of a pipeline step */
-const step = (title: string) =>
-  within(screen.getByRole('group', { name: title }));
-const field = (title: string, caption: string) =>
-  step(title).getByText(caption, { selector: 'label' }).parentElement!.querySelector('input')!;
-const enter = (title: string, caption: string, value: string) =>
-  fireEvent.change(field(title, caption), { target: { value } });
-
-const cropFields = () => ['X', 'Y', 'Width', 'Height'].map((name) => field('Crop', name).value);
-const resizeFields = () => ['Width', 'Height'].map((name) => field('Resize', name).value);
+const FULL_AREA = { x: 0, y: 0, width: 1000, height: 500 };
 
 describe('loading an image', () => {
   it('starts from the full image and announces the file', async () => {
     await setup();
-    expect(screen.getByText('1000 × 500 • 2.0 KB')).toBeTruthy();
-    expect(cropFields()).toEqual(['0', '0', '1000', '500']);
-    expect(resizeFields()).toEqual(['1000', '500']);
+    expect(screen.getByText('1000 × 500, 2 KB')).toBeTruthy();
+    expect(stored()).toMatchObject({
+      cropArea: FULL_AREA,
+      resizeWidth: 1000,
+      resizeHeight: 500,
+    });
     expect(toast.success).toHaveBeenCalledWith('File "photo.png" loaded successfully');
   });
 
   it('replaces the image and releases the previous one', async () => {
-    await setup();
+    const { unmount } = await setup();
     imageSize = { width: 30, height: 40 };
-    pickFile(image('b.webp', 'image/webp'));
-    expect(await screen.findByText(/30 × 40 •/)).toBeTruthy();
-    expect(screen.getByAltText('Preview').getAttribute('src')).toBe('blob:2');
+    pickFile(image('photo2.webp', 'image/webp'));
+    expect(await screen.findByText(/^30 × 40,/)).toBeTruthy();
+    expect(queryImage()!.getAttribute('src')).toBe('blob:2');
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
     expect(URL.revokeObjectURL).not.toHaveBeenCalledWith('blob:2');
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:2');
   });
 
   it('refuses unsupported and oversized files, then recovers', async () => {
     await setup(undefined, null);
     pickFile(image('drawing.svg', 'image/svg+xml'));
-    expect(screen.getByText('Unsupported image format')).toBeTruthy();
+    expect(alertText()).toBe('Unsupported image format');
 
     const huge = image();
     Object.defineProperty(huge, 'size', { value: 50 * 1024 * 1024 + 1 });
     pickFile(huge);
-    expect(screen.getByText('File is too large. Maximum size is 50MB.')).toBeTruthy();
+    expect(alertText()).toBe('File is too large. Maximum size is 50MB.');
 
     pickFile(image());
-    await screen.findByAltText('Preview');
-    expect(screen.queryByText(/too large/)).toBeNull();
+    await screen.findByAltText('photo.png');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('reports a damaged file and releases it', async () => {
@@ -135,29 +146,63 @@ describe('loading an image', () => {
     await setup(undefined, null);
     pickFile(image());
     expect(await screen.findByText('Failed to load image')).toBeTruthy();
-    expect(screen.queryByAltText('Preview')).toBeNull();
+    expect(queryImage()).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+  });
+});
+
+describe('pasting', () => {
+  const item = (type: string, file: File | null) => ({ type, getAsFile: () => file });
+  const paste = (items?: ReturnType<typeof item>[]) =>
+    fireEvent.paste(document.body, items && { clipboardData: { items } });
+
+  it('opens the first image in the clipboard', async () => {
+    await setup(undefined, null);
+    paste([
+      item('text/html', null),
+      item('image/png', image('photo-a.png')),
+      item('image/png', image('photo-b.png')),
+    ]);
+    expect(await screen.findByAltText('photo-a.png')).toBeTruthy();
+    expect(URL.createObjectURL).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a clipboard without an image', async () => {
+    await setup(undefined, null);
+    paste([item('text/plain', null)]);
+    // Some browsers send no data at all
+    fireEvent(document.body, createEvent.paste(document.body));
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('stops listening when the page is left', async () => {
+    const { unmount } = await setup(undefined, null);
+    unmount();
+    paste([item('image/png', image())]);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 });
 
 describe('export', () => {
   it('applies the edited steps and downloads the result', async () => {
     const { user } = await setup();
-    for (const title of ['Crop', 'Rotate / Flip', 'Resize']) {
-      await user.click(step(title).getByTitle('Enable'));
-    }
-    expect(screen.getByText('3 steps enabled')).toBeTruthy();
-
-    enter('Crop', 'X', '100');
-    enter('Crop', 'Width', '400');
-    enter('Crop', 'Height', '200');
-    await user.click(screen.getByTitle('Rotate 90° right'));
-    await user.click(screen.getByTitle('Unlock aspect ratio'));
-    enter('Resize', 'Width', '50');
-    enter('Resize', 'Height', '80');
-    await user.click(button(/ Contain$/));
+    await user.click(toggle('Crop'));
+    enter('X (px)', '100');
+    enter('Width (px)', '400');
+    enter('Height (px)', '200');
+    // Close it: resizing has fields with the same names
+    await user.click(button(/^1\s*Crop$/));
+    await user.click(toggle('Rotate / Flip'));
+    await user.click(button('Rotate 90° right'));
+    await user.click(toggle('Resize'));
+    expect(screen.getByText('Steps on: 3')).toBeTruthy();
+    await user.click(screen.getByRole('checkbox', { name: 'Lock aspect ratio' }));
+    enter('Width (px)', '50');
+    enter('Height (px)', '80');
+    await user.click(button(/Contain$/));
     await user.click(screen.getByRole('option', { name: 'Stretch' }));
-    await user.click(button('Download'));
+    await user.click(button('Run & Export'));
 
     await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
     expect(drawn.map(({ canvas }) => [canvas.width, canvas.height])).toEqual([
@@ -173,11 +218,11 @@ describe('export', () => {
   it('uses the chosen format, quality and suffix', async () => {
     const { user } = await setup(undefined, image('여름.v2.png'));
     await user.click(button('JPEG'));
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '60' } });
-    fireEvent.change(screen.getByPlaceholderText('_edited'), { target: { value: '-web' } });
+    enter('Quality', '60');
+    enterSuffix('-web');
     expect(screen.getByText('여름.v2-web.jpg')).toBeTruthy();
 
-    await user.click(button('Download'));
+    await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toEqual(['여름.v2-web.jpg']));
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/jpeg', 0.6);
   });
@@ -185,15 +230,15 @@ describe('export', () => {
   it('shows the name the download will have', async () => {
     const { user } = await setup();
     expect(screen.getByText('photo_edited.png')).toBeTruthy();
-    await user.click(button('Download'));
+    await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
   });
 
   it('previews the rotation only while its step is on', async () => {
     const { user } = await setup({ rotateEnabled: true, rotation: 90, flipVertical: true });
-    const transform = () => screen.getByAltText('Preview').parentElement!.style.transform;
+    const transform = () => queryImage()!.parentElement!.style.transform;
     expect(transform()).toBe('rotate(90deg) scaleY(-1)');
-    await user.click(step('Rotate / Flip').getByTitle('Disable'));
+    await user.click(toggle('Rotate / Flip'));
     expect(transform()).toBe('');
   });
 
@@ -201,23 +246,39 @@ describe('export', () => {
     let finish: BlobCallback = () => {};
     toBlob.mockImplementationOnce((callback) => void (finish = callback));
     const { user } = await setup();
-    await user.click(button('Download'));
+    await user.click(button('Run & Export'));
     await waitFor(() => expect(toBlob).toHaveBeenCalledOnce());
-    expect(button('Processing...').disabled).toBe(true);
+    expect(button('Run & Export').getAttribute('aria-busy')).toBe('true');
+    // Neither starts a second time
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    await user.click(button('Copy to Clipboard'));
+    expect(toBlob).toHaveBeenCalledOnce();
 
-    finish(null);
-    expect(await screen.findByText('Failed to create blob from canvas')).toBeTruthy();
-    expect(toast.error).toHaveBeenCalledWith('Failed to export image');
+    await act(async () => finish(null));
+    expect(alertText()).toContain('Failed to export image');
+    expect(alertText()).toContain('Choose a smaller size and try again.');
+    await user.click(button('Details'));
+    expect(screen.getByText('No image/png of 1000 × 500 pixels')).toBeTruthy();
     expect(downloads).toEqual([]);
 
-    await user.click(button('Download'));
+    await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toHaveLength(1));
-    expect(screen.queryByText('Failed to create blob from canvas')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says that an image is missing until one is opened', async () => {
+    const { user } = await setup(undefined, null);
+    await user.click(button('Run & Export'));
+    expect(alertText()).toBe('Choose an image first.');
+    expect(toBlob).not.toHaveBeenCalled();
+    pickFile(image());
+    await screen.findByAltText('photo.png');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('keeps WebP when the browser can write it', async () => {
     await setup({ exportFormat: 'webp' });
-    expect(button('WebP').disabled).toBe(false);
+    expect(button('WebP').getAttribute('aria-pressed')).toBe('true');
     expect(stored().exportFormat).toBe('webp');
   });
 
@@ -226,7 +287,7 @@ describe('export', () => {
     const { user } = await setup({ exportFormat: 'webp' });
     expect(button('WebP').disabled).toBe(true);
     expect(screen.getByText('photo_edited.png')).toBeTruthy();
-    await user.click(button('Download'));
+    await user.click(button('Run & Export'));
     await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png', undefined);
     // The choice stays saved for a browser that can write it
@@ -241,14 +302,18 @@ describe('copying to the clipboard', () => {
       this.data = data;
     }
   }
+  beforeEach(() => {
+    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+  });
   const pressCopy = () => fireEvent.keyDown(window, { key: 'c', ctrlKey: true });
+  const waitForCopy = () =>
+    waitFor(() => expect(toast.success).toHaveBeenCalledWith('Image copied to clipboard'));
 
   it('always writes a PNG, whatever the export format is', async () => {
-    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
-    await setup({ exportFormat: 'jpeg', exportQuality: 10 });
+    const { user } = await setup({ exportFormat: 'jpeg', exportQuality: 10 });
     const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue();
-    pressCopy();
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Image copied to clipboard'));
+    await user.click(button('Copy to Clipboard'));
+    await waitForCopy();
 
     const [[item]] = write.mock.calls[0] as unknown as [[FakeClipboardItem]];
     expect(Object.keys(item.data)).toEqual(['image/png']);
@@ -257,58 +322,71 @@ describe('copying to the clipboard', () => {
   });
 
   it('reports a refused clipboard and an image that cannot be encoded', async () => {
-    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
-    await setup();
+    const { user } = await setup();
     const write = vi
       .spyOn(navigator.clipboard, 'write')
-      .mockRejectedValue(new Error('Write permission denied.'));
+      .mockRejectedValueOnce(new Error('Write permission denied.'))
+      .mockRejectedValueOnce('denied');
     pressCopy();
-    expect(await screen.findByText('Write permission denied.')).toBeTruthy();
-    expect(toast.error).toHaveBeenCalledWith('Failed to copy image to clipboard');
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Failed to copy image to clipboard'
+    );
+    await user.click(button('Details'));
+    expect(screen.getByText('Write permission denied.')).toBeTruthy();
+
+    // Not every browser rejects with an Error
+    pressCopy();
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+    await screen.findByRole('alert');
+    await user.click(button('Details'));
+    expect(screen.getByText('denied')).toBeTruthy();
 
     toBlob.mockImplementation((callback) => callback(null));
     pressCopy();
-    expect(await screen.findByText('Failed to create blob from canvas')).toBeTruthy();
-    expect(write).toHaveBeenCalledOnce();
+    expect(await screen.findByText(/Choose a smaller size/)).toBeTruthy();
+    expect(write).toHaveBeenCalledTimes(2);
   });
 
   it('accepts the shortcut as soon as the image is shown', async () => {
-    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
     await setup(undefined, null);
     const write = vi.spyOn(navigator.clipboard, 'write').mockResolvedValue();
     // On an untouched page React happens to replace the listener early enough
     fireEvent.click(button('JPEG'));
     pickFile(image());
-    await pressOnceShown(() => screen.queryByAltText('Preview'), { key: 'c', ctrlKey: true });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Image copied to clipboard'));
+    await pressOnceShown(queryImage, { key: 'c', ctrlKey: true });
+    await waitForCopy();
     expect(write).toHaveBeenCalledOnce();
   });
 
   it('accepts the shortcut again as soon as an error is shown', async () => {
-    vi.stubGlobal('ClipboardItem', FakeClipboardItem);
     await setup();
     const write = vi
       .spyOn(navigator.clipboard, 'write')
       .mockRejectedValueOnce(new Error('Write permission denied.'))
       .mockResolvedValueOnce();
     pressCopy();
-    await pressOnceShown(() => screen.queryByText('Write permission denied.'), {
-      key: 'c',
-      ctrlKey: true,
-    });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Image copied to clipboard'));
+    await pressOnceShown(() => screen.queryByRole('alert'), { key: 'c', ctrlKey: true });
+    await waitForCopy();
     expect(write).toHaveBeenCalledTimes(2);
   });
 
-  it('leaves the shortcut alone in text fields and without an image', async () => {
+  it('leaves the shortcut alone in text fields, for selected text and without an image', async () => {
     await setup(undefined, null);
     // fireEvent returns false when the default action was prevented
     expect(pressCopy()).toBe(true);
     pickFile(image());
-    await screen.findByAltText('Preview');
-    screen.getByPlaceholderText('_edited').focus();
+    await screen.findByAltText('photo.png');
+    const suffix = screen.getByRole('textbox', { name: 'File Name Suffix' });
+    act(() => suffix.focus());
+    expect(pressCopy()).toBe(true);
+    act(() => suffix.blur());
+    window.getSelection()!.selectAllChildren(screen.getByText('photo_edited.png'));
     expect(pressCopy()).toBe(true);
     expect(toBlob).not.toHaveBeenCalled();
+    window.getSelection()!.removeAllRanges();
+    vi.spyOn(navigator.clipboard, 'write').mockResolvedValue();
+    expect(pressCopy()).toBe(false);
+    await waitForCopy();
   });
 });
 
@@ -319,7 +397,7 @@ describe('keyboard shortcuts', () => {
     expect(toBlob).not.toHaveBeenCalled();
 
     pickFile(image());
-    await screen.findByAltText('Preview');
+    await screen.findByAltText('photo.png');
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
   });
@@ -329,37 +407,29 @@ describe('keyboard shortcuts', () => {
     // On an untouched page React happens to replace the listener early enough
     fireEvent.click(button('JPEG'));
     pickFile(image());
-    await pressOnceShown(() => screen.queryByAltText('Preview'), { key: 'Enter', ctrlKey: true });
+    await pressOnceShown(queryImage, { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(downloads).toEqual(['photo_edited.jpg']));
   });
 
-  it('opens the file picker with Ctrl+O', async () => {
-    await setup(undefined, null);
+  it.each([
+    ['no image', null],
+    ['an image', image()],
+  ])('opens the file picker with Ctrl+O and %s', async (_label, file) => {
+    await setup(undefined, file);
     const picker = vi
-      .spyOn(screen.getByLabelText(/Drop an image here/), 'click')
+      .spyOn(screen.getByLabelText(/Drop an image here|Change File/), 'click')
       .mockImplementation(() => {});
     expect(fireEvent.keyDown(window, { key: 'o', ctrlKey: true })).toBe(false);
     expect(picker).toHaveBeenCalledOnce();
   });
 
-  it('opens the file picker with Ctrl+O when an image is loaded', async () => {
-    await setup();
-    const picker = vi
-      .spyOn(screen.getByLabelText('Change File'), 'click')
-      .mockImplementation(() => {});
-    expect(fireEvent.keyDown(window, { key: 'o', ctrlKey: true })).toBe(false);
-    expect(picker).toHaveBeenCalledOnce();
-  });
-
-  it('resets the pipeline with Ctrl+Shift+R, which reports a capital letter', async () => {
+  it.each([
+    // Browsers report a capital letter
+    ['Ctrl+Shift+R', { key: 'R', ctrlKey: true, shiftKey: true }],
+    ['⌘⇧R instead of reloading', { key: 'r', metaKey: true, shiftKey: true }],
+  ])('resets the pipeline with %s', async (_label, keys) => {
     await setup({ rotation: 90, rotateEnabled: true });
-    expect(fireEvent.keyDown(window, { key: 'R', ctrlKey: true, shiftKey: true })).toBe(false);
-    expect(stored()).toMatchObject({ rotation: 0, rotateEnabled: false });
-  });
-
-  it('resets the pipeline with ⌘⇧R instead of reloading', async () => {
-    await setup({ rotation: 90, rotateEnabled: true });
-    expect(fireEvent.keyDown(window, { key: 'r', metaKey: true, shiftKey: true })).toBe(false);
+    expect(fireEvent.keyDown(window, keys)).toBe(false);
     expect(stored()).toMatchObject({ rotation: 0, rotateEnabled: false });
   });
 
@@ -376,35 +446,41 @@ describe('keyboard shortcuts', () => {
 });
 
 describe('resetting', () => {
-  const resetPipeline = () =>
-    within(screen.getByRole('heading', { name: 'Pipeline' }).parentElement!).getByRole('button');
-
   it('returns the settings to the loaded image, not to the defaults', async () => {
     const { user } = await setup();
-    await user.click(step('Resize').getByTitle('Enable'));
-    enter('Resize', 'Width', '10');
-    enter('Crop', 'X', '300');
+    await user.click(toggle('Resize'));
+    enter('Width (px)', '10');
+    await user.click(toggle('Crop'));
+    enter('X (px)', '300');
     await user.click(button('JPEG'));
 
-    await user.click(resetPipeline());
-    expect(resizeFields()).toEqual(['1000', '500']);
-    expect(cropFields()).toEqual(['0', '0', '1000', '500']);
-    expect(stored()).toMatchObject({ resizeEnabled: false, exportFormat: 'png' });
-    expect(screen.getByAltText('Preview')).toBeTruthy();
+    await user.click(button(/^Reset pipeline settings/));
+    expect(stored()).toEqual({
+      ...imageStudioTool.defaultState,
+      cropArea: FULL_AREA,
+      resizeWidth: 1000,
+      resizeHeight: 500,
+    });
+    expect(queryImage()).toBeTruthy();
   });
 
   it('uses the default size when no image is loaded', async () => {
     const { user } = await setup({ resizeWidth: 5, resizeHeight: 6 }, null);
-    await user.click(resetPipeline());
-    expect(resizeFields()).toEqual(['1920', '1080']);
+    await user.click(button(/^Reset pipeline settings/));
+    expect(stored()).toEqual(imageStudioTool.defaultState);
   });
 
   it('resets the crop and the transform on their own', async () => {
-    const { user } = await setup({ cropEnabled: true, flipHorizontal: true, flipVertical: true });
-    enter('Crop', 'Y', '100');
-    await user.click(step('Crop').getByRole('button', { name: 'Reset' }));
-    expect(cropFields()).toEqual(['0', '0', '1000', '500']);
-    expect(stored().flipHorizontal).toBe(true);
+    const { user } = await setup({
+      cropEnabled: true,
+      rotateEnabled: true,
+      flipHorizontal: true,
+      flipVertical: true,
+    });
+    enter('Y (px)', '100');
+    expect(stored().cropArea).toEqual({ x: 0, y: 100, width: 1000, height: 400 });
+    await user.click(button('Select All'));
+    expect(stored()).toMatchObject({ cropArea: FULL_AREA, flipHorizontal: true });
 
     await user.click(button('Reset Transform'));
     expect(stored()).toMatchObject({ flipHorizontal: false, flipVertical: false });
@@ -412,22 +488,21 @@ describe('resetting', () => {
 
   it('removes the image as well when the whole tool is reset', async () => {
     const { user } = await setup();
-    await user.click(screen.getByTitle('Reset Tool'));
-    expect(screen.queryByAltText('Preview')).toBeNull();
+    await user.click(button('Reset Tool'));
+    expect(queryImage()).toBeNull();
     expect(screen.getByText('Drop an image here or click to browse')).toBeTruthy();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
-    expect(button('Download').disabled).toBe(true);
   });
 });
 
 describe('settings', () => {
   it('stores what the panels change', async () => {
     const { user } = await setup({ cropEnabled: true, rotateEnabled: true, resizeEnabled: true });
-    await user.click(button(/ Free$/));
+    await user.click(button(/Free$/));
     await user.click(screen.getByRole('option', { name: 'Custom' }));
-    fireEvent.change(screen.getByDisplayValue('16'), { target: { value: '5' } });
-    await user.click(button('Horizontal'));
-    await user.click(button('Vertical'));
+    enter('Ratio width', '5');
+    await user.click(screen.getByRole('checkbox', { name: 'Horizontal' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Vertical' }));
     await user.click(button('Low (Fast)'));
 
     expect(stored()).toMatchObject({
@@ -445,42 +520,54 @@ describe('settings', () => {
     // 1000 x 500, 300 narrower and 100 lower
     ['no ratio', { cropAspectRatio: 'free' }, 700 / 400],
   ] as const)('resizes the crop frame with %s', async (_name, settings, ratio) => {
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 500));
-    const { container } = await setup({ cropEnabled: true, ...settings });
-    fireEvent.mouseDown(container.querySelector('.cursor-se-resize')!, { clientX: 1000, clientY: 500 });
-    fireEvent.mouseMove(document, { clientX: 700, clientY: 400 });
-    fireEvent.mouseUp(document);
-    await waitFor(() => expect(stored().cropArea!.width).toBeLessThan(1000));
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 1000, 500)
+    );
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    await setup({ cropEnabled: true, ...settings });
+    const corner = button('Bottom right corner of the selection');
+    fireEvent.pointerDown(corner, { clientX: 1000, clientY: 500 });
+    fireEvent.pointerMove(corner, { clientX: 700, clientY: 400 });
+    // Written once, at the end
+    expect(stored().cropArea).toEqual(FULL_AREA);
+    fireEvent.pointerUp(corner, { clientX: 700, clientY: 400 });
     const { width, height } = stored().cropArea!;
+    expect(width).toBeLessThan(1000);
     expect(width / height).toBeCloseTo(ratio, 10);
   });
 
   it('saves a preset and applies it again later', async () => {
     const { user } = await setup();
-    await user.click(step('Resize').getByTitle('Enable'));
-    enter('Resize', 'Width', '640');
+    await user.click(toggle('Resize'));
+    enter('Width (px)', '640');
     await user.click(button('Manage Presets'));
     await user.type(screen.getByPlaceholderText(/^Preset name/), 'Blog');
     await user.click(button('Save Preset'));
+    expect(within(screen.getByRole('dialog')).getByText(/Resize/)).toBeTruthy();
     await user.keyboard('{Escape}');
 
-    await user.click(step('Resize').getByTitle('Disable'));
-    enter('Resize', 'Width', '20');
-    enter('Crop', 'X', '40');
+    enter('Width (px)', '20');
+    await user.click(toggle('Resize'));
+    await user.click(toggle('Crop'));
+    enter('X (px)', '40');
     await user.click(button('Manage Presets'));
     await user.click(screen.getByText('Blog'));
 
-    expect(resizeFields()).toEqual(['640', '320']);
-    expect(stored().resizeEnabled).toBe(true);
-    // the crop area belongs to the image, not to the preset
-    expect(field('Crop', 'X').value).toBe('40');
-    expect(screen.queryByRole('heading', { name: 'Manage Presets' })).toBeNull();
+    expect(stored()).toMatchObject({
+      resizeEnabled: true,
+      resizeWidth: 640,
+      resizeHeight: 320,
+      cropEnabled: false,
+      // the crop area belongs to the image, not to the preset
+      cropArea: { x: 40, y: 0, width: 960, height: 500 },
+    });
+    expect(screen.queryByRole('dialog', { name: 'Manage Presets' })).toBeNull();
   });
 
   it('shares the settings without the crop area of the image', async () => {
-    const { user } = await setup({ rotation: 180 });
-    enter('Crop', 'X', '40');
-    await user.click(screen.getByTitle('Share State'));
+    const { user } = await setup({ rotation: 180, cropEnabled: true });
+    enter('X (px)', '40');
+    await user.click(button(/^Share/));
     await user.click(button('Copy Link'));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Share link copied.'));
 

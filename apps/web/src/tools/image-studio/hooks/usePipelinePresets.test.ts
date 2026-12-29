@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_STATE } from '../constants';
+import { DEFAULT_STATE } from '../state';
 import { usePipelinePresets, type ImagePipelinePreset } from './usePipelinePresets';
 
 const KEY = 'yowu-devtools:image-studio:pipeline-presets';

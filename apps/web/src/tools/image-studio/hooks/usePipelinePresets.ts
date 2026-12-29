@@ -8,24 +8,22 @@ import { createPresetStore } from '@/hooks/createPresetStore';
 import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import {
-  ASPECT_RATIO_OPTIONS,
-  DEFAULT_STATE,
-  EXPORT_FORMAT_OPTIONS,
-  PIPELINE_KEYS,
-  QUALITY_OPTIONS,
-  RESIZE_MODE_OPTIONS,
-  ROTATION_OPTIONS,
-  type PipelineSettings,
+  ASPECT_RATIOS,
+  EXPORT_FORMATS,
+  RESIZE_MODES,
+  RESIZE_QUALITIES,
+  ROTATIONS,
 } from '../constants';
+import { DEFAULT_STATE, PIPELINE_KEYS, type PipelineSettings } from '../state';
 
 export type ImagePipelinePreset = PipelinePreset<PipelineSettings>;
 
-const OPTIONS: Partial<Record<keyof PipelineSettings, { value: unknown }[]>> = {
-  cropAspectRatio: ASPECT_RATIO_OPTIONS,
-  resizeMode: RESIZE_MODE_OPTIONS,
-  resizeQuality: QUALITY_OPTIONS,
-  rotation: ROTATION_OPTIONS,
-  exportFormat: EXPORT_FORMAT_OPTIONS,
+const OPTIONS: Partial<Record<keyof PipelineSettings, unknown[]>> = {
+  cropAspectRatio: ASPECT_RATIOS,
+  resizeMode: RESIZE_MODES,
+  resizeQuality: RESIZE_QUALITIES,
+  rotation: ROTATIONS,
+  exportFormat: EXPORT_FORMATS,
 };
 
 /** Uses the default for every setting that is missing or not usable. */
@@ -36,7 +34,7 @@ function readSettings(settings: unknown): PipelineSettings | null {
     const value = settings[key];
     const fallback = DEFAULT_STATE[key];
     const isUsable = OPTIONS[key]
-      ? OPTIONS[key].some((option) => option.value === value)
+      ? OPTIONS[key].includes(value)
       : typeof value === typeof fallback && value !== null;
     if (!isUsable) complete[key] = fallback;
   }

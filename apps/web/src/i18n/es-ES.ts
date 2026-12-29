@@ -148,9 +148,7 @@ export const esES = {
     undo: 'Deshacer',
     // Pipeline/Processing
     enable: 'Habilitar',
-    disable: 'Deshabilitar',
     processing: 'Procesando...',
-    copying: 'Copiando...',
     help: 'Ayuda',
     details: 'Detalles',
     mode: 'Modo',
@@ -1551,16 +1549,9 @@ export const esES = {
         delete: 'Eliminar',
       },
     },
-    // TODO: Translate to Spanish
     imageStudio: {
       description:
         'Recorta, redimensiona, rota y convierte imágenes. Todo el procesamiento ocurre en tu navegador.',
-      pipeline: 'Pipeline',
-      stepsEnabled: 'pasos habilitados',
-      resetPipeline: 'Restablecer configuración del pipeline',
-      runExport: 'Ejecutar y exportar',
-      savePreset: 'Guardar preset',
-      loadPreset: 'Cargar preset',
       dropImageHere: 'Arrastra una imagen aquí o haz clic para explorar',
       supportedFormats: 'PNG, JPEG, WebP, GIF, BMP soportados',
       pasteFromClipboard: 'O pega desde el portapapeles (Ctrl/⌘ + V)',
@@ -1568,48 +1559,27 @@ export const esES = {
       unsupportedFormat: 'Formato de imagen no soportado',
       fileTooLarge: 'El archivo es demasiado grande. El tamaño máximo es 50MB.',
       failedToLoadImage: 'Error al cargar la imagen',
-      noImageLoaded: 'No hay imagen cargada',
-      exportNotImplemented:
-        'La funcionalidad de exportación se implementará en la próxima fase',
-      presetNotImplemented:
-        'La funcionalidad de presets se implementará en la próxima fase',
+      imageMissing: 'Elige primero una imagen.',
       exportFailed: 'Error al exportar la imagen',
+      tooLarge:
+        'El navegador no pudo crear la imagen. Elige un tamaño menor e inténtalo de nuevo.',
       copyToClipboard: 'Copiar al portapapeles',
       copiedToClipboard: 'Imagen copiada al portapapeles',
       copyFailed: 'Error al copiar imagen al portapapeles',
       crop: {
         title: 'Recortar',
-        aspectRatio: 'Relación de aspecto',
-        aspectRatioTooltip:
-          'Bloquear la selección de recorte a una relación de aspecto específica',
-        coordinates: 'Coordenadas',
-        width: 'Ancho',
-        height: 'Alto',
-        selectAll: 'Seleccionar todo',
       },
       resize: {
         title: 'Redimensionar',
-        dimensions: 'Dimensiones',
-        dimensionsTooltip: 'Dimensiones de la imagen de salida en píxeles',
-        width: 'Ancho',
-        height: 'Alto',
-        lockAspect: 'Bloquear relación de aspecto',
-        unlockAspect: 'Desbloquear relación de aspecto',
-        mode: 'Modo de redimensionamiento',
-        modeTooltip: 'Cómo manejar las diferencias de relación de aspecto',
         quality: 'Calidad de interpolación',
         qualityTooltip:
           'Mayor calidad produce mejores resultados pero tarda más',
-        presets: 'Presets',
-        useOriginal: 'Usar original',
       },
       rotate: {
         title: 'Rotar / Voltear',
         rotation: 'Rotación',
         rotateLeft: 'Rotar 90° a la izquierda',
         rotateRight: 'Rotar 90° a la derecha',
-        left: 'Izquierda',
-        right: 'Derecha',
         flip: 'Voltear',
         horizontal: 'Horizontal',
         vertical: 'Vertical',
@@ -1617,9 +1587,6 @@ export const esES = {
       },
       export: {
         title: 'Exportar',
-        format: 'Formato',
-        formatTooltip: 'Formato de imagen de salida',
-        formatNotSupported: 'Formato no soportado por tu navegador',
         webpNotSupported:
           'La exportación WebP no está soportada por tu navegador',
         quality: 'Calidad',
@@ -1627,10 +1594,6 @@ export const esES = {
           'Mayor calidad produce archivos más grandes (solo JPEG/WebP)',
         smaller: 'Archivo más pequeño',
         better: 'Mejor calidad',
-        suffix: 'Sufijo del nombre de archivo',
-        suffixTooltip: 'Texto para añadir al nombre de archivo original',
-        outputFileName: 'Nombre del archivo de salida',
-        privacyNote: 'Privacidad',
         privacyDescription:
           'Todo el procesamiento ocurre en tu navegador. Tus imágenes nunca se suben a ningún servidor.',
       },
@@ -1638,12 +1601,6 @@ export const esES = {
     videoStudio: {
       description:
         'Recorta, corta, redimensiona y convierte videos. Todo el procesamiento ocurre en tu navegador.',
-      pipeline: 'Pipeline',
-      stepsEnabled: 'pasos habilitados',
-      resetPipeline: 'Restablecer configuración del pipeline',
-      runExport: 'Ejecutar y exportar',
-      savePreset: 'Guardar preset',
-      loadPreset: 'Cargar preset',
       dropVideoHere:
         'Arrastra un archivo de video aquí o haz clic para explorar',
       supportedFormats: 'MP4, WebM, MOV, AVI, MKV soportados',
@@ -1697,10 +1654,8 @@ export const esES = {
         quickSelect: 'Selección rápida',
         format: 'Formato de salida',
         extractButton: 'Extraer miniatura',
-        extracting: 'Extrayendo...',
         extractFailed: 'Error al extraer la miniatura',
         noFrame: 'No hay imagen en este momento. Elige otro.',
-        note: 'La extracción de miniaturas es una acción separada del pipeline de vídeo. Produce un archivo de imagen, no un vídeo procesado.',
       },
       trim: {
         title: 'Recortar tiempo',
@@ -1708,7 +1663,6 @@ export const esES = {
         startTooltip: 'Inicio del segmento de video a conservar',
         endTime: 'Hora de fin',
         endTooltip: 'Fin del segmento de video a conservar',
-        preview: 'Vista previa',
         outputDuration: 'Duración de salida',
         originalDuration: 'Duración original',
         selectAll: 'Seleccionar todo',
@@ -1726,47 +1680,20 @@ export const esES = {
           'No hay segmentos añadidos. Haz clic en "Añadir segmento" para eliminar partes del video.',
         nothingLeft:
           'Los segmentos cubren todo el video, por lo que no queda nada que exportar.',
-        removeHint:
-          'Añade segmentos de tiempo que quieras eliminar del video. Se pueden eliminar múltiples segmentos a la vez.',
       },
       crop: {
         title: 'Recortar área',
-        aspectRatio: 'Relación de aspecto',
-        aspectRatioTooltip:
-          'Bloquear la selección de recorte a una relación de aspecto específica',
-        coordinates: 'Coordenadas',
-        width: 'Ancho',
-        height: 'Alto',
-        selectAll: 'Seleccionar todo',
-        outputResolution: 'Resolución de salida',
       },
       resize: {
         title: 'Redimensionar',
-        dimensions: 'Dimensiones',
-        dimensionsTooltip: 'Dimensiones del video de salida en píxeles',
-        width: 'Ancho',
-        height: 'Alto',
-        lockAspect: 'Bloquear relación de aspecto',
-        unlockAspect: 'Desbloquear relación de aspecto',
-        mode: 'Modo de redimensionamiento',
-        modeTooltip: 'Cómo manejar las diferencias de relación de aspecto',
-        presets: 'Presets',
-        useOriginal: 'Usar original',
       },
       export: {
         title: 'Exportar',
-        format: 'Formato',
-        formatTooltip: 'Formato y códec de video de salida',
         quality: 'Preset de calidad',
         qualityTooltip:
           'Mayor calidad produce archivos más grandes y tarda más en procesar',
-        suffix: 'Sufijo del nombre de archivo',
-        suffixTooltip: 'Texto para añadir al nombre de archivo original',
-        outputFileName: 'Nombre del archivo de salida',
-        privacyNote: 'Privacidad',
         privacyDescription:
           'Todo el procesamiento ocurre en tu navegador usando WebAssembly. Tus videos nunca se suben a ningún servidor.',
-        performanceNote: 'Rendimiento',
         performanceDescription:
           'El procesamiento de video es computacionalmente intensivo. Los archivos grandes pueden tardar varios minutos en procesarse.',
       },
