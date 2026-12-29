@@ -3,11 +3,20 @@ import type { ComponentType } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import type { LocaleCode } from '@/lib/constants';
-import { digestBytes, encodeDigest, type HashAlgorithm } from '@/lib/hash';
+import { parseCurl } from '@/lib/curl/parseCurl';
+import { digestBytes,encodeDigest, type HashAlgorithm } from '@/lib/hash';
 import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
 import { renderApp } from '@/test/renderApp';
+import { calculateLatencyMetrics } from '@/tools/api-burst-test/core/metrics';
+import { HARD_LIMITS } from '@/tools/api-burst-test/types';
+import {
+  findDifferentFields,
+  formatDiffValue,
+} from '@/tools/api-diff/utils/comparison';
+import type { ApiTesterState } from '@/tools/api-tester/types';
+import { createKeyValueItem, toCurlCommand } from '@/tools/api-tester/utils';
 import { base64Tool } from '@/tools/base64';
 import { cronTool } from '@/tools/cron';
 import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';
@@ -41,6 +50,8 @@ const OWN_LABELS: Partial<Record<ToolKey, number>> = {
   json: 1, // Compares two texts
   uuid: 0, // Reads the time from an ID
   password: 0, // Compares three kinds of passwords
+  apiTester: 0, // Names the fields that have no label
+  apiBurstTest: 0, // Calculates with five response times
 };
 const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
 const valuesOf = (key: ToolKey, example = 0) =>
@@ -624,6 +635,111 @@ describe('jwt-decoder', () => {
     expect(await screen.findByText('Verified')).toBeTruthy();
     // Without exp and nbf there is no time to check
     expect(screen.getByText('Valid')).toBeTruthy();
+  });
+});
+
+describe('curl', () => {
+  const codes = (command: string) =>
+    parseCurl(command).warnings.map(({ code }) => code);
+
+  it('takes the command of the example apart', () => {
+    const [command, method, params, headers] = valuesOf('curl');
+    const { request, warnings } = parseCurl(command);
+    const lines = (items: { key: string; value: string }[]) =>
+      items.map(({ key, value }) => `${key}: ${value}`).join('\n');
+    expect(request.method).toBe(method);
+    expect(lines(request.query)).toBe(params);
+    expect(lines(request.headers)).toBe(headers);
+    expect(warnings).toEqual([]);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    const url = 'https://example.com/';
+    for (const option of ['-d a=1', "--json '{}'", '-F a=1']) {
+      expect(parseCurl(`curl ${url} ${option}`).request.method).toBe('POST');
+    }
+    const { request } = parseCurl(`curl -G ${url} -d a=1`);
+    expect([request.method, request.url]).toEqual(['GET', `${url}?a=1`]);
+
+    for (const end of ['| jq .', `; curl ${url}b`]) {
+      expect(parseCurl(`curl ${url}a ${end}`).request.url).toBe(`${url}a`);
+    }
+    expect(codes(`curl ${url} -d @data.json`)).toEqual([
+      'UNSUPPORTED_DATA_FILE',
+    ]);
+    const token = `curl ${url} -H "Authorization: $TOKEN"`;
+    expect(codes(token)).toEqual(['SHELL_EXPANSION']);
+    expect(parseCurl(token).request.headers[0].value).toBe('$TOKEN');
+    expect(codes(`curl --retry 3 ${url}`)).toEqual([]);
+    // As copied for the Windows command prompt
+    expect(
+      parseCurl(`curl ^"${url}^" ^\n  -H ^"Accept: text/html^"`).request
+    ).toMatchObject({ url, headers: [{ key: 'Accept', value: 'text/html' }] });
+  });
+});
+
+describe('api-tester', () => {
+  it('copies the request of the example as cURL', () => {
+    const [method, url, text, command] = valuesOf('apiTester');
+    const state = {
+      method,
+      url,
+      queryParams: [createKeyValueItem('notify', 'true')],
+      headers: [createKeyValueItem('Content-Type', 'application/json')],
+      body: { kind: 'json', text },
+    } as ApiTesterState;
+    expect(toCurlCommand(state)).toBe(command);
+    // The address field reads the same command
+    expect(parseCurl(command).request).toMatchObject({
+      method,
+      url,
+      body: { kind: 'json', text },
+    });
+  });
+});
+
+describe('api-diff', () => {
+  const compare = (a: string, b: string) =>
+    findDifferentFields(JSON.parse(a), JSON.parse(b));
+
+  it('finds the differences of the example', () => {
+    const [a, b, paths, valuesA, valuesB] = valuesOf('apiDiff');
+    const fields = compare(a, b);
+    const column = (texts: string[]) => texts.join('\n');
+    expect(column(fields.map(({ path }) => path))).toBe(paths);
+    expect(column(fields.map(({ valueA }) => formatDiffValue(valueA)))).toBe(
+      valuesA
+    );
+    expect(column(fields.map(({ valueB }) => formatDiffValue(valueB)))).toBe(
+      valuesB
+    );
+  });
+
+  it('compares lists by position', () => {
+    expect(compare('[1,2,3]', '[0,1,2,3]')).toHaveLength(4);
+    expect(compare('[1,2,3]', '[1,2,3,4]')).toHaveLength(1);
+  });
+});
+
+describe('api-burst-test', () => {
+  it('calculates the values of the example', () => {
+    const [times, ...results] = valuesOf('apiBurstTest');
+    const { avg, p50, p95 } = calculateLatencyMetrics(
+      times.replace(' ms', '').split(', ').map(Number)
+    );
+    expect([avg, p50, p95].map((value) => `${Math.round(value)} ms`)).toEqual(
+      results
+    );
+  });
+
+  it('has the limits that the help names', () => {
+    expect(HARD_LIMITS).toMatchObject({
+      MAX_CONCURRENCY_HTTP1: 6,
+      MAX_CONCURRENCY_HTTP2: 50,
+      MAX_TOTAL_REQUESTS: 10_000,
+      MAX_DURATION_MS: 60_000,
+      MAX_QPS: 1000,
+    });
   });
 });
 

@@ -45,6 +45,10 @@ const toolsWithHelp = [
   '/jwt-decoder',
   '/jwt-encoder',
   '/string-length',
+  '/curl',
+  '/api-tester',
+  '/api-diff',
+  '/api-burst-test',
 ];
 
 describe('page list', () => {
@@ -487,7 +491,8 @@ it('has one small file per tool and language for the running app', () => {
       .sort()
   );
   for (const name of names) {
-    const hasHelp = toolsWithHelp.some((path) => name.endsWith(`${path}.json`));
+    const tool = tools.find(({ id }) => name.endsWith(`/${id}.json`))!;
+    const hasHelp = toolsWithHelp.includes(tool.path);
     expect('help' in JSON.parse(files[name]), name).toBe(hasHelp);
     expect(new Blob([files[name]]).size, name).toBeLessThan(
       hasHelp ? 6000 : 2500

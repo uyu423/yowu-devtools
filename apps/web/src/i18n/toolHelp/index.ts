@@ -8,8 +8,12 @@
 import type { LocaleCode } from '../../lib/constants';
 import type { ToolHelp, ToolHelpTitles } from '../../lib/toolInfo';
 import type { ToolKey } from '../staticPages';
+import { apiBurstTestHelp } from './apiBurstTest';
+import { apiDiffHelp } from './apiDiff';
+import { apiTesterHelp } from './apiTester';
 import { base64Help } from './base64';
 import { cronHelp } from './cron';
+import { curlHelp } from './curl';
 import { diffHelp } from './diff';
 import { hashHelp } from './hash';
 import { jsonHelp } from './json';
@@ -42,6 +46,10 @@ export const TOOL_HELP: Partial<
   jwtDecoder: jwtDecoderHelp,
   jwtEncoder: jwtEncoderHelp,
   stringLength: stringLengthHelp,
+  curl: curlHelp,
+  apiTester: apiTesterHelp,
+  apiDiff: apiDiffHelp,
+  apiBurstTest: apiBurstTestHelp,
 };
 
 export const TOOL_HELP_TITLES: Record<LocaleCode, ToolHelpTitles> = {
