@@ -1,11 +1,13 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
 import { regexTool } from '.';
+import { TIME_LIMIT_MS } from './searchClient';
 
 interface Highlight {
   from: number;
@@ -71,6 +73,9 @@ const matches = () =>
     return `${info.nextElementSibling!.textContent}@${index}`;
   });
 const noMatches = () => screen.queryByText(/^No matches found/);
+/** With fake timers; also lets the worker answer */
+const wait = (ms: number) =>
+  act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const patternInput = () =>
   screen.getByPlaceholderText<HTMLInputElement>(
     'Enter regular expression pattern...'
@@ -97,6 +102,7 @@ const marks = () =>
   ]);
 
 beforeEach(() => {
+  stubRegexWorker();
   vi.spyOn(toast, 'success');
 });
 
@@ -125,10 +131,10 @@ describe('flags', () => {
     ['a later position with y', 'a', 'y', 'ba'],
     ['another letter case without i', 'A', '', 'a'],
   ])('does not match %s', async (_name, pattern, flags, text) => {
-    const exec = vi.spyOn(RegExp.prototype, 'exec');
     open(pattern, flags, text);
-    await waitFor(() => expect(exec).toHaveBeenCalledWith(text));
-    expect(noMatches()).toBeTruthy();
+    // Not claimed before the search has ended
+    expect(noMatches()).toBeNull();
+    await waitFor(() => expect(noMatches()).toBeTruthy());
     expect(matches()).toEqual([]);
   });
 
@@ -160,7 +166,8 @@ describe('flags', () => {
       })
     );
     open('a', 'gdv', 'aa');
-    expect(screen.queryByLabelText('d')).toBeNull();
+    // Only the worker can tell
+    await waitFor(() => expect(screen.queryByLabelText('d')).toBeNull());
     expect(screen.queryByLabelText('v')).toBeNull();
     expect(screen.getByLabelText('y')).toBeTruthy();
     await waitFor(() => expect(matches()).toEqual(['a@0', 'a@1']));
@@ -351,33 +358,44 @@ describe('invalid patterns', () => {
     expect(screen.queryByText(/^Invalid regular/)).toBeNull();
   });
 
-  it('hides the error before the next search and keeps matches until it is done', () => {
+  it('hides the error with the next change and shows older matches as such', async () => {
     vi.useFakeTimers();
-    const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
     const type = (value: string) =>
       fireEvent.change(patternInput(), { target: { value } });
     const error = () => screen.queryByText(/^Invalid regular/);
-    open('(a', '', 'ba');
-    wait(100);
+    const row = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: /^Match #1/ });
+    open('(a', '', 'ba', { replacementEnabled: true, replacement: 'x' });
+    await wait(0);
     expect(error()).toBeTruthy();
 
-    // 200 ms until typing counts as finished and 100 ms until the search starts
+    // 200 ms until typing counts as finished
     type('a');
-    wait(200);
     expect(error()).toBeNull();
     expect(matches()).toEqual([]);
-    wait(100);
+    expect(noMatches()).toBeNull();
+    await wait(200);
     expect(matches()).toEqual(['a@1']);
+    expect(row().disabled).toBe(false);
+    expect(marks()).toEqual([['a', 'yellow']]);
+    expect(replaced()).toBe('bx');
+    expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(false);
 
     type('b');
-    wait(200);
+    await wait(199);
     expect(matches()).toEqual(['a@1']);
-    wait(100);
+    expect(row().disabled).toBe(true);
+    expect(screen.getByText('Matches')).toBeTruthy();
+    expect(marks()).toEqual([]);
+    expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(true);
+    await wait(1);
     expect(matches()).toEqual(['b@0']);
+    expect(screen.getByText('Matches (1)')).toBeTruthy();
+    expect(replaced()).toBe('xa');
 
     type('');
-    wait(200);
     expect(matches()).toEqual([]);
+    expect(noMatches()).toBeTruthy();
   });
 
   it('clears the results with the text', async () => {
@@ -388,7 +406,135 @@ describe('invalid patterns', () => {
   });
 });
 
+describe('slow patterns', () => {
+  const SLOW = '^(a+)+$';
+  const TEXT = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!';
+  const stopped = () =>
+    screen.queryByText('The search was stopped after 2 seconds.');
+  const retry = () => screen.getByRole('button', { name: 'Try again' });
+  const stored = () =>
+    JSON.parse(localStorage.getItem(buildToolStateKey('regex'))!).state;
+  const processing = () => screen.queryAllByText('Processing...').length;
+
+  /** The pattern never ends, as long as `isSlow` is not changed */
+  function openSlow(text = TEXT) {
+    vi.useFakeTimers();
+    const engine = { isSlow: true };
+    const workers = stubRegexWorker(
+      ({ pattern }) => pattern === SLOW && engine.isSlow
+    );
+    open(SLOW, '', text);
+    return { engine, workers };
+  }
+
+  it('are stopped with the reason, and the pattern stays', async () => {
+    const { workers } = openSlow();
+    await wait(TIME_LIMIT_MS - 1);
+    expect(processing()).toBe(1);
+    expect(stopped()).toBeNull();
+    expect(noMatches()).toBeNull();
+    await wait(1);
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /stopped after 2 seconds.*repetition inside a repetition.*for example a\+/
+    );
+    expect(processing()).toBe(0);
+    expect(noMatches()).toBeNull();
+    expect(workers.map(({ isTerminated }) => isTerminated)).toEqual([true, false]);
+    expect(patternInput().value).toBe(SLOW);
+    expect(stored()).toMatchObject({ pattern: SLOW, text: TEXT });
+    // The explanation of the syntax does not depend on the search
+    expect(screen.getByRole('button', { name: /^Pattern Features/ })).toBeTruthy();
+  });
+
+  it('are searched again after a change, without pressing anything', async () => {
+    const { workers } = openSlow();
+    await wait(500);
+    fireEvent.change(patternInput(), { target: { value: '^a+' } });
+    expect(stored().pattern).toBe('^a+');
+    await wait(200);
+    // Did not wait for the end of the slow one
+    expect(matches()).toEqual([`${'a'.repeat(30)}@0`]);
+    expect(workers[0].isTerminated).toBe(true);
+
+    fireEvent.change(patternInput(), { target: { value: SLOW } });
+    await wait(200);
+    await wait(TIME_LIMIT_MS);
+    expect(stopped()).toBeTruthy();
+    fireEvent.change(textInput(), { target: { value: 'b' } });
+    expect(stopped()).toBeNull();
+    fireEvent.change(patternInput(), { target: { value: 'b' } });
+    await wait(200);
+    expect(matches()).toEqual(['b@0']);
+  });
+
+  it('can be tried again, with the message until there is a result', async () => {
+    // Short enough to end in the thread of the test
+    const { engine } = openSlow('aaa');
+    await wait(TIME_LIMIT_MS);
+    fireEvent.click(retry());
+    expect(retry().getAttribute('aria-busy')).toBe('true');
+    expect(stopped()).toBeTruthy();
+    await wait(TIME_LIMIT_MS);
+    expect(retry().getAttribute('aria-busy')).toBeNull();
+
+    engine.isSlow = false;
+    fireEvent.click(retry());
+    await wait(0);
+    expect(stopped()).toBeNull();
+    expect(matches()).toEqual(['aaa@0']);
+  });
+
+  it('end with the tool', async () => {
+    const { workers } = openSlow();
+    await wait(100);
+    cleanup();
+    await wait(TIME_LIMIT_MS);
+    expect(workers.map(({ isTerminated }) => isTerminated)).toEqual([true]);
+  });
+
+  it('are not tried without workers', async () => {
+    vi.stubGlobal('Worker', undefined);
+    const { user } = open('a', '', 'a');
+    expect(
+      await screen.findByText('This browser cannot run the search in the background.')
+    ).toBeTruthy();
+    expect(matches()).toEqual([]);
+    expect(noMatches()).toBeNull();
+    stubRegexWorker();
+    await user.click(retry());
+    await waitFor(() => expect(matches()).toEqual(['a@0']));
+  });
+
+  it('say that the worker broke down', async () => {
+    const { workers } = openSlow();
+    await wait(0);
+    act(() => void workers[0].dispatchEvent(new Event('error')));
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Background processing stopped unexpectedly. Please try again.'
+    );
+  });
+});
+
+it('shortens a very long match in the list, not its length', async () => {
+  open('(?<all>.+)', '', 'x'.repeat(5000));
+  const info = await screen.findByText('Match #1 at index 0 (length: 5000)');
+  const shown = `${'x'.repeat(2000)}…`;
+  expect(info.nextElementSibling!.textContent).toBe(shown);
+  expect(screen.getByText(`Groups: $1=${shown}`)).toBeTruthy();
+  expect(marks()).toEqual([['x'.repeat(5000), 'yellow']]);
+});
+
 describe('replacement', () => {
+  it('says that a result is too long, next to the matches', async () => {
+    open('a', 'g', 'a'.repeat(5000), {
+      replacementEnabled: true,
+      replacement: "$'",
+    });
+    expect(await screen.findByPlaceholderText(/^The result is too long/)).toBeTruthy();
+    expect(replaced()).toBe('');
+    expect(screen.getByText('Matches (1000)')).toBeTruthy();
+  });
+
   it.each([
     ['the first match without g', 'a', '', 'banana', 'o', 'bonana'],
     ['every match with g', 'a', 'g', 'banana', 'o', 'bonono'],
@@ -503,6 +649,8 @@ describe('presets', () => {
 describe('pattern features', () => {
   const summary = () =>
     screen.queryByRole('button', { name: /^Pattern Features/ });
+  const searched = () =>
+    waitFor(() => expect(matches().length > 0 || noMatches()).toBeTruthy());
 
   it('explains the syntax and flags in use', async () => {
     const { user } = open(
@@ -510,6 +658,7 @@ describe('pattern features', () => {
       'giu',
       'x'
     );
+    await searched();
     expect(screen.queryByText('Character Classes')).toBeNull();
     await user.click(summary()!);
     for (const text of [
@@ -545,12 +694,22 @@ describe('pattern features', () => {
     ['[\\]^]$', false, true],
   ])('lists the anchors of %s', async (pattern, start, end) => {
     const { user } = open(pattern, '', 'x');
+    await searched();
     // "abc" uses no syntax to explain
     const button = summary();
     expect(button !== null).toBe(pattern !== 'abc');
     if (button) await user.click(button);
     expect(screen.queryByText('Start of String') !== null).toBe(start);
     expect(screen.queryByText('End of String') !== null).toBe(end);
+  });
+
+  it('needs no text, and stays open while the pattern changes', async () => {
+    const { user } = open('\\d', '', '');
+    await searched();
+    await user.click(summary()!);
+    fireEvent.change(patternInput(), { target: { value: '\\d+' } });
+    expect(await screen.findByText('One or More')).toBeTruthy();
+    expect(screen.getByText('Digit')).toBeTruthy();
   });
 
   it('is empty without a pattern', () => {

@@ -60,9 +60,9 @@ export const regexHelp: Record<LocaleCode, ToolHelp> = {
           'Without flags they mean the start and the end of the whole text. The flag m applies them to every line. The dot does not match line breaks unless you turn on s.',
       },
       {
-        question: 'Why does the page stop responding?',
+        question: 'Why was my search stopped?',
         answer:
-          'Some expressions need an extreme number of attempts, for example nested repetitions such as (a+)+$ on a long text that does not match. The search has no time limit here, so the page can freeze. Such an expression is a risk in your program too; write it without the nested repetition.',
+          'After 2 seconds the tool stops a search, so that the page stays usable. Some expressions need an extreme number of attempts: with a repetition inside a repetition, such as ^(a+)+$, each further character of a text that does not match doubles the time. Write it without the nesting: ^a+$ finds the same. Change the pattern or the text to search again, or press “Try again”. Fix such an expression in your program too, where nothing may stop it.',
       },
       {
         question: 'What happens to my input?',
@@ -117,9 +117,9 @@ export const regexHelp: Record<LocaleCode, ToolHelp> = {
           '플래그가 없으면 전체 텍스트의 시작과 끝을 뜻합니다. m 플래그를 켜면 줄마다 적용됩니다. 점(.)은 s 플래그를 켜야 줄바꿈에도 매치됩니다.',
       },
       {
-        question: '페이지가 왜 멈추나요?',
+        question: '검색이 왜 중단되었나요?',
         answer:
-          '일부 표현식은 시도 횟수가 폭발적으로 늘어납니다. (a+)+$처럼 반복 안에 반복이 있는 표현식을 매치되지 않는 긴 텍스트에 적용할 때가 그렇습니다. 여기서는 검색에 시간 제한이 없어 페이지가 멈출 수 있습니다. 실제 프로그램에서도 위험하니 반복이 겹치지 않게 고쳐 쓰세요.',
+          '페이지를 계속 쓸 수 있도록 2초가 지나면 검색을 중단합니다. 일부 표현식은 시도 횟수가 폭발적으로 늘어납니다. ^(a+)+$처럼 반복 안에 반복이 있으면 매치되지 않는 텍스트가 한 글자 길어질 때마다 시간이 두 배가 됩니다. 반복이 겹치지 않게 고쳐 쓰세요. ^a+$로도 같은 결과를 찾습니다. 패턴이나 텍스트를 바꾸면 다시 검색하고, ‘다시 시도’를 눌러도 됩니다. 실제 프로그램에는 이런 제한이 없을 수 있으니 그곳의 표현식도 고치세요.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -174,9 +174,9 @@ export const regexHelp: Record<LocaleCode, ToolHelp> = {
           'フラグがないと、テキスト全体の先頭と末尾を表します。フラグmをオンにすると各行に適用されます。ドット(.)が改行にマッチするのは、フラグsをオンにしたときだけです。',
       },
       {
-        question: 'ページが固まるのはなぜですか？',
+        question: '検索が中断されたのはなぜですか？',
         answer:
-          '一部の正規表現は試行回数が爆発的に増えます。たとえば(a+)+$のように繰り返しが入れ子になった表現を、マッチしない長いテキストに使った場合です。ここでは検索に時間制限がないため、ページが固まることがあります。実際のプログラムでも危険なので、入れ子のない形に書き直してください。',
+          'ページを使い続けられるように、2秒を超えた検索は中断します。一部の正規表現は試行回数が爆発的に増えます。^(a+)+$のように繰り返しが入れ子になっていると、マッチしないテキストが1文字長くなるたびに時間が2倍になります。入れ子のない形に書き直してください。^a+$でも同じものが見つかります。パターンかテキストを変えると再び検索します。「もう一度試す」も使えます。実際のプログラムには制限がないこともあるので、そちらの表現も直してください。',
       },
       {
         question: '入力した内容はどう扱われますか？',
@@ -231,9 +231,9 @@ export const regexHelp: Record<LocaleCode, ToolHelp> = {
           '没有标志时，它们表示整个文本的开头和结尾。打开标志m后才对每一行生效。点号(.)只有在打开标志s后才匹配换行。',
       },
       {
-        question: '为什么页面会卡住？',
+        question: '为什么搜索被中止了？',
         answer:
-          '有些表达式需要的尝试次数会急剧增加，例如把(a+)+$这种嵌套重复用在不匹配的长文本上。这里的搜索没有时间限制，页面可能会卡住。这样的表达式在您的程序中同样有风险，请改写成没有嵌套重复的形式。',
+          '为了让页面保持可用，搜索超过2秒就会中止。有些表达式需要的尝试次数会急剧增加：像^(a+)+$这样重复中嵌套重复时，不匹配的文本每多一个字符，时间就会翻倍。请改写成没有嵌套的形式，^a+$的查找结果相同。修改模式或文本后会重新搜索，也可以点击“重试”。您的程序可能没有这种限制，请同样修正其中的表达式。',
       },
       {
         question: '我输入的内容会怎样处理？',
@@ -288,9 +288,9 @@ export const regexHelp: Record<LocaleCode, ToolHelp> = {
           'Sin flags indican el principio y el final de todo el texto. El flag m los aplica a cada línea. El punto no coincide con los saltos de línea si no activas s.',
       },
       {
-        question: '¿Por qué la página deja de responder?',
+        question: '¿Por qué se detuvo mi búsqueda?',
         answer:
-          'Algunas expresiones necesitan una cantidad enorme de intentos, por ejemplo repeticiones anidadas como (a+)+$ en un texto largo que no coincide. Aquí la búsqueda no tiene límite de tiempo, así que la página puede bloquearse. Esa expresión también es un riesgo en tu programa; escríbela sin la repetición anidada.',
+          'La herramienta detiene una búsqueda después de 2 segundos para que la página siga funcionando. Algunas expresiones necesitan una cantidad enorme de intentos: con una repetición dentro de otra, como ^(a+)+$, cada carácter más de un texto que no coincide duplica el tiempo. Escríbela sin anidar: ^a+$ encuentra lo mismo. Cambia el patrón o el texto para buscar de nuevo, o pulsa «Intentar de nuevo». Corrige esa expresión también en tu programa, donde quizá nada la detenga.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components */
+ 
 import React, { useMemo, useRef, useCallback, useState } from 'react';
 import type { ToolModule } from '@/tools/types';
 import { Globe, RefreshCw } from 'lucide-react';
