@@ -14,7 +14,9 @@ Adapted from vercel-labs/agent-skills at 18e8440 (MIT) and the React documentati
 - Keep an asynchronous result together with its input and show it only while both match, as `hash/useDigest.ts` does with `finished.request === request`. A result of an older input must never appear as current.
 - Reset a component with `key={id}`, not with an effect that clears its state.
 - Use the functional update if the next state depends on the previous one, always after an `await`. The updater only calculates: no storage, no other setter, no analytics in it.
-- One user action makes one `updateState` call. Two calls write the storage twice.
+- One user action makes one `updateState` call.
+- Tool state lives in `src/lib/toolStateStore.ts`, outside of React. Only an action of the user calls `updateState`; opening content never writes.
+- Updates of an external store are always synchronous, so `startTransition` has no effect on them. Use `useDeferredValue` for the expensive result.
 - Pass a function to `useState` if the initial value is expensive or reads storage.
 - Keep values that no render shows (timers, drag start, last request) in a ref. Do not read or write refs while rendering.
 - Copy before sorting: `toSorted()` or `[...items].sort()`, never `sort()` on props or state.
@@ -24,7 +26,7 @@ Adapted from vercel-labs/agent-skills at 18e8440 (MIT) and the React documentati
 - An effect synchronises with something outside React: a listener, timer, worker, observer, `document`, object URL. If you cannot name it, do not write the effect.
 - Work caused by an action belongs in the handler of the action: saving, requests, opening a dialog, toasts, analytics.
 - Never save on mount. An effect that writes back what it has just read deletes data it could not parse and overwrites a second tab.
-- Read an external store with `useSyncExternalStore`, as `TabVisibilityWarning` does. This includes `matchMedia` and values shared through storage.
+- Read an external store with `useSyncExternalStore`, as `TabVisibilityWarning` does. This includes `matchMedia` and values shared through storage: for those use `useStoredValue` or `safeLocalStorage.subscribe`.
 - Every effect cleans up: listeners, timers, workers, `URL.revokeObjectURL`, requests (`useAbortOnLeave`).
 - List all dependencies. Read the latest `t`, callback or state inside a listener with `useEffectEvent`, as `useDialog` does, instead of disabling the lint rule. Call the event function only from effects and do not pass it on.
 - Depend on primitive values (`file?.name`, `isOpen`), not on objects created in each render. One effect has one purpose.
