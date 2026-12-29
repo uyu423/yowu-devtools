@@ -4,6 +4,17 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.16.1 (December 2026) - Ads Out of the Way
+
+- ✨ The ad of a tool no longer stands between input and result (#66). It follows below, with more distance to buttons and fields
+- ✨ Long results scroll inside their panel, so that the page below does not move
+- 🔧 The ad is labelled "Advertisement" in all five languages, and its space is reserved before it loads. The text about revenue is gone
+- 🔧 **Time Converter**: the basic formats are in two columns, in a box of their own
+- 🔧 **JWT Decoder and Encoder, URL Parser**: parts that belong together stand side by side on large screens
+- 🐛 Local and test builds no longer load Google AdSense
+
+---
+
 ## v1.16.0 (December 2026) - New Home Page and Sidebar
 
 ### Home Page
