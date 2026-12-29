@@ -2,9 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { compressToEncodedURIComponent } from 'lz-string';
 import { describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
-import { DEFAULT_STATE } from '../constants';
+import { DEFAULT_STATE } from '../state';
 import type { ApiDiffState } from '../types';
-import { decodeShare, encodeShare, useHistory } from '.';
+import { decodeShare, encodeShare, useHistory } from './useHistory';
 
 const KEY = STORAGE_KEYS.apiDiff.history;
 const state = (overrides: Partial<ApiDiffState> = {}): ApiDiffState => ({
@@ -19,7 +19,7 @@ const state = (overrides: Partial<ApiDiffState> = {}): ApiDiffState => ({
 const stored = () => JSON.parse(localStorage.getItem(KEY)!);
 
 describe('encodeShare and decodeShare', () => {
-  it('round-trips the request and leaves out blank rows and responses', () => {
+  it('round-trips the request and leaves out blank rows', () => {
     const decoded = decodeShare(
       encodeShare(
         state({
@@ -33,14 +33,6 @@ describe('encodeShare and decodeShare', () => {
             { id: '3', key: '', value: 'only value' },
             { id: '4', key: '', value: '' },
           ],
-          responseA: {
-            ok: true,
-            status: 200,
-            elapsedMs: 1,
-            sizeBytes: 1,
-            headers: {},
-            rawBody: 'secret',
-          },
         })
       )
     );

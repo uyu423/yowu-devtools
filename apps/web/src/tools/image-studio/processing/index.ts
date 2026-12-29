@@ -28,9 +28,7 @@ export {
   loadImage,
   createCanvas,
   canvasToBlob,
-  downloadBlob,
   getMimeType,
   getFileExtension,
-  formatFileSize,
 } from './utils';
 

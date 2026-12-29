@@ -129,7 +129,7 @@ describe('ShareModal', () => {
 
   it('falls back to the default limit when no lengths are given', () => {
     renderModal({ isUrlTooLong: true });
-    expect(screen.getByText(/0 characters, max 8000/)).toBeTruthy();
+    expect(screen.getByText(/0 characters, max 8,000/)).toBeTruthy();
   });
 
   it('is a named dialog with a named close button', async () => {

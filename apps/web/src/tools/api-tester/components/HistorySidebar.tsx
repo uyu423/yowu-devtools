@@ -1,17 +1,15 @@
-/**
- * HistorySidebar - Request history and favorites of API Tester
- */
-
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Clock, Pencil, Star, Trash2, X } from 'lucide-react';
 import { HistoryDrawer, HistoryRow } from '@/components/common/HistoryDrawer';
-import { Badge, type Tone } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { Menu } from '@/components/ui/Menu';
 import { MethodBadge } from '@/components/ui/MethodBadge';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatAge, formatDuration } from '@/lib/format';
+import { getStatusTone } from '@/lib/http/status';
 import type { HistoryItem } from '../types';
 
 interface HistorySidebarProps {
@@ -27,13 +25,6 @@ interface HistorySidebarProps {
   onToggle: () => void;
 }
 
-const getStatusTone = (status: number): Tone => {
-  if (status >= 500) return 'danger';
-  if (status >= 400) return 'warning';
-  if (status >= 300) return 'info';
-  return status >= 200 ? 'success' : 'neutral';
-};
-
 /**
  * Extract path from URL for display
  */
@@ -44,27 +35,6 @@ const getUrlPath = (url: string): string => {
   } catch {
     return url;
   }
-};
-
-/**
- * Format timestamp to relative time
- */
-const formatRelativeTime = (
-  timestamp: number,
-  t: (key: string) => string,
-  locale: string
-): string => {
-  const now = Date.now();
-  const diff = now - timestamp;
-  const ago = (key: string, unit: number) =>
-    t(`tool.apiTester.${key}`).replace('{n}', String(Math.floor(diff / unit)));
-
-  if (diff < 60000) return t('tool.apiTester.justNow');
-  if (diff < 3600000) return ago('minutesAgo', 60000);
-  if (diff < 86400000) return ago('hoursAgo', 3600000);
-  if (diff < 604800000) return ago('daysAgo', 86400000);
-
-  return new Date(timestamp).toLocaleDateString(locale);
 };
 
 interface RenameFormProps {
@@ -108,7 +78,8 @@ const RenameForm = ({ name, onSave, onCancel }: RenameFormProps) => {
   );
 };
 
-export const HistorySidebar: React.FC<HistorySidebarProps> = ({
+/** Request history and favorites */
+export function HistorySidebar({
   history,
   favorites,
   onSelect,
@@ -118,7 +89,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
   onRename,
   isOpen,
   onToggle,
-}) => {
+}: HistorySidebarProps) {
   const { t, locale } = useI18n();
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -215,11 +186,11 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         </span>
         <span className="mt-0.5 flex items-center gap-2 text-xs text-muted">
           {item.response?.timingMs !== undefined && (
-            <span>{item.response.timingMs}ms</span>
+            <span>{formatDuration(item.response.timingMs, locale)}</span>
           )}
           <span className="flex items-center gap-1">
             <Clock aria-hidden className="size-3" />
-            {formatRelativeTime(item.timestamp, t, locale)}
+            {formatAge(item.timestamp, locale)}
           </span>
         </span>
       </HistoryRow>
@@ -282,6 +253,4 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
       </div>
     </HistoryDrawer>
   );
-};
-
-export default HistorySidebar;
+}

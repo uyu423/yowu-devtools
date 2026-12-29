@@ -207,7 +207,7 @@ describe('parseCurl: cookies', () => {
     expect(warnings).toEqual([
       {
         code: 'UNSUPPORTED_COOKIE_FILE',
-        message: expect.stringContaining(file.replaceAll("'", '')),
+        value: file.replaceAll("'", ''),
       },
     ]);
   });
@@ -274,7 +274,7 @@ describe('parseCurl: body', () => {
     expect(result.warnings).toEqual([
       {
         code: 'UNSUPPORTED_DATA_FILE',
-        message: expect.stringContaining('@body.json'),
+        value: '@body.json',
       },
     ]);
   });

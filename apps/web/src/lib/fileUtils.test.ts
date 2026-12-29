@@ -1,18 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFileSize, getFileExtension, getMimeType } from './fileUtils';
-
-describe('formatFileSize', () => {
-  it.each([
-    [0, 'en-US', '0 byte'],
-    [1023, 'en-US', '1,023 byte'],
-    [1024, 'en-US', '1 kB'],
-    [1536 * 1024, 'en-US', '1.5 MB'],
-    [1536 * 1024, 'es-ES', '1,5 MB'],
-  ])('%i bytes in %s -> %s', (bytes, locale, expected) => {
-    // Some languages put a no-break space before the unit
-    expect(formatFileSize(bytes, locale).replace(/\s/, ' ')).toBe(expected);
-  });
-});
+import { getFileExtension, getMimeType } from './fileUtils';
 
 describe('getFileExtension', () => {
   it.each([

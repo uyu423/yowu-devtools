@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { PresetImportResult } from '@/components/common/PresetDialog';
 import { renderApp } from '@/test/renderApp';
-import { DomainPresetModal } from '.';
+import { DomainPresetModal } from './DomainPresetModal';
 
 const presets = [
   { id: '1', title: 'Production', domain: 'https://api.dev' },

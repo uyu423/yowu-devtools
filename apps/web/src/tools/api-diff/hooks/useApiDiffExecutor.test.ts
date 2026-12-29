@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { RequestSpec, ResponseSpec } from '@yowu-devtools/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_STATE } from '../constants';
+import { DEFAULT_STATE } from '../state';
 import type { ApiDiffState } from '../types';
-import { useApiDiffExecutor } from '.';
+import { useApiDiffExecutor, type Responses } from './useApiDiffExecutor';
 
 const state = (overrides: Partial<ApiDiffState> = {}): ApiDiffState => ({
   ...DEFAULT_STATE,
@@ -58,14 +58,17 @@ function installExtension({ granted = true, grantOnRequest = false, respond }: B
 async function setup(status: 'connected' | 'not-installed') {
   const view = renderHook(() => useApiDiffExecutor());
   await waitFor(() => expect(view.result.current.extensionStatus).toBe(status));
-  const run = async (s = state(), force?: boolean) => {
-    let responses!: Awaited<ReturnType<typeof view.result.current.executeRequests>>;
+  const usesExtension = () => status === 'connected';
+  const start = (s = state()) => view.result.current.executeRequests(s, usesExtension);
+  const run = async (s = state(), viaExtension: (domain: string) => boolean = usesExtension) => {
+    let responses: Responses | null = null;
     await act(async () => {
-      responses = await view.result.current.executeRequests(s, force);
+      responses = await view.result.current.executeRequests(s, viaExtension);
     });
-    return responses;
+    expect(view.result.current.responses).toEqual(responses);
+    return responses as unknown as Responses;
   };
-  return { ...view, run };
+  return { ...view, run, start };
 }
 
 beforeEach(() => {
@@ -74,7 +77,7 @@ beforeEach(() => {
 });
 
 describe('direct requests', () => {
-  it('sends the same request to both domains and parses each response', async () => {
+  it('sends the same request to both domains and reads each response', async () => {
     const fetchMock = vi.fn<FetchMock>(async (url) =>
       url.startsWith('https://a.dev/')
         ? new Response('{"이름":1}', { status: 200, headers: { 'X-From': 'a' } })
@@ -110,12 +113,10 @@ describe('direct requests', () => {
       status: 200,
       sizeBytes: 12, // two Korean letters take three bytes each
       rawBody: '{"이름":1}',
-      parsedJson: { 이름: 1 },
       method: 'direct',
     });
     expect(responseA.headers['x-from']).toBe('a');
     expect(responseB).toMatchObject({ ok: false, status: 503, rawBody: 'not json' });
-    expect(responseB.parsedJson).toBeUndefined();
     expect(result.current.isLoading).toBe(false);
   });
 
@@ -180,22 +181,21 @@ describe('direct requests', () => {
     vi.stubGlobal('fetch', (url: string, { signal }: { signal: AbortSignal }) =>
       url.startsWith('https://a.dev/') ? slow(signal) : Promise.resolve(new Response('{}'))
     );
-    const { result } = await setup('not-installed');
+    const { start } = await setup('not-installed');
     vi.useFakeTimers();
     let settled = false;
-    let pending!: ReturnType<typeof result.current.executeRequests>;
+    let pending!: ReturnType<typeof start>;
     act(() => {
-      pending = result.current.executeRequests(state());
+      pending = start();
       void pending.then(() => (settled = true));
     });
     await act(() => vi.advanceTimersByTimeAsync(9_999));
     expect(settled).toBe(false);
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(settled).toBe(true);
-    const { responseA, responseB, cancelled } = await pending;
+    const { responseA, responseB } = (await pending)!;
     expect(responseA).toMatchObject({ ok: false, status: null, error: { code: 'TIMEOUT' } });
     expect(responseB).toMatchObject({ ok: true, status: 200 });
-    expect(cancelled).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -211,9 +211,9 @@ describe('direct requests', () => {
           );
         })
     );
-    const { result } = await setup('not-installed');
-    let pending!: ReturnType<typeof result.current.executeRequests>;
-    act(() => void (pending = result.current.executeRequests(state())));
+    const { result, start } = await setup('not-installed');
+    let pending!: ReturnType<typeof start>;
+    act(() => void (pending = start()));
     expect(result.current.isLoading).toBe(true);
     await act(async () => {
       result.current.cancelRequests();
@@ -221,10 +221,25 @@ describe('direct requests', () => {
     });
     expect(signals.map((s) => s.aborted)).toEqual([true, true]);
     expect(result.current.isLoading).toBe(false);
-    const { responseA, responseB, cancelled } = await pending;
-    expect(cancelled).toBe(true);
-    expect(responseA.error?.code).toBe('CANCELLED');
-    expect([responseA.ok, responseB.ok, responseA.rawBody]).toEqual([false, false, null]);
+    expect(await pending).toBeNull();
+    expect(result.current.responses).toBeNull();
+  });
+
+  it('forgets the responses, and with them a request that is still running', async () => {
+    vi.stubGlobal('fetch', async () => new Response('{}'));
+    const { result, run, start } = await setup('not-installed');
+    await run();
+    act(() => result.current.clearResponses());
+    expect(result.current.responses).toBeNull();
+
+    let pending!: ReturnType<typeof start>;
+    await act(async () => {
+      pending = start();
+      result.current.clearResponses();
+      await pending;
+    });
+    expect(await pending).toBeNull();
+    expect(result.current).toMatchObject({ responses: null, isLoading: false });
   });
 });
 
@@ -247,8 +262,7 @@ describe('extension requests', () => {
         body: '{"x":1}',
         headers: [{ id: '1', key: 'X-Id', value: '7' }],
         includeCookies: true,
-      }),
-      true
+      })
     );
     expect(fetchMock).not.toHaveBeenCalled();
     expect(specs().map((s) => s.url)).toEqual(['https://a.dev/users', 'https://b.dev/users']);
@@ -266,10 +280,23 @@ describe('extension requests', () => {
       status: 200,
       elapsedMs: 42,
       headers: { server: 'x' },
-      parsedJson: { url: 'https://a.dev/users' },
+      rawBody: '{"url":"https://a.dev/users"}',
       method: 'extension',
     });
-    expect(responseB.parsedJson).toEqual({ url: 'https://b.dev/users' });
+    expect(responseB.rawBody).toBe('{"url":"https://b.dev/users"}');
+  });
+
+  it('decides for each domain whether to use the extension', async () => {
+    const fetchMock = vi.fn<FetchMock>(async () => new Response('"direct"'));
+    vi.stubGlobal('fetch', fetchMock);
+    const { specs } = installExtension({
+      respond: () => ({ status: 200, body: { kind: 'text', data: '"extension"' } }),
+    });
+    const { run } = await setup('connected');
+    const { responseA, responseB } = await run(state(), (domain) => domain === 'https://b.dev');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['https://a.dev/users']);
+    expect(specs().map((s) => s.url)).toEqual(['https://b.dev/users']);
+    expect([responseA.method, responseB.method]).toEqual(['direct', 'extension']);
   });
 
   it('decodes base64 bodies and tolerates an empty response', async () => {
@@ -283,7 +310,6 @@ describe('extension requests', () => {
     const { responseA, responseB } = await run(state({ body: 'ignored for GET' }));
     expect(specs()[0].body).toEqual({ kind: 'none' });
     expect(responseA).toMatchObject({ rawBody: 'plain text', sizeBytes: 10 });
-    expect(responseA.parsedJson).toBeUndefined();
     expect(responseB).toMatchObject({ ok: true, status: 204, headers: {} });
   });
 
@@ -295,7 +321,6 @@ describe('extension requests', () => {
     const { run } = await setup('connected');
     const { responseA } = await run();
     expect(responseA.rawBody).toBe('{"이름":"é"}');
-    expect(responseA.parsedJson).toEqual({ 이름: 'é' });
     expect(responseA.sizeBytes).toBe(15);
   });
 
@@ -307,7 +332,7 @@ describe('extension requests', () => {
     });
     const { run } = await setup('connected');
     const { responseA } = await run();
-    expect(responseA.parsedJson).toBe(1);
+    expect(responseA.rawBody).toBe('1');
     const asked = messages.filter((m) => m.type === 'REQUEST_PERMISSION').map((m) => m.payload);
     expect(asked).toEqual([{ origin: 'https://a.dev' }, { origin: 'https://b.dev' }]);
   });
@@ -372,16 +397,14 @@ describe('extension requests', () => {
       // Never answers the requests themselves
       send(id, message, message.type === 'EXECUTE_REQUEST' ? () => {} : reply);
     const view = await setup('connected');
-    let pending!: ReturnType<typeof view.result.current.executeRequests>;
-    act(() => void (pending = view.result.current.executeRequests(state())));
+    let pending!: ReturnType<typeof view.start>;
+    act(() => void (pending = view.start()));
     await waitFor(() => expect(specs()).toHaveLength(2));
     await act(async () => {
       stop(view);
       await pending;
     });
-    const { cancelled, responseA, responseB } = await pending;
-    expect(cancelled).toBe(true);
-    expect([responseA.error?.code, responseB.error?.code]).toEqual(['CANCELLED', 'CANCELLED']);
+    expect(await pending).toBeNull();
     expect(messages.filter((m) => m.type === 'CANCEL_REQUEST').map((m) => m.payload)).toEqual(
       specs().map(({ id }) => ({ id }))
     );
@@ -394,12 +417,5 @@ describe('extension requests', () => {
     expect(responseA).toMatchObject({ ok: false, status: null, error: { code: 'UNKNOWN' } });
     expect(responseB.status).toBe(200);
     expect(specs()).toHaveLength(1);
-  });
-
-  it('falls back to fetch when forced but no extension is installed', async () => {
-    vi.stubGlobal('fetch', async () => new Response('{}'));
-    const { run } = await setup('not-installed');
-    const { responseA } = await run(state(), true);
-    expect(responseA).toMatchObject({ ok: true, method: 'direct' });
   });
 });

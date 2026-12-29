@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { Select } from '@/components/ui/Select';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatFileSize } from '@/lib/format';
 import { safeLocalStorage } from '@/lib/safeStorage';
 import { getToolById } from '@/tools';
 
@@ -36,18 +37,11 @@ interface StorageManagerModalProps {
 const PREFIX = 'yowu-devtools:';
 const VALUE_PREVIEW_LIMIT = 400;
 
-const formatSize = (size: number) => {
-  if (size >= 1024 * 1024) {
-    return `${(size / (1024 * 1024)).toFixed(1)} MB`;
-  }
-  if (size >= 1024) {
-    return `${(size / 1024).toFixed(1)} KB`;
-  }
-  return `${size} B`;
-};
-
-const getTotalSize = (items: StoredItem[]) =>
-  formatSize(items.reduce((sum, item) => sum + item.size, 0));
+const getTotalSize = (items: StoredItem[], locale: string) =>
+  formatFileSize(
+    items.reduce((sum, item) => sum + item.size, 0),
+    locale
+  );
 
 const readStorage = (): StoredItem[] =>
   safeLocalStorage
@@ -77,7 +71,7 @@ export const StorageManagerModal = ({
 
 /** Mounted only while open, so every opening reads the storage and shows all menus */
 function OpenStorageManager({ onClose }: { onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [items, setItems] = useState(readStorage);
   const refresh = () => setItems(readStorage());
   const [filter, setFilter] = useState('all');
@@ -168,7 +162,7 @@ function OpenStorageManager({ onClose }: { onClose: () => void }) {
             <p className="text-sm text-muted">
               {t('sidebar.storageSummary')
                 .replace('{count}', String(shownItems.length))
-                .replace('{size}', getTotalSize(shownItems))}
+                .replace('{size}', getTotalSize(shownItems, locale))}
             </p>
           </div>
 
@@ -186,7 +180,7 @@ function OpenStorageManager({ onClose }: { onClose: () => void }) {
                     {group.label}
                   </span>
                   <span className="text-xs text-muted">
-                    {group.items.length} · {getTotalSize(group.items)}
+                    {group.items.length} · {getTotalSize(group.items, locale)}
                   </span>
                 </div>
                 <Button
@@ -221,7 +215,7 @@ function OpenStorageManager({ onClose }: { onClose: () => void }) {
                         onClick={() => askToDeleteKey(key)}
                       />
                       <span className="text-xs text-muted">
-                        {formatSize(size)}
+                        {formatFileSize(size, locale)}
                       </span>
                     </div>
                   </div>

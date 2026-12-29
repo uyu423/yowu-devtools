@@ -7,15 +7,13 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import type { ExtensionStatus } from '@/lib/extension';
 import { EXTENSION_ID as DEFAULT_EXTENSION_ID } from '@/lib/extension';
-import {
-  ERROR_CODES,
-  type WebAppMessage,
-  type ExtensionResponse,
-  type RequestSpec,
-  type ResponseSpec,
+import type {
+  WebAppMessage,
+  ExtensionResponse,
+  RequestSpec,
+  ResponseSpec,
 } from '@yowu-devtools/shared';
-import { STORAGE_KEYS } from '@/lib/storageKeys';
-import { changeStored, loadStored, storedTextSet } from '@/lib/storedValue';
+import { HttpError, cancelledError, untilAborted } from '@/lib/http';
 
 // Get extension ID from environment or use default from constants
 const EXTENSION_ID = import.meta.env.VITE_EXTENSION_ID || DEFAULT_EXTENSION_ID;
@@ -72,20 +70,6 @@ const REQUEST_TIMEOUT = 60000; // 60 seconds for actual API calls
 /** The extension answers only after the user has decided in Chrome's prompt */
 const PERMISSION_TIMEOUT = 60000;
 
-/** Origins the extension may use, so that it need not be asked each time */
-const GRANTED_ORIGINS = storedTextSet(
-  STORAGE_KEYS.share.extensionGrantedOrigins
-);
-
-const addCachedGrantedOrigin = (origin: string): void => {
-  changeStored(GRANTED_ORIGINS, (origins) => new Set(origins).add(origin), {
-    isSilent: true,
-  });
-};
-
-const isCachedGrantedOrigin = (origin: string): boolean =>
-  loadStored(GRANTED_ORIGINS).has(origin);
-
 /**
  * Send a message to the extension with timeout
  */
@@ -130,26 +114,6 @@ const sendMessage = <T extends ExtensionResponse>(
     }
   });
 };
-
-const cancelledError = () =>
-  Object.assign(new Error('Request cancelled'), { code: ERROR_CODES.CANCELLED });
-
-/**
- * Wait for a promise, but fail with the code CANCELLED as soon as the signal is
- * aborted. A later result of the promise is ignored.
- */
-export const untilAborted = <T>(
-  promise: Promise<T>,
-  signal: AbortSignal
-): Promise<T> =>
-  new Promise((resolve, reject) => {
-    const abort = () => reject(cancelledError());
-    if (signal.aborted) abort();
-    signal.addEventListener('abort', abort);
-    promise
-      .then(resolve, reject)
-      .finally(() => signal.removeEventListener('abort', abort));
-  });
 
 export const useExtension = (
   options: UseExtensionOptions = {}
@@ -254,14 +218,8 @@ export const useExtension = (
       if (response.type === 'ERROR') {
         // Only the code: the message can contain the URL
         console.error('[useExtension] Extension error:', response.error.code);
-        // Create error with details attached
-        const error = new Error(response.error.message) as Error & {
-          details?: string;
-          code?: string;
-        };
-        error.code = response.error.code;
-        error.details = `Error Code: ${response.error.code}\nMessage: ${response.error.message}`;
-        throw error;
+        const { code, message } = response.error;
+        throw new HttpError(code, message, `Error Code: ${code}\nMessage: ${message}`);
       }
 
       if (response.type === 'RESPONSE') {
@@ -274,16 +232,11 @@ export const useExtension = (
   );
 
   /**
-   * Check if extension has permission for origin
-   * First checks localStorage cache, then verifies with extension if not cached
+   * Check if extension has permission for origin. Asks every time: the user can
+   * revoke a permission in Chrome, and the page is not told about it.
    */
   const checkPermission = useCallback(
     async (origin: string): Promise<boolean> => {
-      // First, check localStorage cache
-      if (isCachedGrantedOrigin(origin)) {
-        return true;
-      }
-
       if (!extensionId) {
         return false;
       }
@@ -296,14 +249,7 @@ export const useExtension = (
         });
 
         if (response.type === 'PERMISSION_STATUS') {
-          const granted = response.payload.granted;
-
-          // Cache the granted permission
-          if (granted) {
-            addCachedGrantedOrigin(origin);
-          }
-
-          return granted;
+          return response.payload.granted;
         }
 
         return false;
@@ -317,7 +263,6 @@ export const useExtension = (
 
   /**
    * Request permission for origin
-   * On success, caches the granted origin in localStorage
    */
   const requestPermission = useCallback(
     async (origin: string): Promise<boolean> => {
@@ -337,14 +282,7 @@ export const useExtension = (
         );
 
         if (response.type === 'PERMISSION_STATUS') {
-          const granted = response.payload.granted;
-
-          // Cache the granted permission
-          if (granted) {
-            addCachedGrantedOrigin(origin);
-          }
-
-          return granted;
+          return response.payload.granted;
         }
 
         if (response.type === 'ERROR') {

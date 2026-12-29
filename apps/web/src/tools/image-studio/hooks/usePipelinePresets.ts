@@ -4,6 +4,7 @@
 
 import { useCallback } from 'react';
 import { useStoredValue } from '@/hooks/useStoredValue';
+import { downloadFile } from '@/lib/download';
 import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import type { StoredFormat } from '@/lib/storedValue';
@@ -168,15 +169,11 @@ export function usePipelinePresets() {
   // Export presets as JSON
   const exportPresets = useCallback(() => {
     const data: PipelinePresetsStore = { version: 1, presets };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `image-studio-presets-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadFile(
+      JSON.stringify(data, null, 2),
+      `image-studio-presets-${new Date().toISOString().slice(0, 10)}.json`,
+      'application/json'
+    );
   }, [presets]);
 
   // Import presets from JSON, keeping the existing ones. error is the i18n key of the reason.

@@ -41,14 +41,13 @@ import { sortTools, useToolOrder } from '@/hooks/useToolOrder';
 import { APP_VERSION } from '@/lib/constants';
 import { REPOSITORY_URL } from '@/lib/homeContent';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
+import { isMac } from '@/lib/platform';
 import { preloadOnIntent } from '@/lib/toolLoader';
 import { cn } from '@/lib/utils';
 import { getToolByPath, tools } from '@/tools';
 import { groupTools } from '@/tools/categories';
 import type { ToolDefinition } from '@/tools/types';
 import { SettingsDialog } from './SettingsDialog';
-
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 const THEMES = [
   { value: 'light', labelKey: 'sidebar.lightMode', icon: Sun },
@@ -348,7 +347,7 @@ export function Sidebar({
         >
           <span className="flex-1 text-left">{t('toolSearch.label')}</span>
           <kbd aria-hidden className="font-sans text-xs pointer-coarse:hidden">
-            {IS_MAC ? '⌘K' : 'Ctrl+K'}
+            {isMac() ? '⌘K' : 'Ctrl+K'}
           </kbd>
         </Button>
       </div>

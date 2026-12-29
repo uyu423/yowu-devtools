@@ -4,11 +4,11 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.18.0 the code has:
+Most of this guide is a specification. As of v1.19.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page and the tools of the first two groups of #63 (see "Page patterns" below). The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page and all tools except image-studio and video-studio. The parts of these two that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
@@ -16,9 +16,10 @@ Most of this guide is a specification. As of v1.18.0 the code has:
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
 | `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
 | `KeyField`, `NumberField`, `GeneratedList`, `GenerateButton`, `onFile` of `file` | Yes, as described below | Done in #63 (v1.18.0) |
+| `KeyValueEditor`, `KeyValueTable`, `RequestBar`, `RunButton`, `AllowedOrigins`, `CodeView`, `PlainText` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
-| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0). The other tools partly | #63 |
+| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0), curl-parser, api-tester, api-diff and api-burst-test (v1.19.0). image-studio and video-studio partly | #63 |
 | Automatic checks | No | #64 |
 
 Update this table when an issue is done.
@@ -196,7 +197,7 @@ These are minimum heights: a button with a long Spanish text wraps and grows. Fi
 | Wide | `max-w-[90rem]` | Two panels side by side, viewers, request tools |
 | Full | none | Studio |
 
-`width` in `src/tools/index.ts` must match. API Burst Test has `max-w-7xl` today and becomes Wide in #63.
+`width` in `src/tools/index.ts` must match.
 
 Breakpoints are those of Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. The smallest supported width is 320px. The open sidebar takes 288px from `lg` on, so at 1024px a tool has only 736px. Use container queries inside tools, or `xl`, for a layout with two columns.
 
@@ -260,7 +261,7 @@ Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and `t
 
 - Look: `bg-surface border-control rounded-md px-3 text-sm`, placeholder in `muted`. Invalid: `border-danger-border`.
 - A placeholder shows an example. It never replaces the label. In a table of fields each field has an `aria-label` with its column.
-- Numbers: check on blur, not while typing. Do not silently replace what the user typed: show the limits. `NumberField` does this for whole numbers with `min` and `max`: a valid number applies at once, any other leaves the last valid one in use.
+- Numbers: check on blur, not while typing. Do not silently replace what the user typed: show the limits. `NumberField` does this for numbers from `min` to `max`: a valid number applies at once, any other leaves the last valid one in use. It takes whole numbers, with `hasDecimals` also others. `error` is for a valid number that does not fit another setting. The unit stands in the label: "Timeout (sec)".
 - Secrets have `type="password"` with a button that shows them, and `autocomplete="off"`.
 - `KeyField` is the field for a secret key. Below it stands the switch "Remember the key in this browser", off by default, with a line that says what happens to the key. It takes `keyMemory` of `useToolState`, which needs `keyField`. `isMultiline` also takes PEM text; a public key is not hidden. Buttons for the key, such as copy, go into `actions`.
 - A help icon next to a label is a `HelpTip` (`help` of `Field`, `RadioGroup` and `CheckboxWithLabel`): a button of 24px, because an `IconButton` would make the row of the label higher. It opens the explanation also by click and stands outside the `<label>`. Information needed to use a field is a visible hint, not a tooltip.
@@ -286,7 +287,7 @@ Switch between views of the same result (body and headers, summary and details).
 
 ### Panel and ActionBar
 
-`Panel`: `bg-surface border-line rounded-lg`, optional header in `surface-muted` with `h2` (`headingLevel={3}` inside a section) and a short state (`summary`, such as a `Badge`) on the left and actions of size `sm` on the right. The content has `p-3`; `contentClassName` replaces it, for example for a table that scrolls inside. `ActionBar` holds options on the left (`children`) and buttons on the right (`actions`) and wraps on small screens. Not sticky, except for the run bar of request tools.
+`Panel`: `bg-surface border-line rounded-lg`, optional header in `surface-muted` with `h2` (`headingLevel={3}` inside a section) and a short state (`summary`, such as a `Badge`) on the left and actions of size `sm` on the right. The content has `p-3`; `contentClassName` replaces it, for example for a table that scrolls inside. `ActionBar` holds options on the left (`children`) and buttons on the right (`actions`) and wraps on small screens. Not sticky.
 
 ### EditorPanel and ResultPanel
 
@@ -296,7 +297,23 @@ Label in the header, connected with the editor. Copy and download in the header 
 - `download` of `ResultPanel` adds the download button.
 - Text in a highlighted range uses `foreground`.
 
-`ResizablePanels` puts two panels side by side with a handle between them. New uses set `splitFrom="xl"`; the default `lg` is only for API Tester until its turn in #63.
+`ResizablePanels` puts two panels side by side from `xl` on, with a handle between them: at `lg` the open sidebar leaves too little room for two panels.
+
+### RequestBar, RunButton and AllowedOrigins
+
+`RequestBar` has the method, the address and the main action of a request tool in one row, on small screens the action below. `error` stands under the address. `RunButton` is its `action`: `primary`, and `danger` with "Stop" while the work runs. It is one element for both, so it keeps the focus, and never disabled: `onRun` moves the focus to what is missing and says so there. The tool adds the shortcuts: Ctrl+Enter or ⌘Enter runs, Escape stops.
+
+`AllowedOrigins` lists the addresses for which the user has allowed the extension and removes them again. API Tester and API Diff use the extension only for these.
+
+### CodeView, PlainText and JsonTreeView
+
+They show text that the user only reads, and fill a parent with a height. `CodeView` colours JSON and YAML, `PlainText` draws only the visible lines, `JsonTreeView` opens and closes parts of JSON. `marks` highlights lines of the tree, as API Diff does with differences. The highlight is only a colour, so the same information must also stand in text.
+
+### KeyValueEditor and KeyValueTable
+
+`KeyValueEditor` edits parameters, headers and form fields: one row per pair, with a checkbox if the rows have `enabled`. The value stands below the name until the editor is 20rem wide. `keyLabel` names the first column, `createItem` makes a new row, which gets the focus, and `limit` says why no more rows can be added.
+
+`KeyValueTable` shows pairs that the user reads and copies. It has no border: put it into a `Panel` with `contentClassName="p-0"`. `formatRow` adds a copy button to every row, named with its key, and a button that opens JSON in the JSON Viewer. A web address becomes a link. `warning` stands in place of a value that cannot be shown.
 
 ### Dialog, ConfirmDialog, Drawer
 

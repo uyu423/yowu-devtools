@@ -75,6 +75,7 @@ export const enUS = {
     allFiles: 'All files',
     // Fields
     numberRange: 'Enter a whole number from {min} to {max}.',
+    decimalRange: 'Enter a number from {min} to {max}.',
     secretKey: {
       show: 'Show key',
       hide: 'Hide key',
@@ -118,6 +119,28 @@ export const enUS = {
       'Your browser could not save this change. It is kept until you reload or close this page.',
     storedDataKept:
       'The data saved here earlier cannot be read, so it was not replaced. New changes are kept until you reload or close this page. To save again, delete the old data in the “Local storage manager”.',
+    openInJsonViewer: 'Open in JSON Viewer',
+    // Rows of parameters and headers
+    keyValue: {
+      key: 'Key',
+      value: 'Value',
+      parameter: 'Parameter',
+      header: 'Header',
+      add: 'Add',
+      remove: 'Remove',
+      empty: '(empty)',
+      disabled: 'disabled',
+    },
+    // Request tools
+    request: {
+      method: 'Method',
+      url: 'URL',
+      urlMissing: 'Enter the URL of the request.',
+      urlInvalid: 'Enter a complete URL that starts with http:// or https://.',
+      stop: 'Stop',
+      response: 'Response',
+    },
+    undo: 'Undo',
     // Pipeline/Processing
     enable: 'Enable',
     disable: 'Disable',
@@ -1246,13 +1269,21 @@ export const enUS = {
       copiedBody: 'Body copied to clipboard!',
       copyBody: 'Copy body',
       copiedBodyField: 'Field "{key}" copied to clipboard!',
-      // Table column headers
-      key: 'Key',
-      value: 'Value',
-      actions: 'Actions',
-      empty: 'empty',
-      // JSON Viewer integration
-      openInJsonViewer: 'Open in JSON Viewer',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          'The shell would replace the variables in “{value}”. Here they stay as they are.',
+        UNSUPPORTED_METHOD:
+          'API Tester does not support the method {value} and uses GET instead.',
+        UNSUPPORTED_COOKIE_FILE:
+          'The cookie file {value} cannot be read. Paste the cookies into the command.',
+        UNSUPPORTED_DATA_FILE:
+          'The data file {value} cannot be read. Paste its content into the command.',
+        UNSUPPORTED_CONFIG_FILE:
+          'The config file {value} cannot be read. Paste its options into the command.',
+        INSECURE_TLS:
+          'The browser always checks the TLS certificate, so -k has no effect.',
+      },
     },
     apiTester: {
       description:
@@ -1322,11 +1353,12 @@ export const enUS = {
         'The multipart body was left out, because the receiving tool does not support it.',
       learnMoreCors: 'Learn more about CORS',
       corsAllowedOrigins: 'Allowed Origins',
-      corsManageAllowlist: 'Manage',
-      corsClearAllowlist: 'Clear All',
-      corsNoAllowedOrigins: 'No origins in allowlist',
-      corsOriginAdded: 'Origin added to CORS bypass list',
-      corsOriginRemoved: 'Origin removed from CORS bypass list',
+      corsAllowedOriginsDesc:
+        'API Tester and API Diff send requests to these origins through the extension. Removing one does not change the permissions of the extension in Chrome.',
+      corsClearAllowlist: 'Remove all',
+      corsRemoveOrigin: 'Remove {origin}',
+      corsNoAllowedOrigins:
+        'No origins yet. When the browser blocks a request, you can allow its origin.',
       bodyNone: 'none',
       bodyRaw: 'raw',
       bodyJson: 'JSON',
@@ -1360,26 +1392,23 @@ export const enUS = {
         'Permission denied for {origin}. Please grant permission and try again.',
       errorExtension: 'Extension request failed',
       rename: 'Rename',
-      openInJsonViewer: 'Open in JSON Viewer',
       openInYamlConverter: 'Open in YAML Converter',
       processing: 'Processing...',
       delete: 'Delete',
       requestName: 'Request name',
       requestBody: 'Request Body',
       noBody: 'This request does not have a body',
-      parameter: 'Parameter',
-      header: 'Header',
-      key: 'Key',
-      value: 'Value',
-      add: 'Add',
-      remove: 'Remove',
       fieldText: 'Text',
       fieldFile: 'File',
+      noFile: 'No file chosen',
+      bodyType: 'Type',
       justNow: 'just now',
       minutesAgo: '{n}m ago',
       hoursAgo: '{n}h ago',
       daysAgo: '{n}d ago',
       curlApplied: 'cURL parsed and applied',
+      curlFilesLeftOut:
+        'The files of these fields were left out, because a web page cannot open them: {names}. Add them again in the body.',
       curlFailed: 'cURL parse failed: {message}',
       pasteAsUrl: 'Paste as URL',
       timeoutError: 'Request timeout after {ms}ms',
@@ -1394,14 +1423,22 @@ export const enUS = {
     apiDiff: {
       description:
         'Call two API endpoints simultaneously and highlight JSON response differences.',
-      domains: 'Domains',
       domainA: 'Domain A',
       domainB: 'Domain B',
       execute: 'Execute',
-      cancel: 'Cancel',
-      reset: 'Reset',
+      comparison: 'Comparison',
+      nothingToCompare:
+        'Run the request to compare the responses of both domains.',
       responsesIdentical: 'Responses are identical',
       responsesDifferent: 'Responses are different',
+      noFieldDiffers:
+        'No field differs. The order of the keys in an object does not count.',
+      onlyStatusDiffers: 'The bodies are identical. Only the status differs.',
+      bodyMissing:
+        'There is nothing to compare, because at least one response has no body.',
+      resizeTable: 'Resize comparison',
+      tableShorter: 'Make comparison shorter',
+      tableTaller: 'Make comparison taller',
       compareInTextDiff: 'Compare in Text Diff',
       path: 'Path',
       valueA: 'Value A',
@@ -1413,10 +1450,6 @@ export const enUS = {
       viaDirect: 'via Direct',
       viewTree: 'Tree',
       viewPretty: 'Pretty',
-      viewRaw: 'Raw',
-      showDetails: 'Show details',
-      hideDetails: 'Hide details',
-      status: 'Status',
       includeCookies: 'Include Cookies',
       includeCookiesTooltip:
         'Include browser cookies when making requests via extension. Cookies from the current browser session will be sent with the request.',
@@ -1432,22 +1465,11 @@ export const enUS = {
       },
       noHeaders: 'No headers',
       noBody: 'No body',
-      headerName: 'Header',
-      headerValue: 'Value',
       missing: 'missing',
       timeout: 'No response within {seconds} seconds, so the request was stopped.',
-      editor: {
-        key: 'Key',
-        value: 'Value',
-        add: 'Add',
-        remove: 'Remove',
-        paramPlaceholder: 'param',
-        headerPlaceholder: 'header',
-        valuePlaceholder: 'value',
-      },
       preset: {
         title: 'Domain Presets',
-        select: 'Select from presets',
+        open: 'Presets',
         addNew: 'Add New Preset',
         titlePlaceholder: 'Title (e.g., Production)',
         domainPlaceholder: 'https://api.example.com',
@@ -1459,10 +1481,6 @@ export const enUS = {
         pathRequired: 'Please enter a path',
         domainsRequired: 'Please enter both domains',
       },
-      extensionConnected: 'Extension connected',
-      extensionChecking: 'Checking extension...',
-      extensionNotConnected: 'Extension not connected (using direct fetch)',
-      usingExtension: 'Using Extension',
       history: {
         title: 'History',
         empty: 'No history yet',
@@ -1475,10 +1493,6 @@ export const enUS = {
         hide: 'Hide history',
         noMatch: 'No matching history',
         delete: 'Delete',
-        justNow: 'Just now',
-        minutesAgo: '{count}m ago',
-        hoursAgo: '{count}h ago',
-        daysAgo: '{count}d ago',
       },
     },
     imageStudio: {
@@ -1824,8 +1838,6 @@ export const enUS = {
       method: 'Method',
       // Query Parameters
       params: 'Parameters',
-      paramKey: 'Key',
-      paramValue: 'Value',
       addParam: 'Add Parameter',
       maxParamsReached: 'Maximum parameters reached',
       // Load config
@@ -1899,8 +1911,6 @@ export const enUS = {
       },
       // Headers
       headers: 'Headers',
-      headerKey: 'Header',
-      headerValue: 'Value',
       addHeader: 'Add Header',
       maxHeadersReached: 'Maximum headers reached',
       // Body
@@ -1914,15 +1924,6 @@ export const enUS = {
         rawHint: 'Plain text body',
         jsonHint: 'JSON format (auto sets Content-Type)',
         formHint: 'URL-encoded form data (key=value&...)',
-      },
-      // Auth
-      auth: {
-        basic: 'Basic Auth',
-      },
-      // Privacy
-      privacy: {
-        shareIncludeHeaders: 'Include headers in share link',
-        shareIncludeAuth: 'Include auth in share link',
       },
       // Results
       results: {
@@ -1979,6 +1980,7 @@ export const enUS = {
       // Validation Errors
       error: {
         concurrencyExceedsRequests: 'Concurrency cannot exceed total requests',
+        bodyTooLarge: 'The body is larger than 1 MB. Shorten it to run the test.',
         runFailed: 'The test could not be run. Check the settings and try again.',
       },
       // Export

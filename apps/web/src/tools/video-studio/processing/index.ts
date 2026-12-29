@@ -1,7 +1,7 @@
 // Video Processing Module
 
 // Pipeline
-export { executeVideoPipeline, getOutputDuration, downloadResult, downloadMultiple } from './pipeline';
+export { executeVideoPipeline, getOutputDuration, downloadMultiple } from './pipeline';
 
 // Types
 export type {
@@ -25,5 +25,5 @@ export {
 } from './ffmpeg';
 
 // Operations
-export { extractThumbnail, downloadThumbnail } from './operations';
+export { extractThumbnail } from './operations';
 

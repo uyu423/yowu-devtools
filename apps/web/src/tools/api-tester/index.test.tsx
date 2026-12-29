@@ -53,7 +53,19 @@ const values = (placeholder: string) =>
   screen
     .queryAllByPlaceholderText<HTMLInputElement>(placeholder)
     .map((input) => input.value);
-const method = () => screen.getByDisplayValue<HTMLSelectElement>(/^[A-Z]+$/);
+/** Button of a section that shows how many of its rows are in use */
+const section = (name: string, count: number) =>
+  button(new RegExp(`^${name} ?${count}$`));
+const method = () => button(/^Method /).textContent;
+/** Chooses an option of the shared Select with this label */
+async function choose(
+  user: ReturnType<typeof renderApp>['user'],
+  label: string,
+  option: string
+) {
+  await user.click(button(new RegExp(`^${label} `)));
+  await user.click(screen.getByRole('option', { name: option }));
+}
 const storedHistory = () =>
   JSON.parse(localStorage.getItem(STORAGE_KEYS.apiTester.history)!) as HistoryItem[];
 
@@ -100,13 +112,23 @@ afterEach(() => {
 });
 
 describe('sending a request', () => {
-  it('needs a URL', () => {
-    setup();
-    for (const name of ['Send', 'Burst Test', 'Send to API Diff']) {
+  it('needs a URL and says so', async () => {
+    const { user } = setup();
+    for (const name of ['Burst Test', 'Send to API Diff']) {
       expect(button(name)).toHaveProperty('disabled', true);
     }
+    expect(screen.queryByText('Enter the URL of the request.')).toBeNull();
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(screen.getByText('Enter the URL of the request.')).toBeTruthy();
+    await user.click(button('Send'));
+    expect(document.activeElement).toBe(urlInput());
+    expect(urlInput().getAttribute('aria-invalid')).toBe('true');
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.getItem(STORAGE_KEYS.apiTester.history)).toBeNull();
+
+    await user.type(urlInput(), 'h');
+    expect(screen.queryByText('Enter the URL of the request.')).toBeNull();
+    expect(urlInput().getAttribute('aria-invalid')).toBeNull();
   });
 
   it('sends the pasted URL and shows and records the response', async () => {
@@ -115,7 +137,7 @@ describe('sending a request', () => {
     await user.paste('https://api.test/ping?a=1&b=two%20words');
     expect(values('Parameter')).toEqual(['a', 'b', '']);
     expect(values('Value')).toEqual(['1', 'two words', '']);
-    expect(button(/^Query Parameters ?\(2\)$/)).toBeTruthy();
+    expect(section('Query Parameters', 2)).toBeTruthy();
 
     await user.click(button('Send'));
     expect(await screen.findByText('pong')).toBeTruthy();
@@ -180,7 +202,7 @@ describe('sending a request', () => {
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     expect(fetchMock).toHaveBeenCalledOnce();
 
-    await user.click(button('Cancel'));
+    await user.click(button('Stop'));
     expect(await screen.findByRole('button', { name: 'Send' })).toBeTruthy();
     expect(fetchMock.mock.calls[0][1]!.signal!.aborted).toBe(true);
     expect(urlInput().disabled).toBe(false);
@@ -207,10 +229,10 @@ describe('editing a request', () => {
     fireEvent.change(screen.getByPlaceholderText('Value'), {
       target: { value: '2' },
     });
-    await user.click(button(/^Query Parameters ?\(1\)$/));
+    await user.click(section('Query Parameters', 1));
     expect(values('Parameter')).toEqual([]);
 
-    await user.click(button(/^Headers ?\(1\)$/));
+    await user.click(section('Headers', 1));
     fireEvent.change(screen.getByPlaceholderText('Value'), {
       target: { value: 'text/html' },
     });
@@ -227,8 +249,8 @@ describe('editing a request', () => {
     fireEvent.change(screen.getAllByPlaceholderText('Value')[0], {
       target: { value: '99' },
     });
-    const section = contentOf(button(/^Query Parameters ?\(5\)$/));
-    await user.click(within(section).getAllByRole('checkbox')[1]);
+    const rows = contentOf(section('Query Parameters', 5));
+    await user.click(within(rows).getAllByRole('checkbox')[1]);
     fireEvent.change(screen.getAllByPlaceholderText('Parameter')[2], {
       target: { value: 'renamed' },
     });
@@ -264,13 +286,13 @@ describe('editing a request', () => {
   it('offers a body only for methods that have one and drops it afterwards', async () => {
     const { user } = setup({ url: 'https://api.test/ping' });
     expect(screen.queryByText('Request Body')).toBeNull();
-    await user.selectOptions(method(), 'POST');
-    await user.click(button('raw'));
-    await user.selectOptions(method(), 'PUT');
+    await choose(user, 'Method', 'POST');
+    await choose(user, 'Type', 'raw');
+    await choose(user, 'Method', 'PUT');
     expect(screen.queryByText('This request does not have a body')).toBeNull();
-    await user.selectOptions(method(), 'GET');
+    await choose(user, 'Method', 'GET');
     expect(screen.queryByText('Request Body')).toBeNull();
-    await user.selectOptions(method(), 'POST');
+    await choose(user, 'Method', 'POST');
     expect(screen.getByText('This request does not have a body')).toBeTruthy();
   });
 
@@ -278,7 +300,7 @@ describe('editing a request', () => {
     const { user } = setup({ url: 'https://api.test/ping', method: 'POST' });
     await user.click(button('Reset Tool'));
     expect(urlInput().value).toBe('');
-    expect(method().value).toBe('GET');
+    expect(method()).toBe('GET');
   });
 });
 
@@ -327,7 +349,7 @@ describe('other languages', () => {
   }
   // Names from HTTP and the file format, the same everywhere
   const NAMES = [
-    ...['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
+    ...['URL', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
     ...['raw', 'JSON', 'x-www-form-urlencoded', 'form-data'],
     // Set by the libraries for toasts (sonner) and code (CodeMirror)
     ...['Notifications alt+T', 'Unfold line'],
@@ -371,7 +393,7 @@ describe('cURL', () => {
     );
     expect(await screen.findByText('cURL parsed and applied')).toBeTruthy();
     expect(urlInput().value).toBe('https://api.test/users/7');
-    expect(method().value).toBe('PATCH');
+    expect(method()).toBe('PATCH');
     await user.click(button('Send'));
     await screen.findByText('pong');
     expect(fetchMock.mock.calls[0][1]).toMatchObject({
@@ -379,6 +401,46 @@ describe('cURL', () => {
       headers: { 'X-Token': 'abc', 'Content-Type': 'application/json' },
       body: '{"a":1}',
     });
+  });
+
+  it('brings the replaced request back, each time with one write', async () => {
+    const before = {
+      method: 'PUT' as const,
+      url: 'https://api.test/old?a=1',
+      queryParams: [kv('a', '1')],
+      headers: [kv('X-Old', 'yes')],
+      body: { kind: 'text' as const, text: 'old body' },
+      followRedirects: true,
+    };
+    const { user } = setup(before);
+    const key = buildToolStateKey('api-tester');
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    const writes = () => write.mock.calls.filter(([name]) => name === key).length;
+    const stored = () => JSON.parse(localStorage.getItem(key)!).state;
+
+    await user.click(urlInput());
+    await user.paste("curl https://api.test/new -H 'X-New: 1'");
+    expect(stored()).toMatchObject({ method: 'GET', url: 'https://api.test/new' });
+    expect(writes()).toBe(1);
+
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(writes()).toBe(2);
+    expect(stored()).toMatchObject(before);
+    expect(urlInput().value).toBe(before.url);
+    expect(method()).toBe('PUT');
+  });
+
+  it('names what it could not take over from a command', async () => {
+    const { user } = setup();
+    await user.click(urlInput());
+    await user.paste(
+      "curl -k https://api.test/x -F 'title=Hi' -F 'photo=@me.png' -F 'scan=@a.pdf'"
+    );
+    expect(await screen.findByText('cURL parsed and applied')).toBeTruthy();
+    expect(screen.getByText(/always checks the TLS certificate/)).toBeTruthy();
+    expect(
+      screen.getByText(/files of these fields were left out.*: photo, scan\./)
+    ).toBeTruthy();
   });
 
   it('explains a command it cannot read and offers to paste it as a URL', async () => {
@@ -400,7 +462,7 @@ describe('cURL', () => {
     );
     setup();
     await waitFor(() => expect(urlInput().value).toBe('https://api.test/users/7'));
-    expect(method().value).toBe('DELETE');
+    expect(method()).toBe('DELETE');
     expect(sessionStorage.getItem(SESSION_KEYS.apiTester.fromCurl)).toBeNull();
   });
 
@@ -453,7 +515,7 @@ describe('cURL', () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
     await user.click(button('Copy as cURL'));
     expect(await screen.findByText('Unable to copy to clipboard.')).toBeTruthy();
-    expect(screen.queryByText('Copied!')).toBeNull();
+    expect(button('Copy as cURL').querySelector('.lucide-check')).toBeNull();
     expect(screen.queryByText('Copied to clipboard')).toBeNull();
   });
 
@@ -468,10 +530,9 @@ describe('cURL', () => {
     expect(await navigator.clipboard.readText()).toBe(
       "curl -X GET 'https://api.test/ping?a=1'"
     );
-    expect(screen.getByText('Copied!')).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText('Copied!')).toBeNull(), {
-      timeout: 3000,
-    });
+    const check = () => button('Copy as cURL').querySelector('.lucide-check');
+    expect(check()).not.toBeNull();
+    await waitFor(() => expect(check()).toBeNull(), { timeout: 3000 });
   });
 });
 
@@ -615,7 +676,7 @@ describe('history', () => {
       })
     );
     expect(urlInput().value).toBe('https://api.test/saved?q=1');
-    expect(method().value).toBe('POST');
+    expect(method()).toBe('POST');
     expect(values('Parameter')).toEqual(['q']);
     await user.click(button('Send'));
     await screen.findByText('pong');
@@ -642,6 +703,51 @@ describe('history', () => {
     expect(storedHistory()).toHaveLength(1);
   });
 
+  it('sends a file but stores only the row that asks for it', async () => {
+    const { user, unmount } = setup({
+      method: 'POST',
+      url: 'https://api.test/ping',
+      body: {
+        kind: 'multipart',
+        items: [
+          { id: '1', key: 'title', type: 'text', textValue: 'Hi' },
+          // As an earlier version has stored it
+          {
+            id: '2',
+            key: 'doc',
+            type: 'file',
+            fileName: 'a.txt',
+            fileData: 'c2VjcmV0',
+            mimeType: 'text/plain',
+          },
+        ],
+      },
+    });
+    expect(screen.getByText('a.txt')).toBeTruthy();
+    fireEvent.change(urlInput(), { target: { value: 'https://api.test/ping2' } });
+    await user.click(button('Send'));
+    await screen.findByText('pong');
+    const sent = fetchMock.mock.calls[0][1]!.body as FormData;
+    expect(await (sent.get('doc') as File).text()).toBe('secret');
+
+    const body = {
+      kind: 'multipart',
+      items: [
+        { id: '1', key: 'title', type: 'text', textValue: 'Hi' },
+        { id: '2', key: 'doc', type: 'file' },
+      ],
+    };
+    expect(storedHistory()[0].request.body).toEqual(body);
+    const stored = localStorage.getItem(buildToolStateKey('api-tester'))!;
+    expect(JSON.parse(stored).state.body).toEqual(body);
+    unmount();
+
+    setup();
+    expect(screen.getByDisplayValue('doc')).toBeTruthy();
+    expect(screen.queryByText('a.txt')).toBeNull();
+    expect(screen.getByText('No file chosen')).toBeTruthy();
+  });
+
   it('opens when the stored history is null', () => {
     localStorage.setItem(STORAGE_KEYS.apiTester.history, 'null');
     setup();
@@ -651,7 +757,7 @@ describe('history', () => {
   it('replaces parameters and headers the saved request does not have', async () => {
     const { user } = await open(saved({}));
     expect(values('Parameter')).toEqual(['']);
-    await user.click(button(/^Headers ?\(1\)$/));
+    await user.click(section('Headers', 1));
     expect(values('Header')).toEqual(['Content-Type']);
   });
 });
@@ -985,7 +1091,7 @@ describe('sharing', () => {
       },
     });
     const { user } = setup({}, `${PATH}${hash}`);
-    expect(screen.getAllByDisplayValue('Text')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Type Text' })).toHaveLength(2);
     fireEvent.change(screen.getAllByPlaceholderText('Key')[0], {
       target: { value: 'first' },
     });
@@ -1013,11 +1119,11 @@ describe('sharing', () => {
     });
     const { user } = setup({}, `${PATH}${hash}`);
     expect(urlInput().value).toBe('https://api.test/x');
-    expect(method().value).toBe('PUT');
+    expect(method()).toBe('PUT');
 
-    const section = contentOf(button(/^Query Parameters ?\(2\)$/));
-    await user.click(within(section).getAllByRole('checkbox')[0]);
-    expect(button(/^Query Parameters ?\(1\)$/)).toBeTruthy();
+    const rows = contentOf(section('Query Parameters', 2));
+    await user.click(within(rows).getAllByRole('checkbox')[0]);
+    expect(section('Query Parameters', 1)).toBeTruthy();
     await user.click(button('Send'));
     await screen.findByText('pong');
     expect(fetchMock.mock.calls[0]).toMatchObject([

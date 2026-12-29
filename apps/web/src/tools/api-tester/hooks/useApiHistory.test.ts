@@ -67,8 +67,8 @@ describe('useApiHistory', () => {
       },
       response: { status: 201, statusText: 'Created', timingMs: 12 },
     });
-    expect(result.current.getHistoryItem(item.id)).toEqual(item);
-    expect(result.current.getHistoryItem('missing')).toBeUndefined();
+    // The current page also has the fields without a value
+    expect(result.current.history).toEqual([item]);
   });
 
   it('keeps a request without a response', () => {
@@ -134,7 +134,7 @@ describe('useApiHistory', () => {
       name: 'List users',
       response: { status: 200 },
     });
-    expect(result.current.isFavorite(id)).toBe(true);
+    expect([...result.current.favorites]).toEqual([id]);
     expect(stored(FAVORITES_KEY)).toEqual([id]);
   });
 
@@ -175,7 +175,7 @@ describe('useApiHistory', () => {
     act(() => result.current.toggleFavorite(starred));
     act(() => void send('31'));
     expect(result.current.history).toHaveLength(30);
-    expect(result.current.getHistoryItem(starred)).toBeUndefined();
+    expect(result.current.history.map((item) => item.id)).not.toContain(starred);
   });
 
   it('respects a star that was set while the request was running', () => {
@@ -191,18 +191,18 @@ describe('useApiHistory', () => {
     const { addHistory } = result.current;
     act(() => result.current.toggleFavorite(oldest));
     act(() => void addHistory(request({ url: 'https://api.test/30' })));
-    expect(result.current.getHistoryItem(oldest)).toBeDefined();
+    expect(result.current.history.map((item) => item.id)).toContain(oldest);
     expect(result.current.history).toHaveLength(31);
   });
 
   it('toggles favorites and stores them', () => {
     const result = setup();
     act(() => result.current.toggleFavorite('x'));
-    expect(result.current.isFavorite('x')).toBe(true);
+    expect([...result.current.favorites]).toEqual(['x']);
     expect(stored(FAVORITES_KEY)).toEqual(['x']);
 
     act(() => result.current.toggleFavorite('x'));
-    expect(result.current.isFavorite('x')).toBe(false);
+    expect(result.current.favorites.size).toBe(0);
     expect(stored(FAVORITES_KEY)).toEqual([]);
   });
 
@@ -228,7 +228,7 @@ describe('useApiHistory', () => {
     });
     act(() => result.current.clearHistory());
     expect(result.current.history.map((item) => item.id)).toEqual([id]);
-    expect(result.current.isFavorite(id)).toBe(true);
+    expect([...result.current.favorites]).toEqual([id]);
   });
 
   it('renames one request and drops the name when it is emptied', () => {
@@ -244,27 +244,10 @@ describe('useApiHistory', () => {
       'List users',
     ]);
     act(() => result.current.renameHistory(id, ''));
-    expect(result.current.getHistoryItem(id)?.name).toBeUndefined();
-  });
-
-  it('searches name, URL and method without regard to case', () => {
-    const result = setup();
-    act(() => {
-      const { id } = result.current.addHistory(
-        request({ url: 'https://api.test/a' })
-      );
-      result.current.addHistory(
-        request({ url: 'https://api.test/orders', method: 'DELETE' })
-      );
-      result.current.renameHistory(id, 'List Users');
-    });
-    const search = (term: string) =>
-      result.current.searchHistory(term).map((item) => item.request.url);
-    expect(search('list us')).toEqual(['https://api.test/a']);
-    expect(search('ORDERS')).toEqual(['https://api.test/orders']);
-    expect(search('delete')).toEqual(['https://api.test/orders']);
-    expect(search('nothing')).toEqual([]);
-    expect(search('  ')).toHaveLength(2);
+    expect(result.current.history.map((item) => item.name)).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 
   it('restores history and favorites from an earlier visit', () => {
@@ -275,7 +258,9 @@ describe('useApiHistory', () => {
     });
     const second = setup();
     expect(second.current.history).toEqual(first.current.history);
-    expect(second.current.isFavorite(first.current.history[0].id)).toBe(true);
+    expect([...second.current.favorites]).toEqual([
+      first.current.history[0].id,
+    ]);
   });
 
   it('starts empty when the stored data is broken', () => {

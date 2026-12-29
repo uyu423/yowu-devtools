@@ -5,11 +5,10 @@ import type {
   WebAppMessage,
 } from '@yowu-devtools/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { useExtension } from '../useExtension';
 
 const ORIGIN = 'https://api.test';
-const CACHE = STORAGE_KEYS.share.extensionGrantedOrigins;
+const OLD_CACHE = 'yowu-devtools:share:extension:granted-origins';
 const SPEC: RequestSpec = {
   id: '1',
   method: 'GET',
@@ -266,8 +265,7 @@ describe.each([
   ['checkPermission', 'CHECK_PERMISSION'],
   ['requestPermission', 'REQUEST_PERMISSION'],
 ] as const)('%s', (method, type) => {
-  it('asks the extension and remembers a grant', async () => {
-    localStorage.setItem(CACHE, '["https://old.test"]');
+  it('asks the extension', async () => {
     answer(status(true));
     const result = setup();
     expect(await result.current[method](ORIGIN)).toBe(true);
@@ -275,19 +273,17 @@ describe.each([
       type,
       payload: { origin: ORIGIN },
     });
-    expect(JSON.parse(localStorage.getItem(CACHE)!)).toEqual([
-      'https://old.test',
-      ORIGIN,
-    ]);
-    send.mockClear();
-    expect(await result.current.checkPermission(ORIGIN)).toBe(true);
-    expect(send).not.toHaveBeenCalled();
   });
 
-  it('does not remember a refusal', async () => {
+  it('is false after a permission was revoked in the extension', async () => {
+    // Up to v1.18.0 this list was believed without asking
+    localStorage.setItem(OLD_CACHE, JSON.stringify([ORIGIN]));
+    answer(status(true));
+    const result = setup();
+    expect(await result.current[method](ORIGIN)).toBe(true);
     answer(status(false));
-    expect(await setup().current[method](ORIGIN)).toBe(false);
-    expect(localStorage.getItem(CACHE)).toBeNull();
+    expect(await result.current[method](ORIGIN)).toBe(false);
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -300,16 +296,6 @@ describe.each([
     await act(async () => {
       expect(await result.current[method](ORIGIN)).toBe(false);
     });
-    expect(localStorage.getItem(CACHE)).toBeNull();
-  });
-
-  it('works with a damaged or read-only cache', async () => {
-    localStorage.setItem(CACHE, '{oops');
-    answer(status(true));
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('full', 'QuotaExceededError');
-    });
-    expect(await setup().current[method](ORIGIN)).toBe(true);
   });
 });
 
@@ -324,7 +310,7 @@ describe('requestPermission prompt', () => {
     reply(status(true));
     expect(await granted).toBe(true);
     expect(result.current.error).toBeNull();
-    expect(JSON.parse(localStorage.getItem(CACHE)!)).toEqual([ORIGIN]);
+    expect(localStorage.getItem(OLD_CACHE)).toBeNull();
   });
 
   it('gives up after a minute', async () => {

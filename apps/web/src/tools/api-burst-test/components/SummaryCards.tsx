@@ -1,151 +1,40 @@
-/**
- * SummaryCards - Summary metrics cards (Total Requests, RPS, p95, Error Rate)
- */
-
-import React, { useId } from 'react';
-import { Activity, Clock, AlertCircle, Zap } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { HelpTip } from '@/components/ui/HelpTip';
 import { useI18n } from '@/hooks/useI18nHooks';
+import {
+  formatDecimals,
+  formatDuration,
+  formatNumber,
+  formatPercent,
+} from '@/lib/format';
 import type { BurstTestResults } from '../types';
-import { formatNumber, formatDuration } from '../types';
+import { Stat, StatGrid } from './Stat';
 
-interface SummaryCardsProps {
-  results: BurstTestResults | null;
-}
-
-interface CardProps {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  suffix?: string;
-  color?: 'default' | 'success' | 'error';
-  tooltip?: string;
-}
-
-/**
- * One, two or four cards per row, depending on the width of the column and not
- * of the window. The cards are laid out as two pairs, so that three cards never
- * leave a single one behind.
- */
-const CardGrid: React.FC<{ children: [React.ReactNode, React.ReactNode] }> = ({ children }) => (
-  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4">
-    {children.map((pair, index) => (
-      <div key={index} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-4">
-        {pair}
-      </div>
-    ))}
-  </div>
-);
-
-/** Smaller text for longer values */
-const getFontSizeClass = (value: string): string => {
-  const len = value.length;
-  if (len <= 4) return 'text-2xl';   // e.g., "109", "5ms"
-  if (len <= 6) return 'text-xl';    // e.g., "33,722", "0.0"
-  if (len <= 8) return 'text-lg';    // e.g., "337.81", "1,234.56"
-  if (len <= 10) return 'text-base'; // e.g., "12,345.67"
-  return 'text-sm';                   // Very long values
-};
-
-const Card: React.FC<CardProps> = ({ icon: Icon, label, value, suffix, color = 'default', tooltip }) => {
-  const colorClasses = {
-    default: 'text-gray-900 dark:text-white',
-    success: 'text-emerald-600 dark:text-emerald-400',
-    error: 'text-red-600 dark:text-red-400',
-  };
-
-  const fontSizeClass = getFontSizeClass(value);
-  const id = useId();
-
+/** The four figures to look at first */
+export function SummaryCards({ results }: { results: BurstTestResults }) {
+  const { t, locale } = useI18n();
+  const { totalRequests, failedRequests, rps, latency } = results;
   return (
-    <div className={cn(
-      'p-4 rounded-xl',
-      'bg-white dark:bg-gray-800',
-      'border border-gray-200 dark:border-gray-700',
-      'shadow-xs'
-    )}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
-        <Icon className="w-4 h-4 text-gray-400 shrink-0" />
-        <span id={id} className="min-w-0 text-xs font-medium text-muted [overflow-wrap:anywhere]">
-          {label}
-        </span>
-        {tooltip && <HelpTip content={tooltip} labelId={id} />}
-      </div>
-      {/* The unit moves to the next line before a number has to break */}
-      <div className="flex flex-wrap items-baseline gap-x-1">
-        <span className={cn('font-bold min-w-0 [overflow-wrap:anywhere]', fontSizeClass, colorClasses[color])}>
-          {value}
-        </span>
-        {suffix && (
-          <span className="text-sm text-gray-500 dark:text-gray-400 shrink-0">
-            {suffix}
-          </span>
-        )}
-      </div>
-    </div>
+    <StatGrid>
+      <Stat
+        label={t('tool.apiBurstTest.results.totalRequests')}
+        value={formatNumber(totalRequests, locale)}
+      />
+      <Stat
+        label={t('tool.apiBurstTest.results.rps')}
+        value={formatDecimals(rps, locale, 2)}
+        unit={t('tool.apiBurstTest.results.perSecond')}
+        help={t('tool.apiBurstTest.tooltip.rps')}
+      />
+      <Stat
+        label={t('tool.apiBurstTest.results.p95Latency')}
+        value={formatDuration(latency.p95, locale)}
+        help={t('tool.apiBurstTest.tooltip.p95')}
+      />
+      <Stat
+        label={t('tool.apiBurstTest.results.errorRate')}
+        value={formatPercent(failedRequests, totalRequests, locale)}
+        tone={failedRequests > 0 ? 'danger' : 'success'}
+        help={t('tool.apiBurstTest.tooltip.errorRate')}
+      />
+    </StatGrid>
   );
-};
-
-export const SummaryCards: React.FC<SummaryCardsProps> = ({ results }) => {
-  const { t } = useI18n();
-
-  if (!results) {
-    return (
-      <CardGrid>
-        <>
-          <Card icon={Activity} label={t('tool.apiBurstTest.results.totalRequests')} value="—" />
-          <Card icon={Zap} label={t('tool.apiBurstTest.results.rps')} value="—" suffix={t('tool.apiBurstTest.results.perSecond')} tooltip={t('tool.apiBurstTest.tooltip.rps')} />
-        </>
-        <>
-          <Card icon={Clock} label={t('tool.apiBurstTest.results.p95Latency')} value="—" suffix="ms" tooltip={t('tool.apiBurstTest.tooltip.p95')} />
-          <Card icon={AlertCircle} label={t('tool.apiBurstTest.results.errorRate')} value="—" suffix="%" tooltip={t('tool.apiBurstTest.tooltip.errorRate')} />
-        </>
-      </CardGrid>
-    );
-  }
-
-  const errorRate = results.totalRequests > 0
-    ? ((results.failedRequests / results.totalRequests) * 100).toFixed(1)
-    : '0.0';
-
-  const errorColor = parseFloat(errorRate) > 0 ? 'error' : 'success';
-
-  return (
-    <CardGrid>
-      <>
-        <Card
-          icon={Activity}
-          label={t('tool.apiBurstTest.results.totalRequests')}
-          value={formatNumber(results.totalRequests)}
-        />
-        <Card
-          icon={Zap}
-          label={t('tool.apiBurstTest.results.rps')}
-          value={results.rps.toFixed(2)}
-          suffix={t('tool.apiBurstTest.results.perSecond')}
-          tooltip={t('tool.apiBurstTest.tooltip.rps')}
-        />
-      </>
-      <>
-        <Card
-          icon={Clock}
-          label={t('tool.apiBurstTest.results.p95Latency')}
-          value={formatDuration(results.latency.p95)}
-          tooltip={t('tool.apiBurstTest.tooltip.p95')}
-        />
-        <Card
-          icon={AlertCircle}
-          label={t('tool.apiBurstTest.results.errorRate')}
-          value={errorRate}
-          suffix="%"
-          color={errorColor}
-          tooltip={t('tool.apiBurstTest.tooltip.errorRate')}
-        />
-      </>
-    </CardGrid>
-  );
-};
-
-export default SummaryCards;
-
+}

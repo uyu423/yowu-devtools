@@ -76,6 +76,7 @@ export const koKR = {
     allFiles: '모든 파일',
     // Fields
     numberRange: '{min}부터 {max}까지의 정수를 입력해 주세요.',
+    decimalRange: '{min}부터 {max}까지의 숫자를 입력해 주세요.',
     secretKey: {
       show: '키 표시',
       hide: '키 숨기기',
@@ -119,6 +120,28 @@ export const koKR = {
       '브라우저에 변경 내용을 저장하지 못했습니다. 이 페이지를 새로고침하거나 닫을 때까지만 유지됩니다.',
     storedDataKept:
       '이전에 저장한 데이터를 읽을 수 없어 덮어쓰지 않았습니다. 새 변경 내용은 이 페이지를 새로고침하거나 닫을 때까지만 유지됩니다. 다시 저장하려면 ‘로컬 스토리지 관리’에서 이전 데이터를 삭제해 주세요.',
+    openInJsonViewer: 'JSON Viewer에서 열기',
+    // Rows of parameters and headers
+    keyValue: {
+      key: '키',
+      value: '값',
+      parameter: '파라미터',
+      header: '헤더',
+      add: '추가',
+      remove: '삭제',
+      empty: '(비어 있음)',
+      disabled: '사용 안 함',
+    },
+    // Request tools
+    request: {
+      method: '메서드',
+      url: 'URL',
+      urlMissing: '요청할 URL을 입력해 주세요.',
+      urlInvalid: 'http:// 또는 https://로 시작하는 전체 URL을 입력해 주세요.',
+      stop: '중지',
+      response: '응답',
+    },
+    undo: '실행 취소',
     // Pipeline/Processing
     enable: '활성화',
     disable: '비활성화',
@@ -1216,13 +1239,21 @@ export const koKR = {
       copiedBody: '본문이 클립보드에 복사되었습니다!',
       copyBody: '본문 복사',
       copiedBodyField: '필드 "{key}"이(가) 클립보드에 복사되었습니다!',
-      // 테이블 컬럼 헤더
-      key: '키',
-      value: '값',
-      actions: '작업',
-      empty: '비어있음',
-      // JSON Viewer 연동
-      openInJsonViewer: 'JSON Viewer에서 열기',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          '셸은 “{value}”의 변수를 값으로 바꾸지만 여기서는 그대로 남습니다.',
+        UNSUPPORTED_METHOD:
+          'API Tester가 {value} 메서드를 지원하지 않아 GET을 사용합니다.',
+        UNSUPPORTED_COOKIE_FILE:
+          '쿠키 파일 {value}을(를) 읽을 수 없습니다. 쿠키를 명령어에 직접 붙여넣어 주세요.',
+        UNSUPPORTED_DATA_FILE:
+          '데이터 파일 {value}을(를) 읽을 수 없습니다. 파일 내용을 명령어에 직접 붙여넣어 주세요.',
+        UNSUPPORTED_CONFIG_FILE:
+          '설정 파일 {value}을(를) 읽을 수 없습니다. 옵션을 명령어에 직접 붙여넣어 주세요.',
+        INSECURE_TLS:
+          '브라우저는 TLS 인증서를 항상 검사하므로 -k가 적용되지 않습니다.',
+      },
     },
     apiTester: {
       description:
@@ -1291,11 +1322,12 @@ export const koKR = {
         '받는 도구가 multipart Body를 지원하지 않아 Body를 제외했습니다.',
       learnMoreCors: 'CORS에 대해 자세히 알아보기',
       corsAllowedOrigins: '허용된 도메인',
-      corsManageAllowlist: '관리',
-      corsClearAllowlist: '전체 삭제',
-      corsNoAllowedOrigins: '허용 목록에 도메인이 없습니다',
-      corsOriginAdded: 'CORS 우회 목록에 도메인이 추가되었습니다',
-      corsOriginRemoved: 'CORS 우회 목록에서 도메인이 제거되었습니다',
+      corsAllowedOriginsDesc:
+        'API Tester와 API Diff는 이 도메인으로 보내는 요청에 확장 프로그램을 사용합니다. 목록에서 제거해도 Chrome에서 확장 프로그램에 준 권한은 바뀌지 않습니다.',
+      corsClearAllowlist: '모두 제거',
+      corsRemoveOrigin: '{origin} 제거',
+      corsNoAllowedOrigins:
+        '허용된 도메인이 없습니다. 브라우저가 요청을 차단하면 해당 도메인을 허용할 수 있습니다.',
       bodyNone: '없음',
       bodyRaw: 'raw',
       bodyJson: 'JSON',
@@ -1329,26 +1361,23 @@ export const koKR = {
         '{origin}에 대한 권한이 거부되었습니다. 권한을 부여하고 다시 시도해 주세요.',
       errorExtension: 'Extension 요청 실패',
       rename: '이름 변경',
-      openInJsonViewer: 'JSON Viewer에서 열기',
       openInYamlConverter: 'YAML Converter에서 열기',
       processing: '처리 중...',
       delete: '삭제',
       requestName: '요청 이름',
       requestBody: '요청 바디',
       noBody: '이 요청에는 바디가 없습니다',
-      parameter: '파라미터',
-      header: '헤더',
-      key: '키',
-      value: '값',
-      add: '추가',
-      remove: '삭제',
       fieldText: '텍스트',
       fieldFile: '파일',
+      noFile: '선택한 파일 없음',
+      bodyType: '형식',
       justNow: '방금 전',
       minutesAgo: '{n}분 전',
       hoursAgo: '{n}시간 전',
       daysAgo: '{n}일 전',
       curlApplied: 'cURL 명령어를 요청에 적용했습니다',
+      curlFilesLeftOut:
+        '웹 페이지에서 열 수 없는 파일 필드를 제외했습니다: {names}. 바디에서 파일을 다시 추가해 주세요.',
       curlFailed: 'cURL 명령어를 읽지 못했습니다: {message}',
       pasteAsUrl: 'URL로 붙여넣기',
       timeoutError: '{ms}ms 후 요청 시간 초과',
@@ -1363,14 +1392,20 @@ export const koKR = {
     apiDiff: {
       description:
         '두 API 엔드포인트를 동시에 호출하고 JSON 응답 차이를 강조 표시합니다.',
-      domains: '도메인',
       domainA: '도메인 A',
       domainB: '도메인 B',
       execute: '실행',
-      cancel: '취소',
-      reset: '초기화',
+      comparison: '비교 결과',
+      nothingToCompare: '요청을 실행하면 두 도메인의 응답을 비교합니다.',
       responsesIdentical: '응답이 동일합니다',
       responsesDifferent: '응답이 상이합니다',
+      noFieldDiffers:
+        '값이 다른 필드가 없습니다. 객체의 키 순서는 비교하지 않습니다.',
+      onlyStatusDiffers: '바디는 같고 상태 코드만 다릅니다.',
+      bodyMissing: '바디가 없는 응답이 있어 비교할 수 없습니다.',
+      resizeTable: '비교 결과 높이 조절',
+      tableShorter: '비교 결과 높이 줄이기',
+      tableTaller: '비교 결과 높이 늘리기',
       compareInTextDiff: 'Text Diff로 비교',
       path: '경로',
       valueA: 'A 값',
@@ -1382,10 +1417,6 @@ export const koKR = {
       viaDirect: '직접 요청',
       viewTree: '트리',
       viewPretty: '정렬',
-      viewRaw: '원본',
-      showDetails: '상세 보기',
-      hideDetails: '상세 숨기기',
-      status: '상태',
       includeCookies: '쿠키 포함',
       includeCookiesTooltip:
         '확장 프로그램을 통한 요청 시 브라우저 쿠키를 포함합니다. 현재 브라우저 세션의 쿠키가 요청과 함께 전송됩니다.',
@@ -1401,22 +1432,11 @@ export const koKR = {
       },
       noHeaders: '헤더 없음',
       noBody: '바디 없음',
-      headerName: '헤더',
-      headerValue: '값',
       missing: '없음',
       timeout: '{seconds}초 안에 응답이 오지 않아 요청을 중단했습니다.',
-      editor: {
-        key: '키',
-        value: '값',
-        add: '추가',
-        remove: '삭제',
-        paramPlaceholder: '파라미터',
-        headerPlaceholder: '헤더',
-        valuePlaceholder: '값',
-      },
       preset: {
         title: '도메인 프리셋',
-        select: '프리셋에서 선택',
+        open: '프리셋',
         addNew: '새 프리셋 추가',
         titlePlaceholder: '제목 (예: 운영 서버)',
         domainPlaceholder: 'https://api.example.com',
@@ -1428,10 +1448,6 @@ export const koKR = {
         pathRequired: '경로를 입력해주세요',
         domainsRequired: '두 도메인을 모두 입력해주세요',
       },
-      extensionConnected: '확장 프로그램 연결됨',
-      extensionChecking: '확장 프로그램 확인 중...',
-      extensionNotConnected: '확장 프로그램 미연결 (직접 요청 사용)',
-      usingExtension: '확장 프로그램 사용',
       history: {
         title: '히스토리',
         empty: '히스토리가 없습니다',
@@ -1444,10 +1460,6 @@ export const koKR = {
         hide: '히스토리 숨기기',
         noMatch: '일치하는 히스토리 없음',
         delete: '삭제',
-        justNow: '방금 전',
-        minutesAgo: '{count}분 전',
-        hoursAgo: '{count}시간 전',
-        daysAgo: '{count}일 전',
       },
     },
     imageStudio: {
@@ -1786,8 +1798,6 @@ export const koKR = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: '메서드',
       params: '파라미터',
-      paramKey: '키',
-      paramValue: '값',
       addParam: '파라미터 추가',
       maxParamsReached: '최대 파라미터 수 도달',
       loadConfig: '부하 설정',
@@ -1856,8 +1866,6 @@ export const koKR = {
         fullDesc: '전체 바디 읽기 및 디코딩 (가장 느림, 정확한 크기)',
       },
       headers: '헤더',
-      headerKey: '헤더',
-      headerValue: '값',
       addHeader: '헤더 추가',
       maxHeadersReached: '최대 헤더 수 도달',
       body: {
@@ -1870,11 +1878,6 @@ export const koKR = {
         rawHint: '일반 텍스트 바디',
         jsonHint: 'JSON 형식 (자동으로 Content-Type 설정)',
         formHint: 'URL 인코딩 폼 데이터 (key=value&...)',
-      },
-      auth: { basic: 'Basic Auth' },
-      privacy: {
-        shareIncludeHeaders: '공유 링크에 헤더 포함',
-        shareIncludeAuth: '공유 링크에 인증 정보 포함',
       },
       results: {
         summary: '요약',
@@ -1928,6 +1931,7 @@ export const koKR = {
       },
       error: {
         concurrencyExceedsRequests: '동시 요청 수가 총 요청 수를 초과할 수 없습니다',
+        bodyTooLarge: '바디가 1MB보다 큽니다. 내용을 줄인 후 실행해 주세요.',
         runFailed: '테스트를 실행하지 못했습니다. 설정을 확인한 후 다시 시도하세요.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '요약 복사', copyHeyCommand: 'hey CLI 명령어 복사' },

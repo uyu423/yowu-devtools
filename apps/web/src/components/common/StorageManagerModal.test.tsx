@@ -8,7 +8,8 @@ import { StorageManagerModal } from './StorageManagerModal';
 const JSON_KEY = buildToolStateKey('json');
 const JSON_UI_KEY = 'yowu-devtools:json:ui:split';
 const YAML_KEY = buildToolStateKey('yaml');
-const SHARE_KEY = STORAGE_KEYS.share.extensionGrantedOrigins;
+/** Written until v1.18.0; browsers of users still have it */
+const SHARE_KEY = 'yowu-devtools:share:extension:granted-origins';
 
 function renderModal(isOpen = true) {
   const onClose = vi.fn();
@@ -68,10 +69,10 @@ describe('inspecting', () => {
     expect(
       within(entry(YAML_KEY)).getByText(`${'x'.repeat(400)}…`)
     ).toBeTruthy();
-    expect(within(entry(YAML_KEY)).getByText('2.0 KB')).toBeTruthy();
+    expect(within(entry(YAML_KEY)).getByText('2 KB')).toBeTruthy();
     // Counted in bytes, not characters
     expect(
-      within(entry(buildToolStateKey('hash'))).getByText('1.3 MB')
+      within(entry(buildToolStateKey('hash'))).getByText('1.34 MB')
     ).toBeTruthy();
   });
 

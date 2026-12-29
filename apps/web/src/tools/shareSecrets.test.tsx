@@ -73,21 +73,14 @@ const TOOLS = {
     Component: apiBurstTestTool.Component,
     state: {
       url: `https://a.dev/x?token=${SECRET}`,
+      // Its headers are never part of a link, see its own tests
       params: [row('sig', SECRET)],
-      headers: [row('Authorization', SECRET)],
-      sharePrivacy: { includeHeaders: true, includeAuth: false },
       body: { mode: 'form', text: `a=1&password=${SECRET}` },
     },
-    found: [
-      'token (parameter)',
-      'sig (parameter)',
-      'Authorization (header)',
-      'password (body)',
-    ],
+    found: ['token (parameter)', 'sig (parameter)', 'password (body)'],
     safe: {
       url: 'https://a.dev/x?token=',
       params: [pair('sig')],
-      headers: [pair('Authorization')],
       body: { mode: 'form', text: 'a=1&password=' },
     },
   },

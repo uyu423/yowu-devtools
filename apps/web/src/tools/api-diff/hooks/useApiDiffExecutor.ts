@@ -1,437 +1,170 @@
-/**
- * useApiDiffExecutor - Hook for executing API requests for diff comparison
- * Supports both direct fetch and Chrome extension mode
- */
-
-import { useState, useCallback, useRef } from 'react';
-import type { ApiDiffState, ResponseSide, HttpMethod, KeyValuePair, ResponseError } from '../types';
-import { generateId, DEFAULT_TIMEOUT_MS } from '../constants';
+import { useCallback, useRef, useState } from 'react';
 import { useAbortOnLeave } from '@/hooks/useAbortOnLeave';
 import { useExtension } from '@/hooks/useExtension';
-import type { RequestSpec } from '@yowu-devtools/shared';
+import { base64ToBytes } from '@/lib/base64';
+import {
+  sendDirectly,
+  sendThroughExtension,
+  type HttpFailure,
+  type HttpRequest,
+  type HttpResult,
+} from '@/lib/http';
+import type { ApiDiffState, ResponseError, ResponseSide } from '../types';
+import { buildUrl } from '../utils/curl';
 
-interface UseApiDiffExecutorReturn {
-  /** Whether requests are in progress */
-  isLoading: boolean;
-  /** Execute requests to both domains */
-  executeRequests: (state: ApiDiffState, forceExtension?: boolean) => Promise<{
-    responseA: ResponseSide;
-    responseB: ResponseSide;
-    /** True when the user cancelled; the responses are then meaningless */
-    cancelled: boolean;
-  }>;
-  /** Cancel current requests */
-  cancelRequests: () => void;
-  /** Extension status */
-  extensionStatus: ReturnType<typeof useExtension>['status'];
-  /** Check extension connection */
-  checkExtension: () => Promise<boolean>;
-  /** Whether extension is available */
-  isExtensionAvailable: boolean;
+export const TIMEOUT_MS = 10_000;
+
+export interface Responses {
+  responseA: ResponseSide;
+  responseB: ResponseSide;
 }
 
-/**
- * Build URL from domain, path, and params
- */
-const buildUrl = (domain: string, path: string, params: KeyValuePair[]): string => {
-  // Ensure domain doesn't have trailing slash
-  const cleanDomain = domain.replace(/\/+$/, '');
-  // Ensure path starts with /
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
-
-  // Build query string
-  const queryParams = params
-    .filter((p) => p.key.trim())
-    .map((p) => `${encodeURIComponent(p.key)}=${encodeURIComponent(p.value)}`)
-    .join('&');
-
-  const url = `${cleanDomain}${cleanPath}`;
-  return queryParams ? `${url}?${queryParams}` : url;
-};
-
-/**
- * Build headers record from key-value pairs
- */
-const buildHeaders = (headers: KeyValuePair[], body: string, method: HttpMethod): Record<string, string> => {
-  const result: Record<string, string> = {};
-
-  headers.filter((h) => h.key.trim()).forEach((h) => {
-    result[h.key] = h.value;
-  });
-
-  // Add Content-Type if body exists and not GET
-  if (body && method !== 'GET' && !Object.keys(result).some((k) => k.toLowerCase() === 'content-type')) {
-    result['Content-Type'] = 'application/json';
-  }
-
-  return result;
-};
-
-/**
- * Execute direct fetch request
- */
-const executeDirectFetch = async (
-  url: string,
-  method: HttpMethod,
-  headers: Record<string, string>,
-  body: string | undefined,
-  cancelSignal: AbortSignal,
-  timeoutMs: number
-): Promise<ResponseSide> => {
-  const startTime = performance.now();
-
-  // Each request has its own controller, so a timeout on one side leaves the other alone
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  cancelSignal.addEventListener('abort', abort);
-  const timeoutId = setTimeout(abort, timeoutMs);
-
-  try {
-    const options: RequestInit = {
-      method,
-      headers,
-      signal: controller.signal,
-    };
-
-    // Add body for non-GET methods
-    if (body && method !== 'GET') {
-      options.body = body;
-    }
-
-    const response = await fetch(url, options);
-
-    const elapsedMs = Math.round(performance.now() - startTime);
-
-    // Extract headers
-    const responseHeaders: Record<string, string> = {};
-    response.headers.forEach((value, key) => {
-      responseHeaders[key] = value;
+const toHttpRequest = (state: ApiDiffState, domain: string): HttpRequest => {
+  const hasBody = state.body !== '' && state.method !== 'GET';
+  const headers = state.headers
+    .filter((h) => h.key.trim())
+    .map(({ key, value }) => ({ key, value, enabled: true }));
+  if (hasBody && !headers.some((h) => h.key.toLowerCase() === 'content-type')) {
+    headers.push({
+      key: 'Content-Type',
+      value: 'application/json',
+      enabled: true,
     });
+  }
 
-    // Get body as text
-    const rawBody = await response.text();
-    const sizeBytes = new Blob([rawBody]).size;
+  return {
+    method: state.method,
+    url: buildUrl(domain, state.path, state.params),
+    headers,
+    body: hasBody ? { kind: 'json', text: state.body } : { kind: 'none' },
+    timeoutMs: TIMEOUT_MS,
+    includeCookies: state.includeCookies,
+  };
+};
 
-    // Try to parse as JSON
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(rawBody);
-    } catch {
-      // Not JSON, that's fine
-    }
-
-    return {
-      ok: response.ok,
-      status: response.status,
-      elapsedMs,
-      sizeBytes,
-      headers: responseHeaders,
-      rawBody,
-      parsedJson,
-    };
-  } catch (err) {
-    const elapsedMs = Math.round(performance.now() - startTime);
-
-    if (controller.signal.aborted) {
-      const error: ResponseError = cancelSignal.aborted
-        ? { code: 'CANCELLED' }
-        : { code: 'TIMEOUT' };
-      return {
-        ok: false,
-        status: null,
-        elapsedMs,
-        sizeBytes: null,
-        headers: {},
-        rawBody: null,
-        error,
-      };
-    }
-
-    if (err instanceof Error) {
-      // CORS error check
-      if (err.message === 'Failed to fetch' || err.message.includes('NetworkError')) {
-        const error: ResponseError = { code: 'CORS_ERROR' };
-        return {
-          ok: false,
-          status: null,
-          elapsedMs,
-          sizeBytes: null,
-          headers: {},
-          rawBody: null,
-          error,
-        };
-      }
-
-      const error: ResponseError = {
-        code: 'NETWORK_ERROR',
-        message: err.message,
-      };
-      return {
-        ok: false,
-        status: null,
-        elapsedMs,
-        sizeBytes: null,
-        headers: {},
-        rawBody: null,
-        error,
-      };
-    }
-
-    const error: ResponseError = { code: 'UNKNOWN' };
-    return {
-      ok: false,
-      status: null,
-      elapsedMs,
-      sizeBytes: null,
-      headers: {},
-      rawBody: null,
-      error,
-    };
-  } finally {
-    clearTimeout(timeoutId);
-    cancelSignal.removeEventListener('abort', abort);
+const toResponseError = ({
+  code,
+  message,
+  origin,
+}: HttpFailure): ResponseError => {
+  switch (code) {
+    case 'TIMEOUT':
+    case 'CANCELLED':
+    case 'CORS_ERROR':
+      return { code };
+    case 'PERMISSION_DENIED':
+      return { code, origin };
+    case 'NETWORK_ERROR':
+      return { code, message };
+    default:
+      return { code: 'UNKNOWN', message };
   }
 };
 
-export const useApiDiffExecutor = (): UseApiDiffExecutorReturn => {
+const readBody = (body: HttpResult['body']) => {
+  if (!body) return { rawBody: null, sizeBytes: null };
+  // The extension returns bodies without a text type as base64
+  const bytes = body.kind === 'base64' ? base64ToBytes(body.data) : null;
+  const rawBody = bytes ? new TextDecoder().decode(bytes) : body.data;
+  return { rawBody, sizeBytes: bytes?.length ?? new Blob([rawBody]).size };
+};
+
+const toResponseSide = (
+  result: HttpResult,
+  method: ResponseSide['method']
+): ResponseSide => ({
+  ok: result.ok,
+  status: result.status || null,
+  elapsedMs: result.timingMs ?? null,
+  headers: result.headers ?? {},
+  method,
+  ...(result.error
+    ? { rawBody: null, sizeBytes: null, error: toResponseError(result.error) }
+    : readBody(result.body)),
+});
+
+/** Sends the request to both domains and keeps the responses until the next run */
+export function useApiDiffExecutor() {
+  const [responses, setResponses] = useState<Responses | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
   useAbortOnLeave(abortControllerRef);
 
   const {
     status: extensionStatus,
-    isAvailable: isExtensionAvailable,
-    executeRequest: executeViaExtension,
+    executeRequest,
     checkConnection: checkExtension,
     checkPermission,
     requestPermission,
   } = useExtension({ autoCheck: true });
 
-  /**
-   * Execute request via extension
-   */
-  const executeExtensionFetch = useCallback(
-    async (
-      url: string,
-      method: HttpMethod,
-      headers: Record<string, string>,
-      body: string | undefined,
-      signal: AbortSignal,
-      timeoutMs: number,
-      includeCookies: boolean
-    ): Promise<ResponseSide> => {
-      const startTime = performance.now();
+  const send = async (
+    request: HttpRequest,
+    viaExtension: boolean,
+    signal: AbortSignal
+  ) => {
+    if (!viaExtension) {
+      const result = await sendDirectly(request, signal, { readAs: 'text' });
+      return toResponseSide(result, 'direct');
+    }
+    const startTime = performance.now();
+    const client = { checkPermission, requestPermission, executeRequest };
+    const result = await sendThroughExtension(request, client, signal);
+    const timingMs =
+      result.timingMs || Math.round(performance.now() - startTime);
+    return toResponseSide({ ...result, timingMs }, 'extension');
+  };
 
-      try {
-        const targetOrigin = new URL(url).origin;
+  /** Null if the user has cancelled */
+  const executeRequests = async (
+    state: ApiDiffState,
+    usesExtension: (domain: string) => boolean
+  ): Promise<Responses | null> => {
+    setIsLoading(true);
+    setResponses(null);
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
-        // Check permission
-        const hasPermission = await checkPermission(targetOrigin);
-        if (!hasPermission) {
-          const granted = await requestPermission(targetOrigin);
-          if (!granted) {
-            const error: ResponseError = { code: 'PERMISSION_DENIED', origin: targetOrigin };
-            return {
-              ok: false,
-              status: null,
-              elapsedMs: Math.round(performance.now() - startTime),
-              sizeBytes: null,
-              headers: {},
-              rawBody: null,
-              error,
-            };
-          }
-        }
-
-        // Build RequestSpec
-        const spec: RequestSpec = {
-          id: generateId(),
-          method,
-          url,
-          headers: Object.entries(headers).map(([key, value]) => ({
-            key,
-            value,
-            enabled: true,
-          })),
-          body: body && method !== 'GET' ? { kind: 'json', text: body } : { kind: 'none' },
-          options: {
-            timeoutMs,
-            redirect: 'follow',
-            credentials: 'omit',
-            includeCookies,
-          },
-        };
-
-        const result = await executeViaExtension(spec, signal);
-        const elapsedMs = result.timingMs || Math.round(performance.now() - startTime);
-
-        // Handle error response
-        if (result.error) {
-          const { code, message } = result.error;
-          const error: ResponseError =
-            code === 'TIMEOUT'
-              ? { code }
-              : code === 'PERMISSION_DENIED'
-                ? { code, origin: targetOrigin }
-                : { code: 'NETWORK_ERROR', message };
-          return {
-            ok: false,
-            status: result.status || null,
-            elapsedMs,
-            sizeBytes: null,
-            headers: result.headers || {},
-            rawBody: null,
-            error,
-          };
-        }
-
-        // Extract body
-        let rawBody: string | null = null;
-        let sizeBytes: number | null = null;
-        let parsedJson: unknown;
-
-        if (result.body) {
-          if (result.body.kind === 'text') {
-            rawBody = result.body.data;
-          } else if (result.body.kind === 'base64') {
-            const bytes = Uint8Array.from(atob(result.body.data), (char) => char.charCodeAt(0));
-            rawBody = new TextDecoder().decode(bytes);
-            sizeBytes = bytes.length;
-          }
-
-          if (rawBody) {
-            sizeBytes ??= new Blob([rawBody]).size;
-            try {
-              parsedJson = JSON.parse(rawBody);
-            } catch {
-              // Not JSON
-            }
-          }
-        }
-
-        return {
-          ok: result.ok,
-          status: result.status || null,
-          elapsedMs,
-          sizeBytes,
-          headers: result.headers || {},
-          rawBody,
-          parsedJson,
-        };
-      } catch (err) {
-        const elapsedMs = Math.round(performance.now() - startTime);
-        const error: ResponseError = signal.aborted
-          ? { code: 'CANCELLED' }
-          : { code: 'UNKNOWN', message: err instanceof Error ? err.message : undefined };
-        return {
-          ok: false,
-          status: null,
-          elapsedMs,
-          sizeBytes: null,
-          headers: {},
-          rawBody: null,
-          error,
-        };
+    try {
+      const [responseA, responseB] = await Promise.all(
+        [state.domainA, state.domainB].map((domain) =>
+          send(
+            toHttpRequest(state, domain),
+            usesExtension(domain),
+            controller.signal
+          )
+        )
+      );
+      if (controller.signal.aborted) return null;
+      setResponses({ responseA, responseB });
+      return { responseA, responseB };
+    } finally {
+      // A cancelled run can end after the next one has started
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+        abortControllerRef.current = null;
       }
-    },
-    [executeViaExtension, checkPermission, requestPermission]
-  );
+    }
+  };
 
-  /**
-   * Execute single request
-   */
-  const executeSingleRequest = useCallback(
-    async (
-      url: string,
-      method: HttpMethod,
-      headers: Record<string, string>,
-      body: string | undefined,
-      useExtension: boolean,
-      signal: AbortSignal,
-      timeoutMs: number,
-      includeCookies: boolean
-    ): Promise<ResponseSide> => {
-      if (useExtension && isExtensionAvailable) {
-        const response = await executeExtensionFetch(url, method, headers, body, signal, timeoutMs, includeCookies);
-        return { ...response, method: 'extension' };
-      }
-      const response = await executeDirectFetch(url, method, headers, body, signal, timeoutMs);
-      return { ...response, method: 'direct' };
-    },
-    [isExtensionAvailable, executeExtensionFetch]
-  );
-
-  /**
-   * Execute requests to both domains
-   * @param state The API diff state
-   * @param forceExtension If true, always use extension for requests (for CORS bypass)
-   */
-  const executeRequests = useCallback(
-    async (state: ApiDiffState, forceExtension = false) => {
-      setIsLoading(true);
-      const controller = new AbortController();
-      abortControllerRef.current = controller;
-
-      const headers = buildHeaders(state.headers, state.body, state.method);
-      const urlA = buildUrl(state.domainA, state.path, state.params);
-      const urlB = buildUrl(state.domainB, state.path, state.params);
-      const useExt = forceExtension || isExtensionAvailable;
-      const timeoutMs = DEFAULT_TIMEOUT_MS;
-
-      try {
-        // Execute both requests in parallel
-        const [responseA, responseB] = await Promise.all([
-          executeSingleRequest(
-            urlA,
-            state.method,
-            headers,
-            state.body || undefined,
-            useExt,
-            controller.signal,
-            timeoutMs,
-            state.includeCookies
-          ),
-          executeSingleRequest(
-            urlB,
-            state.method,
-            headers,
-            state.body || undefined,
-            useExt,
-            controller.signal,
-            timeoutMs,
-            state.includeCookies
-          ),
-        ]);
-
-        return { responseA, responseB, cancelled: controller.signal.aborted };
-      } finally {
-        // A cancelled run can end after the next one has started
-        if (abortControllerRef.current === controller) {
-          setIsLoading(false);
-          abortControllerRef.current = null;
-        }
-      }
-    },
-    [executeSingleRequest, isExtensionAvailable]
-  );
-
-  /**
-   * Cancel current requests
-   */
   const cancelRequests = useCallback(() => {
     abortControllerRef.current?.abort();
     setIsLoading(false);
   }, []);
 
+  /** Also stops a running request, whose response belongs to the old input */
+  const clearResponses = () => {
+    cancelRequests();
+    setResponses(null);
+  };
+
   return {
+    responses,
     isLoading,
     executeRequests,
     cancelRequests,
+    clearResponses,
     extensionStatus,
     checkExtension,
-    isExtensionAvailable,
   };
-};
-
-export default useApiDiffExecutor;
-
+}

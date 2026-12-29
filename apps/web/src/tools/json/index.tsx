@@ -37,8 +37,8 @@ import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hoo
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useTextSearch } from '@/hooks/useTextSearch';
 import { indexJsonLines, type JsonLines } from '@/lib/jsonLines';
+import { formatJson, type JsonFormatRequest } from '@/lib/formatJson';
 import { cn } from '@/lib/utils';
-import { formatJson, type JsonFormatRequest } from './formatJson';
 import { SearchBar } from './SearchBar';
 
 interface JsonToolState {
@@ -313,7 +313,6 @@ const JsonTool: React.FC = () => {
         initialLeftWidth={50}
         minLeftWidth={25}
         maxLeftWidth={75}
-        splitFrom="xl"
         expandRightPanel={isRightPanelExpanded}
         // A height of its own, so that a long result scrolls and the ad below stays
         className={cn(

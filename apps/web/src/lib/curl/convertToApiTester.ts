@@ -2,23 +2,22 @@
  * Convert cURL parse result to API Tester state
  */
 
-import { HTTP_METHODS } from './parseCurl';
-import type { CurlParseResult } from './types';
-import type { ApiTesterState } from '@/tools/api-tester/types';
-import { createKeyValueItem } from '@/tools/api-tester/utils';
+import { createKeyValueItem, type EditableRequest } from '../http/editableRequest';
 import { isRecord, safeSessionStorage } from '../safeStorage';
 import { SESSION_KEYS } from '../storageKeys';
+import { HTTP_METHODS } from './parseCurl';
+import type { CurlParseResult } from './types';
 
 /**
  * Convert CurlParseResult to API Tester state
  */
-export function convertToApiTesterState(result: CurlParseResult): Partial<ApiTesterState> {
+export function convertToApiTesterState(result: CurlParseResult): Partial<EditableRequest> {
   const { request } = result;
 
-  const state: Partial<ApiTesterState> = {
+  const state: Partial<EditableRequest> = {
     // API Tester cannot select custom methods; parseCurl warns about them
     method: HTTP_METHODS.includes(request.method)
-      ? (request.method as ApiTesterState['method'])
+      ? (request.method as EditableRequest['method'])
       : 'GET',
     // curl assumes http for "example.com/x"; a browser would take it for a path
     // of this site
@@ -112,9 +111,9 @@ export function storeForApiTester(result: CurlParseResult): void {
 /**
  * Get stored API Tester state
  */
-export function getStoredApiTesterState(): Partial<ApiTesterState> | null {
+export function getStoredApiTesterState(): Partial<EditableRequest> | null {
   return safeSessionStorage.readJson(SESSION_KEYS.apiTester.fromCurl, (data) =>
-    isRecord(data) ? (data as Partial<ApiTesterState>) : null
+    isRecord(data) ? (data as Partial<EditableRequest>) : null
   );
 }
 

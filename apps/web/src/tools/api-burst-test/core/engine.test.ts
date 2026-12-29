@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_BURST_STATE, type ApiBurstTestState, type BurstProgress } from '../types';
+import { DEFAULT_STATE } from '../state';
+import type { ApiBurstTestState, BurstProgress } from '../types';
 import { runBurstTest, type RequestExecutor } from './engine';
 
 const URL_UNDER_TEST = 'https://api.test/items';
@@ -9,7 +10,7 @@ const duration = (durationMs: number) => ({ type: 'duration' as const, n: 1, dur
 
 function makeState(overrides: Partial<ApiBurstTestState>): ApiBurstTestState {
   return {
-    ...DEFAULT_BURST_STATE,
+    ...DEFAULT_STATE,
     url: URL_UNDER_TEST,
     concurrency: 1,
     loadMode: requests(1),
@@ -84,24 +85,32 @@ describe('request building', () => {
     expect((await sent({ url: '/items?x=1', params })).url).toBe('/items?x=1&a%20b=c%26d&e=f');
   });
 
-  it('sends enabled headers and Basic credentials', async () => {
+  it('sends a body of 1 MB and refuses a larger one', async () => {
+    const post = (text: string) => ({ method: 'POST' as const, body: { mode: 'raw' as const, text } });
+    const largest = 'a'.repeat(1_048_576);
+    expect((await sent(post(largest))).options.body).toBe(largest);
+
+    const { executor } = server();
+    const refused = runBurstTest({
+      state: makeState(post(`${largest}a`)),
+      requestExecutor: executor,
+      abortController: new AbortController(),
+    });
+    await expect(refused).rejects.toThrow(RangeError);
+    expect(executor).not.toHaveBeenCalled();
+  });
+
+  it('sends enabled headers', async () => {
     const { options } = await sent({
       headers: [item('X-One', '1'), item('X-Off', '2', false), item('', '3')],
-      auth: { username: 'user', password: 'pass' },
     });
-    expect(options.headers).toEqual({ 'X-One': '1', Authorization: 'Basic dXNlcjpwYXNz' });
+    expect(options.headers).toEqual({ 'X-One': '1' });
   });
 
   it('puts parameters before a fragment', async () => {
     const params = [item('q', '1')];
     expect((await sent({ url: 'https://api.test/items#top', params })).url).toBe('https://api.test/items?q=1#top');
     expect((await sent({ url: '/items#top', params })).url).toBe('/items?q=1#top');
-  });
-
-  it('encodes Basic credentials as UTF-8', async () => {
-    const { options } = await sent({ auth: { username: '사용자', password: 'é' } });
-    // UTF-8 bytes: EC 82 AC EC 9A A9 EC 9E 90, 3A, C3 A9
-    expect(options.headers).toEqual({ Authorization: 'Basic 7IKs7Jqp7J6QOsOp' });
   });
 
   it('recognises a content type header in any case', async () => {

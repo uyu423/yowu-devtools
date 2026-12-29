@@ -79,6 +79,7 @@ export const esES = {
     allFiles: 'Todos los archivos',
     // Fields
     numberRange: 'Introduce un número entero de {min} a {max}.',
+    decimalRange: 'Introduce un número de {min} a {max}.',
     secretKey: {
       show: 'Mostrar clave',
       hide: 'Ocultar clave',
@@ -123,6 +124,28 @@ export const esES = {
       'El navegador no pudo guardar este cambio. Se conserva hasta que recargues o cierres esta página.',
     storedDataKept:
       'Los datos guardados anteriormente no se pueden leer, así que no se han reemplazado. Los cambios nuevos se conservan hasta que recargues o cierres esta página. Para volver a guardar, elimina los datos antiguos en «Gestor de almacenamiento local».',
+    openInJsonViewer: 'Abrir en JSON Viewer',
+    // Rows of parameters and headers
+    keyValue: {
+      key: 'Clave',
+      value: 'Valor',
+      parameter: 'Parámetro',
+      header: 'Encabezado',
+      add: 'Añadir',
+      remove: 'Eliminar',
+      empty: '(vacío)',
+      disabled: 'desactivado',
+    },
+    // Request tools
+    request: {
+      method: 'Método',
+      url: 'URL',
+      urlMissing: 'Introduce la URL de la solicitud.',
+      urlInvalid: 'Introduce una URL completa que empiece por http:// o https://.',
+      stop: 'Detener',
+      response: 'Respuesta',
+    },
+    undo: 'Deshacer',
     // Pipeline/Processing
     enable: 'Habilitar',
     disable: 'Deshabilitar',
@@ -1271,13 +1294,21 @@ export const esES = {
       copiedBody: '¡Cuerpo copiado al portapapeles!',
       copyBody: 'Copiar cuerpo',
       copiedBodyField: '¡Campo "{key}" copiado al portapapeles!',
-      // Encabezados de columna de tabla
-      key: 'Clave',
-      value: 'Valor',
-      actions: 'Acciones',
-      empty: 'vacío',
-      // Integración con JSON Viewer
-      openInJsonViewer: 'Abrir en JSON Viewer',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          'El shell sustituiría las variables de «{value}». Aquí se quedan como están.',
+        UNSUPPORTED_METHOD:
+          'API Tester no admite el método {value} y usa GET en su lugar.',
+        UNSUPPORTED_COOKIE_FILE:
+          'No se puede leer el archivo de cookies {value}. Pega las cookies en el comando.',
+        UNSUPPORTED_DATA_FILE:
+          'No se puede leer el archivo de datos {value}. Pega su contenido en el comando.',
+        UNSUPPORTED_CONFIG_FILE:
+          'No se puede leer el archivo de configuración {value}. Pega sus opciones en el comando.',
+        INSECURE_TLS:
+          'El navegador siempre comprueba el certificado TLS, así que -k no tiene efecto.',
+      },
     },
     apiTester: {
       description:
@@ -1346,11 +1377,12 @@ export const esES = {
         'Se omitió el body multipart porque la herramienta de destino no lo admite.',
       learnMoreCors: 'Más información sobre CORS',
       corsAllowedOrigins: 'Dominios permitidos',
-      corsManageAllowlist: 'Gestionar',
-      corsClearAllowlist: 'Borrar todo',
-      corsNoAllowedOrigins: 'No hay dominios en la lista permitida',
-      corsOriginAdded: 'Dominio añadido a la lista de bypass CORS',
-      corsOriginRemoved: 'Dominio eliminado de la lista de bypass CORS',
+      corsAllowedOriginsDesc:
+        'API Tester y API Diff envían las solicitudes a estos dominios a través de la extensión. Quitar uno no cambia los permisos de la extensión en Chrome.',
+      corsClearAllowlist: 'Quitar todos',
+      corsRemoveOrigin: 'Quitar {origin}',
+      corsNoAllowedOrigins:
+        'Aún no hay dominios. Cuando el navegador bloquee una solicitud, podrá permitir su dominio.',
       bodyNone: 'ninguno',
       bodyRaw: 'raw',
       bodyJson: 'JSON',
@@ -1384,26 +1416,23 @@ export const esES = {
         'Permiso denegado para {origin}. Por favor, concede el permiso e inténtalo de nuevo.',
       errorExtension: 'La solicitud de Extension falló',
       rename: 'Renombrar',
-      openInJsonViewer: 'Abrir en JSON Viewer',
       openInYamlConverter: 'Abrir en YAML Converter',
       processing: 'Procesando...',
       delete: 'Eliminar',
       requestName: 'Nombre de solicitud',
       requestBody: 'Cuerpo de la solicitud',
       noBody: 'Esta solicitud no tiene cuerpo',
-      parameter: 'Parámetro',
-      header: 'Encabezado',
-      key: 'Clave',
-      value: 'Valor',
-      add: 'Añadir',
-      remove: 'Eliminar',
       fieldText: 'Texto',
       fieldFile: 'Archivo',
+      noFile: 'Ningún archivo elegido',
+      bodyType: 'Tipo',
       justNow: 'ahora mismo',
       minutesAgo: 'hace {n} min',
       hoursAgo: 'hace {n} h',
       daysAgo: 'hace {n} d',
       curlApplied: 'Comando cURL aplicado a la solicitud',
+      curlFilesLeftOut:
+        'Se omitieron los archivos de estos campos, porque una página web no puede abrirlos: {names}. Añádelos de nuevo en el cuerpo.',
       curlFailed: 'No se pudo analizar el comando cURL: {message}',
       pasteAsUrl: 'Pegar como URL',
       timeoutError: 'Tiempo de espera agotado después de {ms}ms',
@@ -1417,14 +1446,22 @@ export const esES = {
     },
     apiDiff: {
       description: 'Comparar respuestas de API de dos dominios',
-      domains: 'Dominios',
       domainA: 'Dominio A',
       domainB: 'Dominio B',
       execute: 'Ejecutar',
-      cancel: 'Cancelar',
-      reset: 'Restablecer',
+      comparison: 'Comparación',
+      nothingToCompare:
+        'Ejecuta la solicitud para comparar las respuestas de ambos dominios.',
       responsesIdentical: 'Las respuestas son idénticas',
       responsesDifferent: 'Las respuestas son diferentes',
+      noFieldDiffers:
+        'Ningún campo es distinto. El orden de las claves de un objeto no cuenta.',
+      onlyStatusDiffers: 'Los cuerpos son idénticos. Solo cambia el estado.',
+      bodyMissing:
+        'No se puede comparar porque al menos una respuesta no tiene cuerpo.',
+      resizeTable: 'Cambiar la altura de la comparación',
+      tableShorter: 'Reducir la altura de la comparación',
+      tableTaller: 'Aumentar la altura de la comparación',
       compareInTextDiff: 'Comparar en Text Diff',
       path: 'Ruta',
       valueA: 'Valor A',
@@ -1436,10 +1473,6 @@ export const esES = {
       viaDirect: 'vía Directa',
       viewTree: 'Árbol',
       viewPretty: 'Formateado',
-      viewRaw: 'Sin formato',
-      showDetails: 'Mostrar detalles',
-      hideDetails: 'Ocultar detalles',
-      status: 'Estado',
       includeCookies: 'Incluir Cookies',
       includeCookiesTooltip:
         'Incluir cookies del navegador al realizar solicitudes a través de la extensión. Las cookies de la sesión actual del navegador se enviarán con la solicitud.',
@@ -1455,22 +1488,11 @@ export const esES = {
       },
       noHeaders: 'Sin encabezados',
       noBody: 'Sin cuerpo',
-      headerName: 'Encabezado',
-      headerValue: 'Valor',
       missing: 'ausente',
       timeout: 'No hubo respuesta en {seconds} segundos, por lo que se detuvo la solicitud.',
-      editor: {
-        key: 'Clave',
-        value: 'Valor',
-        add: 'Agregar',
-        remove: 'Eliminar',
-        paramPlaceholder: 'parámetro',
-        headerPlaceholder: 'encabezado',
-        valuePlaceholder: 'valor',
-      },
       preset: {
         title: 'Presets de dominio',
-        select: 'Seleccionar desde presets',
+        open: 'Presets',
         addNew: 'Agregar nuevo preset',
         titlePlaceholder: 'Título (ej: Producción)',
         domainPlaceholder: 'https://api.example.com',
@@ -1482,11 +1504,6 @@ export const esES = {
         pathRequired: 'Por favor ingrese una ruta',
         domainsRequired: 'Por favor ingrese ambos dominios',
       },
-      extensionConnected: 'Extensión conectada',
-      extensionChecking: 'Verificando extensión...',
-      extensionNotConnected:
-        'Extensión no conectada (usando solicitud directa)',
-      usingExtension: 'Usando extensión',
       history: {
         title: 'Historial',
         empty: 'Sin historial',
@@ -1499,10 +1516,6 @@ export const esES = {
         hide: 'Ocultar historial',
         noMatch: 'No hay historial coincidente',
         delete: 'Eliminar',
-        justNow: 'Ahora mismo',
-        minutesAgo: 'hace {count} min',
-        hoursAgo: 'hace {count} h',
-        daysAgo: 'hace {count} d',
       },
     },
     // TODO: Translate to Spanish
@@ -1857,8 +1870,6 @@ export const esES = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: 'Método',
       params: 'Parámetros',
-      paramKey: 'Clave',
-      paramValue: 'Valor',
       addParam: 'Añadir parámetro',
       maxParamsReached: 'Máximo de parámetros alcanzado',
       loadConfig: 'Configuración de carga',
@@ -1922,8 +1933,6 @@ export const esES = {
         fullDesc: 'Leer y decodificar cuerpo completo (más lento, tamaño más preciso)',
       },
       headers: 'Encabezados',
-      headerKey: 'Encabezado',
-      headerValue: 'Valor',
       addHeader: 'Añadir encabezado',
       maxHeadersReached: 'Máximo de encabezados alcanzado',
       body: {
@@ -1937,8 +1946,6 @@ export const esES = {
         jsonHint: 'Formato JSON (establece Content-Type automáticamente)',
         formHint: 'Datos de formulario URL-encoded (key=value&...)',
       },
-      auth: { basic: 'Basic Auth' },
-      privacy: { shareIncludeHeaders: 'Incluir encabezados en enlace', shareIncludeAuth: 'Incluir auth en enlace' },
       results: {
         summary: 'Resumen',
         details: 'Detalles',
@@ -1991,6 +1998,7 @@ export const esES = {
       },
       error: {
         concurrencyExceedsRequests: 'La concurrencia no puede exceder el total de solicitudes',
+        bodyTooLarge: 'El cuerpo supera 1 MB. Acórtalo para ejecutar la prueba.',
         runFailed: 'No se pudo ejecutar la prueba. Revisa la configuración e inténtalo de nuevo.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: 'Copiar resumen', copyHeyCommand: 'Copiar comando hey CLI' },

@@ -1,9 +1,8 @@
 /**
  * JSON helpers that keep numbers exact which JavaScript would round.
  *
- * Integers beyond Number.MAX_SAFE_INTEGER become BigInt, other numbers ExactNumber. Neither
- * can be stored with JSON.stringify, so the exact value is read from the response text when
- * needed instead of being kept in the tool state.
+ * Integers beyond Number.MAX_SAFE_INTEGER become BigInt, other numbers ExactNumber. Write
+ * them with stringifyJson: JSON.stringify cannot.
  */
 
 import {
@@ -11,8 +10,7 @@ import {
   normalizeNumber,
   parseExactJson,
   unmarkNumbers,
-} from '@/tools/json/formatJson';
-import type { ResponseSide } from '../types';
+} from '@/lib/formatJson';
 
 /** A number that JavaScript cannot store, such as 0.1234567890123456789 or 1e400 */
 export class ExactNumber {
@@ -88,11 +86,3 @@ export const stringifyJson = (value: unknown, indent?: number): string => {
   );
   return unmarkNumbers(json, prefix);
 };
-
-/** Exact JSON value of a response, or undefined if its body is not JSON. */
-export const getResponseJson = (
-  response: Pick<ResponseSide, 'rawBody' | 'parsedJson'> | null
-): unknown =>
-  response?.parsedJson === undefined || response.rawBody === null
-    ? response?.parsedJson
-    : parseJson(response.rawBody);

@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   calculateLatencyMetrics,
   calculatePercentile,
   calculateRps,
   generateHistogramBuckets,
-  ReservoirSampler,
-  RunningStats,
 } from './metrics';
 
 describe('calculatePercentile', () => {
@@ -111,74 +109,5 @@ describe('calculateRps', () => {
   it('returns 0 when no time has passed', () => {
     expect(calculateRps(10, 0)).toBe(0);
     expect(calculateRps(10, -5)).toBe(0);
-  });
-});
-
-describe('ReservoirSampler', () => {
-  it('keeps every value until it is full and hands out copies', () => {
-    const sampler = new ReservoirSampler(3);
-    [5, 6].forEach((v) => sampler.add(v));
-    sampler.getSamples().push(99);
-    expect(sampler.getSamples()).toEqual([5, 6]);
-    expect(sampler.getTotalCount()).toBe(2);
-  });
-
-  it('replaces or drops values once full, depending on the random draw', () => {
-    const random = vi.spyOn(Math, 'random');
-    const sampler = new ReservoirSampler(3);
-    [1, 2, 3].forEach((v) => sampler.add(v));
-    random.mockReturnValue(0.5); // floor(0.5 * 4) = 2: replaces the third value
-    sampler.add(4);
-    expect(sampler.getSamples()).toEqual([1, 2, 4]);
-    random.mockReturnValue(0.9); // floor(0.9 * 5) = 4: outside the reservoir
-    sampler.add(5);
-    expect(sampler.getSamples()).toEqual([1, 2, 4]);
-    expect(sampler.getTotalCount()).toBe(5);
-  });
-
-  it('holds at most 1000 values by default and can be reset', () => {
-    const sampler = new ReservoirSampler();
-    for (let i = 0; i < 1500; i++) sampler.add(i);
-    expect(sampler.getSamples()).toHaveLength(1000);
-    expect(sampler.getTotalCount()).toBe(1500);
-    sampler.reset();
-    expect(sampler.getSamples()).toEqual([]);
-    expect(sampler.getTotalCount()).toBe(0);
-  });
-});
-
-describe('RunningStats', () => {
-  const expectEmpty = (stats: RunningStats) => {
-    expect([
-      stats.getCount(), stats.getSum(), stats.getMean(), stats.getMin(),
-      stats.getMax(), stats.getVariance(), stats.getStdDev(),
-    ]).toEqual([0, 0, 0, 0, 0, 0, 0]);
-  };
-
-  it('reports zeros before the first value and after a reset', () => {
-    const stats = new RunningStats();
-    expectEmpty(stats);
-    stats.add(7);
-    stats.reset();
-    expectEmpty(stats);
-  });
-
-  it('computes the sample variance', () => {
-    const stats = new RunningStats();
-    // mean 5, squared deviations add up to 32, sample variance 32 / 7
-    [2, 4, 4, 4, 5, 5, 7, 9].forEach((v) => stats.add(v));
-    expect(stats.getCount()).toBe(8);
-    expect(stats.getSum()).toBe(40);
-    expect(stats.getMean()).toBeCloseTo(5);
-    expect(stats.getMin()).toBe(2);
-    expect(stats.getMax()).toBe(9);
-    expect(stats.getVariance()).toBeCloseTo(32 / 7);
-    expect(stats.getStdDev()).toBeCloseTo(Math.sqrt(32 / 7));
-  });
-
-  it('has no variance for a single value', () => {
-    const stats = new RunningStats();
-    stats.add(3);
-    expect(stats.getVariance()).toBe(0);
   });
 });

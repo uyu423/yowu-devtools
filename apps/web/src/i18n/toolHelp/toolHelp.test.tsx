@@ -5,6 +5,7 @@ import { I18N } from '@/i18n';
 import type { LocaleCode } from '@/lib/constants';
 import { parseCurl } from '@/lib/curl/parseCurl';
 import { digestBytes,encodeDigest, type HashAlgorithm } from '@/lib/hash';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
@@ -12,13 +13,13 @@ import { definitionOf } from '@/test/loadTools';
 import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
 import { calculateLatencyMetrics } from '@/tools/api-burst-test/core/metrics';
-import { HARD_LIMITS } from '@/tools/api-burst-test/types';
+import { HARD_LIMITS } from '@/tools/api-burst-test/limits';
 import {
   findDifferentFields,
   formatDiffValue,
 } from '@/tools/api-diff/utils/comparison';
 import type { ApiTesterState } from '@/tools/api-tester/types';
-import { createKeyValueItem, toCurlCommand } from '@/tools/api-tester/utils';
+import { toCurlCommand } from '@/tools/api-tester/utils';
 import { base64Tool } from '@/tools/base64';
 import { cronTool } from '@/tools/cron';
 import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';
@@ -122,6 +123,11 @@ describe.each(KEYS)('help for %s', (key) => {
     for (const locale of LOCALES) {
       const { common, shareModal, tool } = I18N[locale];
       const shown = [common, shareModal, tool[key]].flatMap(textsIn);
+      if (key === 'apiDiff') {
+        // From CorsModal and AllowedOrigins, which it shares with API Tester
+        const { corsRetryWithExtension, corsAllowedOrigins } = tool.apiTester;
+        shown.push(corsRetryWithExtension, corsAllowedOrigins);
+      }
       const help = TOOL_HELP[key]![locale];
       const quoted = textsOf(help).flatMap((text) =>
         [...text.matchAll(quotes[locale])].map(([, name]) => name)
@@ -851,6 +857,7 @@ describe('api-burst-test', () => {
       MAX_TOTAL_REQUESTS: 10_000,
       MAX_DURATION_MS: 60_000,
       MAX_QPS: 1000,
+      MAX_BODY_SIZE: 1_048_576,
     });
   });
 });

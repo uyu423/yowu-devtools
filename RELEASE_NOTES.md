@@ -4,6 +4,44 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.19.0 (December 2026) - One Layout for the API Tools
+
+### API Tester, API Diff, API Burst Test and cURL Parser
+
+- ✨ These tools have the same layout as the others (#63). Method, address and the main button are in one row. The button turns into "Stop" while requests run
+- ✨ If something is missing, the button says so at the field instead of being disabled or showing a short message
+- ✨ Parameters, headers and form fields are edited in the same way in all of them, with suggestions for header names
+- 🔧 Results stand beside the request from a width of 1280px and below it on smaller screens. Their area keeps its height
+- 🔧 Sizes, dates and numbers follow the language of the page. Warnings about cURL commands are translated
+
+### Chrome Extension
+
+- 🔒 **API Diff**: the extension is used only for servers that you have allowed, as in API Tester (#75). Before, it sent every request as soon as it was installed. After a CORS error the tool asks once
+- ✨ **API Tester and API Diff**: "Allowed Origins" lists these servers and removes them again
+- 🐛 A permission that you remove in the extension is noticed with the next request, without reloading the page
+
+### API Tester
+
+- ✨ Pasting a cURL command offers "Undo" and lists what could not be taken over
+- 🔧 Files in form-data are no longer saved in the browser. Their rows stay, choose the files again after a reload
+
+### API Diff
+
+- 🔧 Responses are no longer saved in the browser. Send the request again after a reload
+- 🐛 Large responses no longer freeze the page. They are compared in the background, and the table shows 500 differences at a time
+- 🐛 An empty list and an empty object count as different
+- ✨ The comparison can be resized with keyboard and buttons
+
+### API Burst Test
+
+- 🐛 An address without `http://` or `https://` is no longer accepted. Before, such a test sent its requests to this site
+- 🔧 The limit of 1 MB for the body is applied, with a message at the field
+- 🔧 Number fields show their limits. Before, other values were changed silently
+- ✨ The results show the response times as a bar chart and name the status codes
+- 🐛 "Reset Tool" ends a running test
+
+---
+
 ## v1.18.0 (December 2026) - Your Keys Are No Longer Saved
 
 ### Secret Keys

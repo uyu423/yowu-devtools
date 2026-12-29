@@ -5,8 +5,9 @@ import { buildToolStateKey } from '@/lib/storageKeys';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
 import { apiBurstTestTool } from '.';
-import { createBurstHeaderItem, createBurstParamItem, type ApiBurstTestState } from './types';
+import type { ApiBurstTestState } from './types';
 
 const KEY = buildToolStateKey('api-burst-test');
 const TARGET = 'https://api.test/items';
@@ -17,7 +18,9 @@ const store = (state: Partial<ApiBurstTestState>) => localStorage.setItem(KEY, J
 }));
 const stored = (): ApiBurstTestState => JSON.parse(localStorage.getItem(KEY)!).state;
 const runButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Run' });
-const textOf = (label: string) => screen.getByText(label).parentElement!.parentElement!.textContent;
+/** The same button stops a running test */
+const waitForEnd = () => waitFor(() => expect(runButton()).toBeTruthy());
+const openDetails = async () => fireEvent.click(await screen.findByRole('tab', { name: 'Details' }));
 
 /** Accepts the responsible-use dialog that precedes the first run */
 function acknowledge() {
@@ -44,37 +47,107 @@ beforeEach(() => {
 });
 
 describe('running a test', () => {
-  it('needs a URL', async () => {
+  it.each([
+    ['button', () => fireEvent.click(runButton())],
+    ['shortcut', () => fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })],
+  ])('says at the field that the URL is missing, with the %s', async (_name, start) => {
     const { user } = renderApp(<Tool />);
-    expect(runButton().disabled).toBe(true);
-    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
-    expect(screen.queryByText('Confirmation Required')).toBeNull();
-    await user.type(screen.getByPlaceholderText('https://api.example.com/endpoint'), TARGET);
-    expect(runButton().disabled).toBe(false);
+    const url = screen.getByRole('textbox', { name: 'URL' });
+    start();
+    expect(screen.getByText('Enter the URL of the request.')).toBeTruthy();
+    expect(document.activeElement).toBe(url);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.type(url, TARGET);
+    expect(screen.queryByText('Enter the URL of the request.')).toBeNull();
     expect(stored().url).toBe(TARGET);
+    start();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it.each(['api.test/items', '/items', 'ftp://api.test/', 'https:api.test', 'https://'])(
+    'does not start with the incomplete URL "%s"',
+    (url) => {
+      const MESSAGE = 'Enter a complete URL that starts with http:// or https://.';
+      store({ url });
+      renderApp(<Tool />);
+      expect(screen.queryByText(MESSAGE)).toBeNull();
+      fireEvent.click(runButton());
+      expect(screen.getByText(MESSAGE)).toBeTruthy();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const field = screen.getByRole('textbox', { name: 'URL' });
+      expect(document.activeElement).toBe(field);
+      fireEvent.change(field, { target: { value: ` ${TARGET}` } });
+      expect(screen.queryByText(MESSAGE)).toBeNull();
+      fireEvent.click(runButton());
+      expect(screen.getByRole('dialog')).toBeTruthy();
+    }
+  );
+
+  // 2 bytes for each character: the limit counts bytes
+  const LARGEST = 'é'.repeat(524_288);
+
+  it('does not start with a body above 1 MB', () => {
+    const MESSAGE = 'The body is larger than 1 MB. Shorten it to run the test.';
+    store({ method: 'POST', body: { mode: 'raw', text: `${LARGEST}a` } });
+    renderApp(<Tool />);
+    fireEvent.click(runButton());
+    // The closed section opens at the field
+    expect(screen.getByText(MESSAGE)).toBeTruthy();
+    const field = screen.getByRole('textbox', { name: 'Body' });
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.change(field, { target: { value: LARGEST } });
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('ignores a large body that is not sent', () => {
+    store({ method: 'GET', body: { mode: 'raw', text: `${LARGEST}a` } });
+    renderApp(<Tool />);
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('does not start with more workers than requests', () => {
+    const MESSAGE = 'Concurrency cannot exceed total requests';
+    vi.stubGlobal('innerWidth', 390);
     store({ concurrency: 4 });
     renderApp(<Tool />);
-    expect(runButton().disabled).toBe(true);
-    expect(screen.getByRole('alert').textContent).toBe('Concurrency cannot exceed total requests');
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+    fireEvent.click(runButton());
+    // The closed settings open at the field
+    expect(screen.getByText(MESSAGE)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('spinbutton', { name: 'Concurrency' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.change(screen.getByDisplayValue('3'), { target: { value: '4' } });
-    expect(runButton().disabled).toBe(false);
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(MESSAGE)).toBeNull();
+    fireEvent.click(runButton());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('returns the focus to the field from which the test was started', async () => {
+    store({});
+    const { user } = renderApp(<Tool />);
+    const url = screen.getByRole('textbox', { name: 'URL' });
+    await user.click(url);
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    acknowledge();
+    await screen.findByText('Status code distribution');
+    expect(document.activeElement).toBe(url);
   });
 
   it('starts only one run when the shortcut repeats', async () => {
     store({});
     renderApp(<Tool />);
     startRun();
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await waitForEnd();
     fetchMock.mockClear();
     act(() => {
       fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
       fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     });
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await waitForEnd();
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -87,11 +160,11 @@ describe('running a test', () => {
       ctrlKey: true,
     });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await waitForEnd();
   });
 
-  it('runs with fractional concurrency and non-Latin credentials from saved settings', async () => {
-    store({ concurrency: 2.5, auth: { username: '사용자', password: 'pw' } });
+  it('runs with fractional concurrency from saved settings', async () => {
+    store({ concurrency: 2.5 });
     renderApp(<Tool />);
     startRun();
     expect(await screen.findByText('Status code distribution')).toBeTruthy();
@@ -114,8 +187,8 @@ describe('running a test', () => {
     startRun();
     expect(await screen.findByText('Status code distribution')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(4);
-    expect(textOf('Errors')).toBe('Errors25.0%');
-    expect(textOf('[404]')).toBe('[404]1 (25.0%)');
+    expect(screen.getByText('25.0%')).toBeTruthy();
+    expect(screen.getByText('404 Not Found').parentElement!.textContent).toBe('404 Not Found 1 (25.0%)');
 
     await user.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByText('3 / 1')).toBeTruthy();
@@ -133,7 +206,7 @@ describe('running a test', () => {
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
     expect(screen.queryByText('Confirmation Required')).toBeNull();
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await waitForEnd();
   });
 
   it('draws throughput and latency over time', async () => {
@@ -147,8 +220,8 @@ describe('running a test', () => {
     await act(() => vi.advanceTimersByTimeAsync(1000));
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     // 4 requests of 500 ms: 2 per second
-    expect(screen.getByText('RPS Over Time').parentElement!.textContent).toContain('Max: 2req/s');
-    expect(screen.getByText('Latency Over Time').parentElement!.textContent).toContain('Max: 500.0ms');
+    expect(screen.getByRole('img', { name: 'RPS Over Time, Max: 2req/s' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Latency Over Time, Max: 500.0ms' })).toBeTruthy();
   });
 
   it('is ready for another attempt after an internal failure', async () => {
@@ -158,10 +231,8 @@ describe('running a test', () => {
     try {
       renderApp(<Tool />);
       startRun();
-      await waitFor(() => expect(runButton().disabled).toBe(false));
-      expect(screen.getByText('Configure a target URL and run the test')).toBeTruthy();
+      expect((await screen.findByRole('alert')).textContent).toMatch(/test could not be run/);
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(screen.getByRole('alert').textContent).toMatch(/test could not be run/);
     } finally {
       performance.clearResourceTimings = original;
     }
@@ -194,13 +265,12 @@ describe('stopping a test', () => {
     fetchMock = hangingFetch();
     vi.stubGlobal('fetch', fetchMock);
     store({});
-    const { user } = renderApp(<Tool />);
+    renderApp(<Tool />);
     startRun();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     stop();
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await openDetails();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByRole('row', { name: 'Aborted 1 100.00%' })).toBeTruthy();
   });
 
@@ -215,7 +285,23 @@ describe('stopping a test', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
     await user.keyboard('{Escape}');
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await waitForEnd();
+  });
+
+  it('ends the test with a reset and does not bring its results back', async () => {
+    fetchMock = hangingFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    store({});
+    renderApp(<Tool />);
+    startRun();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const { signal } = fetchMock.mock.lastCall![1] as RequestInit;
+    // Lets the engine finish after the abort
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reset Tool' })));
+    expect(signal!.aborted).toBe(true);
+    expect(runButton()).toBeTruthy();
+    expect(screen.getByText('Configure a target URL and run the test')).toBeTruthy();
+    expect(stored().url).toBe('');
   });
 
   it('locks the form and asks before leaving the page only during a run', async () => {
@@ -228,10 +314,10 @@ describe('stopping a test', () => {
       return event.defaultPrevented;
     };
     expect(leave()).toBe(false);
-    expect(screen.getByText('CORS Preflight Warning')).toBeTruthy();
     startRun();
     expect(leave()).toBe(true);
-    expect(screen.queryByText('CORS Preflight Warning')).toBeNull();
+    // It stays, so that nothing below it moves
+    expect(screen.getByText('CORS Preflight Warning')).toBeTruthy();
     expect(screen.getByDisplayValue(TARGET)).toHaveProperty('disabled', true);
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(leave()).toBe(false));
@@ -242,12 +328,13 @@ describe('configuration', () => {
   it('saves every setting', async () => {
     store({});
     const { user } = renderApp(<Tool />);
-    await user.selectOptions(screen.getByRole('combobox'), 'POST');
+    await user.click(screen.getByRole('button', { name: 'Method GET' }));
+    await user.click(screen.getByRole('option', { name: 'POST' }));
     await user.click(screen.getByRole('switch'));
     await user.click(screen.getByRole('button', { name: 'Global' }));
     await user.click(screen.getByRole('button', { name: 'Full' }));
     fireEvent.change(screen.getByRole('slider'), { target: { value: '3' } });
-    fireEvent.change(screen.getAllByRole('spinbutton').at(-1)!, { target: { value: '5' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Timeout (sec)' }), { target: { value: '5' } });
     await user.click(screen.getByRole('button', { name: 'Duration' }));
     await user.click(screen.getByRole('button', { name: 'Body' }));
     fireEvent.change(screen.getByPlaceholderText('Request body...'), { target: { value: 'hello' } });
@@ -258,21 +345,39 @@ describe('configuration', () => {
   });
 
   it('counts active parameters and headers on the collapsed sections', async () => {
-    store({ params: [createBurstParamItem('a', '1'), createBurstParamItem()], headers: [createBurstHeaderItem('X-A', '1')] });
+    store({ params: [createKeyValueItem('a', '1'), createKeyValueItem()], headers: [createKeyValueItem('X-A', '1')] });
     const { user } = renderApp(<Tool />);
     const params = screen.getByRole('button', { name: 'Parameters 1' });
     const headers = screen.getByRole('button', { name: 'Headers 1' });
     await user.click(params);
-    fireEvent.change(screen.getAllByPlaceholderText('Key')[1], { target: { value: 'b' } });
+    fireEvent.change(screen.getAllByLabelText('Parameter')[1], { target: { value: 'b' } });
     expect(params.textContent).toBe('Parameters 2');
     expect(params.getAttribute('aria-expanded')).toBe('true');
     expect(stored().params.map((p) => p.key)).toEqual(['a', 'b']);
     await user.click(params);
-    expect(screen.queryByPlaceholderText('Key')).toBeNull();
+    expect(screen.queryByLabelText('Parameter')).toBeNull();
     await user.click(headers);
     await user.click(screen.getByRole('checkbox'));
     expect(headers.textContent!.trim()).toBe('Headers');
     expect(stored().headers[0].enabled).toBe(false);
+  });
+
+  it('stops at 20 parameters and 20 headers', async () => {
+    store({
+      params: Array.from({ length: 20 }, () => createKeyValueItem()),
+      headers: Array.from({ length: 19 }, () => createKeyValueItem()),
+    });
+    const { user } = renderApp(<Tool />);
+    await user.click(screen.getByRole('button', { name: 'Parameters' }));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add Parameter' }).disabled).toBe(true);
+    expect(screen.getByText('Maximum parameters reached (20)')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Headers' }));
+    const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add Header' });
+    expect(add.disabled).toBe(false);
+    await user.click(add);
+    expect(add.disabled).toBe(true);
+    expect(screen.getByText('Maximum headers reached (20)')).toBeTruthy();
+    expect(stored().headers).toHaveLength(20);
   });
 
   it('collapses the load settings on small screens', async () => {
@@ -286,7 +391,16 @@ describe('configuration', () => {
   it('starts from a request sent by another tool', () => {
     renderApp(<Tool />, { pathname: '/api-burst-test/', state: { tool: 'api-burst-test', url: TARGET, method: 'PUT' } });
     expect(screen.getByDisplayValue(TARGET)).toBeTruthy();
-    expect(screen.getByRole<HTMLSelectElement>('combobox').value).toBe('PUT');
+    expect(screen.getByRole('button', { name: 'Method PUT' })).toBeTruthy();
+  });
+
+  it('copies the command for hey, once there is a URL', async () => {
+    const { user } = renderApp(<Tool />);
+    const copy = screen.getByRole<HTMLButtonElement>('button', { name: 'Copy hey CLI Command' });
+    expect(copy.disabled).toBe(true);
+    await user.type(screen.getByRole('textbox', { name: 'URL' }), TARGET);
+    await user.click(copy);
+    expect(await navigator.clipboard.readText()).toBe(`hey -n 100 -c 5 -t 10 "${TARGET}"`);
   });
 
   it('resets settings and results', async () => {
@@ -332,26 +446,43 @@ describe('share link', () => {
     const link = new URL(await navigator.clipboard.readText());
     return decodeSharePayload<Partial<ApiBurstTestState>>(new URLSearchParams(link.hash.slice(1)).get('d')!, 'api-burst-test')!;
   };
-  const headers = [createBurstHeaderItem('Authorization', 'secret'), { ...createBurstHeaderItem('X-Off', '1'), enabled: false }];
+  const headers = [createKeyValueItem('Authorization', 'secret'), createKeyValueItem('X-Off', '1', false)];
 
-  it('leaves out headers, credentials and empty fields', async () => {
-    const shared = await share({ headers, auth: { username: 'u', password: 'secret' } });
+  it('leaves out headers and empty fields', async () => {
+    const shared = await share({ headers });
     expect(shared).toMatchObject({ url: TARGET, method: 'GET', concurrency: 1 });
     expect(JSON.stringify(shared)).not.toContain('secret');
     expect(shared).not.toHaveProperty('body');
     expect(shared).not.toHaveProperty('params');
   });
 
-  it('includes active parameters, the body and headers that may be shared', async () => {
+  it('includes active parameters and the body', async () => {
     const shared = await share({
-      headers,
-      sharePrivacy: { includeHeaders: true, includeAuth: false },
-      params: [createBurstParamItem('q', '1'), createBurstParamItem('', 'nameless')],
+      params: [createKeyValueItem('q', '1'), createKeyValueItem('', 'nameless')],
       body: { mode: 'json', text: '{}' },
-    }, 'Copy with secrets');
+    });
     expect(shared.params).toMatchObject([{ key: 'q', value: '1', enabled: true }]);
-    expect(shared.headers).toMatchObject([{ key: 'Authorization', value: 'secret', enabled: true }]);
     expect(shared.body).toEqual({ mode: 'json', text: '{}' });
+  });
+
+  it('opens a link of an old version and forgets its credentials', async () => {
+    const hash = buildShareHash({
+      v: 1, tool: 'api-burst-test',
+      state: {
+        url: TARGET, concurrency: 1, loadMode: { type: 'requests', n: 1, durationMs: 1000 },
+        auth: { username: 'u', password: 'old secret' },
+        sharePrivacy: { includeHeaders: true, includeAuth: true },
+        acknowledged: true,
+      },
+    });
+    const { user } = renderApp(<Tool />, `/api-burst-test/${hash}`);
+    await user.type(screen.getByDisplayValue(TARGET), '/1');
+    expect(stored().url).toBe(`${TARGET}/1`);
+    for (const field of ['auth', 'sharePrivacy', 'acknowledged']) expect(stored()).not.toHaveProperty(field);
+    // The link cannot answer the question whether the server may be tested
+    startRun();
+    expect(await screen.findByText('Status code distribution')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(`${TARGET}/1`, expect.objectContaining({ headers: {} }));
   });
 });
 
@@ -380,9 +511,7 @@ describe('with the Chrome extension', () => {
   };
   const finish = async () => {
     startRun();
-    await screen.findByRole('button', { name: 'Run' });
-    await waitFor(() => expect(screen.queryByText('Configure a target URL and run the test')).toBeNull());
-    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+    await openDetails();
   };
 
   it('sends requests through the extension, with cookies when asked', async () => {
@@ -467,12 +596,11 @@ describe('with the Chrome extension', () => {
     startRun();
     await waitFor(() => expect(messages.length).toBeGreaterThanOrEqual(2));
     stop();
-    await waitFor(() => expect(runButton().disabled).toBe(false));
+    await openDetails();
     const ids = (type: string) => messages.flatMap((message) =>
       message.type === type && 'payload' in message && 'id' in message.payload ? [message.payload.id] : []);
     expect(ids('EXECUTE_REQUEST')).toHaveLength(2);
     expect(ids('CANCEL_REQUEST')).toEqual(ids('EXECUTE_REQUEST'));
-    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect(screen.getByRole('row', { name: `${error} 2 100.00%` })).toBeTruthy();
   });
 
@@ -485,9 +613,7 @@ describe('with the Chrome extension', () => {
 
 it('shows the Mac shortcut on Apple devices', async () => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
-  vi.resetModules();
-  const [{ apiBurstTestTool: macTool }, helper] = await Promise.all([import('.'), import('@/test/renderApp')]);
-  const { user } = helper.renderApp(<macTool.Component />);
+  const { user } = renderApp(<Tool />);
   expect(screen.getByText(/⌘↵ to run test/)).toBeTruthy();
   await user.hover(runButton());
   expect(screen.getByText('⌘↵')).toBeTruthy();

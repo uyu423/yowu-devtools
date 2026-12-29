@@ -70,6 +70,46 @@ describe('NumberField', () => {
     expect(field.value).toBe('7');
   });
 
+  it('accepts decimals only where they make sense', () => {
+    const onChange = vi.fn();
+    renderApp(
+      <NumberField
+        label="Seconds"
+        value={8}
+        onChange={onChange}
+        min={0.1}
+        max={60}
+        hasDecimals
+      />
+    );
+    const field = screen.getByLabelText('Seconds');
+    for (const value of ['2.5', '0.1', '0.05', '60.1', '60']) {
+      fireEvent.change(field, { target: { value } });
+    }
+    expect(onChange.mock.calls).toEqual([[2.5], [0.1], [60]]);
+    fireEvent.change(field, { target: { value: '0' } });
+    fireEvent.blur(field);
+    expect(screen.getByText('Enter a number from 0.1 to 60.')).toBeTruthy();
+  });
+
+  it('shows what the tool has to say about a valid number', () => {
+    renderApp(
+      <NumberField
+        label="Workers"
+        value={4}
+        onChange={() => {}}
+        min={1}
+        max={6}
+        error="More workers than requests"
+        disabled
+      />
+    );
+    const field = screen.getByLabelText<HTMLInputElement>('Workers');
+    expect(field.disabled).toBe(true);
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('More workers than requests')).toBeTruthy();
+  });
+
   it('follows a change from outside, such as a reset', () => {
     const { field, type } = setup();
     type('9');

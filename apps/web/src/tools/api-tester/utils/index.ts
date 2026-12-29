@@ -2,25 +2,9 @@
  * API Tester - Utility Functions
  */
 
-import { formatJson as formatExactJson } from '@/tools/json/formatJson';
-import type { ApiTesterState, KeyValueItem, RequestBody, HttpMethod } from '../types';
-
-/**
- * Generate a unique ID
- */
-export const generateId = (): string => {
-  return crypto.randomUUID();
-};
-
-/**
- * Create a new empty key-value item
- */
-export const createKeyValueItem = (key = '', value = '', enabled = true): KeyValueItem => ({
-  id: generateId(),
-  key,
-  value,
-  enabled,
-});
+import { formatJson as formatExactJson } from '@/lib/formatJson';
+import { createKeyValueItem } from '@/lib/http/editableRequest';
+import type { ApiTesterState, KeyValueItem, RequestBody } from '../types';
 
 /**
  * Read `localhost:3000/api` as host and port. The URL parser would take
@@ -230,13 +214,6 @@ export const toCurlCommand = (state: ApiTesterState, platform: 'unix' | 'windows
 };
 
 /**
- * Check if method supports body
- */
-export const methodSupportsBody = (method: HttpMethod): boolean => {
-  return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
-};
-
-/**
  * Get Content-Type header from body type
  */
 export const getContentTypeForBody = (body: RequestBody): string | null => {
@@ -293,12 +270,6 @@ export const minifyJson = (text: string): string => {
     return text;
   }
 };
-
-/**
- * Decode base64 to bytes
- */
-export const base64ToBytes = (base64: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 
 /**
  * Parse response body based on content type

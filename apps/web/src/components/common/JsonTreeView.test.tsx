@@ -102,6 +102,20 @@ describe('values', () => {
   });
 });
 
+it('points out the marked lines', () => {
+  const { container } = render(
+    <JsonTreeView
+      text={toText({ a: 1, b: { c: 2 } })}
+      expandLevel={Infinity}
+      marks={new Uint8Array([0, 0, 1, 1, 1, 0])}
+    />
+  );
+  const marked = [...container.querySelectorAll('[data-marked]')];
+  expect(marked.map((row) => row.textContent)).toEqual(['▾"b":{', '"c":2', '}']);
+  for (const row of marked) expect(row.className).toContain('bg-match');
+  expect(container.querySelectorAll('.bg-match')).toHaveLength(3);
+});
+
 describe('expanding', () => {
   const data = { list: [1, 2, 3], user: { name: 'kim', age: 3 }, end: [[1]] };
 

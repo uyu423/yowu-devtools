@@ -1,128 +1,53 @@
-/**
- * LatencyDistribution - Percentile distribution table (p10, p25, p50, p75, p90, p95, p99)
- */
-
-import React, { useId } from 'react';
-import { cn } from '@/lib/utils';
+import { useId } from 'react';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { formatDuration } from '@/lib/format';
 import type { LatencyMetrics } from '../types';
-import { formatDuration } from '../types';
+import { ResultSection } from './ResultSection';
 
-interface LatencyDistributionProps {
-  latency: LatencyMetrics | null;
-}
+const PERCENTILES = [
+  { share: 10, name: 'p10' },
+  { share: 25, name: 'p25' },
+  { share: 50, name: 'p50', hasHelp: true },
+  { share: 75, name: 'p75' },
+  { share: 90, name: 'p90', hasHelp: true },
+  { share: 95, name: 'p95', hasHelp: true },
+  { share: 99, name: 'p99', hasHelp: true },
+] as const;
 
-interface PercentileRow {
-  label: string;
-  percentile: string;
-  value: number | undefined;
-  highlighted?: boolean;
-  tooltipKey?: string;
-}
-
-export const LatencyDistribution: React.FC<LatencyDistributionProps> = ({
-  latency,
-}) => {
-  const { t } = useI18n();
+/** Time within which a share of the requests was answered */
+export function LatencyDistribution({ latency }: { latency: LatencyMetrics }) {
+  const { t, locale } = useI18n();
   const id = useId();
-
-  if (!latency) {
-    return (
-      <div className={cn(
-        'p-6 rounded-xl text-center',
-        'bg-white dark:bg-gray-800',
-        'border border-gray-200 dark:border-gray-700'
-      )}>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {t('tool.apiBurstTest.results.noData')}
-        </p>
-      </div>
-    );
-  }
-
-  const rows: PercentileRow[] = [
-    { label: '10%', percentile: 'p10', value: latency.p10 },
-    { label: '25%', percentile: 'p25', value: latency.p25 },
-    { label: '50%', percentile: 'p50', value: latency.p50, highlighted: true, tooltipKey: 'p50' },
-    { label: '75%', percentile: 'p75', value: latency.p75 },
-    { label: '90%', percentile: 'p90', value: latency.p90, tooltipKey: 'p90' },
-    { label: '95%', percentile: 'p95', value: latency.p95, highlighted: true, tooltipKey: 'p95' },
-    { label: '99%', percentile: 'p99', value: latency.p99, highlighted: true, tooltipKey: 'p99' },
-  ];
-
   return (
-    <div className={cn(
-      'p-4 rounded-xl',
-      'bg-white dark:bg-gray-800',
-      'border border-gray-200 dark:border-gray-700'
-    )}>
-      <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
-        {t('tool.apiBurstTest.results.latencyDistribution')}
-      </h2>
-
-      {/* Stats row */}
-      <div className="grid grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
-        <div className="text-center">
-          <div className="text-xs text-gray-500 dark:text-gray-400 uppercase">
-            {t('tool.apiBurstTest.results.avg')}
-          </div>
-          <div className="text-lg font-semibold text-gray-900 dark:text-white">
-            {formatDuration(latency.avg)}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="text-xs text-gray-500 dark:text-gray-400 uppercase">
-            {t('tool.apiBurstTest.results.min')}
-          </div>
-          <div className="text-lg font-semibold text-emerald-600 dark:text-emerald-400">
-            {formatDuration(latency.min)}
-          </div>
-        </div>
-        <div className="text-center">
-          <div className="text-xs text-gray-500 dark:text-gray-400 uppercase">
-            {t('tool.apiBurstTest.results.max')}
-          </div>
-          <div className="text-lg font-semibold text-red-600 dark:text-red-400">
-            {formatDuration(latency.max)}
-          </div>
-        </div>
-      </div>
-
-      {/* Percentile table */}
-      <div className="space-y-1 font-mono text-sm">
-        {rows.map((row) => row.value !== undefined && (
-          <div
-            key={row.percentile}
-            className={cn(
-              'flex min-h-8 items-center gap-1 rounded-sm px-3 py-1',
-              row.highlighted && 'bg-surface-selected'
-            )}
-          >
-            <span
-              id={`${id}-${row.percentile}`}
-              className={row.highlighted ? 'font-semibold text-link' : 'text-muted'}
-            >
-              {row.label}
-            </span>
-            {row.tooltipKey && (
-              <HelpTip
-                content={t(`tool.apiBurstTest.tooltip.${row.tooltipKey}`)}
-                labelId={`${id}-${row.percentile}`}
-              />
-            )}
-            <span className={cn(
-              'ml-auto text-foreground',
-              row.highlighted && 'font-semibold'
-            )}>
-              {t('tool.apiBurstTest.results.withinDuration').replace('{duration}', formatDuration(row.value))}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <ResultSection title={t('tool.apiBurstTest.results.latencyDistribution')}>
+      <dl className="divide-y divide-line tabular-nums">
+        {PERCENTILES.map((percentile) => {
+          const { share, name } = percentile;
+          const value = latency[name];
+          return (
+            value !== undefined && (
+              <div key={name} className="flex min-h-8 items-center gap-2">
+                <dt className="flex items-center gap-1 text-muted">
+                  <span id={`${id}-${name}`}>{share}%</span>
+                  {'hasHelp' in percentile && (
+                    <HelpTip
+                      content={t(`tool.apiBurstTest.tooltip.${name}`)}
+                      labelId={`${id}-${name}`}
+                    />
+                  )}
+                </dt>
+                <dd className="ml-auto font-medium">
+                  {t('tool.apiBurstTest.results.withinDuration').replace(
+                    '{duration}',
+                    formatDuration(value, locale)
+                  )}
+                </dd>
+              </div>
+            )
+          );
+        })}
+      </dl>
+    </ResultSection>
   );
-};
-
-export default LatencyDistribution;
-
+}

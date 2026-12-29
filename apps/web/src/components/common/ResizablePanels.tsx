@@ -12,26 +12,6 @@ const KEYBOARD_STEP = 5;
 /** Change per button click, in percent */
 const BUTTON_STEP = 10;
 
-/** Complete class names: Tailwind does not find composed ones */
-const SPLIT = {
-  lg: {
-    root: 'lg:flex-row lg:gap-2',
-    panel: 'lg:shrink-0',
-    left: 'lg:w-[var(--left-panel-width)]',
-    right: 'lg:w-[var(--right-panel-width)]',
-    collapsed: 'lg:hidden',
-    divider: 'lg:flex',
-  },
-  xl: {
-    root: 'xl:flex-row xl:gap-2',
-    panel: 'xl:shrink-0',
-    left: 'xl:w-[var(--left-panel-width)]',
-    right: 'xl:w-[var(--right-panel-width)]',
-    collapsed: 'xl:hidden',
-    divider: 'xl:flex',
-  },
-};
-
 interface ResizablePanelsProps {
   /** Left panel content */
   leftPanel: React.ReactNode;
@@ -49,14 +29,12 @@ interface ResizablePanelsProps {
   className?: string;
   /** Hide left panel and expand right panel to full width */
   expandRightPanel?: boolean;
-  /** Smallest screen with both panels side by side. With the open sidebar, `lg` leaves only 736px. */
-  splitFrom?: keyof typeof SPLIT;
 }
 
 /**
  * A resizable two-panel layout component.
- * From `splitFrom` on, panels are horizontal with a draggable divider.
- * Below, panels stack vertically without resizing.
+ * From `xl` on, panels are horizontal with a draggable divider. With the open
+ * sidebar, `lg` leaves only 736px. Below, panels stack vertically without resizing.
  */
 export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   leftPanel,
@@ -67,10 +45,8 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   storageKey,
   className,
   expandRightPanel = false,
-  splitFrom = 'lg',
 }) => {
   const { t } = useOptionalI18n();
-  const split = SPLIT[splitFrom];
   const containerRef = useRef<HTMLDivElement>(null);
   const [leftWidth, setLeftWidth] = useState<number>(() => {
     if (storageKey && typeof window !== 'undefined') {
@@ -234,8 +210,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
     <div
       ref={containerRef}
       className={cn(
-        'flex min-h-0 flex-1 flex-col gap-4 overflow-hidden',
-        split.root,
+        'flex min-h-0 flex-1 flex-col gap-4 overflow-hidden xl:flex-row xl:gap-2',
         className
       )}
       style={expandRightPanel ? undefined : cssVars}
@@ -243,11 +218,10 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       {/* Left Panel - On mobile: full width, On desktop: resizable */}
       <div
         className={cn(
-          'flex min-h-0 flex-col',
-          split.panel,
+          'flex min-h-0 flex-col xl:shrink-0',
           expandRightPanel
-            ? ['w-0 overflow-hidden opacity-0', split.collapsed]
-            : ['w-full', split.left]
+            ? 'w-0 overflow-hidden opacity-0 xl:hidden'
+            : 'w-full xl:w-[var(--left-panel-width)]'
         )}
       >
         {leftPanel}
@@ -255,7 +229,7 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
 
       {/* Divider - Only visible on desktop when not expanded */}
       {!expandRightPanel && (
-        <div className={cn('relative hidden w-1.5 shrink-0', split.divider)}>
+        <div className="relative hidden w-1.5 shrink-0 xl:flex">
           <div
             role="separator"
             tabIndex={0}
@@ -304,9 +278,8 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
       {/* Right Panel - On mobile: full width, On desktop: fills remaining space or full width when expanded */}
       <div
         className={cn(
-          'flex min-h-0 w-full flex-col',
-          split.panel,
-          !expandRightPanel && split.right
+          'flex min-h-0 w-full flex-col xl:shrink-0',
+          !expandRightPanel && 'xl:w-[var(--right-panel-width)]'
         )}
       >
         {rightPanel}

@@ -127,31 +127,33 @@ export interface KeyMemory {
   isLegacy: boolean;
 }
 
+export interface ToolStateOptions<T extends object> {
+  /**
+   * Filter function to select only necessary fields for sharing.
+   * This helps reduce URL length by excluding UI-only state or large computed values.
+   */
+  shareStateFilter?: (state: T) => Partial<T>;
+  /**
+   * Returns what to keep for the next visit, for example without a very large input:
+   * the state is written on every change. Define it outside of the component.
+   */
+  storedStateFilter?: (state: T) => Partial<T>;
+  /**
+   * Takes secrets out of the shared part of the state. If there are any, the user
+   * chooses in the share dialog whether the link contains them.
+   */
+  removeSecrets?: (shared: Partial<T>) => WithoutSecrets<Partial<T>>;
+  /**
+   * Field with a secret key of the user. It is stored only if the user turns that on
+   * (`keyMemory`), and shared only if the user chooses so in the share dialog.
+   */
+  keyField?: keyof T & string;
+}
+
 export function useToolState<T extends object>(
   toolId: string,
   defaultState: T,
-  options?: {
-    /**
-     * Filter function to select only necessary fields for sharing.
-     * This helps reduce URL length by excluding UI-only state or large computed values.
-     */
-    shareStateFilter?: (state: T) => Partial<T>;
-    /**
-     * Returns what to keep for the next visit, for example without a very large input:
-     * the state is written on every change. Define it outside of the component.
-     */
-    storedStateFilter?: (state: T) => Partial<T>;
-    /**
-     * Takes secrets out of the shared part of the state. If there are any, the user
-     * chooses in the share dialog whether the link contains them.
-     */
-    removeSecrets?: (shared: Partial<T>) => WithoutSecrets<Partial<T>>;
-    /**
-     * Field with a secret key of the user. It is stored only if the user turns that on
-     * (`keyMemory`), and shared only if the user chooses so in the share dialog.
-     */
-    keyField?: keyof T & string;
-  }
+  options?: ToolStateOptions<T>
 ) {
   const { t } = useI18n();
   const storedStateFilter = options?.storedStateFilter;

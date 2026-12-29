@@ -1,59 +1,21 @@
-/**
- * URL Parsing Utilities for API Response Diff
- */
-
-import type { KeyValuePair } from '../types';
-import { generateId } from '../constants';
+import { createPair, isFilledIn } from '../state';
+import type { ApiDiffState, KeyValuePair } from '../types';
 
 /**
- * Parse path with query string into separate path and params
- */
-export const parsePathWithQuery = (
-  pathWithQuery: string
-): { path: string; params: KeyValuePair[] } => {
-  const questionMarkIndex = pathWithQuery.indexOf('?');
-  if (questionMarkIndex === -1) {
-    return { path: pathWithQuery, params: [] };
-  }
-
-  const path = pathWithQuery.slice(0, questionMarkIndex);
-  const queryString = pathWithQuery.slice(questionMarkIndex + 1);
-
-  const params: KeyValuePair[] = [];
-  const searchParams = new URLSearchParams(queryString);
-  searchParams.forEach((value, key) => {
-    params.push({
-      id: generateId(),
-      key,
-      value,
-    });
-  });
-
-  return { path, params };
-};
-
-/**
- * Sanitize path and merge query parameters
- * - Extract query params from path
- * - Merge with existing params (path params take precedence for same keys)
- * - Return sanitized path without query string and merged params
+ * Path without its query, and the parameters together with the query. The query
+ * wins for keys that both have.
  */
 export const sanitizePathAndParams = (
   path: string,
   existingParams: KeyValuePair[]
 ): { sanitizedPath: string; mergedParams: KeyValuePair[] } => {
   const questionMarkIndex = path.indexOf('?');
-  
-  // If no query params in path, return as-is
   if (questionMarkIndex === -1) {
     return { sanitizedPath: path, mergedParams: existingParams };
   }
-  
-  const basePath = path.slice(0, questionMarkIndex);
-  const queryString = path.slice(questionMarkIndex + 1);
-  
+
   // A key may be repeated, so keep every pair
-  const pathParams = [...new URLSearchParams(queryString)];
+  const pathParams = [...new URLSearchParams(path.slice(questionMarkIndex + 1))];
   const pathKeys = new Set(pathParams.map(([key]) => key));
 
   // Existing params take over the path values of their key, in order.
@@ -70,11 +32,22 @@ export const sanitizePathAndParams = (
       mergedParams.push({ ...param, value });
     }
   });
+  mergedParams.push(...pathParams.map(([key, value]) => createPair(key, value)));
 
-  // Add the remaining path params
-  pathParams.forEach(([key, value]) => {
-    mergedParams.push({ id: generateId(), key, value });
-  });
+  return { sanitizedPath: path.slice(0, questionMarkIndex), mergedParams };
+};
 
-  return { sanitizedPath: basePath, mergedParams };
+/** The request with a query in the path moved to the rows of parameters */
+export const moveQueryToParams = (state: ApiDiffState): ApiDiffState => {
+  if (!state.path.includes('?')) return state;
+  const { sanitizedPath, mergedParams } = sanitizePathAndParams(
+    state.path,
+    state.params
+  );
+  const params = mergedParams.filter(isFilledIn);
+  return {
+    ...state,
+    path: sanitizedPath,
+    params: params.length > 0 ? params : [createPair()],
+  };
 };

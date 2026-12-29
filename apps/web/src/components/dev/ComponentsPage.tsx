@@ -13,6 +13,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ActionBar } from '@/components/common/ActionBar';
+import { CodeView } from '@/components/common/CodeView';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { GenerateButton } from '@/components/common/GenerateButton';
@@ -20,11 +21,16 @@ import { GeneratedList } from '@/components/common/GeneratedList';
 import { HistoryDrawer, HistoryRow } from '@/components/common/HistoryDrawer';
 import { IssueList } from '@/components/common/IssueList';
 import { KeyField } from '@/components/common/KeyField';
+import { KeyValueEditor } from '@/components/common/KeyValueEditor';
+import { KeyValueTable } from '@/components/common/KeyValueTable';
 import { Notice } from '@/components/common/Notice';
 import { Panel } from '@/components/common/Panel';
 import { PipelineStep } from '@/components/common/PipelineStep';
+import { PlainText } from '@/components/common/PlainText';
 import { PresetDialog } from '@/components/common/PresetDialog';
+import { RequestBar } from '@/components/common/RequestBar';
 import { ResultPanel } from '@/components/common/ResultPanel';
+import { RunButton } from '@/components/common/RunButton';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Badge } from '@/components/ui/Badge';
@@ -53,6 +59,11 @@ import { Switch } from '@/components/ui/Switch';
 import { Tabs } from '@/components/ui/Tabs';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useI18n } from '@/hooks/useI18nHooks';
+import {
+  COMMON_HEADERS,
+  createKeyValueItem,
+  HTTP_METHODS,
+} from '@/lib/http/editableRequest';
 
 /*
  * Shows the shared components in all states, for review and screenshots. Only
@@ -110,6 +121,10 @@ export function ComponentsPage() {
   const [key, setKey] = useState('secret');
   const [isRemembered, setIsRemembered] = useState(false);
   const [count, setCount] = useState(3);
+  const [pairs, setPairs] = useState(() => [
+    createKeyValueItem('Accept', 'application/json'),
+    createKeyValueItem('X-Off', '1', false),
+  ]);
   const [isStepOpen, setIsStepOpen] = useState(true);
   const [isStepOn, setIsStepOn] = useState(true);
   const close = () => setOverlay(null);
@@ -448,6 +463,58 @@ export function ComponentsPage() {
         />
       </Section>
 
+      <Section title="RequestBar, RunButton">
+        <RequestBar
+          methods={HTTP_METHODS}
+          method="GET"
+          onMethodChange={(method) => toast.success(method)}
+          value={text}
+          onChange={setText}
+          error={isChecked ? 'The address is not valid.' : undefined}
+          action={
+            <RunButton
+              label="Send"
+              icon={Play}
+              isRunning={!isChecked}
+              onRun={() => setIsChecked(false)}
+              onStop={() => setIsChecked(true)}
+            />
+          }
+        />
+      </Section>
+
+      <Section title="CodeView, PlainText">
+        <div className="h-24">
+          <CodeView label="JSON" text={text} />
+        </div>
+        <div className="h-24">
+          <PlainText label="Text" text={text} />
+        </div>
+      </Section>
+
+      <Section title="KeyValueEditor, KeyValueTable">
+        <KeyValueEditor
+          items={pairs}
+          onChange={setPairs}
+          createItem={createKeyValueItem}
+          keySuggestions={COMMON_HEADERS}
+          limit={{ count: 4, message: 'At most 4 rows' }}
+        />
+        <Panel title="Headers" contentClassName="p-0">
+          <KeyValueTable
+            label="Headers"
+            rows={[
+              { key: 'Accept', value: '*/*' },
+              { key: 'Location', value: 'https://example.com/users', note: 'Note' },
+              { key: 'X-Filter', value: '{"id": 1}' },
+              { key: 'X-Empty', value: '' },
+              { key: 'X-Broken', value: '%zz', warning: 'The value cannot be decoded.' },
+            ]}
+            formatRow={({ key, value }) => `${key}: ${value}`}
+          />
+        </Panel>
+      </Section>
+
       <Section title="KeyField, NumberField, GenerateButton, GeneratedList">
         <div className="grid gap-4 sm:grid-cols-2">
           <KeyField
@@ -473,6 +540,15 @@ export function ComponentsPage() {
             max={20}
             value={count}
             onChange={setCount}
+          />
+          <NumberField
+            label="Timeout (sec)"
+            hasDecimals
+            min={0.1}
+            max={60}
+            value={2.5}
+            onChange={(seconds) => toast.success(seconds)}
+            error="Longer than the test"
           />
         </div>
         <Row>

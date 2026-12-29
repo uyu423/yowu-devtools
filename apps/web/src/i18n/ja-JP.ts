@@ -76,6 +76,7 @@ export const jaJP = {
     allFiles: 'すべてのファイル',
     // Fields
     numberRange: '{min}から{max}までの整数を入力してください。',
+    decimalRange: '{min}から{max}までの数値を入力してください。',
     secretKey: {
       show: '鍵を表示',
       hide: '鍵を隠す',
@@ -119,6 +120,28 @@ export const jaJP = {
       '変更をブラウザに保存できませんでした。このページを再読み込みするか閉じるまでは保持されます。',
     storedDataKept:
       '以前に保存したデータを読み取れないため、上書きしませんでした。新しい変更は、このページを再読み込みするか閉じるまで保持されます。再び保存するには、「ローカルストレージ管理」で古いデータを削除してください。',
+    openInJsonViewer: 'JSON Viewerで開く',
+    // Rows of parameters and headers
+    keyValue: {
+      key: 'キー',
+      value: '値',
+      parameter: 'パラメータ',
+      header: 'ヘッダー',
+      add: '追加',
+      remove: '削除',
+      empty: '(空)',
+      disabled: '無効',
+    },
+    // Request tools
+    request: {
+      method: 'メソッド',
+      url: 'URL',
+      urlMissing: 'リクエストのURLを入力してください。',
+      urlInvalid: 'http://またはhttps://で始まる完全なURLを入力してください。',
+      stop: '停止',
+      response: 'レスポンス',
+    },
+    undo: '元に戻す',
     // Pipeline/Processing
     enable: '有効',
     disable: '無効',
@@ -1225,13 +1248,21 @@ export const jaJP = {
       copiedBody: 'ボディをクリップボードにコピーしました！',
       copyBody: 'ボディをコピー',
       copiedBodyField: 'フィールド「{key}」をクリップボードにコピーしました！',
-      // テーブル列ヘッダー
-      key: 'キー',
-      value: '値',
-      actions: 'アクション',
-      empty: '空',
-      // JSON Viewer連携
-      openInJsonViewer: 'JSON Viewerで開く',
+      // By the code of the warning
+      warning: {
+        SHELL_EXPANSION:
+          'シェルは「{value}」の変数を値に置き換えますが、ここではそのまま残ります。',
+        UNSUPPORTED_METHOD:
+          'API Testerは{value}メソッドに対応していないため、GETを使用します。',
+        UNSUPPORTED_COOKIE_FILE:
+          'Cookieファイル{value}は読み込めません。Cookieをコマンドに直接貼り付けてください。',
+        UNSUPPORTED_DATA_FILE:
+          'データファイル{value}は読み込めません。内容をコマンドに直接貼り付けてください。',
+        UNSUPPORTED_CONFIG_FILE:
+          '設定ファイル{value}は読み込めません。オプションをコマンドに直接貼り付けてください。',
+        INSECURE_TLS:
+          'ブラウザは常にTLS証明書を検証するため、-kは効果がありません。',
+      },
     },
     apiTester: {
       description:
@@ -1299,11 +1330,12 @@ export const jaJP = {
         '送信先のツールがmultipartに対応していないため、Bodyは除外されました。',
       learnMoreCors: 'CORSについて詳しく',
       corsAllowedOrigins: '許可されたドメイン',
-      corsManageAllowlist: '管理',
-      corsClearAllowlist: 'すべてクリア',
-      corsNoAllowedOrigins: '許可リストにドメインがありません',
-      corsOriginAdded: 'CORSバイパスリストにドメインが追加されました',
-      corsOriginRemoved: 'CORSバイパスリストからドメインが削除されました',
+      corsAllowedOriginsDesc:
+        'API TesterとAPI Diffは、これらのドメインへのリクエストを拡張機能経由で送信します。リストから削除しても、Chromeで拡張機能に与えた権限は変わりません。',
+      corsClearAllowlist: 'すべて削除',
+      corsRemoveOrigin: '{origin}を削除',
+      corsNoAllowedOrigins:
+        '許可されたドメインはありません。ブラウザがリクエストをブロックしたときに、そのドメインを許可できます。',
       bodyNone: 'なし',
       bodyRaw: 'raw',
       bodyJson: 'JSON',
@@ -1337,26 +1369,23 @@ export const jaJP = {
         '{origin}の権限が拒否されました。権限を付与してから再試行してください。',
       errorExtension: 'Extensionリクエストが失敗しました',
       rename: '名前を変更',
-      openInJsonViewer: 'JSON Viewerで開く',
       openInYamlConverter: 'YAML Converterで開く',
       processing: '処理中...',
       delete: '削除',
       requestName: 'リクエスト名',
       requestBody: 'リクエストボディ',
       noBody: 'このリクエストにはボディがありません',
-      parameter: 'パラメータ',
-      header: 'ヘッダー',
-      key: 'キー',
-      value: '値',
-      add: '追加',
-      remove: '削除',
       fieldText: 'テキスト',
       fieldFile: 'ファイル',
+      noFile: 'ファイル未選択',
+      bodyType: '形式',
       justNow: 'たった今',
       minutesAgo: '{n}分前',
       hoursAgo: '{n}時間前',
       daysAgo: '{n}日前',
       curlApplied: 'cURLコマンドをリクエストに反映しました',
+      curlFilesLeftOut:
+        'Webページからは開けないため、次のフィールドのファイルを除きました: {names}。ボディで追加し直してください。',
       curlFailed: 'cURLコマンドを解析できませんでした: {message}',
       pasteAsUrl: 'URLとして貼り付け',
       timeoutError: '{ms}ms後にリクエストタイムアウト',
@@ -1371,14 +1400,21 @@ export const jaJP = {
     apiDiff: {
       description:
         '2つのAPIエンドポイントを同時に呼び出し、JSONレスポンスの差異をハイライトします。',
-      domains: 'ドメイン',
       domainA: 'ドメイン A',
       domainB: 'ドメイン B',
       execute: '実行',
-      cancel: 'キャンセル',
-      reset: 'リセット',
+      comparison: '比較結果',
+      nothingToCompare:
+        'リクエストを実行すると、両方のドメインのレスポンスを比較します。',
       responsesIdentical: 'レスポンスは同一です',
       responsesDifferent: 'レスポンスが異なります',
+      noFieldDiffers:
+        '値の異なるフィールドはありません。オブジェクトのキーの順序は比較しません。',
+      onlyStatusDiffers: 'ボディは同じで、ステータスだけが異なります。',
+      bodyMissing: 'ボディのないレスポンスがあるため、比較できません。',
+      resizeTable: '比較結果の高さを変更',
+      tableShorter: '比較結果を低くする',
+      tableTaller: '比較結果を高くする',
       compareInTextDiff: 'Text Diffで比較',
       path: 'パス',
       valueA: '値 A',
@@ -1390,10 +1426,6 @@ export const jaJP = {
       viaDirect: '直接リクエスト',
       viewTree: 'ツリー',
       viewPretty: '整形',
-      viewRaw: '生データ',
-      showDetails: '詳細を表示',
-      hideDetails: '詳細を非表示',
-      status: 'ステータス',
       includeCookies: 'Cookieを含める',
       includeCookiesTooltip:
         '拡張機能経由のリクエスト時にブラウザのCookieを含めます。現在のブラウザセッションのCookieがリクエストと共に送信されます。',
@@ -1409,22 +1441,11 @@ export const jaJP = {
       },
       noHeaders: 'ヘッダーなし',
       noBody: 'ボディなし',
-      headerName: 'ヘッダー',
-      headerValue: '値',
       missing: 'なし',
       timeout: '{seconds}秒以内に応答がなかったため、リクエストを中断しました。',
-      editor: {
-        key: 'キー',
-        value: '値',
-        add: '追加',
-        remove: '削除',
-        paramPlaceholder: 'パラメータ',
-        headerPlaceholder: 'ヘッダー',
-        valuePlaceholder: '値',
-      },
       preset: {
         title: 'ドメインプリセット',
-        select: 'プリセットから選択',
+        open: 'プリセット',
         addNew: '新しいプリセットを追加',
         titlePlaceholder: 'タイトル（例：本番環境）',
         domainPlaceholder: 'https://api.example.com',
@@ -1436,10 +1457,6 @@ export const jaJP = {
         pathRequired: 'パスを入力してください',
         domainsRequired: '両方のドメインを入力してください',
       },
-      extensionConnected: '拡張機能接続済み',
-      extensionChecking: '拡張機能を確認中...',
-      extensionNotConnected: '拡張機能未接続（直接リクエスト使用）',
-      usingExtension: '拡張機能を使用中',
       history: {
         title: '履歴',
         empty: '履歴がありません',
@@ -1452,10 +1469,6 @@ export const jaJP = {
         hide: '履歴を非表示',
         noMatch: '一致する履歴がありません',
         delete: '削除',
-        justNow: 'たった今',
-        minutesAgo: '{count}分前',
-        hoursAgo: '{count}時間前',
-        daysAgo: '{count}日前',
       },
     },
     // TODO: Translate to Japanese
@@ -1793,8 +1806,6 @@ export const jaJP = {
       urlPlaceholder: 'https://api.example.com/endpoint',
       method: 'メソッド',
       params: 'パラメータ',
-      paramKey: 'キー',
-      paramValue: '値',
       addParam: 'パラメータ追加',
       maxParamsReached: '最大パラメータ数に達しました',
       loadConfig: '負荷設定',
@@ -1858,8 +1869,6 @@ export const jaJP = {
         fullDesc: 'フルボディを読み取りデコード（最遅、最も正確なサイズ）',
       },
       headers: 'ヘッダー',
-      headerKey: 'ヘッダー',
-      headerValue: '値',
       addHeader: 'ヘッダー追加',
       maxHeadersReached: '最大ヘッダー数に達しました',
       body: {
@@ -1873,8 +1882,6 @@ export const jaJP = {
         jsonHint: 'JSON形式（Content-Typeを自動設定）',
         formHint: 'URLエンコードフォームデータ（key=value&...）',
       },
-      auth: { basic: 'Basic Auth' },
-      privacy: { shareIncludeHeaders: '共有リンクにヘッダーを含める', shareIncludeAuth: '共有リンクに認証情報を含める' },
       results: {
         summary: '概要',
         details: '詳細',
@@ -1927,6 +1934,7 @@ export const jaJP = {
       },
       error: {
         concurrencyExceedsRequests: '同時リクエスト数が総リクエスト数を超えることはできません',
+        bodyTooLarge: 'ボディが1MBを超えています。短くしてから実行してください。',
         runFailed: 'テストを実行できませんでした。設定を確認して、もう一度お試しください。',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: '概要をコピー', copyHeyCommand: 'hey CLIコマンドをコピー' },

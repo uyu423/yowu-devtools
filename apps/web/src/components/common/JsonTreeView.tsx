@@ -41,12 +41,14 @@ interface JsonTreeViewProps {
   /** Levels that are open at first; a changed level replaces what the user has toggled */
   expandLevel: number | typeof Infinity;
   search?: TextSearch;
+  /** 1 for each line to point out, such as the differences to another document */
+  marks?: Uint8Array;
   /** Must limit the height: the tree scrolls by itself */
   className?: string;
 }
 
 export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
-  ({ text, lines: preparedLines, expandLevel, search, className }) => {
+  ({ text, lines: preparedLines, expandLevel, search, marks, className }) => {
     const { t } = useOptionalI18n();
     const lines = useMemo(() => preparedLines ?? indexJsonLines(text), [preparedLines, text]);
     const match = search?.current ?? null;
@@ -167,6 +169,7 @@ export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
           rowCount={rows!.count}
           isPinned={isPinned}
           isOpen={lines.ends[line] > 0 && isOpen(line)}
+          isMarked={marks?.[line] === 1}
           search={search}
           t={t}
           onToggle={toggle}
@@ -249,6 +252,7 @@ interface TreeRowProps {
   /** Outside the visible part, only kept for the focus */
   isPinned: boolean;
   isOpen: boolean;
+  isMarked: boolean;
   search?: TextSearch;
   t: (key: string) => string;
   onToggle: (line: number) => void;
@@ -264,6 +268,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
   rowCount,
   isPinned,
   isOpen,
+  isMarked,
   search,
   t,
   onToggle,
@@ -304,11 +309,14 @@ const TreeRow: React.FC<TreeRowProps> = ({
     'data-row': isPinned ? undefined : row,
     'data-start': start,
     'data-continued': start > lineStart || undefined,
+    'data-marked': isMarked || undefined,
     'aria-posinset': row + 1,
     'aria-setsize': rowCount,
   };
   const className = cn(
     'whitespace-break-spaces break-all [line-break:anywhere]',
+    // The colours of the values are too weak on this background
+    isMarked && 'bg-match [&_*]:text-foreground!',
     isPinned && 'absolute top-0 h-0 overflow-hidden'
   );
   // Deep levels scroll sideways instead of getting narrower than a few characters

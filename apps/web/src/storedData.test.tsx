@@ -2,7 +2,7 @@ import { render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ResizablePanels } from '@/components/common/ResizablePanels';
-import { useExtension } from '@/hooks/useExtension';
+import { useCorsAllowlist } from '@/hooks/useCorsAllowlist';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useRecentTools } from '@/hooks/useRecentTools';
 import { useToolOrder } from '@/hooks/useToolOrder';
@@ -12,11 +12,10 @@ import { detectLocale } from '@/lib/i18nUtils';
 import { createInstallController } from '@/lib/pwa/installController';
 import { renderApp } from '@/test/renderApp';
 import { WarningBanner } from '@/tools/api-burst-test/components/WarningBanner';
-import { ResultBanner } from '@/tools/api-diff/components/ResultBanner';
+import { ComparisonPanel } from '@/tools/api-diff/components/ComparisonPanel';
 import { useDomainPresets } from '@/tools/api-diff/hooks/useDomainPresets';
 import { useHistory } from '@/tools/api-diff/hooks/useHistory';
 import { useApiHistory } from '@/tools/api-tester/hooks/useApiHistory';
-import { useCorsAllowlist } from '@/tools/api-tester/hooks/useCorsAllowlist';
 import { hashTool } from '@/tools/hash';
 import { usePipelinePresets as useImagePresets } from '@/tools/image-studio/hooks/usePipelinePresets';
 import { usePipelinePresets as useVideoPresets } from '@/tools/video-studio/hooks/usePipelinePresets';
@@ -77,13 +76,6 @@ describe('settings', () => {
     store('common:pwa:install-dismissed-until', '4102444800000'); // 2100
     expect(createInstallController().getState().dismissed).toBe(true);
   });
-
-  it('servers the extension may use', async () => {
-    store('share:extension:granted-origins', ['https://api.test']);
-    const extension = hook(() => useExtension({ autoCheck: false }));
-    // Without this entry it would ask the extension, which is not there
-    expect(await extension.checkPermission('https://api.test')).toBe(true);
-  });
 });
 
 describe('API Tester', () => {
@@ -102,9 +94,9 @@ describe('API Tester', () => {
     };
     store('api-tester:history', [item]);
     store('api-tester:favorites', ['abc']);
-    const { history, isFavorite } = hook(useApiHistory);
+    const { history, favorites } = hook(useApiHistory);
     expect(history).toEqual([item]);
-    expect(isFavorite('abc')).toBe(true);
+    expect([...favorites]).toEqual(['abc']);
   });
 
   it('servers that need the extension', () => {
@@ -147,10 +139,10 @@ it('notes of API Burst Test', () => {
   store('api-burst-test:warning-responsible-dismissed', 'true');
   store('api-burst-test:warning-limitations-dismissed', 'false');
   renderApp(<WarningBanner />);
-  // Only an open note has a heading
-  expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
-    'Browser-Based Limitations',
-  ]);
+  const isOpen = (name: string) =>
+    screen.getByRole('button', { name }).getAttribute('aria-expanded');
+  expect(isOpen('Responsible Use Notice')).toBe('false');
+  expect(isOpen('Browser-Based Limitations')).toBe('true');
 });
 
 it('presets of Image Studio', () => {
@@ -239,16 +231,12 @@ describe('sizes of panels', () => {
   it('height of the differences in API Diff', () => {
     store('api-diff:ui:diff-table-height', '345');
     const { container } = renderApp(
-      <ResultBanner
-        hasResponses
-        comparison={{
-          isSame: false,
-          statusSame: true,
-          bodySame: false,
-          statusA: 200,
-          statusB: 200,
-          differentFields: [{ path: 'a', valueA: 1, valueB: 2 }],
-        }}
+      <ComparisonPanel
+        responses={null}
+        comparison={null}
+        isComparing={false}
+        isLoading={false}
+        error={null}
       />
     );
     expect(container.querySelector('[style*="345px"]')).not.toBeNull();

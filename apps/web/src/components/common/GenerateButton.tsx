@@ -1,11 +1,7 @@
 import { Button } from '@/components/ui/Button';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
-
-const isMac =
-  typeof navigator !== 'undefined' &&
-  /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-const SHORTCUT = isMac ? '⌘↵' : 'Ctrl+Enter';
+import { getRunShortcut } from '@/lib/platform';
 
 interface GenerateButtonProps {
   children: string;
@@ -21,7 +17,7 @@ export function GenerateButton({ children, onClick }: GenerateButtonProps) {
   });
 
   return (
-    <Tooltip content={SHORTCUT}>
+    <Tooltip content={getRunShortcut()}>
       <Button variant="primary" onClick={onClick}>
         {children}
       </Button>

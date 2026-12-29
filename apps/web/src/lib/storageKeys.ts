@@ -10,9 +10,6 @@ export const STORAGE_KEYS = {
     recentTools: `${STORAGE_KEY_PREFIX}common:recent-tools`,
     pwaInstallDismissed: `${STORAGE_KEY_PREFIX}common:pwa:install-dismissed-until`,
   },
-  share: {
-    extensionGrantedOrigins: `${STORAGE_KEY_PREFIX}share:extension:granted-origins`,
-  },
   apiTester: {
     history: `${STORAGE_KEY_PREFIX}api-tester:history`,
     favorites: `${STORAGE_KEY_PREFIX}api-tester:favorites`,

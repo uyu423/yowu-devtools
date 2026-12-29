@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
-import { useDomainPresets } from '.';
+import { useDomainPresets } from './useDomainPresets';
 
 const KEY = STORAGE_KEYS.apiDiff.domainPresets;
 const stored = () => JSON.parse(localStorage.getItem(KEY)!);
@@ -26,19 +26,6 @@ describe('useDomainPresets', () => {
     const second = renderHook(() => useDomainPresets());
     expect(second.result.current.presets).toMatchObject([
       { title: 'Prod', domain: 'https://api.dev' },
-    ]);
-  });
-
-  it('updates only the given fields of the given preset', () => {
-    const { result } = renderHook(() => useDomainPresets());
-    act(() => void result.current.addPreset('A', 'https://a.dev'));
-    act(() => void result.current.addPreset('B', 'https://b.dev'));
-    const [a, b] = result.current.presets;
-    act(() => result.current.updatePreset(a.id, { title: ' A2 ' }));
-    act(() => result.current.updatePreset(b.id, { domain: ' https://b2.dev ' }));
-    expect(result.current.presets).toEqual([
-      { id: a.id, title: 'A2', domain: 'https://a.dev' },
-      { id: b.id, title: 'B', domain: 'https://b2.dev' },
     ]);
   });
 
@@ -137,10 +124,9 @@ describe('useDomainPresets', () => {
       count: 0,
       error: 'common.preset.invalidJson',
     });
-    vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (this: FileReader) {
-      this.onerror?.(new ProgressEvent('error') as ProgressEvent<FileReader>);
-    });
-    expect(await result.current.importPresets(file('{}'))).toEqual({
+    const unreadable = file('{}');
+    unreadable.text = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    expect(await result.current.importPresets(unreadable)).toEqual({
       success: false,
       count: 0,
       error: 'common.fileReadFailed',

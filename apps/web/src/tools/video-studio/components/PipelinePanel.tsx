@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { iconButtonClasses } from '@/components/ui/controlStyles';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { getRunShortcut, isMac } from '@/lib/platform';
 
 interface PipelinePanelProps {
   state: VideoStudioState;
@@ -38,12 +39,8 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
     new Set(['trim', 'cut', 'crop', 'resize', 'export'])
   );
 
-  // Detect Mac for keyboard shortcut display
-  const isMac =
-    typeof navigator !== 'undefined' &&
-    /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-  const exportShortcut = isMac ? '⌘↵' : 'Ctrl+Enter';
-  const resetShortcut = isMac ? '⌘⇧R' : 'Ctrl+Shift+R';
+  const exportShortcut = getRunShortcut();
+  const resetShortcut = isMac() ? '⌘⇧R' : 'Ctrl+Shift+R';
   const cancelShortcut = 'Esc';
 
   const toggleExpand = (stepId: string) => {

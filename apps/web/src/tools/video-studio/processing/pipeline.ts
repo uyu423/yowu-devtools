@@ -11,6 +11,7 @@
 // - Filter complex for efficient chaining
 // - Proper cleanup of virtual filesystem
 
+import { downloadFile } from '@/lib/download';
 import type { VideoPipelineConfig, VideoProcessingProgress, VideoProcessingResult } from './types';
 import { toEven } from '../constants';
 import { QUALITY_CRF_MAP, QUALITY_PRESET_MAP } from './types';
@@ -346,20 +347,6 @@ function getInputExtension(mimeType: string): string {
 }
 
 /**
- * Download processing result
- */
-export function downloadResult(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
-/**
  * Download multiple files as separate downloads
  * (For split operation)
  */
@@ -367,7 +354,7 @@ export function downloadMultiple(blobs: Blob[], baseFileName: string, format: st
   const extension = getFileExtension(format);
   blobs.forEach((blob, index) => {
     const fileName = `${baseFileName}_part${index + 1}${extension}`;
-    downloadResult(blob, fileName);
+    downloadFile(blob, fileName);
   });
 }
 

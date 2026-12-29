@@ -1,160 +1,85 @@
-/**
- * WarningBanner - Collapsible warning banners for responsible use and browser limitations
- */
-
-import React, { useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Info } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { useState, type ReactNode } from 'react';
+import { AlertTriangle, Info, type LucideIcon } from 'lucide-react';
+import { Disclosure } from '@/components/ui/Disclosure';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { HARD_LIMITS } from '../types';
 import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { HARD_LIMITS } from '../limits';
 
-const STORAGE_KEY_RESPONSIBLE = STORAGE_KEYS.apiBurstTest.warningResponsibleDismissed;
-const STORAGE_KEY_LIMITATIONS = STORAGE_KEYS.apiBurstTest.warningLimitationsDismissed;
-
-interface CollapsibleBannerProps {
+interface NoteProps {
   title: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-  variant: 'warning' | 'info';
+  icon: LucideIcon;
+  iconClassName: string;
+  /** Holds "true" while the note is closed */
   storageKey: string;
-  defaultCollapsed?: boolean;
+  isOpenAtFirst: boolean;
+  children: ReactNode;
 }
 
-const CollapsibleBanner: React.FC<CollapsibleBannerProps> = ({
+/** Remembers whether the user has closed it */
+function Note({
   title,
-  icon,
-  children,
-  variant,
+  icon: Icon,
+  iconClassName,
   storageKey,
-  defaultCollapsed = false,
-}) => {
-  const { t } = useI18n();
-  const [isCollapsed, setIsCollapsed] = useState(() => {
-    const stored = safeLocalStorage.read(storageKey);
-    return stored !== null ? stored === 'true' : defaultCollapsed;
+  isOpenAtFirst,
+  children,
+}: NoteProps) {
+  const [isOpen, setIsOpen] = useState(() => {
+    const isClosed = safeLocalStorage.read(storageKey);
+    return isClosed === null ? isOpenAtFirst : isClosed !== 'true';
   });
-  const collapse = (next: boolean) => {
-    setIsCollapsed(next);
-    safeLocalStorage.write(storageKey, String(next));
-  };
-
-  const colorClasses = {
-    warning: {
-      bg: 'bg-amber-50 dark:bg-amber-900/20',
-      border: 'border-amber-500',
-      borderCollapsed: 'border-amber-200 dark:border-amber-800/50',
-      hoverBg: 'hover:bg-amber-100 dark:hover:bg-amber-900/30',
-      icon: 'text-amber-600 dark:text-amber-400',
-      title: 'text-amber-800 dark:text-amber-200',
-      text: 'text-amber-700 dark:text-amber-300',
-      button: 'text-amber-500 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50',
-    },
-    info: {
-      bg: 'bg-blue-50 dark:bg-blue-900/20',
-      border: 'border-blue-500',
-      borderCollapsed: 'border-blue-200 dark:border-blue-800/50',
-      hoverBg: 'hover:bg-blue-100 dark:hover:bg-blue-900/30',
-      icon: 'text-blue-600 dark:text-blue-400',
-      title: 'text-blue-800 dark:text-blue-200',
-      text: 'text-blue-700 dark:text-blue-300',
-      button: 'text-blue-500 dark:text-blue-400 hover:bg-blue-200/50 dark:hover:bg-blue-800/50',
-    },
-  };
-
-  const colors = colorClasses[variant];
-
-  if (isCollapsed) {
-    return (
-      <button
-        onClick={() => collapse(false)}
-        className={cn(
-          'flex items-center gap-2 px-3 py-2 rounded-lg w-full',
-          colors.bg,
-          'border',
-          colors.borderCollapsed,
-          colors.hoverBg,
-          'transition-colors cursor-pointer',
-          'text-left'
-        )}
-      >
-        <span className={cn('shrink-0', colors.icon)}>{icon}</span>
-        <span className={cn('text-xs font-medium flex-1', colors.text)}>{title}</span>
-        <ChevronDown className={cn('w-4 h-4', colors.icon)} />
-      </button>
-    );
-  }
-
   return (
-    <div
-      className={cn(
-        'flex items-start gap-3 p-4 rounded-lg relative',
-        colors.bg,
-        'border-l-4',
-        colors.border
-      )}
+    <Disclosure
+      title={
+        <>
+          <Icon aria-hidden className={`size-4 shrink-0 ${iconClassName}`} />
+          {title}
+        </>
+      }
+      headingLevel={2}
+      isOpen={isOpen}
+      onToggle={(next) => {
+        setIsOpen(next);
+        safeLocalStorage.write(storageKey, String(!next));
+      }}
+      contentClassName="text-sm"
     >
-      <span className={cn('shrink-0 mt-0.5', colors.icon)}>{icon}</span>
-      <div className="flex-1 min-w-0 pr-8">
-        <h2 className={cn('text-sm font-semibold', colors.title)}>{title}</h2>
-        <div className={cn('mt-1 text-sm leading-relaxed', colors.text)}>{children}</div>
-      </div>
-      <button
-        onClick={() => collapse(true)}
-        className={cn(
-          'absolute top-3 right-3',
-          'p-1 rounded-md',
-          colors.button,
-          'transition-colors'
-        )}
-        title={t('common.minimize')}
-      >
-        <ChevronUp className="w-4 h-4" />
-      </button>
-    </div>
+      {children}
+    </Disclosure>
   );
-};
-
-interface WarningBannerProps {
-  className?: string;
 }
 
-export const WarningBanner: React.FC<WarningBannerProps> = ({ className }) => {
+/** Rules for the use of the tool, and what its numbers are worth */
+export function WarningBanner() {
   const { t } = useI18n();
-
   return (
-    <div className={cn('space-y-2', className)}>
-      {/* Responsible Use Warning */}
-      <CollapsibleBanner
+    <div className="grid items-start gap-2 xl:grid-cols-2">
+      <Note
         title={t('tool.apiBurstTest.warning.responsibleUse')}
-        icon={<AlertTriangle className="w-5 h-5" />}
-        variant="warning"
-        storageKey={STORAGE_KEY_RESPONSIBLE}
-        defaultCollapsed={false}
+        icon={AlertTriangle}
+        iconClassName="text-warning-text"
+        storageKey={STORAGE_KEYS.apiBurstTest.warningResponsibleDismissed}
+        isOpenAtFirst
       >
         <p>{t('tool.apiBurstTest.warning.responsibleUseDesc')}</p>
-      </CollapsibleBanner>
-
-      {/* Browser Limitations Info */}
-      <CollapsibleBanner
+      </Note>
+      <Note
         title={t('tool.apiBurstTest.warning.browserLimitations')}
-        icon={<Info className="w-5 h-5" />}
-        variant="info"
-        storageKey={STORAGE_KEY_LIMITATIONS}
-        defaultCollapsed={true}
+        icon={Info}
+        iconClassName="text-info-text"
+        storageKey={STORAGE_KEYS.apiBurstTest.warningLimitationsDismissed}
+        isOpenAtFirst={false}
       >
-        <ul className="list-disc list-inside space-y-1">
+        <ul className="list-disc space-y-1 pl-5">
           <li>
             {t('tool.apiBurstTest.warning.maxConnections')
               .replace('{max}', String(HARD_LIMITS.MAX_CONCURRENCY_HTTP1))
               .replace('{maxHttp2}', String(HARD_LIMITS.MAX_CONCURRENCY_HTTP2))}
           </li>
-          <li className="font-medium">{t('tool.apiBurstTest.warning.performanceGap')}</li>
+          <li>{t('tool.apiBurstTest.warning.performanceGap')}</li>
         </ul>
-      </CollapsibleBanner>
+      </Note>
     </div>
   );
-};
-
-export default WarningBanner;
+}

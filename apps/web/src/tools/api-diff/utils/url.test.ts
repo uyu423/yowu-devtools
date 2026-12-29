@@ -1,35 +1,64 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_STATE } from '../state';
 import type { KeyValuePair } from '../types';
-import { parsePathWithQuery, sanitizePathAndParams } from '.';
+import { moveQueryToParams, sanitizePathAndParams } from './url';
 
 const kv = (id: string, key: string, value: string): KeyValuePair => ({ id, key, value });
 const pairs = (params: KeyValuePair[]) => params.map((p) => [p.key, p.value]);
 
-describe('parsePathWithQuery', () => {
-  it('returns a path without a query unchanged', () => {
-    expect(parsePathWithQuery('/users/1')).toEqual({ path: '/users/1', params: [] });
+describe('moveQueryToParams', () => {
+  it('returns the same request for a path without a query', () => {
+    const state = { ...DEFAULT_STATE, path: '/users/1' };
+    expect(moveQueryToParams(state)).toBe(state);
   });
 
-  it('splits and decodes the query, keeping repeated keys and empty values', () => {
-    const { path, params } = parsePathWithQuery('/s?q=a%26b+c&id=1&id=2&flag');
+  it('replaces the empty rows by the query', () => {
+    const state = {
+      ...DEFAULT_STATE,
+      path: '/s?q=1',
+      params: [kv('1', '', ''), kv('2', 'keep', 'me')],
+    };
+    const { path, params } = moveQueryToParams(state);
     expect(path).toBe('/s');
     expect(pairs(params)).toEqual([
+      ['keep', 'me'],
+      ['q', '1'],
+    ]);
+  });
+
+  it('leaves an empty row to type in for a lone question mark', () => {
+    const { path, params } = moveQueryToParams({
+      ...DEFAULT_STATE,
+      path: '/s?',
+      params: [],
+    });
+    expect(path).toBe('/s');
+    expect(pairs(params)).toEqual([['', '']]);
+  });
+});
+
+describe('sanitizePathAndParams', () => {
+  it('splits and decodes the query, keeping repeated keys and empty values', () => {
+    const { sanitizedPath, mergedParams } = sanitizePathAndParams(
+      '/s?q=a%26b+c&id=1&id=2&flag',
+      []
+    );
+    expect(sanitizedPath).toBe('/s');
+    expect(pairs(mergedParams)).toEqual([
       ['q', 'a&b c'],
       ['id', '1'],
       ['id', '2'],
       ['flag', ''],
     ]);
-    expect(new Set(params.map((p) => p.id)).size).toBe(4);
+    expect(new Set(mergedParams.map((p) => p.id)).size).toBe(4);
   });
 
   it('only splits at the first question mark', () => {
-    const { path, params } = parsePathWithQuery('/s?next=/a?b');
-    expect(path).toBe('/s');
-    expect(pairs(params)).toEqual([['next', '/a?b']]);
+    const { sanitizedPath, mergedParams } = sanitizePathAndParams('/s?next=/a?b', []);
+    expect(sanitizedPath).toBe('/s');
+    expect(pairs(mergedParams)).toEqual([['next', '/a?b']]);
   });
-});
 
-describe('sanitizePathAndParams', () => {
   it('leaves parameters alone when the path has no query', () => {
     const existing = [kv('1', 'a', '1')];
     expect(sanitizePathAndParams('/x', existing)).toEqual({

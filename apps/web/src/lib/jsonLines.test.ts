@@ -7,6 +7,7 @@ import {
   getRowLength,
   getStringEnd,
   indexJsonLines,
+  indexTextLines,
   translateLines,
 } from './jsonLines';
 
@@ -14,6 +15,19 @@ const read = (data: unknown, indent = 2) => {
   const text = JSON.stringify(data, null, indent);
   return { text, lines: indexJsonLines(text) };
 };
+
+describe('indexTextLines', () => {
+  it.each([
+    ['', [0], 0],
+    ['one', [0], 3],
+    ['ab\n\nlonger\nc', [0, 3, 4, 11], 6],
+    ['end\n', [0, 4], 3],
+  ])('finds the lines of %j', (text, starts, maxLength) => {
+    const lines = indexTextLines(text);
+    expect([...lines.starts]).toEqual(starts);
+    expect(lines.maxLength).toBe(maxLength);
+  });
+});
 
 describe('indexJsonLines', () => {
   it('finds brackets, their content and parents', () => {

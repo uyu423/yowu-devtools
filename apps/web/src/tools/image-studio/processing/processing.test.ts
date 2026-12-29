@@ -6,10 +6,8 @@ import {
   calculateAspectRatioDimensions,
   calculateCropAreaFromAspectRatio,
   createCanvas,
-  downloadBlob,
   executeAndDownload,
   executePipeline,
-  formatFileSize,
   getFileExtension,
   getMimeType,
   getRotatedDimensions,
@@ -267,15 +265,6 @@ describe('rotate and flip', () => {
 });
 
 describe('utilities', () => {
-  it.each([
-    [0, '0 B'],
-    [1023, '1023 B'],
-    [1536, '1.5 KB'],
-    [50 * 1024 * 1024, '50.00 MB'],
-  ])('formats %i bytes', (bytes, expected) => {
-    expect(formatFileSize(bytes)).toBe(expected);
-  });
-
   it('treats unknown formats as PNG', () => {
     expect([getMimeType('jpeg'), getFileExtension('jpeg')]).toEqual(['image/jpeg', '.jpg']);
     expect([getMimeType('webp'), getFileExtension('webp')]).toEqual(['image/webp', '.webp']);
@@ -300,19 +289,6 @@ describe('utilities', () => {
       { to: [0, 0, 10, 20], smoothing: false },
       { to: [5, 6, 50, 60], smoothing: false },
     ]);
-  });
-
-  it('downloads through a temporary link and releases the URL', () => {
-    let clicked: { name: string; href: string; attached: boolean } | undefined;
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement
-    ) {
-      clicked = { name: this.download, href: this.href, attached: this.isConnected };
-    });
-    downloadBlob(new Blob(['x']), '사진.png');
-    expect(clicked).toEqual({ name: '사진.png', href: 'blob:result', attached: true });
-    expect(document.querySelector('a')).toBeNull();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:result');
   });
 });
 

@@ -37,11 +37,28 @@ const COMMA = 44;
 const OPENING = new Set(['{', '['].map((char) => char.charCodeAt(0)));
 const CLOSING = new Set(['}', ']'].map((char) => char.charCodeAt(0)));
 
-/** Reads the output of JSON.stringify with an indent */
-export function indexJsonLines(text: string): JsonLines {
+function countLines(text: string): number {
   let count = 1;
   for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) count++;
+  return count;
+}
 
+/** Lines of any text */
+export function indexTextLines(text: string): Pick<JsonLines, 'starts' | 'maxLength'> {
+  const starts = new Uint32Array(countLines(text));
+  let maxLength = 0;
+  for (let line = 0; line < starts.length; line++) {
+    const newline = text.indexOf('\n', starts[line]);
+    const end = newline === -1 ? text.length : newline;
+    maxLength = Math.max(maxLength, end - starts[line]);
+    if (line + 1 < starts.length) starts[line + 1] = end + 1;
+  }
+  return { starts, maxLength };
+}
+
+/** Reads the output of JSON.stringify with an indent */
+export function indexJsonLines(text: string): JsonLines {
+  const count = countLines(text);
   const starts = new Uint32Array(count);
   const ends = new Uint32Array(count);
   const counts = new Uint32Array(count);

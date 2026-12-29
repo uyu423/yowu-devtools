@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { EditorView } from '@uiw/react-codemirror';
 import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
+import type { HttpFailure } from '@/lib/http';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
 import type { ResponseData } from '../types';
@@ -54,26 +55,20 @@ describe('without a response', () => {
 });
 
 describe('failed requests', () => {
-  const failure = (code: string, message: string, details?: string) =>
+  const failure = (code: string, message: string, more: Partial<HttpFailure> = {}) =>
     response({
       ok: false,
       status: undefined,
       body: undefined,
-      error: { code, message, details },
+      error: { code, message, ...more },
     });
 
   it.each([
-    ['TIMEOUT', 'Request timeout after 5000ms', 'Request timeout after 5000ms'],
     ['CANCELLED', 'x', 'Request cancelled'],
     ['CORS_ERROR', 'x', /may be due to CORS restrictions/],
     ['NETWORK_ERROR', 'x', 'Network error'],
     ['UNKNOWN_ERROR', 'x', 'An unknown error occurred'],
     ['EXTENSION_ERROR', 'x', 'Extension request failed'],
-    [
-      'PERMISSION_DENIED',
-      'Permission denied for http://localhost:3000. Please grant permission and try again.',
-      'Permission denied for http://localhost:3000. Please grant permission and try again.',
-    ],
     ['INVALID_URL', 'The address is invalid', 'The address is invalid'],
   ])('explains %s', (code, message, shown) => {
     setup(failure(code, message));
@@ -83,29 +78,35 @@ describe('failed requests', () => {
     expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
   });
 
-  it('names the full origin that lacks permission', () => {
-    setup(
-      failure(
-        'PERMISSION_DENIED',
-        'Permission denied for https://api.example.com:8443. Please grant permission and try again.'
-      )
-    );
-    expect(
-      screen.getByText(
-        'Permission denied for https://api.example.com:8443. Please grant permission and try again.'
-      )
-    ).toBeTruthy();
+  it.each([
+    ['TIMEOUT', { timeoutMs: 5000 }, 'Request timeout after 5000ms'],
+    [
+      'PERMISSION_DENIED',
+      { origin: 'http://localhost:3000' },
+      'Permission denied for http://localhost:3000. Please grant permission and try again.',
+    ],
+    [
+      'PERMISSION_DENIED',
+      { origin: 'https://api.example.com:8443' },
+      'Permission denied for https://api.example.com:8443. Please grant permission and try again.',
+    ],
+  ])('explains %s with %o', (code, more, shown) => {
+    setup(failure(code, 'x', more));
+    expect(screen.getByText(code)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(screen.getByText('42ms')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
   });
 
   it('translates the explanation', () => {
     localStorage.setItem(STORAGE_KEYS.common.locale, 'ko-KR');
-    setup(failure('TIMEOUT', 'Request timeout after 5000ms'), false, '/ko-KR/api-tester/');
+    setup(failure('TIMEOUT', 'x', { timeoutMs: 5000 }), false, '/ko-KR/api-tester/');
     expect(screen.queryByText('Request timeout after 5000ms')).toBeNull();
     expect(screen.getByText(/[가-힣].*5000ms|5000ms.*[가-힣]/)).toBeTruthy();
   });
 
   it('shows and hides the technical details', async () => {
-    const { user } = setup(failure('EXTENSION_ERROR', 'x', 'Method: PATCH'));
+    const { user } = setup(failure('EXTENSION_ERROR', 'x', { details: 'Method: PATCH' }));
     expect(screen.queryByText('Method: PATCH')).toBeNull();
     const toggle = screen.getByRole('button', { name: 'Details' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -162,9 +163,12 @@ describe('response summary', () => {
     await user.click(screen.getByRole('tab', { name: 'Headers 2' }));
     expect(
       screen.getAllByRole('row').map((line) =>
-        [...line.querySelectorAll('td')].map((cell) => cell.textContent)
+        [...line.querySelectorAll('th, td')]
+          .slice(0, 2)
+          .map((cell) => cell.textContent)
       )
     ).toEqual([
+      ['Header', 'Value'],
       ['content-type', 'text/plain'],
       ['x-trace', 't1'],
     ]);

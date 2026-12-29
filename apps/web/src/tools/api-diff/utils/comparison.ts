@@ -1,194 +1,169 @@
-/**
- * JSON Comparison Utilities for API Response Diff
- */
+/** Compares two response bodies. Large ones are compared in a worker. */
 
-import type { DifferentField, ComparisonResult, ResponseSide } from '../types';
-import { ExactNumber, getResponseJson, stringifyJson } from './json';
+import { indexJsonLines, type JsonLines } from '@/lib/jsonLines';
+import { ExactNumber, parseJson, stringifyJson } from './json';
 
-/**
- * Deep equality check ignoring object key order
- * Arrays are compared by order
- */
-export const deepEqualIgnoringKeyOrder = (a: unknown, b: unknown): boolean => {
-  // Same reference or both null/undefined
-  if (a === b) return true;
+export interface DifferentField {
+  path: string;
+  /** Undefined if this side does not have the field */
+  valueA: unknown;
+  valueB: unknown;
+}
 
-  // Numbers that JavaScript cannot store
-  if (a instanceof ExactNumber || b instanceof ExactNumber) {
-    return a instanceof ExactNumber && a.equals(b);
-  }
+/** A difference as the table shows it. A side that does not have the field has no text. */
+export interface Difference {
+  path: string;
+  textA?: string;
+  textB?: string;
+}
 
-  // Type check
-  if (typeof a !== typeof b) return false;
+/** A JSON body prepared for the tree */
+export interface FormattedBody {
+  text: string;
+  lines: JsonLines;
+  /** 1 for each line of `text` that differs from the other body */
+  marks: Uint8Array;
+}
 
-  // Handle null
-  if (a === null || b === null) return a === b;
+export interface BodyComparison {
+  isSame: boolean;
+  differences: Difference[];
+  /** Null for a body that is missing or not JSON */
+  bodyA: FormattedBody | null;
+  bodyB: FormattedBody | null;
+}
 
-  // Primitives
-  if (typeof a !== 'object') return a === b;
-
-  // Arrays - order matters
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    return a.every((item, index) => deepEqualIgnoringKeyOrder(item, b[index]));
-  }
-
-  // One is array, other is not
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-
-  // Objects - key order doesn't matter
-  const objA = a as Record<string, unknown>;
-  const objB = b as Record<string, unknown>;
-
-  const keysA = Object.keys(objA).sort();
-  const keysB = Object.keys(objB).sort();
-
-  // Different number of keys
-  if (keysA.length !== keysB.length) return false;
-
-  // Check all keys exist and values match
-  return keysA.every((key) => keysB.includes(key) && deepEqualIgnoringKeyOrder(objA[key], objB[key]));
-};
+/** Longer values are cut in the table; the bodies show all of them */
+const MAX_VALUE_LENGTH = 1000;
 
 /**
  * Path of a child. Keys that could be read as a path themselves are quoted,
  * so that "a.b" and b inside a stay apart.
  */
-export const joinPath = (path: string, key: string | number): string => {
+const joinPath = (path: string, key: string | number): string => {
   if (typeof key === 'number') return `${path}[${key}]`;
   if (key === '' || /[.[\]]/.test(key)) return `${path}[${JSON.stringify(key)}]`;
   return path ? `${path}.${key}` : key;
 };
 
-/**
- * Find all fields that differ between two JSON objects
- * Returns array of paths with their values from both sides
- */
-export const findDifferentFields = (
-  a: unknown,
-  b: unknown,
-  path: string = ''
-): DifferentField[] => {
-  const differences: DifferentField[] = [];
+type Container = unknown[] | Record<string, unknown>;
 
-  // Same value - no difference
-  if (deepEqualIgnoringKeyOrder(a, b)) return differences;
+const isContainer = (value: unknown): value is Container =>
+  typeof value === 'object' && value !== null && !(value instanceof ExactNumber);
 
-  // Different types or one is null
-  if (
-    typeof a !== typeof b ||
-    a === null ||
-    b === null ||
-    a instanceof ExactNumber ||
-    b instanceof ExactNumber ||
-    typeof a !== 'object' ||
-    typeof b !== 'object'
-  ) {
-    differences.push({ path: path || '(root)', valueA: a, valueB: b });
-    return differences;
-  }
+const isSameValue = (a: unknown, b: unknown) =>
+  a === b || (a instanceof ExactNumber && a.equals(b));
 
-  // Arrays
-  if (Array.isArray(a) && Array.isArray(b)) {
-    const maxLen = Math.max(a.length, b.length);
-    for (let i = 0; i < maxLen; i++) {
-      const itemPath = joinPath(path, i);
-      if (i >= a.length) {
-        differences.push({ path: itemPath, valueA: undefined, valueB: b[i] });
-      } else if (i >= b.length) {
-        differences.push({ path: itemPath, valueA: a[i], valueB: undefined });
-      } else {
-        differences.push(...findDifferentFields(a[i], b[i], itemPath));
+/** Fields with different values. The order of keys does not count, that of arrays does. */
+export function findDifferentFields(a: unknown, b: unknown): DifferentField[] {
+  const fields: DifferentField[] = [];
+
+  const compare = (valueA: unknown, valueB: unknown, path: string) => {
+    if (
+      !isContainer(valueA) ||
+      !isContainer(valueB) ||
+      Array.isArray(valueA) !== Array.isArray(valueB)
+    ) {
+      if (!isSameValue(valueA, valueB)) {
+        fields.push({ path: path || '(root)', valueA, valueB });
       }
+      return;
     }
-    return differences;
-  }
-
-  // Objects
-  const objA = a as Record<string, unknown>;
-  const objB = b as Record<string, unknown>;
-  const allKeys = new Set([...Object.keys(objA), ...Object.keys(objB)]);
-
-  for (const key of allKeys) {
-    const keyPath = joinPath(path, key);
-    const hasA = Object.hasOwn(objA, key);
-    const hasB = Object.hasOwn(objB, key);
-
-    if (!hasA) {
-      differences.push({ path: keyPath, valueA: undefined, valueB: objB[key] });
-    } else if (!hasB) {
-      differences.push({ path: keyPath, valueA: objA[key], valueB: undefined });
-    } else {
-      differences.push(...findDifferentFields(objA[key], objB[key], keyPath));
+    if (Array.isArray(valueA) && Array.isArray(valueB)) {
+      const length = Math.max(valueA.length, valueB.length);
+      for (let index = 0; index < length; index++) {
+        compare(valueA[index], valueB[index], joinPath(path, index));
+      }
+      return;
     }
-  }
+    const objectA = valueA as Record<string, unknown>;
+    const objectB = valueB as Record<string, unknown>;
+    // Own keys only: "constructor" is not in every object
+    const read = (object: Record<string, unknown>, key: string) =>
+      Object.hasOwn(object, key) ? object[key] : undefined;
+    for (const key of new Set([...Object.keys(objectA), ...Object.keys(objectB)])) {
+      compare(read(objectA, key), read(objectB, key), joinPath(path, key));
+    }
+  };
 
-  return differences;
+  compare(a, b, '');
+  return fields;
+}
+
+/** Text of a value in the table of differences */
+export const formatDiffValue = (value: unknown): string =>
+  typeof value === 'string' ? `"${value}"` : stringifyJson(value);
+
+const toCellText = (value: unknown): string | undefined => {
+  if (value === undefined) return undefined;
+  const text = formatDiffValue(value);
+  return text.length > MAX_VALUE_LENGTH
+    ? `${text.slice(0, MAX_VALUE_LENGTH)}…`
+    : text;
 };
 
-/**
- * Compare two API responses and return comparison result
- */
-export const compareResponses = (
-  responseA: ResponseSide | null,
-  responseB: ResponseSide | null
-): ComparisonResult | null => {
-  // Both responses must exist
-  if (!responseA || !responseB) {
-    return null;
+/** Marks the lines of the fields with these paths, with everything inside of them */
+function markLines(value: unknown, paths: Set<string>, lineCount: number): Uint8Array {
+  const marks = new Uint8Array(lineCount);
+  let line = 0;
+  // Goes through the value in the order of its formatted text
+  const visit = (item: unknown, path: string, isInside: boolean) => {
+    const isMarked = isInside || paths.has(path);
+    if (isMarked) marks[line] = 1;
+    line++;
+    if (!isContainer(item)) return;
+    const children = Object.entries(item);
+    if (children.length === 0) return;
+    const isArray = Array.isArray(item);
+    children.forEach(([key, child], index) =>
+      visit(child, joinPath(path, isArray ? index : key), isMarked)
+    );
+    // The closing bracket
+    if (isMarked) marks[line] = 1;
+    line++;
+  };
+  if (paths.size > 0) visit(value, '', false);
+  return marks;
+}
+
+const formatBody = (value: unknown, paths: Set<string>): FormattedBody => {
+  const text = stringifyJson(value, 2);
+  const lines = indexJsonLines(text);
+  return { text, lines, marks: markLines(value, paths, lines.starts.length) };
+};
+
+/** Undefined if the body is missing or not JSON */
+const readJson = (body: string | null): unknown => {
+  if (body === null) return undefined;
+  try {
+    return parseJson(body);
+  } catch {
+    return undefined;
   }
+};
 
-  // Status comparison
-  const statusSame = responseA.status === responseB.status;
+/** @param a, b Bodies as received, or null for a request without an answer */
+export function compareBodies(a: string | null, b: string | null): BodyComparison {
+  const jsonA = readJson(a);
+  const jsonB = readJson(b);
+  const areBothJson = jsonA !== undefined && jsonB !== undefined;
 
-  // Body comparison (only if both are valid JSON)
-  let bodySame = false;
-  let differentFields: DifferentField[] = [];
-
-  const jsonA = getResponseJson(responseA);
-  const jsonB = getResponseJson(responseB);
-
-  if (jsonA !== undefined && jsonB !== undefined) {
-    bodySame = deepEqualIgnoringKeyOrder(jsonA, jsonB);
-    if (!bodySame) {
-      differentFields = findDifferentFields(jsonA, jsonB);
-    }
-  } else if (responseA.rawBody !== null && responseB.rawBody !== null) {
-    // Compare raw bodies if not JSON
-    bodySame = responseA.rawBody === responseB.rawBody;
-    if (!bodySame) {
-      differentFields = [{ path: '(raw)', valueA: responseA.rawBody, valueB: responseB.rawBody }];
-    }
+  let fields: DifferentField[] = [];
+  if (areBothJson) {
+    fields = findDifferentFields(jsonA, jsonB);
+  } else if (a !== null && b !== null && a !== b) {
+    fields = [{ path: '(raw)', valueA: a, valueB: b }];
   }
+  const paths = new Set(areBothJson ? fields.map(({ path }) => path) : []);
 
   return {
-    isSame: statusSame && bodySame,
-    statusSame,
-    bodySame,
-    statusA: responseA.status,
-    statusB: responseB.status,
-    differentFields,
+    isSame: a !== null && b !== null && fields.length === 0,
+    differences: fields.map(({ path, valueA, valueB }) => ({
+      path,
+      textA: toCellText(valueA),
+      textB: toCellText(valueB),
+    })),
+    bodyA: jsonA === undefined ? null : formatBody(jsonA, paths),
+    bodyB: jsonB === undefined ? null : formatBody(jsonB, paths),
   };
-};
-
-/**
- * Get set of different field paths for highlighting in JSON viewer
- */
-export const getDifferentFieldPaths = (differentFields: DifferentField[]): Set<string> => {
-  const paths = new Set<string>();
-  differentFields.forEach((field) => {
-    paths.add(field.path);
-  });
-  return paths;
-};
-
-/**
- * Format value for display in diff table
- */
-export const formatDiffValue = (value: unknown): string => {
-  if (value === undefined) return '(missing)';
-  if (value === null) return 'null';
-  if (typeof value === 'string') return `"${value}"`;
-  if (typeof value === 'object' && !(value instanceof ExactNumber)) return stringifyJson(value);
-  return String(value);
-};
+}
