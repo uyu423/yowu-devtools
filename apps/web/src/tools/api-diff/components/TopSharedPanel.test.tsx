@@ -146,10 +146,10 @@ describe('presets', () => {
   ])('fills domain %s from the preset list', async (side, index, expected) => {
     const { user, state } = setup();
     await user.click(screen.getAllByTitle('Select from presets')[index]);
-    expect(screen.getByRole('heading').textContent).toContain(`Domain ${side}`);
+    expect(screen.getByRole('dialog', { name: `Domain Presets - Domain ${side}` })).toBeTruthy();
     await user.click(screen.getByText('Prod'));
     expect(state()).toMatchObject(expected);
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

@@ -37,7 +37,7 @@ describe('CropPanel', () => {
     return { ...handlers, user: userEvent.setup() };
   }
   async function chooseRatio(user: ReturnType<typeof userEvent.setup>, name: string) {
-    await user.click(screen.getByRole('button', { name: 'Free' }));
+    await user.click(screen.getByRole('button', { name: 'crop.aspectRatio Free' }));
     await user.click(screen.getByRole('option', { name }));
   }
 
@@ -176,7 +176,7 @@ describe('CropPanel', () => {
 
   it('does not open the ratio list while disabled', () => {
     setup({ disabled: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'crop.aspectRatio Free' }));
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 });
@@ -249,7 +249,7 @@ describe('ResizePanel', () => {
   it('describes the mode and lets the user change mode and quality', async () => {
     const { user, onModeChange, onQualityChange } = setup();
     expect(screen.getByText('common.resizeMode.containDesc')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'common.resizeMode.contain' }));
+    await user.click(screen.getByRole('button', { name: 'resize.mode common.resizeMode.contain' }));
     await user.click(screen.getByRole('option', { name: 'common.resizeMode.cover' }));
     expect(onModeChange).toHaveBeenCalledWith('cover');
     await user.click(screen.getByRole('button', { name: 'common.quality.low' }));
@@ -407,6 +407,14 @@ describe('PipelinePanel', () => {
     expect(screen.getByText('resize settings')).toBeTruthy();
     await user.click(screen.getByText('crop.title'));
     expect(screen.getByText('crop settings')).toBeTruthy();
+  });
+
+  it('collapses a step with the keyboard', async () => {
+    const { user } = setup();
+    screen.getByRole('button', { name: /crop\.title/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByText('crop settings')).toBeNull();
+    expect(screen.getByRole('button', { name: /crop\.title/, expanded: false })).toBeTruthy();
   });
 
   it('switches a step on or off without collapsing it', async () => {

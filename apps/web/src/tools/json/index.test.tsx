@@ -120,7 +120,7 @@ describe('formatting', () => {
         '}',
       ].join('\n')
     );
-    await user.click(button('2 spaces'));
+    await user.click(button('Indent 2 spaces'));
     await user.click(screen.getByRole('option', { name: '4 spaces' }));
     expect(output()).toContain('\n    "b": [\n        1,');
   });

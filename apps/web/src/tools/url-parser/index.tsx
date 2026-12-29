@@ -6,7 +6,7 @@ import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { OptionLabel } from '@/components/ui/OptionLabel';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -236,30 +236,19 @@ const QueryStringTool: React.FC = () => {
           heightStorageKey="url-parser:ui:input-height"
         />
 
-        <ActionBar className="flex-col items-start gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center">
-          <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.showDecoded}
-              onChange={(e) => updateState({ showDecoded: e.target.checked })}
-            />
-            <OptionLabel tooltip={t('tool.urlParser.showDecodedTooltip')}>
-              {t('tool.urlParser.showDecodedValues')}
-            </OptionLabel>
-          </label>
-
-          <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.showRaw}
-              onChange={(e) => updateState({ showRaw: e.target.checked })}
-            />
-            <OptionLabel tooltip={t('tool.urlParser.showRawTooltip')}>
-              {t('tool.urlParser.showRawValues')}
-            </OptionLabel>
-          </label>
+        <ActionBar>
+          <CheckboxWithLabel
+            label={t('tool.urlParser.showDecodedValues')}
+            help={t('tool.urlParser.showDecodedTooltip')}
+            checked={state.showDecoded}
+            onChange={(showDecoded) => updateState({ showDecoded })}
+          />
+          <CheckboxWithLabel
+            label={t('tool.urlParser.showRawValues')}
+            help={t('tool.urlParser.showRawTooltip')}
+            checked={state.showRaw}
+            onChange={(showRaw) => updateState({ showRaw })}
+          />
         </ActionBar>
 
         {/* AdSense - After Show Decoded Values Block */}

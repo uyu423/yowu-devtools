@@ -254,6 +254,18 @@ describe('highlighting', () => {
     ]);
   });
 
+  it('selects a match with the keyboard', async () => {
+    const { user } = open('b', 'g', 'abab');
+    await waitFor(() => expect(matches()).toEqual(['b@1', 'b@3']));
+    const rows = screen.getAllByRole('button', { name: /^Match #/ });
+    const pressed = () => rows.map((row) => row.getAttribute('aria-pressed'));
+    expect(pressed()).toEqual(['false', 'false']);
+    rows[0].focus();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(pressed()).toEqual(['false', 'true']);
+  });
+
   it('skips groups that did not take part', async () => {
     const { user } = open('(a)|(b)', '', 'b');
     await waitFor(() => expect(matches()).toEqual(['b@0']));

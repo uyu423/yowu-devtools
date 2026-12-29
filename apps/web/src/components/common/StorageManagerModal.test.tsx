@@ -87,7 +87,7 @@ describe('inspecting', () => {
 
   it('filters by group and updates the summary', async () => {
     const { user } = renderModal();
-    await user.click(screen.getByRole('button', { name: 'All menus' }));
+    await user.click(menuSelect());
     await user.click(screen.getByRole('option', { name: 'Tool: JSON Viewer' }));
 
     expect(groupLabels()).toEqual(['Tool: JSON Viewer']);
@@ -112,30 +112,42 @@ describe('inspecting', () => {
   });
 });
 
+type User = ReturnType<typeof renderModal>['user'];
+/** The question that stands above the manager before something is deleted */
+const question = () =>
+  screen.queryByRole('dialog', { name: 'Delete saved data?' });
+const answer = (user: User, name: string) =>
+  user.click(within(question()!).getByRole('button', { name }));
+const menuSelect = () => screen.getByRole('button', { name: 'Menu All menus' });
+
 describe('deleting', () => {
   it('deletes a single key after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderModal();
     await user.click(
       within(entry(JSON_KEY)).getByRole('button', { name: 'Delete key' })
     );
-    expect(confirm.mock.calls[0][0]).toContain(`"${JSON_KEY}"`);
+    expect(question()!.textContent).toContain(`"${JSON_KEY}"`);
+    expect(localStorage.getItem(JSON_KEY)).toBe('{"a":1}');
+    await answer(user, 'Delete key');
+    expect(question()).toBeNull();
     expect(localStorage.getItem(JSON_KEY)).toBeNull();
     expect(screen.queryByText(JSON_KEY)).toBeNull();
     expect(localStorage.getItem(JSON_UI_KEY)).toBe('');
+    // The button that opened the question is gone
+    expect(document.activeElement).toBe(screen.getByRole('dialog'));
   });
 
   it('deletes only the chosen group after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderModal();
     await user.click(
       within(group('Tool: JSON Viewer')).getByRole('button', {
         name: 'Delete menu data',
       })
     );
-    expect(confirm.mock.calls[0][0]).toContain(
+    expect(question()!.textContent).toContain(
       'all 2 items for "Tool: JSON Viewer"'
     );
+    await answer(user, 'Delete menu data');
     expect(localStorage.getItem(JSON_KEY)).toBeNull();
     expect(localStorage.getItem(JSON_UI_KEY)).toBeNull();
     expect(localStorage.getItem(YAML_KEY)).not.toBeNull();
@@ -143,16 +155,19 @@ describe('deleting', () => {
   });
 
   it('keeps everything when the confirmation is refused', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const { user } = renderModal();
+    const { user, onClose } = renderModal();
     await user.click(
       within(entry(JSON_KEY)).getByRole('button', { name: 'Delete key' })
     );
+    await answer(user, 'Cancel');
     await user.click(
       within(group('Tool: YAML Converter')).getByRole('button', {
         name: 'Delete menu data',
       })
     );
+    await user.keyboard('{Escape}');
+    expect(question()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
     expect(localStorage.getItem(JSON_KEY)).toBe('{"a":1}');
     expect(localStorage.getItem(YAML_KEY)).toHaveLength(2048);
     expect(screen.getByText(JSON_KEY)).toBeTruthy();
@@ -160,9 +175,8 @@ describe('deleting', () => {
 });
 
 describe('deleting what is shown', () => {
-  beforeEach(() => void vi.spyOn(window, 'confirm').mockReturnValue(true));
-  const showOnlyYaml = async (user: ReturnType<typeof renderModal>['user']) => {
-    await user.click(screen.getByRole('button', { name: 'All menus' }));
+  const showOnlyYaml = async (user: User) => {
+    await user.click(menuSelect());
     await user.click(
       screen.getByRole('option', { name: 'Tool: YAML Converter' })
     );
@@ -174,7 +188,8 @@ describe('deleting what is shown', () => {
       const { user } = renderModal();
       await showOnlyYaml(user);
       await user.click(screen.getByRole('button', { name }));
-      expect(screen.getByRole('button', { name: 'All menus' })).toBeTruthy();
+      await answer(user, name);
+      expect(menuSelect()).toBeTruthy();
       expect(groupLabels()).toHaveLength(4);
     }
   );
@@ -186,9 +201,11 @@ describe('deleting what is shown', () => {
     await user.click(
       within(entry(key)).getByRole('button', { name: 'Delete key' })
     );
-    expect(window.confirm).toHaveBeenCalledWith(
-      `Delete "${key}"? This action cannot be undone.`
-    );
+    expect(
+      within(question()!).getByText(
+        `Delete "${key}"? This action cannot be undone.`
+      )
+    ).toBeTruthy();
   });
 
   it('shows a menu name with replacement patterns unchanged', async () => {
@@ -200,9 +217,7 @@ describe('deleting what is shown', () => {
         name: 'Delete menu data',
       })
     );
-    expect(window.confirm).toHaveBeenCalledWith(
-      expect.stringContaining('"Tool: x$&y"')
-    );
+    expect(question()!.textContent).toContain('"Tool: x$&y"');
   });
 });
 
@@ -221,7 +236,7 @@ describe('opening again', () => {
     const { user } = renderApp(<Page />);
     const opener = screen.getByRole('button', { name: 'open' });
     await user.click(opener);
-    await user.click(screen.getByRole('button', { name: 'All menus' }));
+    await user.click(menuSelect());
     await user.click(screen.getByRole('option', { name: 'Tool: JSON Viewer' }));
     expect(groupLabels()).toEqual(['Tool: JSON Viewer']);
     await user.click(screen.getByRole('button', { name: 'Close' }));
@@ -230,7 +245,7 @@ describe('opening again', () => {
 
     localStorage.setItem('added-later', '1');
     await user.click(opener);
-    expect(screen.getByRole('button', { name: 'All menus' })).toBeTruthy();
+    expect(menuSelect()).toBeTruthy();
     expect(groupLabels()).toHaveLength(5);
     expect(screen.getByText('added-later')).toBeTruthy();
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
@@ -240,7 +255,7 @@ describe('opening again', () => {
 describe('closing', () => {
   it('closes only the open menu list with the first Escape', async () => {
     const { user, onClose } = renderModal();
-    await user.click(screen.getByRole('button', { name: 'All menus' }));
+    await user.click(menuSelect());
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();

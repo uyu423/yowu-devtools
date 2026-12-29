@@ -167,9 +167,9 @@ describe('query strings', () => {
 describe('display options and actions', () => {
   it('switches between decoded and raw values', async () => {
     const { user } = parse('?q=a%20b&e=');
-    await user.click(screen.getByLabelText(/Show raw values/));
+    await user.click(screen.getByRole('checkbox', { name: /Show raw values/ }));
     expect(cells()[0][1]).toBe('a bRaw: a%20bEncoded');
-    await user.click(screen.getByLabelText(/Show decoded values/));
+    await user.click(screen.getByRole('checkbox', { name: /Show decoded values/ }));
     expect(cells()[0][1]).toBe('Raw: a%20bEncoded');
     expect(cells()[1][1]).toContain('(empty)');
   });
@@ -178,7 +178,7 @@ describe('display options and actions', () => {
     const { user } = parse('?q=a%20b');
     await user.click(within(rows()[0]).getByTitle('Copy'));
     expect(await navigator.clipboard.readText()).toBe('a b');
-    await user.click(screen.getByLabelText(/Show decoded values/));
+    await user.click(screen.getByRole('checkbox', { name: /Show decoded values/ }));
     await user.click(within(rows()[0]).getByTitle('Copy'));
     expect(await navigator.clipboard.readText()).toBe('a%20b');
   });
@@ -235,7 +235,7 @@ describe('ports and form encoding', () => {
       ['first name', 'a bEncoded'],
       ['sum', '1+1Encoded'],
     ]);
-    await user.click(screen.getByLabelText(/Show decoded values/));
+    await user.click(screen.getByRole('checkbox', { name: /Show decoded values/ }));
     await user.click(within(rows()[0]).getByTitle('Copy'));
     expect(await navigator.clipboard.readText()).toBe('a+b');
   });

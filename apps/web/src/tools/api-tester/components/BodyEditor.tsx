@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { AlertCircle, Check } from 'lucide-react';
 import type { RequestBody, BodyKind, KeyValueItem, FormDataItem } from '../types';
 import { validateJson, formatJson, minifyJson, createKeyValueItem, generateId } from '../utils';
+import { buttonClasses, PEER_FOCUS_RING } from '@/components/ui/controlStyles';
 import { KeyValueEditor } from './KeyValueEditor';
 import CodeMirror from '@uiw/react-codemirror';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -289,7 +290,7 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
               )}
             />
           ) : (
-            <div className={cn(FORM_FIELD, 'flex flex-wrap items-center gap-2')}>
+            <div className={cn(FORM_FIELD, 'relative flex flex-wrap items-center gap-2')}>
               <input
                 type="file"
                 onChange={(e) => {
@@ -297,18 +298,12 @@ const FormDataEditor: React.FC<FormDataEditorProps> = ({ items, onChange, disabl
                   if (file) handleFileSelect(item.id, file);
                 }}
                 disabled={disabled}
-                className="hidden"
+                className="peer sr-only"
                 id={`file-${item.id}`}
               />
               <label
                 htmlFor={`file-${item.id}`}
-                className={cn(
-                  'px-3 py-1.5 text-sm rounded-sm border cursor-pointer',
-                  'border-gray-200 dark:border-gray-700',
-                  'bg-gray-50 dark:bg-gray-800',
-                  'text-gray-700 dark:text-gray-300',
-                  'hover:bg-gray-100 dark:hover:bg-gray-700'
-                )}
+                className={buttonClasses({ size: 'sm' }, PEER_FOCUS_RING)}
               >
                 {t('tool.apiTester.chooseFile')}
               </label>

@@ -271,16 +271,22 @@ describe('LoadModeForm', () => {
     ['request count', { concurrency: 1, loadMode: { type: 'requests' as const, n: 5000, durationMs: 1 } }, /Large number of requests/],
     ['duration', { concurrency: 1, loadMode: duration(45_000) }, /Long-duration test/],
     ['rate', { concurrency: 1, rateLimit: { type: 'perWorker' as const, qps: 500 } }, /High QPS/],
-  ])('warns about a high %s', async (_name, overrides, message) => {
-    const { user, warnings } = setup(overrides);
+  ])('warns about a high %s', (_name, overrides, message) => {
+    const { warnings } = setup(overrides);
     expect(warnings()).toHaveLength(1);
-    await user.hover(warnings()[0]);
+    // Without a mouse
     expect(screen.getByText(message)).toBeTruthy();
   });
 
   it('locks every control during a run', () => {
     setup({ disabled: true, rateLimit: { type: 'global', qps: 5 } });
-    const controls = ['spinbutton', 'slider', 'switch', 'button'].flatMap((role) => screen.getAllByRole(role));
+    // Help stays readable
+    const help = screen.getAllByRole('button', { name: /^Help / });
+    const controls = ['spinbutton', 'slider', 'switch', 'button']
+      .flatMap((role) => screen.getAllByRole(role))
+      .filter((control) => !help.includes(control));
+    // 4 numbers, a slider, a switch and 8 buttons
+    expect(controls).toHaveLength(14);
     expect(controls.every((c) => (c as HTMLButtonElement).disabled)).toBe(true);
   });
 });

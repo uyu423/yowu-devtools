@@ -129,7 +129,7 @@ describe('AppLayout', () => {
 
     it.each([
       ['Settings', 'Local storage manager'],
-      ['English', '한국어'],
+      ['Select Language English', '한국어'],
     ])('closes only the open "%s" list with Escape', async (name, item) => {
       const { user } = renderLayout();
       await user.click(menuButton());

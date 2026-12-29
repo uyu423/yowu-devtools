@@ -109,12 +109,12 @@ describe('character rules', () => {
     await user.click(screen.getByLabelText('Symbols (!@#$...)'));
     expect(result()).toBe('0123456789012345');
     await user.click(
-      screen.getByLabelText(/^Exclude similar characters/)
+      screen.getByRole('checkbox', { name: /^Exclude similar characters/ })
     );
     expect(result()).toBe('2345678923456789');
     await user.click(screen.getByLabelText('Numbers (0-9)'));
     await user.click(screen.getByLabelText('Symbols (!@#$...)'));
-    await user.click(screen.getByLabelText('Exclude ambiguous symbols'));
+    await user.click(screen.getByRole('checkbox', { name: 'Exclude ambiguous symbols' }));
     expect(result()).toMatch(/^[!@#$%^&*_+\-=|?]{16}$/);
   });
 

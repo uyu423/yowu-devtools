@@ -8,8 +8,7 @@
 
 import React, { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ExternalLink, Globe } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Globe } from 'lucide-react';
 import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
@@ -17,7 +16,8 @@ import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
-import { OptionLabel } from '@/components/ui/OptionLabel';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { useToolState } from '@/hooks/useToolState';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useShareModal } from '@/hooks/useShareModal';
@@ -117,46 +117,25 @@ const CurlParserTool: React.FC = () => {
         />
 
         {/* Display Options */}
-        <ActionBar className="flex-col items-start gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center">
-          <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.displayOptions.urlDecodeInDisplay}
-              onChange={(e) =>
-                updateState({
-                  displayOptions: {
-                    ...state.displayOptions,
-                    urlDecodeInDisplay: e.target.checked,
-                  },
-                })
-              }
-            />
-            <OptionLabel tooltip={t('tool.curl.urlDecodeTooltip')}>
-              {t('tool.curl.urlDecodeInDisplay')}
-            </OptionLabel>
-          </label>
-
-          {/* Open in API Tester button */}
-          {parseResult.result && (
-            <button
-              onClick={handleOpenInApiTester}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md',
-                'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
-                'border border-blue-200 dark:border-blue-800',
-                'hover:bg-blue-100 dark:hover:bg-blue-900/30',
-                'hover:border-blue-300 dark:hover:border-blue-700',
-                'transition-all duration-200',
-                'shadow-xs hover:shadow-sm',
-                'sm:ml-auto'
-              )}
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>{t('tool.curl.openInApiTester')}</span>
-              <ExternalLink className="w-3 h-3 opacity-70" />
-            </button>
-          )}
+        <ActionBar
+          actions={
+            parseResult.result && (
+              <Button icon={Globe} onClick={handleOpenInApiTester}>
+                {t('tool.curl.openInApiTester')}
+              </Button>
+            )
+          }
+        >
+          <CheckboxWithLabel
+            label={t('tool.curl.urlDecodeInDisplay')}
+            help={t('tool.curl.urlDecodeTooltip')}
+            checked={state.displayOptions.urlDecodeInDisplay}
+            onChange={(urlDecodeInDisplay) =>
+              updateState({
+                displayOptions: { ...state.displayOptions, urlDecodeInDisplay },
+              })
+            }
+          />
         </ActionBar>
 
         {/* AdSense - After URL Decode Block */}

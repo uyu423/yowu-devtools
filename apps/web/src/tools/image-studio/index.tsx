@@ -412,15 +412,6 @@ const ImageStudioTool: React.FC = () => {
       return;
     }
 
-    // Esc: Close modal
-    if (e.key === 'Escape') {
-      if (presetModalOpen) {
-        e.preventDefault();
-        setPresetModalOpen(false);
-      }
-      return;
-    }
-
     // Cmd/Ctrl + C: Copy image to clipboard
     if ((e.metaKey || e.ctrlKey) && e.key === 'c') {
       // Skip if focus is on an input

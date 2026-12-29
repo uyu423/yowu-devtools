@@ -7,12 +7,12 @@ import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { FileInput } from '@/components/common/FileInput';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { IssueList } from '@/components/common/IssueList';
-import { ModeToggle } from '@/components/common/ModeToggle';
 import { ResultPanel } from '@/components/common/ResultPanel';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
-import { OptionLabel } from '@/components/ui/OptionLabel';
+import { IconButton } from '@/components/ui/IconButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
@@ -82,9 +82,10 @@ const PropertiesYamlTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <ActionBar className="mb-4 flex-wrap gap-x-6 gap-y-3 rounded-lg border border-line bg-surface p-3 text-sm text-foreground">
-        <ModeToggle
-          className="max-w-full flex-wrap"
+      <ActionBar className="mb-4">
+        <SegmentedControl
+          label={t('common.mode')}
+          size="sm"
           options={[
             {
               value: 'properties2yaml' as const,
@@ -102,7 +103,7 @@ const PropertiesYamlTool: React.FC = () => {
           <div className="flex items-center gap-2">
             <span>{t('common.indent')}</span>
             <Select
-              title={t('common.indent')}
+              label={t('common.indent')}
               value={String(state.indent) as '2' | '4'}
               onChange={(indent) => updateState({ indent: Number(indent) as 2 | 4 })}
               options={[
@@ -115,12 +116,8 @@ const PropertiesYamlTool: React.FC = () => {
           <CheckboxWithLabel
             checked={state.asciiOnly}
             onChange={(asciiOnly) => updateState({ asciiOnly })}
-            labelClassName="py-1"
-            label={
-              <OptionLabel tooltip={t('tool.propertiesYaml.asciiOnlyTooltip')}>
-                {t('tool.propertiesYaml.asciiOnly')}
-              </OptionLabel>
-            }
+            label={t('tool.propertiesYaml.asciiOnly')}
+            help={t('tool.propertiesYaml.asciiOnlyTooltip')}
           />
         )}
       </ActionBar>
@@ -153,27 +150,21 @@ const PropertiesYamlTool: React.FC = () => {
         </div>
 
         <div className="flex-none flex items-center justify-center xl:h-[28rem]">
-          <button
-            type="button"
+          <IconButton
+            icon={ArrowRightLeft}
+            label={t('tool.propertiesYaml.swap')}
             onClick={handleSwap}
             disabled={!canUseOutput}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-control bg-surface text-foreground enabled:hover:bg-surface-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label={t('tool.propertiesYaml.swap')}
-            title={t('tool.propertiesYaml.swap')}
-          >
-            <ArrowRightLeft aria-hidden className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-3">
-          <div role="alert" className="empty:hidden">
-            {message && (
-              <ErrorBanner
-                message={t('tool.propertiesYaml.failed')}
-                details={message}
-              />
-            )}
-          </div>
+          {message && (
+            <ErrorBanner
+              message={t('tool.propertiesYaml.failed')}
+              details={message}
+            />
+          )}
           <ResultPanel
             title={
               isToYaml
@@ -189,14 +180,12 @@ const PropertiesYamlTool: React.FC = () => {
               mimeType: getMimeType(isToYaml ? 'yaml' : 'txt'),
             }}
             isProcessing={isProcessing}
-            className="h-64 xl:h-[25.2rem]"
+            className="h-74 xl:h-[28rem]"
           />
-          <div aria-live="polite">
-            <IssueList
-              title={t('tool.propertiesYaml.checkResult')}
-              issues={issues}
-            />
-          </div>
+          <IssueList
+            title={t('tool.propertiesYaml.checkResult')}
+            issues={issues}
+          />
         </div>
       </div>
 

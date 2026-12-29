@@ -1,7 +1,7 @@
-import React from 'react';
-import { Share2, RotateCcw } from 'lucide-react';
-import { useI18n } from '@/hooks/useI18nHooks';
+import { RotateCcw, Share2 } from 'lucide-react';
 import { BetaBadge } from '@/components/ui/BetaBadge';
+import { IconButton } from '@/components/ui/IconButton';
+import { useI18n } from '@/hooks/useI18nHooks';
 
 interface ToolHeaderProps {
   title: string;
@@ -13,42 +13,45 @@ interface ToolHeaderProps {
   isLoading?: boolean;
 }
 
-export const ToolHeader: React.FC<ToolHeaderProps> = ({ title, description, onReset, onShare, beta, isLoading }) => {
+export function ToolHeader({
+  title,
+  description,
+  onReset,
+  onShare,
+  beta,
+  isLoading,
+}: ToolHeaderProps) {
   const { t } = useI18n();
-  
+
   return (
-    <div className="mb-6 pb-4 border-b border-gray-200 dark:border-gray-800">
-      <div className="flex justify-between items-start gap-3">
-        <div className="min-w-0 break-words">
-          <div className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <h1>{title}</h1>
-            {beta && <BetaBadge showTooltip />}
-          </div>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{description}</p>
+    <div className="mb-4 flex items-start justify-between gap-3 border-b border-line pb-4">
+      <div className="min-w-0 break-words">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+          {beta && <BetaBadge showTooltip />}
         </div>
-        <div className="flex space-x-2">
-          {/* Two buttons of 2.25rem and the space between them */}
-          {isLoading && <div className="h-9 w-20" />}
-          {onShare && (
-            <button 
-              onClick={onShare}
-              className="p-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-md transition-colors"
-              title={t('common.shareState')}
-            >
-              <Share2 className="w-5 h-5" />
-            </button>
-          )}
-          {onReset && (
-            <button 
-              onClick={onReset}
-              className="p-2 text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition-colors"
-              title={t('common.resetTool')}
-            >
-              <RotateCcw className="w-5 h-5" />
-            </button>
-          )}
-        </div>
+        <p className="mt-1 text-sm text-muted">{description}</p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        {/* As large as the two buttons and the space between them */}
+        {isLoading && (
+          <div className="h-9 w-20 pointer-coarse:h-11 pointer-coarse:w-24" />
+        )}
+        {onShare && (
+          <IconButton
+            icon={Share2}
+            label={t('common.shareState')}
+            onClick={onShare}
+          />
+        )}
+        {onReset && (
+          <IconButton
+            icon={RotateCcw}
+            label={t('common.resetTool')}
+            onClick={onReset}
+          />
+        )}
       </div>
     </div>
   );
-};
+}

@@ -109,7 +109,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
           onChange={(value) => handleAspectRatioChange(value as AspectRatio)}
           options={ASPECT_RATIO_OPTIONS}
           className="w-full"
-          triggerClassName="w-full"
+          label={t('tool.imageStudio.crop.aspectRatio')}
           disabled={disabled}
         />
       </div>

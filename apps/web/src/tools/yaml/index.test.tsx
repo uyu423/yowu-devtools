@@ -90,7 +90,7 @@ describe('JSON to YAML', () => {
     type('{"a":{"b":"true","c":"010","d":true}}');
     expect(output().value).toBe('a:\n  b: "true"\n  c: "010"\n  d: true\n');
 
-    await user.click(screen.getByRole('button', { name: '2 spaces' }));
+    await user.click(screen.getByRole('button', { name: 'Indent 2 spaces' }));
     await user.click(screen.getByRole('option', { name: '4 spaces' }));
     expect(output().value).toBe('a:\n    b: "true"\n    c: "010"\n    d: true\n');
   });

@@ -38,10 +38,12 @@ describe.each([
   });
 
   it('dismisses with the button, the close icon, the backdrop or Escape', async () => {
-    const { user, onConfirm, onCancel, container } = setup();
+    const { user, onConfirm, onCancel } = setup();
+    // The safe answer has the focus
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: dismiss }));
     await user.click(screen.getByRole('button', { name: dismiss }));
-    await user.click(screen.getByRole('button', { name: '' }));
-    await user.click(container.querySelector('.absolute.inset-0')!);
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(document.querySelector('.fixed.inset-0')!);
     await user.keyboard('a');
     expect(onCancel).toHaveBeenCalledTimes(3);
     await user.keyboard('{Escape}');

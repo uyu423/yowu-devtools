@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { enUS } from '@/i18n';
+import '@/test/loadTexts';
 import { CropPanel, CutPanel, ExportPanel, ResizePanel, ThumbnailPanel, TrimPanel } from '.';
 
 const t = (key: string) =>
@@ -237,7 +238,7 @@ describe('CropPanel', () => {
     return { onCropAreaChange, onResetCrop, x, y, width, height };
   }
   const chooseRatio = async (label: string) => {
-    await click('Free');
+    await click(/ Free$/);
     await userEvent.click(screen.getByRole('option', { name: label }));
   };
 
@@ -333,7 +334,7 @@ describe('CropPanel', () => {
     await chooseRatio('16:9');
     await click('Select All');
     expect(onCropAreaChange).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 1920, height: 1080 });
-    expect(screen.getByRole('button', { name: 'Free' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: / Free$/ })).toBeTruthy();
     await click('Reset');
     expect(onResetCrop).toHaveBeenCalledTimes(1);
   });
@@ -434,7 +435,7 @@ describe('ResizePanel', () => {
   it('explains the current mode and switches to another', async () => {
     const { onModeChange } = setup();
     expect(screen.getByText('Fit within bounds, may have padding/letterbox')).toBeTruthy();
-    await click('Contain');
+    await click(/ Contain$/);
     await userEvent.click(screen.getByRole('option', { name: 'Stretch' }));
     expect(onModeChange.mock.calls).toEqual([['stretch']]);
   });
@@ -581,7 +582,11 @@ describe('ThumbnailPanel', () => {
 
   it('disables every control without a video', async () => {
     const { input } = await setup({ hasVideo: false, videoDuration: 0, thumbnailTime: 0 });
-    const [header, ...controls] = screen.getAllByRole<HTMLButtonElement>('button');
+    // The explanations stay readable
+    const [header, ...controls] = screen
+      .getAllByRole<HTMLButtonElement>('button')
+      .filter((button) => button.getAttribute('aria-label') !== 'Help');
+    expect(controls.length).toBeGreaterThan(5);
     expect(header.disabled).toBe(false);
     expect(controls.every((control) => control.disabled)).toBe(true);
     expect(input.disabled).toBe(true);
@@ -590,8 +595,8 @@ describe('ThumbnailPanel', () => {
 });
 
 it.each([
-  ['CropPanel', 'Free'],
-  ['ResizePanel', 'Contain'],
+  ['CropPanel', / Free$/],
+  ['ResizePanel', / Contain$/],
 ])('%s locks its dropdown while the step is disabled', (panel, name) => {
   const noop = () => {};
   render(

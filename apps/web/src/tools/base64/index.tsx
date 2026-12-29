@@ -1,14 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import type { ToolModule } from '@/tools/types';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
-import { ModeToggle } from '@/components/common/ModeToggle';
+import { Notice } from '@/components/common/Notice';
 import { ResultPanel } from '@/components/common/ResultPanel';
-import { OptionLabel } from '@/components/ui/OptionLabel';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -90,8 +92,19 @@ const Base64Tool: React.FC = () => {
           heightStorageKey="base64:ui:input-height"
         />
 
-        <ActionBar className="flex-col gap-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-          <ModeToggle
+        <ActionBar
+          actions={
+            <Button
+              icon={RefreshCw}
+              onClick={handleSwap}
+              disabled={!conversion.result}
+            >
+              {t('tool.base64.inputOutputSwap')}
+            </Button>
+          }
+        >
+          <SegmentedControl
+            label={t('common.mode')}
             options={[
               { value: 'encode' as const, label: t('common.encode') },
               { value: 'decode' as const, label: t('common.decode') },
@@ -100,26 +113,12 @@ const Base64Tool: React.FC = () => {
             onChange={(mode) => updateState({ mode })}
           />
 
-          <label className="flex items-center space-x-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-            <input
-              type="checkbox"
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-500 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:ring-offset-0 cursor-pointer"
-              checked={state.urlSafe}
-              onChange={(e) => updateState({ urlSafe: e.target.checked })}
-            />
-            <OptionLabel tooltip={t('tool.base64.urlSafeTooltip')}>
-              {t('tool.base64.urlSafe')}
-            </OptionLabel>
-          </label>
-
-          <button
-            className="inline-flex items-center gap-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            onClick={handleSwap}
-            disabled={!conversion.result}
-          >
-            <RefreshCw className="h-4 w-4" />
-            {t('tool.base64.inputOutputSwap')}
-          </button>
+          <CheckboxWithLabel
+            label={t('tool.base64.urlSafe')}
+            help={t('tool.base64.urlSafeTooltip')}
+            checked={state.urlSafe}
+            onChange={(urlSafe) => updateState({ urlSafe })}
+          />
         </ActionBar>
 
         {conversion.error && (
@@ -130,13 +129,7 @@ const Base64Tool: React.FC = () => {
         )}
 
         {conversion.lossy && (
-          <div
-            role="status"
-            className="flex items-start gap-3 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{t('tool.base64.notUtf8')}</p>
-          </div>
+          <Notice role="status">{t('tool.base64.notUtf8')}</Notice>
         )}
 
         {/* AdSense - Before Result Block */}
@@ -146,10 +139,8 @@ const Base64Tool: React.FC = () => {
           title={t('common.result')}
           value={conversion.result}
           copyMessage={t('common.copiedResult')}
-          copyTooltip={t('common.copy')}
           placeholder={t('tool.base64.resultPlaceholder')}
-          status={conversion.error ? 'error' : 'success'}
-          className="h-40 lg:h-56"
+          className="h-50 lg:h-66"
         />
       </div>
     </div>

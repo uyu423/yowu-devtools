@@ -186,7 +186,11 @@ describe('loading from a URL', () => {
     const pending = screen.getByRole<HTMLButtonElement>('button', {
       name: 'Loading',
     });
-    expect(pending.disabled).toBe(true);
+    // Not `disabled`, which would take the focus away
+    expect(pending.getAttribute('aria-disabled')).toBe('true');
+    expect(pending.getAttribute('aria-busy')).toBe('true');
+    expect(urlField().readOnly).toBe(true);
+    await user.click(pending);
     fireEvent.keyDown(urlField(), { key: 'Enter' });
     expect(fetchMock).toHaveBeenCalledOnce();
     finish({ ok: true, text: async () => 'done' });

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/renderApp';
 import type { HistoryItem } from '../types';
@@ -55,11 +55,11 @@ function setup(props: Partial<Parameters<typeof HistorySidebar>[0]> = {}) {
   return { user, ...callbacks };
 }
 
-/** The clickable row that contains the given text; rows have no role. */
 const row = (text: string) =>
-  screen.getByText(text).closest<HTMLElement>('.group')!;
-const favoriteButton = (text: string) => within(row(text)).getAllByRole('button')[0];
-const menuButton = (text: string) => within(row(text)).getAllByRole('button')[1];
+  screen.getByText(text).closest<HTMLElement>('li')!;
+const rowButton = (text: string, name: string) =>
+  within(row(text)).getByRole('button', { name });
+const menuButton = (text: string) => rowButton(text, 'More actions');
 
 describe('closed sidebar', () => {
   it('shows the number of requests and opens on click', async () => {
@@ -142,10 +142,13 @@ describe('request list', () => {
     times.forEach((time, id) => expect(row(`/r${id}`).textContent).toContain(time));
   });
 
-  it('selects a request', async () => {
+  it('selects a request with the mouse and the keyboard', async () => {
     const { user, onSelect } = setup();
     await user.click(screen.getByText('List orders'));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(orders);
+    screen.getByRole('button', { name: /\/users/ }).focus();
+    await user.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenLastCalledWith(users);
   });
 
   it('lists favorites first under their own heading', () => {
@@ -159,23 +162,31 @@ describe('request list', () => {
   });
 
   it('toggles a favorite without selecting the request', async () => {
-    const { user, onToggleFavorite, onSelect } = setup();
-    await user.click(favoriteButton('/users'));
+    const { user, onToggleFavorite, onSelect } = setup({
+      favorites: new Set(['orders']),
+    });
+    await user.click(rowButton('/users', 'Add to favorites'));
     expect(onToggleFavorite).toHaveBeenCalledExactlyOnceWith('users');
+    await user.click(rowButton('List orders', 'Remove from favorites'));
+    expect(onToggleFavorite).toHaveBeenLastCalledWith('orders');
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('closes from the header button and the backdrop', async () => {
+  it('closes from the header button, the backdrop and with Escape', async () => {
     const { user, onToggle } = setup();
+    const dialog = screen.getByRole('dialog', { name: 'History (2)' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Hide History' }));
     // The backdrop has no role or text of its own
     await user.click(document.querySelector('.fixed.inset-0')!);
     expect(onToggle).toHaveBeenCalledTimes(2);
+    await user.keyboard('{Escape}');
+    expect(onToggle).toHaveBeenCalledTimes(3);
   });
 });
 
 describe('search', () => {
-  const search = () => screen.getByPlaceholderText('Search history...');
+  const search = () => screen.getByRole('textbox', { name: 'Search history...' });
 
   it.each([
     ['ORDERS', 'List orders', '/users'],
@@ -192,7 +203,7 @@ describe('search', () => {
     const { user } = setup();
     await user.type(search(), 'zzz');
     expect(screen.getByText('No matching requests')).toBeTruthy();
-    await user.click(within(search().parentElement!).getByRole('button'));
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(search()).toHaveProperty('value', '');
     expect(screen.getByText('/users')).toBeTruthy();
   });
@@ -205,26 +216,32 @@ describe('search', () => {
 });
 
 describe('clear all', () => {
-  it('needs a second click', async () => {
-    const { user, onClear } = setup();
-    const button = screen.getByRole('button', { name: 'Clear All' });
-    await user.click(button);
+  const question = () => screen.queryByRole('dialog', { name: 'Clear the history?' });
+  const clearAll = () => screen.getByRole('button', { name: 'Clear All' });
+
+  it('asks first and names how many requests are deleted', async () => {
+    const { user, onClear } = setup({ favorites: new Set(['orders']) });
+    await user.click(clearAll());
     expect(onClear).not.toHaveBeenCalled();
-    expect(button.textContent).toBe('Click again to confirm');
-    await user.click(button);
+    expect(question()!.textContent).toContain('Requests to delete: 1.');
+    await user.click(within(question()!).getByRole('button', { name: 'Clear All' }));
     expect(onClear).toHaveBeenCalledOnce();
-    expect(button.textContent).toBe('Clear All');
+    expect(question()).toBeNull();
   });
 
-  it('forgets the first click after three seconds', () => {
-    vi.useFakeTimers();
-    const { onClear } = setup();
-    const button = screen.getByRole('button', { name: 'Clear All' });
-    fireEvent.click(button);
-    act(() => void vi.advanceTimersByTime(3000));
-    expect(button.textContent).toBe('Clear All');
-    fireEvent.click(button);
+  it('keeps everything after Cancel', async () => {
+    const { user, onClear, onToggle } = setup();
+    await user.click(clearAll());
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(question()).toBeNull();
+    expect(document.activeElement).toBe(clearAll());
     expect(onClear).not.toHaveBeenCalled();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('is not offered when there are only favorites', () => {
+    setup({ favorites: new Set(['orders', 'users']) });
+    expect(screen.queryByRole('button', { name: 'Clear All' })).toBeNull();
   });
 });
 
@@ -232,15 +249,17 @@ describe('request menu', () => {
   it('deletes a request', async () => {
     const { user, onDelete, onSelect } = setup();
     await user.click(menuButton('/users'));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledExactlyOnceWith('users');
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
     expect(onSelect).not.toHaveBeenCalled();
+    // The row will be gone, but the keyboard stays in the drawer
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
   });
 
   it('closes on a second click and on a click elsewhere', async () => {
     const { user } = setup();
-    const isOpen = () => screen.queryByRole('button', { name: 'Delete' }) !== null;
+    const isOpen = () => screen.queryByRole('menuitem', { name: 'Delete' }) !== null;
     await user.click(menuButton('/users'));
     expect(isOpen()).toBe(true);
     await user.click(menuButton('/users'));
@@ -255,39 +274,51 @@ describe('request menu', () => {
     text: string
   ) => {
     await user.click(menuButton(text));
-    await user.click(screen.getByRole('button', { name: 'Rename' }));
-    return screen.getByPlaceholderText('Request name');
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    return screen.getByRole<HTMLInputElement>('textbox', { name: 'Request name' });
   };
 
   it('renames with Enter, starting from the current name', async () => {
     const { user, onRename, onSelect } = setup();
     const input = await startRename(user, 'List orders');
-    expect(input).toHaveProperty('value', 'List orders');
-    await user.click(input);
-    fireEvent.change(input, { target: { value: 'All orders' } });
-    fireEvent.keyDown(screen.getByPlaceholderText('Request name'), { key: 'Enter' });
+    expect(input.value).toBe('List orders');
+    expect(document.activeElement).toBe(input);
+    await user.clear(input);
+    await user.keyboard('All orders{Enter}');
     expect(onRename).toHaveBeenCalledExactlyOnceWith('orders', 'All orders');
     expect(screen.queryByPlaceholderText('Request name')).toBeNull();
     expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
   });
 
-  it('renames with the confirm button', async () => {
+  it('leaves keys of an input method alone', async () => {
     const { user, onRename } = setup();
     const input = await startRename(user, '/users');
-    expect(input).toHaveProperty('value', '');
-    fireEvent.change(input, { target: { value: 'Users' } });
-    const editRow = screen.getByPlaceholderText('Request name').parentElement!;
-    await user.click(within(editRow).getAllByRole('button')[0]);
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    expect(onRename).not.toHaveBeenCalled();
+    expect(input.isConnected).toBe(true);
+  });
+
+  it('renames with the save button', async () => {
+    const { user, onRename } = setup();
+    const input = await startRename(user, '/users');
+    expect(input.value).toBe('');
+    await user.type(input, 'Users');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onRename).toHaveBeenCalledExactlyOnceWith('users', 'Users');
   });
 
   it('discards the new name with Escape or the cancel button', async () => {
-    const { user, onRename } = setup();
-    fireEvent.keyDown(await startRename(user, '/users'), { key: 'Escape' });
+    const { user, onRename, onToggle } = setup();
+    await startRename(user, '/users');
+    await user.keyboard('{Escape}');
     expect(screen.getByText('/users')).toBeTruthy();
+    // Escape ended only the renaming
+    expect(onToggle).not.toHaveBeenCalled();
 
-    const input = await startRename(user, '/users');
-    await user.click(within(input.parentElement!).getAllByRole('button')[1]);
+    await startRename(user, '/users');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByText('/users')).toBeTruthy();
     expect(onRename).not.toHaveBeenCalled();
   });

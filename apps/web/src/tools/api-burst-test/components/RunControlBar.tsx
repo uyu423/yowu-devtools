@@ -3,8 +3,11 @@
  */
 
 import React from 'react';
-import { Play, Square, Loader2, Cookie, HelpCircle } from 'lucide-react';
+import { Play, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { ExtensionStatus } from '@/components/common/ExtensionStatus';
@@ -67,40 +70,29 @@ export const RunControlBar: React.FC<RunControlBarProps> = ({
       'border-b border-gray-200 dark:border-gray-700',
       '-mx-4 md:-mx-6 px-4 md:px-6 py-3'
     )}>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/* Left: Run/Stop buttons + Extension Status */}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
             {!isRunning ? (
               <Tooltip content={runShortcut}>
-                <button
+                <Button
+                  variant="primary"
+                  icon={Play}
                   onClick={onRun}
                   disabled={!canRun}
-                  className={cn(
-                    'flex items-center gap-2 px-6 py-2.5 rounded-lg',
-                    'bg-blue-600 hover:bg-blue-700 text-white',
-                    'font-medium text-sm',
-                    'transition-colors',
-                    'disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed'
-                  )}
                 >
-                  <Play className="w-4 h-4" />
                   {t('tool.apiBurstTest.run')}
-                </button>
+                </Button>
               </Tooltip>
             ) : (
-              <button
+              <Button
+                variant="danger"
+                icon={Square}
                 onClick={onStop}
-                className={cn(
-                  'flex items-center gap-2 px-6 py-2.5 rounded-lg',
-                  'bg-red-600 hover:bg-red-700 text-white',
-                  'font-medium text-sm',
-                  'transition-colors'
-                )}
               >
-                <Square className="w-4 h-4" />
                 {t('tool.apiBurstTest.stop')}
-              </button>
+              </Button>
             )}
           </div>
           
@@ -112,33 +104,23 @@ export const RunControlBar: React.FC<RunControlBarProps> = ({
           
           {/* Include Cookies checkbox - only show when extension is connected */}
           {extensionStatus === 'connected' && (
-            <div className="flex items-center gap-1.5">
-              <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeCookies}
-                  onChange={(e) => onIncludeCookiesChange(e.target.checked)}
-                  disabled={isRunning}
-                  className="w-3.5 h-3.5 rounded-sm border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-0"
-                />
-                <Cookie className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t('tool.apiBurstTest.includeCookies')}</span>
-              </label>
-              <Tooltip content={t('tool.apiBurstTest.includeCookiesTooltip')} position="bottom" nowrap={false}>
-                <HelpCircle className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 cursor-help" />
-              </Tooltip>
-            </div>
+            <CheckboxWithLabel
+              label={t('tool.apiBurstTest.includeCookies')}
+              help={t('tool.apiBurstTest.includeCookiesTooltip')}
+              checked={includeCookies}
+              onChange={onIncludeCookiesChange}
+              disabled={isRunning}
+            />
           )}
         </div>
 
         {/* Right: Progress info */}
         {isRunning && progress && (
           <div className="flex items-center gap-3 text-sm">
-            <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
-            <span className="text-gray-600 dark:text-gray-400">
+            <span className="text-foreground">
               {progressText}
             </span>
-            <span className="text-gray-400 dark:text-gray-500">
+            <span className="text-muted">
               ({progress.currentRps.toFixed(1)} {t('tool.apiBurstTest.rpsUnit')})
             </span>
           </div>
@@ -153,12 +135,11 @@ export const RunControlBar: React.FC<RunControlBarProps> = ({
 
       {/* Progress bar */}
       {isRunning && (
-        <div className="mt-2 h-1 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-blue-600 transition-all duration-300"
-            style={{ width: `${Math.min(100, progressPercent)}%` }}
-          />
-        </div>
+        <ProgressBar
+          label={t('tool.apiBurstTest.running')}
+          value={progressPercent}
+          className="mt-2"
+        />
       )}
     </div>
   );

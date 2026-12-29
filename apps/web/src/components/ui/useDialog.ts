@@ -8,9 +8,10 @@ const openDialogs: HTMLElement[] = [];
  * Keyboard and focus behaviour of a modal dialog: moves the focus inside,
  * keeps Tab inside, closes with Escape and returns the focus to the opener.
  *
- * Attach the returned ref to the element with `role="dialog"` and
- * `tabIndex={-1}`. The native <dialog> is not used because its top layer
- * would cover toasts and tooltips, which are rendered into the body.
+ * `Dialog`, `ConfirmDialog` and `Drawer` use it. Elsewhere attach the returned
+ * ref to the element with `role="dialog"` and `tabIndex={-1}`. The native
+ * <dialog> is not used because its top layer would cover toasts and tooltips,
+ * which are rendered into the body.
  */
 export function useDialog(
   isOpen: boolean,
@@ -24,7 +25,10 @@ export function useDialog(
       if (event.isComposing || event.keyCode === 229) return;
 
       if (event.key === 'Escape') {
+        // One key press does one thing: it neither reaches the shortcuts of
+        // the page nor ends the full screen mode of the browser
         event.stopPropagation();
+        event.preventDefault();
         onClose();
       } else if (event.key === 'Tab') {
         const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
@@ -52,6 +56,7 @@ export function useDialog(
     };
     openDialogs.push(dialog);
     document.addEventListener('keydown', listener);
+    // Not with `autoFocus`: that would come before the opener is known
     (initialFocusRef?.current ?? dialog).focus();
 
     return () => {
@@ -60,7 +65,10 @@ export function useDialog(
       // Leave the focus alone if it has already moved somewhere else
       const active = document.activeElement;
       const focusIsLost = active === document.body || dialog.contains(active);
-      if (focusIsLost && opener instanceof HTMLElement) opener.focus();
+      if (!focusIsLost) return;
+      if (opener instanceof HTMLElement) opener.focus();
+      // "Clear all" is gone or disabled after it did its work
+      if (document.activeElement !== opener) openDialogs.at(-1)?.focus();
     };
   }, [isOpen, initialFocusRef]);
 

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { Toaster, toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
@@ -9,7 +9,8 @@ import { ExtensionStatus } from './ExtensionStatus';
 import { FileDownload } from './FileDownload';
 import { GoogleAdsenseBlock } from './GoogleAdsenseBlock';
 import { LanguageSelector } from './LanguageSelector';
-import { ModeToggle } from './ModeToggle';
+import { Notice } from './Notice';
+import { PipelineStep } from './PipelineStep';
 import { ResultPanel } from './ResultPanel';
 import { ToolHeader } from './ToolHeader';
 
@@ -47,20 +48,41 @@ describe('ToolHeader', () => {
     expect(onReset).toHaveBeenCalledOnce();
   });
 
-  it('explains the beta mark on hover', async () => {
+  it('explains the beta mark by hover, click and keyboard', async () => {
     const { user } = renderApp(<ToolHeader title="Video" description="" beta />);
-    expect(screen.queryByText(/experimental/)).toBeNull();
-    await user.hover(screen.getByText('Beta'));
-    expect(screen.getByText(/experimental and may be unstable/)).toBeTruthy();
+    const help = screen.getByRole('button', { name: 'Help Beta' });
+    const tip = () => screen.queryByText(/experimental and may be unstable/);
+    expect(tip()).toBeNull();
+    await user.hover(help);
+    expect(tip()).not.toBeNull();
+    await user.unhover(help);
+    expect(tip()).toBeNull();
+    await user.tab();
+    expect(document.activeElement).toBe(help);
+    expect(tip()).not.toBeNull();
   });
 });
 
 describe('ErrorBanner', () => {
   it('shows the message with optional details', () => {
-    const { container } = renderApp(
-      <ErrorBanner message="Invalid JSON" details="Line 3" />
+    renderApp(<ErrorBanner message="Invalid JSON" details="Line 3" />);
+    expect(screen.getByRole('alert').textContent).toBe('Invalid JSONLine 3');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('opens technical details on request', async () => {
+    const { user } = renderApp(
+      <ErrorBanner message="Request failed" technicalDetails="ECONNRESET" />
     );
-    expect(container.textContent).toBe('Invalid JSONLine 3');
+    const toggle = screen.getByRole('button', { name: 'Details' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('ECONNRESET')).toBeNull();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('ECONNRESET')).toBeTruthy();
+    await user.click(toggle);
+    expect(screen.queryByText('ECONNRESET')).toBeNull();
   });
 
   it('leaves out missing details and stays hidden without a message', () => {
@@ -74,41 +96,86 @@ describe('ErrorBanner', () => {
   });
 });
 
-it('ActionBar shows its actions', async () => {
+it('ActionBar shows its options before its actions', async () => {
   const onClick = vi.fn();
-  const { user } = renderApp(
-    <ActionBar>
-      <button onClick={onClick}>Run</button>
+  const { user, container } = renderApp(
+    <ActionBar actions={<button onClick={onClick}>Run</button>}>
+      <span>Options</span>
     </ActionBar>
   );
+  expect(container.textContent).toBe('OptionsRun');
   await user.click(screen.getByRole('button', { name: 'Run' }));
   expect(onClick).toHaveBeenCalledOnce();
 });
 
-describe('ModeToggle', () => {
-  it('reports the chosen mode', async () => {
-    const onChange = vi.fn();
-    const { user } = renderApp(
-      <ModeToggle
-        options={[
-          { value: 'encode', label: 'Encode', icon: <svg role="img" aria-label="lock" /> },
-          { value: 'decode', label: 'Decode' },
-        ]}
-        value="encode"
-        onChange={onChange}
-        size="sm"
-        variant="pill"
-      />
+describe('Notice', () => {
+  it('shows its title and text, and is announced only on request', () => {
+    renderApp(
+      <>
+        <Notice title="Careful">Tokens are secret</Notice>
+        <Notice tone="info" role="status">
+          Copied from the link
+        </Notice>
+      </>
     );
-    expect(screen.getByRole('img', { name: 'lock' })).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: /Encode/, pressed: true })
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Decode', pressed: false })
-    ).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Decode' }));
-    expect(onChange).toHaveBeenCalledExactlyOnceWith('decode');
+    expect(screen.getByText('Careful')).toBeTruthy();
+    expect(screen.getByText('Tokens are secret')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Copied from the link');
+  });
+});
+
+describe('PipelineStep', () => {
+  const t = (key: string) => key;
+
+  it('opens with the keyboard and switches the step separately', async () => {
+    const onToggleOpen = vi.fn();
+    const onToggleEnabled = vi.fn();
+    const { user } = renderApp(
+      <PipelineStep
+        number={2}
+        icon="svg"
+        title="Crop"
+        isEnabled={false}
+        onToggleEnabled={onToggleEnabled}
+        isOpen={false}
+        onToggleOpen={onToggleOpen}
+        t={t}
+      >
+        Settings
+      </PipelineStep>
+    );
+    const step = within(screen.getByRole('group', { name: 'Crop' }));
+    expect(step.getByRole('heading', { level: 3, name: /Crop/ })).toBeTruthy();
+    expect(screen.queryByText('Settings')).toBeNull();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      step.getByRole('button', { name: /Crop/, expanded: false })
+    );
+    await user.keyboard('{Enter}');
+    expect(onToggleOpen).toHaveBeenCalledOnce();
+    expect(onToggleEnabled).not.toHaveBeenCalled();
+    await user.tab();
+    await user.keyboard(' ');
+    expect(onToggleEnabled).toHaveBeenCalledOnce();
+    expect(step.getByRole('button', { name: 'common.enable' })).toBeTruthy();
+  });
+
+  it('has no switch if the step is always on', () => {
+    renderApp(
+      <PipelineStep
+        number={5}
+        icon="svg"
+        title="Export"
+        isEnabled
+        isOpen
+        onToggleOpen={vi.fn()}
+        t={t}
+      >
+        Settings
+      </PipelineStep>
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByText('Settings')).toBeTruthy();
   });
 });
 
@@ -122,9 +189,14 @@ describe('ExtensionStatus', () => {
     const { user } = renderApp(
       <ExtensionStatus status={status} onRetry={onRetry} />
     );
-    await user.click(screen.getByRole('button', { name: label }));
+    await user.click(screen.getByText(label));
     expect(onRetry).not.toHaveBeenCalled();
+    // It looked like a button before, but did nothing
+    expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
+    // The explanation can be reached without a mouse
+    await user.tab();
+    expect(document.activeElement!.textContent).toBe(label);
   });
 
   it('offers retry and installation when the extension is missing', async () => {
@@ -300,13 +372,14 @@ describe('ResultPanel', () => {
 });
 
 describe('LanguageSelector', () => {
-  const trigger = (name: string) => screen.getByRole('button', { name });
+  const trigger = (language: string, label = 'Select Language') =>
+    screen.getByRole('button', { name: `${label} ${language}` });
 
   it('lists the languages and marks the current one', async () => {
     const { user } = renderApp(<LanguageSelector />, '/ko-KR/json/');
     expect(screen.queryByRole('listbox')).toBeNull();
-    await user.click(trigger('한국어'));
-    expect(trigger('한국어').getAttribute('aria-expanded')).toBe('true');
+    await user.click(trigger('한국어', '언어 선택'));
+    expect(trigger('한국어', '언어 선택').getAttribute('aria-expanded')).toBe('true');
     expect(
       screen.getAllByRole('option').map((option) => option.textContent)
     ).toEqual(['English', '한국어', '日本語', '中文', 'Español']);
@@ -321,7 +394,7 @@ describe('LanguageSelector', () => {
     await user.click(screen.getByRole('option', { name: '日本語' }));
     expect(location().pathname).toBe('/ja-JP/json/');
     expect(screen.queryByRole('listbox')).toBeNull();
-    expect(trigger('日本語')).toBeTruthy();
+    expect(trigger('日本語', '言語を選択')).toBeTruthy();
     expect(localStorage.getItem(STORAGE_KEYS.common.locale)).toBe('ja-JP');
   });
 

@@ -287,8 +287,8 @@ describe('exporting', () => {
     expect(screen.getByText('3 steps enabled')).toBeTruthy();
 
     await user.click(button('First 30s'));
-    // Slider 0 is the trim start, 1 the trim end
-    fireEvent.change(screen.getAllByRole('slider')[0], { target: { value: '5' } });
+    // Slider 0 is the timeline, 1 the trim start, 2 the trim end
+    fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '5' } });
     // Number inputs: crop x, y, width, height, then resize width, height
     const type = (index: number, value: string) =>
       fireEvent.change(screen.getAllByRole('spinbutton')[index], { target: { value } });
@@ -299,7 +299,7 @@ describe('exporting', () => {
     await user.click(screen.getByTitle('Unlock aspect ratio'));
     type(4, '640');
     type(5, '480');
-    await user.click(button('Contain'));
+    await user.click(button(/ Contain$/));
     await user.click(screen.getByRole('option', { name: 'Stretch' }));
     await user.click(button(/^WebM/));
     await user.click(button(/^High Quality/));

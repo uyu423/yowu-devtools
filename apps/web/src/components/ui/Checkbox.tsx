@@ -1,15 +1,18 @@
-import React, { useTransition } from 'react';
+import React, { useId, useTransition } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { FOCUS_RING } from './controlStyles';
+import { HelpTip } from './HelpTip';
 
 interface CheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** For layout only */
   className?: string;
-  size?: 'sm' | 'md';
-  /** ID for label association */
+  /** For a label outside. `CheckboxWithLabel` brings its own. */
   id?: string;
+  'aria-label'?: string;
   /** Show loading spinner (external loading state) */
   isLoading?: boolean;
   /** Use transition for non-urgent updates (prevents UI freeze) */
@@ -21,27 +24,15 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   onChange,
   disabled = false,
   className,
-  size = 'sm',
   id,
+  'aria-label': ariaLabel,
   isLoading = false,
   useTransitionOnChange = false,
 }) => {
   const [isPending, startTransition] = useTransition();
   const showLoading = isLoading || isPending;
 
-  const sizeClasses = {
-    sm: 'w-4 h-4',
-    md: 'w-5 h-5',
-  };
-
-  const iconSizeClasses = {
-    sm: 'w-3 h-3',
-    md: 'w-3.5 h-3.5',
-  };
-
   const handleClick = () => {
-    if (disabled || showLoading) return;
-    
     if (useTransitionOnChange) {
       startTransition(() => {
         onChange(!checked);
@@ -51,75 +42,68 @@ export const Checkbox: React.FC<CheckboxProps> = ({
     }
   };
 
+  const Icon = showLoading ? Loader2 : Check;
   return (
     <button
       type="button"
       role="checkbox"
       id={id}
+      aria-label={ariaLabel}
       aria-checked={checked}
       aria-busy={showLoading}
       disabled={disabled || showLoading}
       onClick={handleClick}
       className={cn(
-        'relative inline-flex items-center justify-center shrink-0',
-        'rounded-sm border-2 transition-all duration-150',
-        'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-        'dark:focus:ring-offset-gray-900',
-        sizeClasses[size],
+        'inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm border',
+        'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+        FOCUS_RING,
         checked
-          ? 'bg-blue-600 dark:bg-blue-500 border-blue-600 dark:border-blue-500'
-          : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500',
-        (disabled || showLoading) && 'opacity-50 cursor-not-allowed',
-        !(disabled || showLoading) && 'cursor-pointer',
+          ? 'border-accent bg-accent text-on-accent'
+          : 'border-control bg-surface text-muted not-disabled:hover:bg-surface-hover',
         className
       )}
     >
-      {showLoading ? (
-        <Loader2
-          className={cn(
-            'animate-spin',
-            checked ? 'text-white' : 'text-gray-500 dark:text-gray-400',
-            iconSizeClasses[size]
-          )}
-        />
-      ) : checked ? (
-        <Check
-          className={cn(
-            'text-white',
-            iconSizeClasses[size]
-          )}
+      {(checked || showLoading) && (
+        <Icon
+          aria-hidden
           strokeWidth={3}
+          className={cn('size-3', showLoading && 'animate-spin')}
         />
-      ) : null}
+      )}
     </button>
   );
 };
 
-interface CheckboxWithLabelProps extends Omit<CheckboxProps, 'id'> {
+interface CheckboxWithLabelProps
+  extends Omit<CheckboxProps, 'id' | 'aria-label'> {
   label: React.ReactNode;
-  labelClassName?: string;
+  /** Explanation behind a help button next to the label */
+  help?: string;
 }
 
 export const CheckboxWithLabel: React.FC<CheckboxWithLabelProps> = ({
   label,
-  labelClassName,
+  help,
+  className,
   ...checkboxProps
 }) => {
-  const id = React.useId();
-  const showLoading = checkboxProps.isLoading;
+  const id = useId();
+  const isBlocked = checkboxProps.disabled || checkboxProps.isLoading;
 
   return (
-    <label
-      htmlFor={id}
-      className={cn(
-        'inline-flex items-center gap-2 cursor-pointer select-none',
-        (checkboxProps.disabled || showLoading) && 'cursor-not-allowed opacity-70',
-        labelClassName
-      )}
-    >
-      <Checkbox {...checkboxProps} id={id} />
-      <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
-    </label>
+    <div className={cn('inline-flex items-center gap-1', className)}>
+      <label
+        id={`${id}-label`}
+        htmlFor={id}
+        className={cn(
+          'inline-flex min-h-6 items-center gap-2 text-sm text-foreground select-none pointer-coarse:min-h-8',
+          isBlocked ? 'cursor-not-allowed' : 'cursor-pointer'
+        )}
+      >
+        <Checkbox {...checkboxProps} id={id} />
+        <span className={isBlocked ? 'opacity-50' : undefined}>{label}</span>
+      </label>
+      {help && <HelpTip content={help} labelId={`${id}-label`} />}
+    </div>
   );
 };
-

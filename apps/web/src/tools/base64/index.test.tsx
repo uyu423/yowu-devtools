@@ -178,7 +178,7 @@ describe('actions', () => {
 
     await user.click(screen.getByTitle('Reset Tool'));
     expect(source().value).toBe('');
-    expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false);
+    expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
     await expectResult('');
   });
 });

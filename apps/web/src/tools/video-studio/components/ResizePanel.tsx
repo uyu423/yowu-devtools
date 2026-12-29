@@ -174,7 +174,7 @@ export const ResizePanel: React.FC<ResizePanelProps> = ({
           onChange={(value) => onModeChange(value as ResizeMode)}
           options={resizeModeOptions}
           className="w-full"
-          triggerClassName="w-full"
+          label={t('tool.videoStudio.resize.mode')}
           disabled={disabled}
         />
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">

@@ -186,7 +186,7 @@ describe('hunk view', () => {
     right[8] = 'y';
     const { user } = open(lines(...left), lines(...right), { contextLines: 1 });
     expect(hunkHeaders()).toHaveLength(2);
-    await user.click(button('1'));
+    await user.click(button('Context 1'));
     await user.click(screen.getByRole('option', { name: '3' }));
     expect(hunkHeaders()).toEqual(['@@ -1,12 +1,12 @@']);
   });

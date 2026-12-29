@@ -249,7 +249,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
-        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía las solicitudes directamente a los dos servidores que indiques. Las últimas 30, con encabezados, quedan en este navegador hasta que pulses «Limpiar todo» en el historial. Un enlace creado con «Compartir estado» contiene los servidores, los encabezados y el cuerpo, pero no las respuestas. ${PRIVACY['es-ES'].site}`,
+        answer: `${PRIVACY['es-ES'].input} Tu navegador o la extensión envía las solicitudes directamente a los dos servidores que indiques. Las últimas 30, con encabezados, quedan en este navegador hasta que pulses «Borrar todo» en el historial. Un enlace creado con «Compartir estado» contiene los servidores, los encabezados y el cuerpo, pero no las respuestas. ${PRIVACY['es-ES'].site}`,
       },
     ],
   },

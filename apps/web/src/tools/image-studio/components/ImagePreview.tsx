@@ -1,5 +1,6 @@
 import React from 'react';
 import { ImageOff, Upload } from 'lucide-react';
+import { PEER_FOCUS_RING } from '@/components/ui/controlStyles';
 import { cn } from '@/lib/utils';
 import type { ImageMetadata, CropArea, Rotation } from '../types';
 
@@ -319,32 +320,35 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'w-full h-64 md:h-96',
+          'relative w-full h-64 md:h-96',
           'border-2 border-dashed rounded-lg transition-colors',
           isDragging
-            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
+            ? 'border-accent bg-surface-selected'
+            : 'border-control hover:bg-surface-hover'
         )}
       >
         <input
           type="file"
           accept="image/*"
           onChange={handleFileInputChange}
-          className="hidden"
+          className="peer sr-only"
           id="image-studio-file-input"
         />
         <label
           htmlFor="image-studio-file-input"
-          className="flex flex-col items-center justify-center w-full h-full cursor-pointer"
+          className={cn(
+            'flex size-full cursor-pointer flex-col items-center justify-center rounded-md px-4 text-center',
+            PEER_FOCUS_RING
+          )}
         >
-          <Upload className="w-12 h-12 mb-4 text-gray-400 dark:text-gray-500" />
-          <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+          <Upload aria-hidden className="mb-4 size-12 text-muted" />
+          <p className="mb-2 text-sm font-medium text-foreground">
             {t('tool.imageStudio.dropImageHere')}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
+          <p className="text-xs text-muted">
             {t('tool.imageStudio.supportedFormats')}
           </p>
-          <p className="mt-2 text-xs text-gray-400 dark:text-gray-500">
+          <p className="mt-2 text-xs text-muted">
             {t('tool.imageStudio.pasteFromClipboard')}
           </p>
         </label>
@@ -364,9 +368,21 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
         type="file"
         accept="image/*"
         onChange={handleFileInputChange}
-        className="hidden"
+        className="peer sr-only"
         id="image-studio-replace-input"
       />
+
+      {/* Replace image button */}
+      <label
+        htmlFor="image-studio-replace-input"
+        className={cn(
+          'absolute top-2 right-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded-sm cursor-pointer transition-colors',
+          PEER_FOCUS_RING
+        )}
+      >
+        <Upload className="w-3.5 h-3.5" />
+        {t('common.changeFile')}
+      </label>
 
       {/* Metadata display */}
       {metadata && (
@@ -374,15 +390,6 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({
           {metadata.width} × {metadata.height} • {(metadata.fileSize / 1024).toFixed(1)} KB
         </div>
       )}
-
-      {/* Replace image button */}
-      <label
-        htmlFor="image-studio-replace-input"
-        className="absolute top-2 right-2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-black/60 hover:bg-black/80 text-white rounded-sm cursor-pointer transition-colors"
-      >
-        <Upload className="w-3.5 h-3.5" />
-        {t('common.changeFile')}
-      </label>
 
       {/* Image container with transforms */}
       <div className="flex items-center justify-center p-4 min-h-64 md:min-h-96">

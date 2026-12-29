@@ -372,6 +372,7 @@ body {
   .animate-ping,
   .animate-bounce,
   .animate-slide-in-right,
+  .animate-slide-in-left,
   .nprogress-spinner {
     animation: none !important;
   }
@@ -552,18 +553,25 @@ input[type='number'] {
   color: var(--color-foreground) !important;
 }
 
-/* Slide-in animation from right */
+/* Drawer from the right or left */
 @keyframes slide-in-right {
   from {
     transform: translateX(100%);
   }
-  to {
-    transform: translateX(0);
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
   }
 }
 
 .animate-slide-in-right {
   animation: slide-in-right 0.2s ease-out;
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.2s ease-out;
 }
 
 /* "Loading" must not flash when something loads quickly */

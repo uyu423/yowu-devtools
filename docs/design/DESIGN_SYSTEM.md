@@ -4,20 +4,24 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.14.0 the code has:
+Most of this guide is a specification. As of v1.15.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the tools sql and properties-yaml, `IssueList`, the download button of `ResultPanel`. Everything else still has palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the tools sql and properties-yaml. The shell, the home page and the parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
-| `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar` | No | #61 |
-| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ModeToggle`, `FileInput`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, they do not meet every rule below | Changed in #61 |
+| `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
+| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `FileInput`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
+| `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
+| `Panel` and `Switch` as components | No. Use the classes below | #63 |
 | Home and app shell as described | No | #62 |
 | Page patterns in the tools | Partly | #63 |
 | Automatic checks | No | #64 |
 
 Update this table when an issue is done.
+
+`pnpm dev:web` shows all shared components in all states at `/dev/components/`, and `/dev/components/?open=dialog` opens an overlay directly. The page is not in the build. Add new components and states there (`src/components/dev/ComponentsPage.tsx`).
 
 ## Principles
 
@@ -170,8 +174,10 @@ Do not put a panel into a panel. Use a heading and a divider.
 
 | Size | Mouse | Touch | Use |
 |---|---|---|---|
-| `md` | 36px `h-9` | 44px `pointer-coarse:min-h-11` | Default for buttons, fields, selects, tabs |
-| `sm` | 32px `h-8` | 44px for main actions, else at least 32px | Panel headers, table rows, dense option bars |
+| `md` | 36px `min-h-9` | 44px `pointer-coarse:min-h-11` | Default for buttons, fields, selects, tabs |
+| `sm` | 32px `min-h-8` | 44px for main actions, else at least 32px | Panel headers, table rows, dense option bars |
+
+These are minimum heights: a button with a long Spanish text wraps and grows. Fields and icon buttons have a fixed height.
 
 - All controls in one row have the same height. No `mt-*` to line up a button with a field: put both into a grid with aligned ends.
 - No target is smaller than 24 x 24px (WCAG 2.2, 2.5.8), also inside tables.
@@ -238,7 +244,7 @@ Sizes `sm` and `md`. `type="button"` unless it submits. Icon before the text.
 
 ### IconButton and CopyButton
 
-Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and tooltip. `CopyButton` copies, shows a check for 2 seconds and announces the result through the toast. It is disabled without a value and reports a failure.
+Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and `title`. It is the `title` of the browser, not our `Tooltip`: the text only repeats the name, and dozens of tooltips in tables would each need their own listeners. `CopyButton` copies, shows a check for 2 seconds and announces the result through the toast. It is disabled without a value and reports a failure. `hasText` shows its label.
 
 - Do: use icons without text only for copy, close, delete, reset, share, search, menu and previous or next.
 - Don't: hide the text of any other button on mobile.
@@ -251,15 +257,15 @@ Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and to
 - A placeholder shows an example. It never replaces the label. In a table of fields each field has an `aria-label` with its column.
 - Numbers: check on blur, not while typing. Do not silently replace what the user typed: show the limits.
 - Secrets have `type="password"` with a button that shows them, and `autocomplete="off"`.
-- A help icon next to a label is an `IconButton` that opens the explanation also by click. Information needed to use a field is a visible hint, not a tooltip.
+- A help icon next to a label is a `HelpTip` (`help` of `Field`, `RadioGroup` and `CheckboxWithLabel`): a button of 24px, because an `IconButton` would make the row of the label higher. It opens the explanation also by click and stands outside the `<label>`. Information needed to use a field is a visible hint, not a tooltip.
 
 ### Select
 
-The shared `Select` for all lists of options. Up to 4 short options: `SegmentedControl`. Keyboard: arrows, Home, End, Enter, Escape, typing. Needs a label from `Field`. Don't use a native `<select>` next to it.
+The shared `Select` for all lists of options. Up to 4 short options: `SegmentedControl`. Keyboard: arrows, Home, End, Enter, Escape, typing. Needs a label from `Field` or `label`, then its name is label and value. Don't use a native `<select>` next to it.
 
-### SegmentedControl and ModeToggle
+### SegmentedControl
 
-One of 2 to 4 options that change the result at once, such as encode and decode. `role="group"` with a name, buttons with `aria-pressed`. Selected: `bg-surface-selected text-link border-accent`. Not selected: `bg-surface text-muted border-control`. It wraps on mobile. `ModeToggle` becomes this component in #61.
+One of 2 to 4 options that change the result at once, such as encode and decode. `role="group"` with a name, buttons with `aria-pressed`. Selected: `bg-surface-selected text-link border-accent`. Not selected: `bg-surface text-muted border-control`. It wraps on mobile, so the buttons stand 4px apart instead of sharing borders. It replaced `ModeToggle`.
 
 ### Tabs
 
@@ -274,7 +280,7 @@ Switch between views of the same result (body and headers, summary and details).
 
 ### Panel and ActionBar
 
-`Panel`: `bg-surface border-line rounded-lg`, optional header with `h2` on the left and actions on the right. `ActionBar` holds options on the left and actions on the right and wraps on small screens. Not sticky, except for the run bar of request tools.
+`Panel`: `bg-surface border-line rounded-lg`, optional header with `h2` on the left and actions on the right. `ActionBar` holds options on the left (`children`) and buttons on the right (`actions`) and wraps on small screens. Not sticky, except for the run bar of request tools.
 
 ### EditorPanel and ResultPanel
 
@@ -288,22 +294,23 @@ Built on `useDialog`: `role="dialog"`, `aria-modal`, name from its title, focus 
 - `ConfirmDialog` for deleting several things or losing work: names what is lost, focus starts on cancel, the danger button repeats the verb. No `window.confirm` and no button that has to be clicked twice.
 - `Drawer` from the right for history, from the left for navigation.
 - Deleting one item needs no question if the toast offers undo.
+- Saved presets use `PresetDialog`, lists of earlier requests `HistoryDrawer` with `HistoryRow`. Both ask before they delete everything.
 
 ### Menu
 
-For 2 or more secondary actions. `role="menu"`, `aria-expanded` on the trigger, arrows move, Escape closes and returns the focus. If it contains settings instead of actions, it is a small dialog without `role="menu"`.
+For 2 or more secondary actions. `role="menu"`, `aria-expanded` on the trigger, arrows move, Escape closes and returns the focus. The button shows an icon, or with `hasText` its label if the actions belong to one subject ("Send to API Diff"). If it contains settings instead of actions, it is a small dialog without `role="menu"`.
 
 ### Tooltip
 
-Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-xs`. Escape hides it. Never the only place for something the user must know, because touch does not show it.
+Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-xs`. Escape hides it. Never the only place for something the user must know, because touch does not show it. Only `HelpTip` opens it by tap.
 
 ### Badge
 
-`text-xs rounded-sm px-1.5`, neutral or one status colour. For counts, versions, states and HTTP methods (colours: see the rules for tokens). No gradient, no animation.
+`text-xs rounded-sm px-1.5`, neutral or one status colour. For counts, versions, states and HTTP methods (`MethodBadge`, colours: see the rules for tokens). No gradient, no animation.
 
 ### Disclosure
 
-A button with chevron and `aria-expanded` that shows a section. Heading level fits the page. Use it for advanced options, not for the main input.
+A button with chevron and `aria-expanded` that shows a section. Heading level fits the page. Use it for advanced options, not for the main input. Controls that belong to the section, such as clear, go into `actions` next to the button, never into it. The steps of the studios use `PipelineStep`, a `Disclosure` with a button that switches the step on or off.
 
 ### Empty, loading and error
 
@@ -312,8 +319,8 @@ A button with chevron and `aria-expanded` that shows a section. Heading level fi
 | Empty | Text in `muted`, optional 24px icon, one action such as "Example" | Says what to do. Keeps the size of the later result |
 | Loading | `Spinner` with text after 300ms, `ProgressBar` if the share is known | `role="status"`. Work over 1 second can be cancelled |
 | Error of a field | Text below the field | `aria-invalid`, says how to fix it |
-| Error of the input or a request | `ErrorBanner` directly above the result | `role="alert"`, technical details can be opened, input stays |
-| Partial or old result | `warning` box | Says what is missing |
+| Error of the input or a request | `ErrorBanner` directly above the result | `role="alert"`, input stays. `details` (what to do) is visible, `technicalDetails` can be opened |
+| Partial or old result | `Notice`, a `warning` box | Says what is missing |
 | Notes about parts of a result | `IssueList` below the result: `warning` box, or `danger` if a part has an error | `aria-live="polite"`. Names the line or part, shows at most 20 and counts the rest |
 | Success | Result itself, toast for copy, save and share | No box |
 

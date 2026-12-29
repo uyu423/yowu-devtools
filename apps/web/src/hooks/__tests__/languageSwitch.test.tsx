@@ -23,7 +23,7 @@ const text = () => editor().state.doc.toString();
 
 async function switchLanguage(from: string, to: string) {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: from }));
+  await user.click(screen.getByRole('button', { name: new RegExp(`${from}$`) }));
   await user.click(screen.getByRole('option', { name: to }));
 }
 

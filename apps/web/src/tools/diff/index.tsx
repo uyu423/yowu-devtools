@@ -1,22 +1,24 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { FileInput } from '@/components/common/FileInput';
 import { FileDownload } from '@/components/common/FileDownload';
-import { ModeToggle } from '@/components/common/ModeToggle';
 import { getMimeType } from '@/lib/fileUtils';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { OptionLabel } from '@/components/ui/OptionLabel';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
+import { Spinner } from '@/components/ui/Spinner';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { describeWorkerError, useWebWorker, shouldUseWorkerForText } from '@/hooks/useWebWorker';
-import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import type { Diff } from 'diff-match-patch';
@@ -245,8 +247,22 @@ const DiffTool: React.FC = () => {
         {/* AdSense - Before View Selection */}
         <GoogleAdsenseBlock />
 
-        <ActionBar className="flex flex-wrap items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-xs">
-          <ModeToggle
+        <ActionBar
+          actions={
+            <FileDownload
+              content={unifiedExport}
+              fileName="diff.txt"
+              mimeType={getMimeType('txt')}
+              disabled={!hasDiff}
+              size="sm"
+            >
+              {t('tool.diff.downloadUnified')}
+            </FileDownload>
+          }
+        >
+          <SegmentedControl
+            label={t('common.view')}
+            size="sm"
             options={[
               { value: 'split' as const, label: t('tool.diff.splitView') },
               { value: 'unified' as const, label: t('tool.diff.unifiedView') },
@@ -254,58 +270,39 @@ const DiffTool: React.FC = () => {
             ]}
             value={state.view}
             onChange={(view) => updateState({ view })}
-            variant="pill"
           />
-
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700 dark:text-gray-300">
-            <CheckboxWithLabel
-              checked={state.ignoreWhitespace}
-              onChange={(checked) => updateState({ ignoreWhitespace: checked })}
-              useTransitionOnChange
-              label={
-                <OptionLabel tooltip={t('tool.diff.ignoreWhitespaceTooltip')}>
-                  {t('tool.diff.ignoreWhitespace')}
-                </OptionLabel>
-              }
-            />
-            <CheckboxWithLabel
-              checked={state.ignoreCase}
-              onChange={(checked) => updateState({ ignoreCase: checked })}
-              useTransitionOnChange
-              label={
-                <OptionLabel tooltip={t('tool.diff.ignoreCaseTooltip')}>
-                  {t('tool.diff.ignoreCase')}
-                </OptionLabel>
-              }
-            />
-            {state.view === 'hunk' && (
-              <div className="flex items-center gap-2">
-                <OptionLabel tooltip={t('tool.diff.contextLinesTooltip')}>
-                  {t('tool.diff.contextLines')}
-                </OptionLabel>
-                <Select
-                  value={String(state.contextLines)}
-                  onChange={(val) => updateState({ contextLines: Number(val) })}
-                  options={[
-                    { value: '1', label: '1' },
-                    { value: '3', label: '3' },
-                    { value: '5', label: '5' },
-                    { value: '10', label: '10' },
-                  ]}
-                  size="sm"
-                />
-              </div>
-            )}
-            <FileDownload
-              content={unifiedExport}
-              fileName="diff.txt"
-              mimeType={getMimeType('txt')}
-              disabled={!hasDiff}
-              className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 disabled:opacity-50 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-            >
-              {t('tool.diff.downloadUnified')}
-            </FileDownload>
-          </div>
+          <CheckboxWithLabel
+            checked={state.ignoreWhitespace}
+            onChange={(checked) => updateState({ ignoreWhitespace: checked })}
+            useTransitionOnChange
+            label={t('tool.diff.ignoreWhitespace')}
+            help={t('tool.diff.ignoreWhitespaceTooltip')}
+          />
+          <CheckboxWithLabel
+            checked={state.ignoreCase}
+            onChange={(checked) => updateState({ ignoreCase: checked })}
+            useTransitionOnChange
+            label={t('tool.diff.ignoreCase')}
+            help={t('tool.diff.ignoreCaseTooltip')}
+          />
+          {state.view === 'hunk' && (
+            <div className="flex items-center gap-2">
+              <OptionLabel tooltip={t('tool.diff.contextLinesTooltip')}>
+                {t('tool.diff.contextLines')}
+              </OptionLabel>
+              <Select
+                label={t('tool.diff.contextLines')}
+                value={String(state.contextLines)}
+                onChange={(val) => updateState({ contextLines: Number(val) })}
+                options={[
+                  { value: '1', label: '1' },
+                  { value: '3', label: '3' },
+                  { value: '5', label: '5' },
+                  { value: '10', label: '10' },
+                ]}
+              />
+            </div>
+          )}
         </ActionBar>
 
         <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-inner">
@@ -346,30 +343,15 @@ const DiffTool: React.FC = () => {
                 </>
               )}
             </div>
-            <button
-              onClick={() =>
-                hasDiff &&
-                copyToClipboard(
-                  unifiedExport,
-                  t('tool.diff.copiedUnifiedDiff'),
-                  t('common.unableToCopy')
-                )
-              }
-              disabled={!hasDiff}
-              className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title={t('common.copy')}
-            >
-              <Copy className="w-4 h-4" />
-            </button>
+            <CopyButton
+              value={unifiedExport}
+              message={t('tool.diff.copiedUnifiedDiff')}
+              size="sm"
+            />
           </div>
 
           {isCalculating && (
-            <div className="p-4">
-              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 dark:border-gray-600 border-t-blue-600 dark:border-t-blue-400"></div>
-                {t('tool.diff.calculatingDiff')}
-              </div>
-            </div>
+            <Spinner label={t('tool.diff.calculatingDiff')} className="p-4" />
           )}
           {characterError && (
             <div className="p-4">
@@ -380,9 +362,7 @@ const DiffTool: React.FC = () => {
             </div>
           )}
           {!hasDiff && (
-            <p className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
-              {t('tool.diff.bothIdentical')}
-            </p>
+            <EmptyState>{t('tool.diff.bothIdentical')}</EmptyState>
           )}
 
           {segments.length > 0 && hasDiff && state.view === 'split' && (

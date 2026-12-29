@@ -1,18 +1,12 @@
-import {
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  Download,
-  Power,
-  RotateCcw,
-  Settings,
-} from 'lucide-react';
+import { Copy, Download, RotateCcw, Settings } from 'lucide-react';
 
 import type { ImageStudioState } from '../types';
 import { PIPELINE_STEPS } from '../constants';
 import React from 'react';
+import { PipelineStep } from '@/components/common/PipelineStep';
+import { Button } from '@/components/ui/Button';
+import { iconButtonClasses } from '@/components/ui/controlStyles';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { cn } from '@/lib/utils';
 
 interface PipelinePanelProps {
   state: ImageStudioState;
@@ -102,9 +96,10 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
             <button
               type="button"
               onClick={onResetPipeline}
-              className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm transition-colors"
+              aria-label={t('tool.imageStudio.resetPipeline')}
+              className={iconButtonClasses('sm')}
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw aria-hidden className="size-4" />
             </button>
           </Tooltip>
         </div>
@@ -119,99 +114,29 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
           const isEnabled = getStepEnabled(step.id);
           const isExpanded = expandedSteps.has(step.id);
           const isExport = step.id === 'export';
-          const Icon = step.icon;
 
           return (
-            <div
+            <PipelineStep
               key={step.id}
-              className={cn(
-                'border-b border-gray-200 dark:border-gray-700 last:border-b-0',
-                !isEnabled && !isExport && 'opacity-60'
-              )}
+              number={index + 1}
+              icon={step.icon}
+              title={t(`tool.imageStudio.${step.id}.title`)}
+              isEnabled={isEnabled}
+              onToggleEnabled={
+                isExport
+                  ? undefined
+                  : () => onToggleStep(step.id as 'crop' | 'resize' | 'rotate')
+              }
+              isOpen={isExpanded}
+              onToggleOpen={() => toggleExpand(step.id)}
+              t={t}
             >
-              {/* Step Header */}
-              <div
-                className={cn(
-                  'flex items-center gap-2 px-4 py-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors',
-                  isExpanded && 'bg-gray-50 dark:bg-gray-800/30'
-                )}
-                onClick={() => toggleExpand(step.id)}
-              >
-                {/* Step number */}
-                <div
-                  className={cn(
-                    'flex items-center justify-center w-6 h-6 rounded-full text-xs font-medium',
-                    isEnabled || isExport
-                      ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400'
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500'
-                  )}
-                >
-                  {index + 1}
-                </div>
-
-                {/* Icon */}
-                <Icon
-                  className={cn(
-                    'w-4 h-4',
-                    isEnabled || isExport
-                      ? 'text-gray-700 dark:text-gray-300'
-                      : 'text-gray-400 dark:text-gray-500'
-                  )}
-                />
-
-                {/* Name */}
-                <span
-                  className={cn(
-                    'flex-1 text-sm font-medium',
-                    isEnabled || isExport
-                      ? 'text-gray-900 dark:text-white'
-                      : 'text-gray-500 dark:text-gray-400'
-                  )}
-                >
-                  {t(`tool.imageStudio.${step.id}.title`)}
-                </span>
-
-                {/* Enable/Disable toggle (not for export) */}
-                {!isExport && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleStep(step.id as 'crop' | 'resize' | 'rotate');
-                    }}
-                    className={cn(
-                      'p-1 rounded-sm transition-colors',
-                      isEnabled
-                        ? 'text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'
-                        : 'text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'
-                    )}
-                    title={isEnabled ? t('common.disable') : t('common.enable')}
-                  >
-                    <Power className="w-4 h-4" />
-                  </button>
-                )}
-
-                {/* Expand/Collapse */}
-                {isExpanded ? (
-                  <ChevronDown className="w-4 h-4 text-gray-400" />
-                ) : (
-                  <ChevronRight className="w-4 h-4 text-gray-400" />
-                )}
-              </div>
-
-              {/* Step Content (expanded) */}
-              {isExpanded && (
-                <div className="px-4 pb-4">
-                  {/* Render children based on step.id */}
-                  {children &&
-                    React.Children.toArray(children).find(
-                      (child) =>
-                        React.isValidElement<{ 'data-step'?: string }>(child) &&
-                        child.props['data-step'] === step.id
-                    )}
-                </div>
+              {React.Children.toArray(children).find(
+                (child) =>
+                  React.isValidElement<{ 'data-step'?: string }>(child) &&
+                  child.props['data-step'] === step.id
               )}
-            </div>
+            </PipelineStep>
           );
         })}
       </div>
@@ -221,52 +146,33 @@ export const PipelinePanel: React.FC<PipelinePanelProps> = ({
         {/* Export Buttons */}
         <div className="flex gap-2">
           <Tooltip content={exportShortcut} className="flex-1">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              icon={Download}
               onClick={onExport}
               disabled={!hasImage || isProcessing || isCopying}
-              className={cn(
-                'w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors',
-                hasImage && !isProcessing && !isCopying
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
-              )}
+              className="w-full"
             >
-              <Download className="w-4 h-4" />
               {isProcessing ? t('common.processing') : t('common.download')}
-            </button>
+            </Button>
           </Tooltip>
           {onCopyToClipboard && (
             <Tooltip content={copyShortcut}>
-              <button
-                type="button"
+              <Button
+                icon={Copy}
                 onClick={onCopyToClipboard}
                 disabled={!hasImage || isProcessing || isCopying}
-                className={cn(
-                  'flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-colors',
-                  hasImage && !isProcessing && !isCopying
-                    ? 'bg-green-600 hover:bg-green-700 text-white'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
-                )}
               >
-                <Copy className="w-4 h-4" />
-                {isCopying && (
-                  <span className="text-sm">{t('common.copying')}</span>
-                )}
-              </button>
+                {isCopying ? t('common.copying') : t('common.copy')}
+              </Button>
             </Tooltip>
           )}
         </div>
 
         {/* Presets Button */}
-        <button
-          type="button"
-          onClick={onOpenPresets}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors border border-gray-200 dark:border-gray-700"
-        >
-          <Settings className="w-4 h-4" />
+        <Button icon={Settings} onClick={onOpenPresets} className="w-full">
           {t('common.preset.managePresets')}
-        </button>
+        </Button>
       </div>
     </div>
   );

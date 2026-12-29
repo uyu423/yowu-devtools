@@ -100,7 +100,7 @@ export const CropPanel: React.FC<CropPanelProps> = ({
           onChange={handleAspectRatioChange}
           options={ASPECT_RATIO_OPTIONS}
           className="w-full"
-          triggerClassName="w-full"
+          label={t('tool.videoStudio.crop.aspectRatio')}
           disabled={disabled}
         />
       </div>
