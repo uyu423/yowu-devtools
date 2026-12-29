@@ -269,3 +269,8 @@ input[type='number'] {
   writing-mode: vertical-rl;
   text-orientation: mixed;
 }
+
+/* CodeMirror injects its own grey (3.5:1) outside of the layers of Tailwind */
+.cm-editor .cm-content .cm-placeholder {
+  color: var(--color-muted);
+}
