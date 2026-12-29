@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Search, Copy } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -432,14 +432,7 @@ const QueryStringTool: React.FC = () => {
   );
 };
 
-export const urlParserTool: ToolDefinition<QueryStringToolState> = {
-  id: 'url-parser',
-  title: 'URL Parser',
-  description: 'Parse and visualize URL components',
-  keywords: ['url parser', 'query string parser', 'url analyzer', 'query params', 'url parameters', 'url decoder', 'url components'],
-  category: 'parser',
-  path: '/url-parser',
-  icon: Search,
+export const urlParserTool: ToolModule<QueryStringToolState> = {
   defaultState: DEFAULT_STATE,
   Component: QueryStringTool,
 };

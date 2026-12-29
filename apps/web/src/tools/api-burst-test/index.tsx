@@ -45,7 +45,7 @@ import { runBurstTest, type RequestExecutor } from './core';
 
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
-import type { ToolDefinition } from '@/tools/types';
+import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
@@ -806,26 +806,7 @@ const ApiBurstTestTool: React.FC = () => {
   );
 };
 
-export const apiBurstTestTool: ToolDefinition<ApiBurstTestState> = {
-  id: 'api-burst-test',
-  title: 'API Burst Test',
-  description: 'HTTP load testing with latency distribution and RPS metrics',
-  icon: Flame,
-  path: '/api-burst-test',
-  i18nKey: 'apiBurstTest',
-  keywords: [
-    'api',
-    'load',
-    'test',
-    'performance',
-    'benchmark',
-    'stress',
-    'burst',
-    'hey',
-    'http',
-  ],
-  category: 'tester',
-  beta: true,
+export const apiBurstTestTool: ToolModule<ApiBurstTestState> = {
   defaultState: DEFAULT_BURST_STATE,
   Component: ApiBurstTestTool,
 };

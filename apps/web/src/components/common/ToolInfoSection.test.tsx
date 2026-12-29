@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
+import '@/test/loadTools';
 import { renderApp } from '@/test/renderApp';
 import { fetchSiteFile } from '@/test/sitePages';
 import { ToolInfoSection } from './ToolInfoSection';

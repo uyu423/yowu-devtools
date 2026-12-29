@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { FileJson, ListTree, Rows4, Text, Copy, Maximize2, Minimize2 } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { ListTree, Rows4, Text, Copy, Maximize2, Minimize2 } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -519,14 +519,7 @@ function highlightMatches(value: string, query: string) {
   return result;
 }
 
-export const jsonTool: ToolDefinition<JsonToolState> = {
-  id: 'json',
-  title: 'JSON Viewer',
-  description: 'Pretty print and traverse JSON',
-  path: '/json',
-  icon: FileJson,
-  keywords: ['json', 'viewer', 'formatter', 'prettify', 'parse', 'tree', 'beautify'],
-  category: 'viewer',
+export const jsonTool: ToolModule<JsonToolState> = {
   defaultState: DEFAULT_STATE,
   Component: JsonTool,
 };

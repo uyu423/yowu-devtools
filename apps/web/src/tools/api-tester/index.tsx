@@ -34,7 +34,6 @@ import {
   Cookie,
   Flame,
   GitCompare,
-  Globe,
   HelpCircle,
   Terminal,
 } from 'lucide-react';
@@ -59,7 +58,7 @@ import { ExtensionStatus } from '@/components/common/ExtensionStatus';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { ResizablePanels } from '@/components/common/ResizablePanels';
 import { ShareModal } from '@/components/common/ShareModal';
-import type { ToolDefinition } from '@/tools/types';
+import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { buildLocalePath } from '@/lib/i18nUtils';
@@ -970,24 +969,7 @@ const ApiTesterTool: React.FC = () => {
   );
 };
 
-export const apiTesterTool: ToolDefinition<ApiTesterState> = {
-  id: 'api-tester',
-  title: 'API Tester',
-  description: 'Test REST APIs with request builder and CORS bypass',
-  icon: Globe,
-  path: '/api-tester',
-  i18nKey: 'apiTester',
-  keywords: [
-    'api',
-    'rest',
-    'http',
-    'request',
-    'postman',
-    'fetch',
-    'curl',
-    'cors',
-  ],
-  category: 'tester',
+export const apiTesterTool: ToolModule<ApiTesterState> = {
   defaultState: DEFAULT_STATE,
   Component: ApiTesterTool,
 };

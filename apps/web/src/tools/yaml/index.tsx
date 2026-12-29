@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { FileCode2, ArrowRightLeft, Copy } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { ArrowRightLeft, Copy } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -253,14 +253,7 @@ const YamlTool: React.FC = () => {
   );
 };
 
-export const yamlTool: ToolDefinition<YamlToolState> = {
-  id: 'yaml',
-  title: 'YAML Converter',
-  description: 'YAML <-> JSON converter',
-  path: '/yaml',
-  icon: FileCode2,
-  keywords: ['yaml', 'yml', 'json', 'convert', 'transform', 'parser'],
-  category: 'converter',
+export const yamlTool: ToolModule<YamlToolState> = {
   defaultState: DEFAULT_STATE,
   Component: YamlTool,
 };

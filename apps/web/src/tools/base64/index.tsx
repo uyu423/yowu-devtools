@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { AlertTriangle, Binary, RefreshCw } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -193,14 +193,7 @@ function fromUrlSafe(value: string) {
   return normalized;
 }
 
-export const base64Tool: ToolDefinition<Base64State> = {
-  id: 'base64',
-  title: 'Base64 Converter',
-  description: 'Base64 Encode/Decode',
-  path: '/base64',
-  icon: Binary,
-  keywords: ['base64', 'encode', 'decode', 'base64url', 'urlsafe'],
-  category: 'converter',
+export const base64Tool: ToolModule<Base64State> = {
   defaultState: DEFAULT_STATE,
   Component: Base64Tool,
 };

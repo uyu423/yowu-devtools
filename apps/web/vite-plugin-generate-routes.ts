@@ -1,9 +1,19 @@
 import fs from 'fs';
 import path from 'path';
 import type { Plugin } from 'vite';
+import { gzipSync } from 'zlib';
 import {
+  findNotPrecached,
+  findOverLimit,
+  getInitialFiles,
+  getPageAssets,
+  type PageAssets,
+} from './bundle';
+import {
+  APP_SHELL,
   generateSiteFiles,
   generateToolInfoFiles,
+  TOOL_PAGES,
   updatePageDates,
   type PageDates,
 } from './site-files';
@@ -44,9 +54,33 @@ function readPageDates(today: string): PageDates {
 
 /** Writes the per-page HTML and the other site files to dist/ after the build. */
 export function generateRoutes(): Plugin {
+  let assets: PageAssets;
   return {
     name: 'generate-routes',
     apply: 'build',
+    writeBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+      assets = getPageAssets(
+        chunks,
+        TOOL_PAGES.map(({ id }) => id)
+      );
+
+      const sizes = new Map(
+        chunks.map(({ fileName, code }) => [fileName, gzipSync(code).length])
+      );
+      const gzipSize = (file: string) => sizes.get(file)!;
+      const overLimit = findOverLimit(assets, gzipSize);
+      if (overLimit.length > 0) {
+        this.error(`${overLimit.join('\n')}\nSee INITIAL_JS_LIMITS in bundle.ts`);
+      }
+      for (const tool of [undefined, 'json']) {
+        const files = getInitialFiles(assets, 'en-US', tool);
+        const size = files.reduce((sum, file) => sum + gzipSize(file), 0);
+        console.log(
+          `📦 Initial JavaScript of ${tool ?? 'the home page'}: ${files.length} files, ${(size / 1000).toFixed(1)} kB with gzip`
+        );
+      }
+    },
     closeBundle() {
       const distDir = path.resolve(process.cwd(), 'dist');
       const indexHtmlPath = path.join(distDir, 'index.html');
@@ -60,7 +94,8 @@ export function generateRoutes(): Plugin {
       const files = {
         ...generateSiteFiles(
           fs.readFileSync(indexHtmlPath, 'utf-8'),
-          readPageDates(buildTime.split('T')[0])
+          readPageDates(buildTime.split('T')[0]),
+          assets
         ),
         // GitHub Pages: no Jekyll, custom domain
         '.nojekyll': '',
@@ -75,6 +110,40 @@ export function generateRoutes(): Plugin {
         fs.writeFileSync(file, content, 'utf-8');
       }
       console.log(`✅ Generated ${Object.keys(files).length} site files`);
+    },
+  };
+}
+
+/**
+ * Fails the build when the installed app would miss something offline: a
+ * script, or the texts below a tool. Workbox leaves files out silently, for
+ * example by their size.
+ */
+export function checkPrecache(): Plugin {
+  return {
+    name: 'check-precache',
+    apply: 'build',
+    enforce: 'post',
+    closeBundle: {
+      // After the PWA plugin has written the service worker
+      order: 'post',
+      sequential: true,
+      handler() {
+        const distDir = path.resolve(process.cwd(), 'dist');
+        const missing = findNotPrecached(
+          fs.readFileSync(path.join(distDir, 'sw.js'), 'utf-8'),
+          [
+            APP_SHELL,
+            ...fs
+              .readdirSync(path.join(distDir, 'assets'))
+              .map((name) => `assets/${name}`),
+            ...Object.keys(generateToolInfoFiles()),
+          ]
+        );
+        if (missing.length > 0) {
+          this.error(`Not available offline: ${missing.join(', ')}`);
+        }
+      },
     },
   };
 }

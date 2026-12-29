@@ -1,11 +1,11 @@
-import { Copy, KeyRound } from 'lucide-react';
+import { Copy } from 'lucide-react';
 
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { OptionLabel } from '@/components/ui/OptionLabel';
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import { ShareModal } from '@/components/common/ShareModal';
-import type { ToolDefinition } from '@/tools/types';
+import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { copyToClipboard } from '@/lib/clipboard';
@@ -343,25 +343,7 @@ const UuidTool: React.FC = () => {
   );
 };
 
-export const uuidTool: ToolDefinition<UuidToolState> = {
-  id: 'uuid',
-  title: 'UUID Generator',
-  description: 'Generate UUID v4, UUID v7, and ULID identifiers',
-  path: '/uuid',
-  icon: KeyRound,
-  keywords: [
-    'uuid',
-    'ulid',
-    'uuid generator',
-    'uuid v4',
-    'uuid v7',
-    'ulid generator',
-    'unique identifier',
-    'guid',
-    'random id',
-    'timestamp id',
-  ],
-  category: 'Generators',
+export const uuidTool: ToolModule<UuidToolState> = {
   defaultState: DEFAULT_STATE,
   Component: UuidTool,
 };

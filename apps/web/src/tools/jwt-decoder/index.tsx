@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Eye, Copy, HelpCircle } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy, HelpCircle } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
@@ -481,14 +481,7 @@ const JwtDecoderTool: React.FC = () => {
   );
 };
 
-export const jwtDecoderTool: ToolDefinition<JwtDecoderState> = {
-  id: 'jwt-decoder',
-  title: 'JWT Decoder',
-  description: 'Decode JSON Web Tokens',
-  icon: Eye,
-  path: '/jwt-decoder',
-  keywords: ['jwt', 'token', 'decode', 'json', 'web', 'token', 'verify', 'decoder'],
-  category: 'parser',
+export const jwtDecoderTool: ToolModule<JwtDecoderState> = {
   defaultState: DEFAULT_STATE,
   Component: JwtDecoderTool,
 };

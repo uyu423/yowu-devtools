@@ -236,6 +236,17 @@ input[type='number'] {
   animation: slide-in-right 0.2s ease-out;
 }
 
+/* "Loading" must not flash when something loads quickly */
+@keyframes appear-late {
+  from {
+    visibility: hidden;
+  }
+}
+
+.appear-late {
+  animation: appear-late 0.6s step-end;
+}
+
 /* Vertical writing mode for sidebar toggle button */
 .writing-mode-vertical {
   writing-mode: vertical-rl;

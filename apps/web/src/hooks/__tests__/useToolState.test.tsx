@@ -17,6 +17,7 @@ import {
   decodeSharePayload,
   readSharePayload,
 } from '@/lib/shareUrl';
+import '@/test/loadTexts';
 import { useI18n } from '../useI18nHooks';
 import { useToolState } from '../useToolState';
 

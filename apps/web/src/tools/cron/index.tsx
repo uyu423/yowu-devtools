@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo, useState } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Timer, Copy, AlertTriangle, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy, AlertTriangle, Info, ChevronDown, ChevronUp } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { OptionLabel } from '@/components/ui/OptionLabel';
@@ -649,14 +649,7 @@ const CronTool: React.FC = () => {
   );
 };
 
-export const cronTool: ToolDefinition<CronToolState> = {
-  id: 'cron',
-  title: 'Cron Parser',
-  description: 'Cron expression explainer',
-  path: '/cron',
-  icon: Timer,
-  keywords: ['cron', 'schedule', 'expression', 'parser', 'explain', 'next', 'quartz', 'aws', 'jenkins', 'kubernetes'],
-  category: 'parser',
+export const cronTool: ToolModule<CronToolState> = {
   defaultState: DEFAULT_CRON_STATE,
   Component: CronTool,
 };

@@ -9,9 +9,11 @@ interface ToolHeaderProps {
   onReset?: () => void;
   onShare?: () => void;
   beta?: boolean;
+  /** The tool is not there yet: keeps the place of its two buttons free */
+  isLoading?: boolean;
 }
 
-export const ToolHeader: React.FC<ToolHeaderProps> = ({ title, description, onReset, onShare, beta }) => {
+export const ToolHeader: React.FC<ToolHeaderProps> = ({ title, description, onReset, onShare, beta, isLoading }) => {
   const { t } = useI18n();
   
   return (
@@ -25,6 +27,8 @@ export const ToolHeader: React.FC<ToolHeaderProps> = ({ title, description, onRe
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{description}</p>
         </div>
         <div className="flex space-x-2">
+          {/* Two buttons of 2.25rem and the space between them */}
+          {isLoading && <div className="h-9 w-20" />}
           {onShare && (
             <button 
               onClick={onShare}

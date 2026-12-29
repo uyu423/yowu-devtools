@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { buildLocalePath } from '@/lib/i18nUtils';
+import '@/test/loadTools';
 import { renderApp } from '@/test/renderApp';
 import {
   expectHeadingOrder,

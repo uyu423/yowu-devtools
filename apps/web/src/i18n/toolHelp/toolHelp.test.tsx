@@ -8,6 +8,7 @@ import { digestBytes,encodeDigest, type HashAlgorithm } from '@/lib/hash';
 import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
+import { definitionOf } from '@/test/loadTools';
 import { renderApp } from '@/test/renderApp';
 import { calculateLatencyMetrics } from '@/tools/api-burst-test/core/metrics';
 import { HARD_LIMITS } from '@/tools/api-burst-test/types';
@@ -214,9 +215,9 @@ function seed(toolId: string, state: object) {
 }
 
 /** Opens a tool with this state; again and again in one test, if needed */
-function open(tool: { id: string; Component: ComponentType }, state: object) {
+function open(tool: { Component: ComponentType }, state: object) {
   cleanup();
-  seed(tool.id, state);
+  seed(definitionOf(tool).id, state);
   return renderApp(<tool.Component />);
 }
 

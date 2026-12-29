@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo, useRef, useCallback, useState } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { TextCursorInput, Upload, Globe, RefreshCw, X, AlertTriangle, Loader2 } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Upload, Globe, RefreshCw, X, AlertTriangle, Loader2 } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -457,14 +457,7 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, suffix }) => (
   </div>
 );
 
-export const stringLengthTool: ToolDefinition<StringLengthToolState> = {
-  id: 'string-length',
-  title: 'String Length',
-  description: 'Count characters, words, lines, and bytes',
-  keywords: ['string', 'length', 'count', 'character', 'word', 'line', 'byte', 'text', 'counter'],
-  category: 'utility',
-  path: '/string-length',
-  icon: TextCursorInput,
+export const stringLengthTool: ToolModule<StringLengthToolState> = {
   defaultState: DEFAULT_STATE,
   Component: StringLengthTool,
 };

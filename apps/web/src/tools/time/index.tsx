@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Clock, Copy } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
@@ -460,14 +460,7 @@ function formatSeconds(date: Date): string {
   return formatLocalIso(date).replace(/\.\d{3}/, '');
 }
 
-export const timeTool: ToolDefinition<TimeToolState> = {
-  id: 'time',
-  title: 'Time Converter',
-  description: 'Epoch <-> ISO converter',
-  path: '/time',
-  icon: Clock,
-  keywords: ['time', 'epoch', 'timestamp', 'iso', 'date', 'convert', 'utc', 'kst'],
-  category: 'converter',
+export const timeTool: ToolModule<TimeToolState> = {
   defaultState: DEFAULT_STATE,
   Component: TimeTool,
 };

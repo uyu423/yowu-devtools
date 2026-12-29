@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
-import type { ToolDefinition } from '@/tools/types';
+import type { ToolModule } from '@/tools/types';
 import { Hash, Copy, File, KeyRound, RefreshCw, CheckCircle2, XCircle } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
@@ -655,24 +655,7 @@ const HashTool: React.FC = () => {
   );
 };
 
-export const hashTool: ToolDefinition<HashToolState> = {
-  id: 'hash',
-  title: 'Hash Generator',
-  description: 'Calculate hash values and HMAC signatures',
-  path: '/hash',
-  icon: Hash,
-  keywords: [
-    'hash',
-    'checksum',
-    'sha256',
-    'sha512',
-    'hmac',
-    'cryptographic hash',
-    'digest',
-    'fingerprint',
-    'file hash',
-  ],
-  category: 'Converters',
+export const hashTool: ToolModule<HashToolState> = {
   defaultState: DEFAULT_STATE,
   Component: HashTool,
 };
