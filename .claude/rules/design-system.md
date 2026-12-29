@@ -8,7 +8,7 @@ paths:
 
 - Read `docs/design/DESIGN_SYSTEM.md` before you change UI. Its status table says what the code already has. Do not use a class or component that does not exist yet.
 - If the skill `ui-ux-pro-max` is installed, query it for the task and name in your report what you applied. Where it disagrees with the guide, the guide wins.
-- Use tokens, not palette classes (`gray-500`, `blue-600`) or hex values, as soon as #60 has added them. Until then use the "Today" column of the token table.
+- Use tokens, not palette classes (`gray-500`, `blue-600`) or hex values, in new and changed code. They are defined in `apps/web/src/index.css`; the "Replaces" column of the token table shows the old class.
 - Use the shared component if there is one in `src/components`. Do not write another button, field, select, dialog, tab, empty state or error box. Extend the shared one if it lacks something.
 - One primary action per page. Mark selected options with the selected style, never with the primary fill.
 - Give every control its hover, focus, disabled and, if it waits, loading state. Give every result area its empty and error state.
