@@ -1,19 +1,13 @@
-import { useToolState } from './useToolState';
+import { useToolState, type ToolStateOptions } from './useToolState';
 import { useI18n } from './useI18nHooks';
 import { useShareModal } from './useShareModal';
 
-interface UseToolSetupOptions<T extends object> {
-  /**
-   * Filter function to select only necessary fields for sharing.
-   * This helps reduce URL length by excluding UI-only state or large computed values.
-   */
-  shareStateFilter?: (state: T) => Partial<T>;
+/** Define functions outside of the component */
+interface UseToolSetupOptions<T extends object> extends ToolStateOptions<T> {
   /**
    * Whether the tool contains sensitive data (shows warning in ShareModal)
    */
   isSensitive?: boolean;
-  /** Field with a secret key of the user, see `useToolState` */
-  keyField?: keyof T & string;
 }
 
 /**
@@ -62,10 +56,7 @@ export function useToolSetup<T extends object>(
     getShareStateInfo,
     generateShareUrl,
     keyMemory,
-  } = useToolState<T>(toolId, defaultState, {
-    shareStateFilter: options?.shareStateFilter,
-    keyField: options?.keyField,
-  });
+  } = useToolState<T>(toolId, defaultState, options);
 
   const { handleShare, shareModalProps, isMobile } = useShareModal({
     copyShareLink,
