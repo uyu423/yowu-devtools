@@ -1,13 +1,23 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Info } from 'lucide-react';
 import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
-import { CopyButton } from '@/components/ui/CopyButton';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { Panel } from '@/components/common/Panel';
+import { ResultPanel } from '@/components/common/ResultPanel';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { Dialog } from '@/components/ui/Dialog';
+import { Disclosure } from '@/components/ui/Disclosure';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Field } from '@/components/ui/Field';
+import { Input } from '@/components/ui/Input';
 import { OptionLabel } from '@/components/ui/OptionLabel';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Switch } from '@/components/ui/Switch';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -18,7 +28,6 @@ import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { cn } from '@/lib/utils';
 import regexSpecs from './regex-specs.json';
 import { REGEX_PRESETS, type RegexPreset } from './regex-presets';
-import { ChevronDown } from 'lucide-react';
 
 interface RegexToolState {
   pattern: string; // Regular expression pattern
@@ -75,27 +84,6 @@ interface PresetSelectorProps {
 const PresetSelector: React.FC<PresetSelectorProps> = ({ onSelect }) => {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = React.useState(false);
-  const buttonRef = React.useRef<HTMLButtonElement>(null);
-  const menuRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        menuRef.current &&
-        buttonRef.current &&
-        !menuRef.current.contains(event.target as Node) &&
-        !buttonRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () =>
-        document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [isOpen]);
 
   const categories = [
     {
@@ -116,30 +104,21 @@ const PresetSelector: React.FC<PresetSelectorProps> = ({ onSelect }) => {
   ];
 
   return (
-    <div className="relative">
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-md transition-colors"
+    <>
+      <Button aria-haspopup="dialog" onClick={() => setIsOpen(true)}>
+        {t('tool.regex.presets')}
+      </Button>
+      <Dialog
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title={t('tool.regex.presets')}
+        size="lg"
       >
-        <span>{t('tool.regex.presets')}</span>
-        <ChevronDown
-          className={cn('w-3 h-3 transition-transform', isOpen && 'rotate-180')}
-        />
-      </button>
-
-      {isOpen && (
-        <div
-          ref={menuRef}
-          className="absolute right-0 top-full mt-1 w-80 max-h-96 overflow-y-auto bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg z-50"
-        >
-          <div className="p-2">
-            {categories.map((category) => (
-              <div key={category.id} className="mb-3 last:mb-0">
-                <div className="px-2 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  {category.name}
-                </div>
+        <div className="space-y-4">
+          {categories.map((category) => (
+            <section key={category.id}>
+              <h3 className="mb-1 text-sm font-semibold">{category.name}</h3>
+              <div className="grid gap-1 sm:grid-cols-2">
                 {category.presets.map((preset) => (
                   <button
                     key={preset.id}
@@ -148,21 +127,26 @@ const PresetSelector: React.FC<PresetSelectorProps> = ({ onSelect }) => {
                       onSelect(preset);
                       setIsOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors"
-                    title={preset.description}
+                    className={cn(
+                      'min-w-0 cursor-pointer rounded-md border border-line px-3 py-2 text-left text-sm transition-colors duration-150 hover:bg-surface-hover',
+                      FOCUS_RING_INSET
+                    )}
                   >
-                    <div className="font-medium">{preset.name}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-mono truncate">
+                    <span className="block font-medium">{preset.name}</span>{' '}
+                    <span className="block text-xs text-muted">
+                      {preset.description}
+                    </span>{' '}
+                    <span className="block truncate font-mono text-xs text-muted">
                       {preset.pattern}
-                    </div>
+                    </span>
                   </button>
                 ))}
               </div>
-            ))}
-          </div>
+            </section>
+          ))}
         </div>
-      )}
-    </div>
+      </Dialog>
+    </>
   );
 };
 
@@ -265,6 +249,10 @@ const RegexTool: React.FC = () => {
       return false;
     }
   }, []);
+
+  const flags: (keyof RegexToolState['flags'])[] = ['g', 'i', 'm', 's', 'u', 'y'];
+  if (supportsHasIndices) flags.push('d');
+  if (supportsUnicodeSets) flags.push('v');
 
   // Build regex flags string
   const buildFlagsString = React.useCallback(() => {
@@ -817,310 +805,140 @@ const RegexTool: React.FC = () => {
         onShare={handleShare}
       />
 
-      {error && <ErrorBanner message={error} className="mb-4" />}
-
       {/* Two-column layout */}
-      <div className="flex flex-col lg:flex-row gap-4">
+      <div className="flex flex-col gap-4 lg:flex-row">
         {/* Left column: Input and settings */}
-        <div className="flex flex-col flex-1 min-w-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           {/* Pattern Input with Preset */}
-          <div className="mb-4">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                {t('tool.regex.pattern')}
-              </label>
-              <PresetSelector
-                onSelect={(preset) => {
-                  updateState({
-                    pattern: preset.pattern,
-                    flags: {
-                      ...state.flags,
-                      ...preset.flags,
-                    },
-                  });
-                  if (preset.exampleText) {
-                    updateState({ text: preset.exampleText });
-                  }
-                  toast.success(
-                    t('tool.regex.presetApplied').replace('{name}', preset.name)
-                  );
-                }}
+          <div className="flex items-end gap-2">
+            <Field label={t('tool.regex.pattern')} className="flex-1">
+              <Input
+                value={state.pattern}
+                onChange={(e) => updateState({ pattern: e.target.value })}
+                aria-invalid={error ? true : undefined}
+                placeholder={t('tool.regex.patternPlaceholder')}
+                className="font-mono"
               />
-            </div>
-            <input
-              type="text"
-              aria-label={t('tool.regex.pattern')}
-              value={state.pattern}
-              onChange={(e) => updateState({ pattern: e.target.value })}
-              placeholder={t('tool.regex.patternPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
+            </Field>
+            <PresetSelector
+              onSelect={(preset) => {
+                updateState({
+                  pattern: preset.pattern,
+                  flags: {
+                    ...state.flags,
+                    ...preset.flags,
+                  },
+                });
+                if (preset.exampleText) {
+                  updateState({ text: preset.exampleText });
+                }
+                toast.success(
+                  t('tool.regex.presetApplied').replace('{name}', preset.name)
+                );
+              }}
             />
           </div>
 
           {/* Flags */}
-          <div className="mb-4">
-            <OptionLabel tooltip={t('tool.regex.flagsTooltip')}>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t('tool.regex.flags')}
-              </label>
+          <div
+            role="group"
+            aria-label={t('tool.regex.flags')}
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+          >
+            <OptionLabel
+              tooltip={t('tool.regex.flagsTooltip')}
+              className="font-medium"
+            >
+              {t('tool.regex.flags')}
             </OptionLabel>
-            <div className="flex flex-wrap gap-2">
-              {(['g', 'i', 'm', 's', 'u', 'y'] as const).map((flag) => (
-                <label
-                  key={flag}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={state.flags[flag]}
-                    onChange={(e) =>
-                      updateState({
-                        flags: { ...state.flags, [flag]: e.target.checked },
-                      })
-                    }
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300 font-mono">
-                    {flag}
-                  </span>
-                </label>
-              ))}
-              {supportsHasIndices && (
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={state.flags.d || false}
-                    onChange={(e) =>
-                      updateState({
-                        flags: { ...state.flags, d: e.target.checked },
-                      })
-                    }
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300 font-mono">
-                    d
-                  </span>
-                </label>
-              )}
-              {supportsUnicodeSets && (
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={state.flags.v || false}
-                    onChange={(e) =>
-                      updateState({
-                        flags: { ...state.flags, v: e.target.checked },
-                      })
-                    }
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300 font-mono">
-                    v
-                  </span>
-                </label>
-              )}
-            </div>
+            {flags.map((flag) => (
+              <CheckboxWithLabel
+                key={flag}
+                label={flag}
+                checked={state.flags[flag] ?? false}
+                onChange={(checked) =>
+                  updateState({ flags: { ...state.flags, [flag]: checked } })
+                }
+              />
+            ))}
           </div>
 
-          {/* Test Text */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              {t('tool.regex.testText')}
-            </label>
-            <EditorPanel
-              label={t('tool.regex.testText')}
-              value={state.text}
-              onChange={(value) => updateState({ text: value })}
-              placeholder={t('tool.regex.testTextPlaceholder')}
-              mode="text"
-              readOnly={false}
-              highlights={highlights}
-              resizable
-              minHeight={150}
-              maxHeight={600}
-              heightStorageKey="regex:ui:test-text-height"
-            />
-          </div>
+          <EditorPanel
+            title={t('tool.regex.testText')}
+            value={state.text}
+            onChange={(value) => updateState({ text: value })}
+            placeholder={t('tool.regex.testTextPlaceholder')}
+            highlights={highlights}
+            resizable
+            minHeight={150}
+            maxHeight={600}
+            heightStorageKey="regex:ui:test-text-height"
+          />
 
           {/* Replacement Preview */}
-          <div className="mb-4">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={state.replacementEnabled}
-                  onChange={(e) =>
-                    updateState({ replacementEnabled: e.target.checked })
-                  }
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded-sm focus:ring-blue-500"
-                />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('tool.regex.replacementPreview')}
-                </span>
-              </label>
-              {state.replacementEnabled && (
-                <div className="flex gap-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="replaceMode"
-                      checked={!replacesAll}
-                      onChange={() => updateState({ replaceMode: 'first' })}
-                      disabled={state.flags.g}
-                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                    />
-                    <span className="text-xs text-gray-700 dark:text-gray-300">
-                      {t('tool.regex.replaceFirst')}
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="replaceMode"
-                      checked={replacesAll}
-                      onChange={() => updateState({ replaceMode: 'all' })}
-                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                    />
-                    <span className="text-xs text-gray-700 dark:text-gray-300">
-                      {t('tool.regex.replaceAll')}
-                    </span>
-                  </label>
-                </div>
-              )}
-            </div>
+          <div className="flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2">
+            <Switch
+              label={t('tool.regex.replacementPreview')}
+              checked={state.replacementEnabled}
+              onChange={(replacementEnabled) => updateState({ replacementEnabled })}
+            />
             {state.replacementEnabled && (
-              <>
-                <div className="mb-2">
-                  <input
-                    type="text"
-                    aria-label={t('tool.regex.replacementPlaceholder')}
-                    value={state.replacement}
-                    onChange={(e) =>
-                      updateState({ replacement: e.target.value })
-                    }
-                    placeholder={t('tool.regex.replacementPlaceholder')}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                  />
-                </div>
-                {replaceResult !== null && (
-                  <div className="h-32">
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {t('tool.regex.replacementResult')}
-                      </label>
-                      <CopyButton value={replaceResult} />
-                    </div>
-                    <EditorPanel
-                      label={t('tool.regex.replacementResult')}
-                      value={replaceResult}
-                      onChange={() => {}} // Read-only
-                      placeholder={t('tool.regex.replacementResult')}
-                      mode="text"
-                      readOnly={true}
-                    />
-                  </div>
-                )}
-              </>
+              <SegmentedControl
+                label={t('tool.regex.replaceMode')}
+                size="sm"
+                value={replacesAll ? 'all' : 'first'}
+                onChange={(replaceMode) => updateState({ replaceMode })}
+                options={[
+                  {
+                    value: 'first',
+                    label: t('tool.regex.replaceFirst'),
+                    disabled: state.flags.g,
+                  },
+                  { value: 'all', label: t('tool.regex.replaceAll') },
+                ]}
+              />
             )}
           </div>
-
-          {/* Security Note */}
-          <div className="mb-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              <strong className="text-gray-700 dark:text-gray-300">
-                {t('tool.regex.note')}:
-              </strong>{' '}
-              {t('tool.regex.securityNote')}
-            </p>
-          </div>
-
-          {/* Feature Detection & Explanation - Compact collapsible version */}
-          {detectedFeatures.length > 0 && (
-            <div className="mb-4">
-              <details className="group">
-                <summary className="flex items-center gap-2 cursor-pointer list-none p-2.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors">
-                  <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                  <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                    {t('tool.regex.patternFeatures')} ({detectedFeatures.length}
-                    )
-                  </span>
-                  <span className="ml-auto text-xs text-blue-600 dark:text-blue-400 group-open:hidden">
-                    {t('tool.regex.clickToExpand')}
-                  </span>
-                  <svg
-                    className="w-4 h-4 text-blue-600 dark:text-blue-400 transition-transform group-open:rotate-180"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </summary>
-                <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md">
-                  <div className="space-y-3">
-                    {Object.entries(
-                      detectedFeatures.reduce((acc, item) => {
-                        if (!acc[item.category]) {
-                          acc[item.category] = {
-                            categoryName: item.categoryName,
-                            categoryDescription: item.categoryDescription,
-                            features: [],
-                          };
-                        }
-                        acc[item.category].features.push(item.feature);
-                        return acc;
-                      }, {} as Record<string, { categoryName: string; categoryDescription: string; features: Array<{ name: string; description: string; example: string }> }>)
-                    ).map(([category, data]) => (
-                      <div key={category} className="text-xs">
-                        <div className="font-semibold text-blue-800 dark:text-blue-200 mb-0.5">
-                          {data.categoryName}
-                        </div>
-                        <div className="text-blue-600 dark:text-blue-400 mb-1.5 text-xs">
-                          {data.categoryDescription}
-                        </div>
-                        <div className="space-y-2 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
-                          {data.features.map((feature, idx) => (
-                            <div
-                              key={idx}
-                              className="text-blue-700 dark:text-blue-300"
-                            >
-                              <div className="font-medium mb-0.5">
-                                {feature.name}
-                              </div>
-                              <div className="text-blue-600 dark:text-blue-400 mb-1 text-xs leading-relaxed">
-                                {feature.description}
-                              </div>
-                              <div className="font-mono text-blue-500 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-2 py-1 rounded-sm text-xs">
-                                {feature.example}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </details>
-            </div>
+          {state.replacementEnabled && (
+            <>
+              <Field label={t('tool.regex.replacement')}>
+                <Input
+                  value={state.replacement}
+                  onChange={(e) => updateState({ replacement: e.target.value })}
+                  placeholder={t('tool.regex.replacementPlaceholder')}
+                  className="font-mono"
+                />
+              </Field>
+              <ResultPanel
+                title={t('tool.regex.replacementResult')}
+                value={replaceResult ?? ''}
+                copyMessage={t('common.copiedToClipboard')}
+                className="h-36"
+              />
+            </>
           )}
         </div>
 
         {/* Right column: Match Results. As high as the left column (contain-size), so
             that many matches scroll inside and do not move the ad below. */}
-        <div className="flex h-64 flex-col lg:h-auto lg:w-80 lg:contain-size xl:w-96 shrink-0">
-          {matches.length > 0 ? (
-            <>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('tool.regex.matches')} ({matches.length})
-                </label>
-              </div>
-              <div className="flex-1 min-h-0 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800">
+        <div className="flex h-64 shrink-0 flex-col gap-3 lg:h-auto lg:w-72 lg:contain-size xl:w-96">
+          {error && (
+            <ErrorBanner
+              message={error}
+              className="max-h-1/2 shrink-0 overflow-y-auto"
+            />
+          )}
+          <Panel
+            title={
+              matches.length > 0
+                ? `${t('tool.regex.matches')} (${matches.length})`
+                : t('tool.regex.matches')
+            }
+            className="min-h-0 flex-1"
+            contentClassName="overflow-y-auto"
+          >
+            {matches.length > 0 ? (
+              <div>
                 {matches.map((match, index) => (
                   <button
                     key={index}
@@ -1164,18 +982,61 @@ const RegexTool: React.FC = () => {
                   </button>
                 ))}
               </div>
-            </>
-          ) : (
-            <div className="flex-1 min-h-0 flex items-center justify-center border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800">
-              <p className="text-sm text-gray-500 dark:text-gray-400 text-center">
-                {t('tool.regex.noMatches')}
-              </p>
-            </div>
-          )}
+            ) : (
+              <EmptyState className="h-full">{t('tool.regex.noMatches')}</EmptyState>
+            )}
+          </Panel>
         </div>
       </div>
 
       <GoogleAdsenseBlock />
+
+      <div className="flex flex-col gap-4">
+        {detectedFeatures.length > 0 && (
+          <Disclosure
+            title={t('tool.regex.patternFeatures')}
+            summary={<Badge>{detectedFeatures.length}</Badge>}
+            headingLevel={2}
+            contentClassName="space-y-4 text-sm"
+          >
+            {Object.entries(
+              detectedFeatures.reduce((acc, item) => {
+                if (!acc[item.category]) {
+                  acc[item.category] = {
+                    categoryName: item.categoryName,
+                    categoryDescription: item.categoryDescription,
+                    features: [],
+                  };
+                }
+                acc[item.category].features.push(item.feature);
+                return acc;
+              }, {} as Record<string, { categoryName: string; categoryDescription: string; features: Array<{ name: string; description: string; example: string }> }>)
+            ).map(([category, data]) => (
+              <section key={category}>
+                <h3 className="font-semibold">{data.categoryName}</h3>
+                <p className="text-muted">{data.categoryDescription}</p>
+                <ul className="mt-2 space-y-2 border-l border-line pl-3">
+                  {data.features.map((feature, idx) => (
+                    <li key={idx}>
+                      <div className="font-medium">{feature.name}</div>
+                      <div className="text-muted">{feature.description}</div>
+                      <div className="mt-1 rounded-sm bg-surface-muted px-2 py-1 font-mono text-xs [overflow-wrap:anywhere]">
+                        {feature.example}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </Disclosure>
+        )}
+        <p className="max-w-prose text-xs text-muted">
+          <strong className="font-semibold text-foreground">
+            {t('tool.regex.note')}:
+          </strong>{' '}
+          {t('tool.regex.securityNote')}
+        </p>
+      </div>
 
       <ShareModal {...shareModalProps} />
     </div>

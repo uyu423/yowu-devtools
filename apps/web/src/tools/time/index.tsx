@@ -4,12 +4,15 @@ import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
+import { Panel } from '@/components/common/Panel';
 import { Button } from '@/components/ui/Button';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
+import { OptionLabel } from '@/components/ui/OptionLabel';
 import { RadioGroup } from '@/components/ui/RadioGroup';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { useI18n } from '@/hooks/useI18nHooks';
 import { useToolSetup } from '@/hooks/useToolSetup';
 import { format } from 'date-fns';
 import {
@@ -36,32 +39,35 @@ const DEFAULT_STATE: TimeToolState = {
   timezone: 'local',
 };
 
+/** Label, zone and the abbreviations shown while there is no date */
+const ZONES = [
+  ['usEastern', 'America/New_York', 'EST/EDT'],
+  ['usPacific', 'America/Los_Angeles', 'PST/PDT'],
+  ['uk', 'Europe/London', 'GMT/BST'],
+  ['koreaJapan', 'Asia/Seoul', 'KST/JST'],
+  ['china', 'Asia/Shanghai', 'CST'],
+] as const;
+
+const ROWS = 'divide-y divide-line px-3 py-1';
+
 // Time format item component
-const TimeFormatItem: React.FC<{
-  label: string;
-  value: string;
-  tooltip?: string;
-}> = ({ label, value, tooltip }) => {
+const TimeFormatItem: React.FC<{ label: string; value: string }> = ({
+  label,
+  value,
+}) => {
+  const { t } = useI18n();
   return (
-    <div className="flex items-center justify-between gap-3 py-2 px-3 rounded-md hover:bg-blue-100/50 dark:hover:bg-blue-800/20 transition-colors">
-      <div className="flex-1 min-w-0">
-        {tooltip ? (
-          <Tooltip content={tooltip}>
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-help">
-              {label}
-            </span>
-          </Tooltip>
-        ) : (
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {label}
-          </span>
-        )}
-        <div className="mt-1 font-mono text-xs text-gray-600 dark:text-gray-400 break-all">
-          {value}
-        </div>
+    <div className="flex min-h-12 items-center justify-between gap-2 py-1">
+      <div className="min-w-0 flex-1">
+        <span className="font-medium">{label}</span>
+        <div className="font-mono text-xs break-all text-muted">{value}</div>
       </div>
       {value !== '-' && (
-        <CopyButton value={value} size="sm" />
+        <CopyButton
+          size="sm"
+          value={value}
+          label={t('common.copyItem').replace('{name}', () => label)}
+        />
       )}
     </div>
   );
@@ -135,6 +141,8 @@ const TimeTool: React.FC = () => {
 
   // date-fns counts years before 1 upwards, so they need the era
   const era = derivedDate && derivedDate.getFullYear() < 1 ? ' G' : '';
+  const show = (toText: (date: Date) => string) =>
+    derivedDate ? toText(derivedDate) : '-';
 
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-3xl mx-auto">
@@ -145,8 +153,8 @@ const TimeTool: React.FC = () => {
         onShare={handleShare}
       />
       <ShareModal {...shareModalProps} />
-      <div className="space-y-6">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
+      <div className="flex flex-col gap-4">
+        <Panel contentClassName="flex flex-col gap-3 p-3">
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             <Field
               label={t('tool.time.epochTimestamp')}
@@ -182,14 +190,8 @@ const TimeTool: React.FC = () => {
           {epochError && (
             <ErrorBanner message={t('tool.time.epochInputError')} details={epochError} />
           )}
-        </div>
 
-        <div className="flex justify-center">
-          <Button onClick={handleSetNow}>{t('tool.time.setToNow')}</Button>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs space-y-4">
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
             <Field
               label={t('tool.time.isoDate')}
               help={t('tool.time.isoTooltip')}
@@ -203,190 +205,91 @@ const TimeTool: React.FC = () => {
                 placeholder={t('tool.time.isoPlaceholder')}
               />
             </Field>
-            <div className="flex items-center gap-2 text-sm">
-              {(['local', 'utc'] as const).map((tz) => (
-                <Tooltip
-                  key={tz}
-                  content={
-                    tz === 'local'
-                      ? t('tool.time.localTooltip')
-                      : t('tool.time.utcTooltip')
-                  }
-                >
-                  <button
-                    type="button"
-                    aria-pressed={state.timezone === tz}
-                    onClick={() => handleTimezoneChange(tz)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wide transition-colors ${
-                      state.timezone === tz
-                        ? 'border-blue-600 dark:border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30'
-                        : 'border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    {tz === 'local' ? t('tool.time.local') : t('tool.time.utc')}
-                  </button>
-                </Tooltip>
-              ))}
+            <div className="flex flex-col gap-1">
+              <OptionLabel
+                tooltip={`${t('tool.time.localTooltip')} ${t('tool.time.utcTooltip')}`}
+                className="font-medium"
+              >
+                {t('tool.cron.timezone')}
+              </OptionLabel>
+              <SegmentedControl
+                label={t('tool.cron.timezone')}
+                value={state.timezone}
+                onChange={handleTimezoneChange}
+                options={[
+                  { value: 'local', label: t('tool.time.local') },
+                  { value: 'utc', label: t('tool.time.utc') },
+                ]}
+              />
             </div>
           </div>
           {isoError && (
             <ErrorBanner message={t('tool.time.isoInputError')} details={isoError} />
           )}
-        </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
-          {/* Basic Formats Section */}
-          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              {t('tool.time.basicFormats')}
-            </h2>
+          <div>
+            <Button onClick={handleSetNow}>{t('tool.time.setToNow')}</Button>
           </div>
-          <div className="grid gap-x-4 gap-y-1 p-4 sm:grid-cols-2">
-            <TimeFormatItem
-              label={t('tool.time.localTime')}
-              value={derivedDate ? formatLocal(derivedDate) : '-'}
-            />
-            <TimeFormatItem
-              label={t('tool.time.utc')}
-              value={derivedDate ? derivedDate.toISOString() : '-'}
-            />
-            <TimeFormatItem
-              label={t('tool.time.unixSeconds')}
-              value={
-                derivedDate
-                  ? Math.floor(derivedDate.getTime() / 1000).toString()
-                  : '-'
-              }
-            />
-            <TimeFormatItem
-              label={t('tool.time.unixMilliseconds')}
-              value={derivedDate ? derivedDate.getTime().toString() : '-'}
-            />
-          </div>
-        </div>
+        </Panel>
+
+        <Panel
+          title={t('tool.time.basicFormats')}
+          contentClassName="grid gap-x-6 px-3 py-1 sm:grid-cols-2"
+        >
+          <TimeFormatItem label={t('tool.time.localTime')} value={show(formatLocal)} />
+          <TimeFormatItem
+            label={t('tool.time.utc')}
+            value={show((date) => date.toISOString())}
+          />
+          <TimeFormatItem
+            label={t('tool.time.unixSeconds')}
+            value={show((date) => String(Math.floor(date.getTime() / 1000)))}
+          />
+          <TimeFormatItem
+            label={t('tool.time.unixMilliseconds')}
+            value={show((date) => String(date.getTime()))}
+          />
+        </Panel>
       </div>
 
       <GoogleAdsenseBlock />
 
-      <div>
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
-          {/* Standard Formats Section */}
-          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              {t('tool.time.standardFormats')}
-            </h2>
-          </div>
-          <div className="p-4 space-y-1">
-            <TimeFormatItem
-              label="RFC 2822"
-              value={derivedDate ? derivedDate.toUTCString() : '-'}
-            />
-            <TimeFormatItem
-              label="RFC 3339"
-              value={derivedDate ? formatSeconds(derivedDate) : '-'}
-            />
-            <TimeFormatItem
-              label="ISO 8601"
-              value={derivedDate ? formatSeconds(derivedDate) : '-'}
-            />
-          </div>
+      <div className="flex flex-col gap-4">
+        <Panel title={t('tool.time.standardFormats')} contentClassName={ROWS}>
+          <TimeFormatItem
+            label="RFC 2822"
+            value={show((date) => date.toUTCString())}
+          />
+          <TimeFormatItem label="RFC 3339" value={show(formatSeconds)} />
+          <TimeFormatItem label="ISO 8601" value={show(formatSeconds)} />
+        </Panel>
 
-          {/* Human Readable Formats Section */}
-          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-b border-gray-200 dark:border-gray-700">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              {t('tool.time.humanReadable')}
-            </h2>
-          </div>
-          <div className="p-4 space-y-1">
-            <TimeFormatItem
-              label={t('tool.time.humanReadableGlobal')}
-              value={
-                derivedDate
-                  ? format(derivedDate, `MMMM dd, yyyy${era}, hh:mm:ss a`)
-                  : '-'
-              }
-            />
-            <TimeFormatItem
-              label={t('tool.time.humanReadableKorea')}
-              value={derivedDate ? formatKorean(derivedDate) : '-'}
-            />
-            <TimeFormatItem
-              label={t('tool.time.dayOfWeek')}
-              value={
-                derivedDate ? format(derivedDate, `EEEE, MMMM dd, yyyy${era}`) : '-'
-              }
-            />
-          </div>
+        <Panel title={t('tool.time.humanReadable')} contentClassName={ROWS}>
+          <TimeFormatItem
+            label={t('tool.time.humanReadableGlobal')}
+            value={show((date) => format(date, `MMMM dd, yyyy${era}, hh:mm:ss a`))}
+          />
+          <TimeFormatItem
+            label={t('tool.time.humanReadableKorea')}
+            value={show(formatKorean)}
+          />
+          <TimeFormatItem
+            label={t('tool.time.dayOfWeek')}
+            value={show((date) => format(date, `EEEE, MMMM dd, yyyy${era}`))}
+          />
+        </Panel>
 
-          {/* Timezone Formats Section */}
-          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-900/50 border-t border-b border-gray-200 dark:border-gray-700">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              {t('tool.time.timezoneFormats')}
-            </h2>
-          </div>
-          <div className="p-4 space-y-1">
+        <Panel title={t('tool.time.timezoneFormats')} contentClassName={ROWS}>
+          {ZONES.map(([key, zone, names]) => (
             <TimeFormatItem
-              label={`${t('tool.time.usEastern')} (${
-                derivedDate
-                  ? getTimezoneAbbr(derivedDate, 'America/New_York')
-                  : 'EST/EDT'
+              key={key}
+              label={`${t(`tool.time.${key}`)} (${
+                derivedDate ? getTimezoneAbbr(derivedDate, zone) : names
               })`}
-              value={
-                derivedDate
-                  ? formatZoned(derivedDate, 'America/New_York')
-                  : '-'
-              }
+              value={show((date) => formatZoned(date, zone))}
             />
-            <TimeFormatItem
-              label={`${t('tool.time.usPacific')} (${
-                derivedDate
-                  ? getTimezoneAbbr(derivedDate, 'America/Los_Angeles')
-                  : 'PST/PDT'
-              })`}
-              value={
-                derivedDate
-                  ? formatZoned(derivedDate, 'America/Los_Angeles')
-                  : '-'
-              }
-            />
-            <TimeFormatItem
-              label={`${t('tool.time.uk')} (${
-                derivedDate
-                  ? getTimezoneAbbr(derivedDate, 'Europe/London')
-                  : 'GMT/BST'
-              })`}
-              value={
-                derivedDate
-                  ? formatZoned(derivedDate, 'Europe/London')
-                  : '-'
-              }
-            />
-            <TimeFormatItem
-              label={`${t('tool.time.koreaJapan')} (${
-                derivedDate
-                  ? getTimezoneAbbr(derivedDate, 'Asia/Seoul')
-                  : 'KST/JST'
-              })`}
-              value={
-                derivedDate
-                  ? formatZoned(derivedDate, 'Asia/Seoul')
-                  : '-'
-              }
-            />
-            <TimeFormatItem
-              label={`${t('tool.time.china')} (${
-                derivedDate
-                  ? getTimezoneAbbr(derivedDate, 'Asia/Shanghai')
-                  : 'CST'
-              })`}
-              value={
-                derivedDate
-                  ? formatZoned(derivedDate, 'Asia/Shanghai')
-                  : '-'
-              }
-            />
-          </div>
-        </div>
+          ))}
+        </Panel>
       </div>
     </div>
   );

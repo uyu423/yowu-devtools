@@ -9,6 +9,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
+import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { useRowScroller } from '@/hooks/useRowScroller';
 import type { TextSearch } from '@/hooks/useTextSearch';
 import {
@@ -30,7 +31,7 @@ import { copySelectedRows } from './copySelectedRows';
 
 /** Pixels per level */
 const INDENT = 16;
-const MUTED = 'text-gray-500 dark:text-gray-400';
+const MUTED = 'text-muted';
 
 interface JsonTreeViewProps {
   /** Output of JSON.stringify with an indent; numbers can have any number of digits */
@@ -39,14 +40,13 @@ interface JsonTreeViewProps {
   lines?: JsonLines;
   /** Levels that are open at first; a changed level replaces what the user has toggled */
   expandLevel: number | typeof Infinity;
-  isDark: boolean;
   search?: TextSearch;
   /** Must limit the height: the tree scrolls by itself */
   className?: string;
 }
 
 export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
-  ({ text, lines: preparedLines, expandLevel, isDark, search, className }) => {
+  ({ text, lines: preparedLines, expandLevel, search, className }) => {
     const { t } = useOptionalI18n();
     const lines = useMemo(() => preparedLines ?? indexJsonLines(text), [preparedLines, text]);
     const match = search?.current ?? null;
@@ -167,7 +167,6 @@ export const JsonTreeView: React.FC<JsonTreeViewProps> = React.memo(
           rowCount={rows!.count}
           isPinned={isPinned}
           isOpen={lines.ends[line] > 0 && isOpen(line)}
-          isDark={isDark}
           search={search}
           t={t}
           onToggle={toggle}
@@ -250,7 +249,6 @@ interface TreeRowProps {
   /** Outside the visible part, only kept for the focus */
   isPinned: boolean;
   isOpen: boolean;
-  isDark: boolean;
   search?: TextSearch;
   t: (key: string) => string;
   onToggle: (line: number) => void;
@@ -266,7 +264,6 @@ const TreeRow: React.FC<TreeRowProps> = ({
   rowCount,
   isPinned,
   isOpen,
-  isDark,
   search,
   t,
   onToggle,
@@ -291,7 +288,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
       keyContent = (
         <>
           {isShown(valueStart, keyEnd) && (
-            <span className="text-gray-700 dark:text-gray-300">{show(valueStart, keyEnd)}</span>
+            <span className="text-foreground">{show(valueStart, keyEnd)}</span>
           )}
           {isShown(keyEnd, keyEnd + 1) && (
             <span className={cn(MUTED, 'mx-1')}>{show(keyEnd, keyEnd + 1)}</span>
@@ -331,7 +328,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
         {...position}
         className={cn(
           className,
-          'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 rounded-sm'
+          'cursor-pointer rounded-sm hover:bg-surface-hover'
         )}
         style={style}
         onClick={() => onToggle(line)}
@@ -346,7 +343,8 @@ const TreeRow: React.FC<TreeRowProps> = ({
             aria-label={key === undefined ? summary : `${key} (${summary})`}
             className={cn(
               MUTED,
-              'select-none mr-1 w-3 text-left rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500'
+              'mr-1 w-3 cursor-pointer rounded-sm text-left select-none',
+              FOCUS_RING_INSET
             )}
           >
             {isOpen ? '▾' : '▸'}
@@ -354,13 +352,13 @@ const TreeRow: React.FC<TreeRowProps> = ({
         )}
         {keyContent}
         {isLineEnd && (
-          <span className="text-gray-600 dark:text-gray-300">{show(valueStart, valueEnd)}</span>
+          <span className={MUTED}>{show(valueStart, valueEnd)}</span>
         )}
         {isLineEnd && !isOpen && (
           <>
             <span className={cn(MUTED, 'mx-1')}>...</span>
-            <span className="text-gray-600 dark:text-gray-300">{isArray ? ']' : '}'}</span>
-            <span className="text-gray-400 dark:text-gray-500 ml-1 text-xs">({summary})</span>
+            <span className={MUTED}>{isArray ? ']' : '}'}</span>
+            <span className="ml-1 text-xs text-muted">({summary})</span>
             {hasComma && <span className={MUTED}>,</span>}
           </>
         )}
@@ -373,13 +371,12 @@ const TreeRow: React.FC<TreeRowProps> = ({
     <div {...position} className={className} style={style}>
       {keyContent}
       {isShown(valueStart, valueEnd) && (
-        <span className={isClosing ? 'ml-4 text-gray-600 dark:text-gray-300' : undefined}>
+        <span className={isClosing ? 'ml-4 text-muted' : undefined}>
           <TreeValue
             text={text}
             start={valueStart}
             end={valueEnd}
             isLastPart={end >= valueEnd}
-            isDark={isDark}
           >
             {show(valueStart, valueEnd)}
           </TreeValue>
@@ -396,9 +393,8 @@ const TreeValue: React.FC<{
   start: number;
   end: number;
   isLastPart: boolean;
-  isDark: boolean;
   children: React.ReactNode;
-}> = ({ text, start, end, isLastPart, isDark, children }) => {
+}> = ({ text, start, end, isLastPart, children }) => {
   switch (text[start]) {
     case '"':
       if (/^https?:\/\//i.test(text.slice(start + 1, start + 9))) {
@@ -407,25 +403,24 @@ const TreeValue: React.FC<{
             href={JSON.parse(text.slice(start, end))}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-600 dark:text-blue-400 hover:underline"
+            className="text-link underline-offset-2 hover:underline"
           >
             {children}
-            {isLastPart && <ExternalLink className="inline w-3 h-3 ml-1" />}
+            {isLastPart && <ExternalLink aria-hidden className="ml-1 inline size-3" />}
           </a>
         );
       }
-      return <span className={isDark ? 'text-emerald-400' : 'text-emerald-600'}>{children}</span>;
+      return <span className="text-code-string">{children}</span>;
     case 't':
     case 'f':
-      return <span className={isDark ? 'text-orange-400' : 'text-orange-600'}>{children}</span>;
+      return <span className="text-code-keyword">{children}</span>;
     case 'n':
-      return <span className={MUTED}>{children}</span>;
     case '{':
     case '[':
     case '}':
     case ']':
-      return <span className="text-gray-600 dark:text-gray-300">{children}</span>;
+      return <span className={MUTED}>{children}</span>;
     default:
-      return <span className={isDark ? 'text-purple-400' : 'text-purple-600'}>{children}</span>;
+      return <span className="text-code-number">{children}</span>;
   }
 };

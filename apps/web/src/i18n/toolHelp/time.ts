@@ -18,7 +18,7 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       'Enter a timestamp and select “seconds” or “milliseconds”, or enter a date under “ISO 8601 Date”. The other field is filled in for you.',
       'For the current time, press “Set to Now”.',
-      'Read the result in the list below. Point at a line to show its copy button.',
+      'Read the result in the list below and copy any line with its button.',
     ],
     examples: [
       {
@@ -74,7 +74,7 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       '타임스탬프를 입력하고 ‘초’ 또는 ‘밀리초’를 선택합니다. 날짜를 변환하려면 ‘ISO 8601 날짜’에 입력합니다. 나머지 입력란은 자동으로 채워집니다.',
       '현재 시각이 필요하면 ‘현재 시간으로 설정’을 누릅니다.',
-      '아래 목록에서 결과를 확인합니다. 항목에 마우스를 올리면 복사 버튼이 나타납니다.',
+      '아래 목록에서 결과를 확인하고 항목 옆의 버튼으로 복사합니다.',
     ],
     examples: [
       {
@@ -130,7 +130,7 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       'タイムスタンプを入力し、「秒」または「ミリ秒」を選びます。日時から変換する場合は「ISO 8601日付」に入力します。もう一方の欄は自動で入力されます。',
       '現在の時刻を使う場合は「現在時刻に設定」を押します。',
-      '下の一覧で結果を確認します。項目にマウスを重ねるとコピーボタンが表示されます。',
+      '下の一覧で結果を確認し、各項目のボタンでコピーします。',
     ],
     examples: [
       {
@@ -186,7 +186,7 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       '输入时间戳并选择“秒”或“毫秒”；要转换日期，请在“ISO 8601日期”中输入。另一个输入框会自动填写。',
       '需要当前时间时，点击“设为当前时间”。',
-      '在下方列表中查看结果。将鼠标移到某一项上，会显示复制按钮。',
+      '在下方列表中查看结果，并用每一项旁边的按钮复制。',
     ],
     examples: [
       {
@@ -242,7 +242,7 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     steps: [
       'Escribe un timestamp y elige «segundos» o «milisegundos», o escribe una fecha en «Fecha ISO 8601». El otro campo se rellena solo.',
       'Si necesitas la hora actual, pulsa «Establecer ahora».',
-      'Consulta el resultado en la lista de abajo. Al pasar el ratón por una línea aparece su botón para copiar.',
+      'Consulta el resultado en la lista de abajo y copia cualquier línea con su botón.',
     ],
     examples: [
       {

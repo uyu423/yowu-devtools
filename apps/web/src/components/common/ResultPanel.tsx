@@ -67,7 +67,7 @@ export function ResultPanel({
               mimeType={download.mimeType}
               disabled={disabled}
               size="sm"
-              className="my-0.5"
+              className="my-0.5 pointer-coarse:min-h-11"
             />
           )}
           <CopyButton
@@ -76,6 +76,7 @@ export function ResultPanel({
             message={copyMessage}
             disabled={disabled}
             size="sm"
+            className="pointer-coarse:size-11"
           />
         </>
       }

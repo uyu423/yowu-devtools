@@ -3,9 +3,11 @@ import CodeMirror from '@uiw/react-codemirror';
 import { EditorView, Decoration, ViewPlugin } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { ChevronDown, ChevronUp, CircleAlert } from 'lucide-react';
+import { ChevronDown, ChevronUp, CircleAlert, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFileLoader, type FileSource } from '@/hooks/useFileLoader';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
+import { Button } from '@/components/ui/Button';
 import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { IconButton } from '@/components/ui/IconButton';
@@ -41,6 +43,8 @@ interface EditorPanelProps {
   status?: 'default' | 'error';
   /** Buttons of size `sm` at the right end of the header */
   actions?: React.ReactNode;
+  /** Adds a button to the header that opens a file. The whole panel takes a dropped one. */
+  file?: FileSource;
   highlights?: HighlightRange[]; // For regex highlighting
   /** Enable vertical resizing of the editor */
   resizable?: boolean;
@@ -120,7 +124,8 @@ const createHighlightExtension = (highlights: HighlightRange[], isDark: boolean)
           
           return Decoration.mark({
             attributes: {
-              style: `background-color: ${bgColor}; ${isBold ? 'font-weight: 600;' : ''}`,
+              // The text colour of the dark editor theme is too weak on some of them
+              style: `color: var(--color-foreground); background-color: ${bgColor}; ${isBold ? 'font-weight: 600;' : ''}`,
             },
           }).range(from, to);
         });
@@ -147,6 +152,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   titleTooltip,
   status = 'default',
   actions,
+  file,
   highlights = [],
   resizable = false,
   minHeight = 100,
@@ -155,6 +161,17 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 }) => {
   const { t } = useOptionalI18n();
   const titleId = React.useId();
+  const {
+    inputRef,
+    isDragging,
+    isLoading,
+    limits,
+    openDialog,
+    onChoose,
+    onDragOver,
+    onDragLeave,
+    onDrop,
+  } = useFileLoader(file ?? {});
   const resolvedTheme = useResolvedTheme();
   const isDark = resolvedTheme === 'dark';
   const editorContainerRef = React.useRef<HTMLDivElement>(null);
@@ -370,13 +387,27 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     ? { height: `${panelHeight}px` }
     : {};
 
+  // Before CodeMirror gets the file: it would insert the text at the pointer.
+  // Dragged text is left to it.
+  const forFiles =
+    (handler: (event: React.DragEvent) => void) => (event: React.DragEvent) => {
+      if (event.dataTransfer.types.includes('Files')) handler(event);
+    };
+  const dropHandlers = file && {
+    onDragOverCapture: forFiles(onDragOver),
+    onDragLeaveCapture: forFiles(onDragLeave),
+    onDropCapture: forFiles(onDrop),
+  };
+
   return (
     <div
       ref={containerRef}
+      {...dropHandlers}
       className={cn(
         'flex flex-col overflow-hidden rounded-lg border bg-surface',
         status === 'error' ? 'border-danger-border' : 'border-line',
         resizable && 'relative',
+        isDragging && 'outline-2 -outline-offset-2 outline-accent',
         // When resizable, don't use className heights
         !resizable && className
       )}
@@ -401,8 +432,29 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               {t('common.error')}
             </span>
           )}
-          {(actions || resizeButtons) && (
+          {(actions || file || resizeButtons) && (
             <div className="ml-auto flex flex-wrap items-center gap-1">
+              {file && (
+                <>
+                  <Button
+                    icon={Upload}
+                    size="sm"
+                    className="my-0.5 pointer-coarse:min-h-11"
+                    title={limits}
+                    isLoading={isLoading}
+                    onClick={openDialog}
+                  >
+                    {t('common.chooseFile')}
+                  </Button>
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept={file.accept}
+                    onChange={onChoose}
+                    className="hidden"
+                  />
+                </>
+              )}
               {actions}
               {resizeButtons}
             </div>

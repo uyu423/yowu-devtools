@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
+import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { useRowScroller } from '@/hooks/useRowScroller';
 import type { TextSearch } from '@/hooks/useTextSearch';
 import { buildRows, getRowEnd, getRowLength } from '@/lib/jsonLines';
@@ -62,8 +63,8 @@ export const LargeTextView: React.FC<LargeTextViewProps> = React.memo(
         aria-label={label}
         tabIndex={0}
         className={cn(
-          'overflow-auto [overflow-anchor:none] font-mono text-sm text-gray-800 dark:text-gray-200',
-          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500',
+          'overflow-auto [overflow-anchor:none] font-mono text-sm text-foreground',
+          FOCUS_RING_INSET,
           className
         )}
       >

@@ -95,7 +95,7 @@ describe('URL parts', () => {
       ['/a', 'Path copied.'],
       ['frag', 'Fragment copied.'],
     ];
-    const buttons = screen.getAllByTitle('Copy');
+    const buttons = screen.getAllByTitle(/^Copy /);
     for (const [index, [text, message]] of expected.entries()) {
       await user.click(buttons[index]);
       expect(await navigator.clipboard.readText()).toBe(text);
@@ -176,17 +176,17 @@ describe('display options and actions', () => {
 
   it('copies the value in the form that is shown', async () => {
     const { user } = parse('?q=a%20b');
-    await user.click(within(rows()[0]).getByTitle('Copy'));
+    await user.click(within(rows()[0]).getByTitle(/^Copy /));
     expect(await navigator.clipboard.readText()).toBe('a b');
     await user.click(screen.getByRole('checkbox', { name: /Show decoded values/ }));
-    await user.click(within(rows()[0]).getByTitle('Copy'));
+    await user.click(within(rows()[0]).getByTitle(/^Copy /));
     expect(await navigator.clipboard.readText()).toBe('a%20b');
   });
 
   it('copies the whole query string without the fragment', async () => {
     const { user } = parse('https://example.com/?a=1&b=%20#x');
     await user.click(
-      within(screen.getByText('Parameters (2)').closest('div')!.parentElement!)
+      within(screen.getByText('Parameters (2)').closest('div')!)
         .getByRole('button')
     );
     expect(await navigator.clipboard.readText()).toBe('a=1&b=%20');
@@ -225,7 +225,7 @@ describe('ports and form encoding', () => {
   ])('keeps the port of %s', async (input, host) => {
     const { user } = parse(input);
     expect(part('Host')).toBe(host);
-    await user.click(screen.getAllByTitle('Copy')[1]);
+    await user.click(screen.getAllByTitle(/^Copy /)[1]);
     expect(await navigator.clipboard.readText()).toBe(host);
   });
 
@@ -236,7 +236,7 @@ describe('ports and form encoding', () => {
       ['sum', '1+1Encoded'],
     ]);
     await user.click(screen.getByRole('checkbox', { name: /Show decoded values/ }));
-    await user.click(within(rows()[0]).getByTitle('Copy'));
+    await user.click(within(rows()[0]).getByTitle(/^Copy /));
     expect(await navigator.clipboard.readText()).toBe('a+b');
   });
 });
@@ -244,15 +244,32 @@ describe('ports and form encoding', () => {
 describe('texts', () => {
   it('names the copied parameter, whatever characters it has', async () => {
     const { user } = parse('?page=1&%24%26=2');
-    await user.click(within(rows()[0]).getByTitle('Copy'));
+    await user.click(within(rows()[0]).getByTitle(/^Copy /));
     expect(toast.success).toHaveBeenLastCalledWith('Parameter "page" copied.');
-    await user.click(within(rows()[1]).getByTitle('Copy'));
+    await user.click(within(rows()[1]).getByTitle(/^Copy /));
     expect(toast.success).toHaveBeenLastCalledWith('Parameter "$&" copied.');
   });
 
   it('explains that a query string without pairs has no parameters', () => {
     parse('?&&');
     expect(screen.getByText('No query parameters found.')).toBeTruthy();
+  });
+
+  it('names every copy button after what it copies', () => {
+    parse('https://example.com/a?x=1&%24%26=2#top');
+    expect(
+      screen
+        .getAllByTitle(/^Copy /)
+        .map((button) => button.getAttribute('aria-label'))
+    ).toEqual([
+      'Copy Protocol',
+      'Copy Host',
+      'Copy Path',
+      'Copy Fragment',
+      'Copy query string',
+      'Copy x',
+      'Copy $&',
+    ]);
   });
 
   it('puts one pair of parentheses around empty values', () => {

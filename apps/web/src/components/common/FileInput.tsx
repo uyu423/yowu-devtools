@@ -1,8 +1,7 @@
-import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Upload } from 'lucide-react';
-import { toast } from 'sonner';
 import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { Spinner } from '@/components/ui/Spinner';
+import { useFileLoader } from '@/hooks/useFileLoader';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { cn } from '@/lib/utils';
 
@@ -14,111 +13,33 @@ interface FileInputProps {
   disabled?: boolean;
 }
 
-function formatLimit(bytes: number) {
-  const [value, unit] =
-    bytes >= 1024 * 1024
-      ? [bytes / 1024 / 1024, 'MB']
-      : bytes >= 1024
-        ? [bytes / 1024, 'KB']
-        : [bytes, 'B'];
-  return `${Number(value.toFixed(1))}${unit}`;
-}
-
-/** Same rules as the `accept` attribute, which dropped files bypass */
-function isAccepted(file: File, accept: string) {
-  const name = file.name.toLowerCase();
-  const type = file.type.toLowerCase();
-  return accept
-    .toLowerCase()
-    .split(',')
-    .map((rule) => rule.trim())
-    .some((rule) => {
-      if (rule === '*/*') return true;
-      if (rule.startsWith('.')) return name.endsWith(rule);
-      if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
-      return type === rule;
-    });
-}
-
-/** Reads a text file that is chosen with the button or dropped on it */
+/**
+ * Large area that reads a text file. The input of a tool does not need it: use
+ * `file` of `EditorPanel`.
+ */
 export function FileInput({
   onFileLoad,
   accept,
-  maxSize = 10 * 1024 * 1024, // 10MB default
+  maxSize,
   className,
   disabled = false,
 }: FileInputProps) {
   const { t } = useI18n();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const readFile = async (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > maxSize) {
-      toast.error(
-        t('common.fileTooLarge').replace('{size}MB', formatLimit(maxSize))
-      );
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const content = await file.text();
-      onFileLoad(content, file.name);
-      toast.success(
-        t('common.fileLoadedSuccess').replace('{name}', () => file.name)
-      );
-    } catch (error) {
-      console.error('Error reading file:', error);
-      toast.error(t('common.fileReadFailed'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDragOver = (e: DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!disabled) setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    if (disabled) return;
-
-    const file = e.dataTransfer.files[0];
-    if (accept && file && !isAccepted(file, accept)) {
-      toast.error(t('common.fileTypeNotAccepted').replace('{types}', accept));
-      return;
-    }
-    readFile(file);
-  };
-
-  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    readFile(e.target.files?.[0]);
-    // Reset input so same file can be selected again
-    e.target.value = '';
-  };
+  const {
+    inputRef,
+    isDragging,
+    isLoading,
+    limits,
+    openDialog,
+    onChoose,
+    ...dropHandlers
+  } = useFileLoader({ onLoad: onFileLoad, accept, maxSize, disabled });
 
   return (
-    <div
-      className={cn('relative', className)}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
+    <div className={cn('relative', className)} {...dropHandlers}>
       <button
         type="button"
-        onClick={() => fileInputRef.current?.click()}
+        onClick={openDialog}
         disabled={disabled}
         className={cn(
           'flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed p-6 text-center',
@@ -136,20 +57,15 @@ export function FileInput({
             <span className="text-sm font-medium text-foreground">
               {t('common.dropFileOrClick')}
             </span>
-            <span className="text-xs text-muted">
-              {accept
-                ? `${t('common.accepted')}: ${accept}`
-                : t('common.allTextFiles')}{' '}
-              • {t('common.max')} {formatLimit(maxSize)}
-            </span>
+            <span className="text-xs text-muted">{limits}</span>
           </>
         )}
       </button>
       <input
-        ref={fileInputRef}
+        ref={inputRef}
         type="file"
         accept={accept}
-        onChange={handleFileInputChange}
+        onChange={onChoose}
         className="hidden"
         disabled={disabled}
       />

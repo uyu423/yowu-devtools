@@ -1,18 +1,19 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
-import { Copy } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { Panel } from '@/components/common/Panel';
+import { Badge } from '@/components/ui/Badge';
 import { CheckboxWithLabel } from '@/components/ui/Checkbox';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useI18n } from '@/hooks/useI18nHooks';
-import { copyToClipboard } from '@/lib/clipboard';
 import { ShareModal } from '@/components/common/ShareModal';
 import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 
@@ -49,6 +50,14 @@ interface ParseResult {
   error: string | null;
 }
 
+/** Parts of a URL with the key of the message after copying */
+const URL_PARTS = [
+  ['protocol', 'copiedProtocol'],
+  ['host', 'copiedHost'],
+  ['path', 'copiedPath'],
+  ['fragment', 'copiedFragment'],
+] as const;
+
 /** Query strings write a space as + (WHATWG URL, form-urlencoded parsing) */
 const decodeComponent = (text: string): string => {
   try {
@@ -62,7 +71,7 @@ const QueryStringTool: React.FC = () => {
   const { t } = useI18n();
   const { state, updateState, resetState, copyShareLink, shareViaWebShare, getShareStateInfo } =
     useToolState<QueryStringToolState>('url-parser', DEFAULT_STATE);
-  
+
   const { handleShare, shareModalProps } = useShareModal({
     copyShareLink,
     shareViaWebShare,
@@ -72,7 +81,7 @@ const QueryStringTool: React.FC = () => {
 
   const debouncedInput = useDebouncedValue(state.input, 300);
 
-  const parseResult = useMemo<ParseResult>(() => {
+  const { params, queryString, urlInfo, error } = useMemo<ParseResult>(() => {
     if (!debouncedInput.trim()) {
       return { params: [], queryString: '', urlInfo: null, error: null };
     }
@@ -201,18 +210,12 @@ const QueryStringTool: React.FC = () => {
     }
   }, [debouncedInput, t]);
 
-  const copy = (text: string, successMessage: string) =>
-    copyToClipboard(text, successMessage, t('common.unableToCopy'));
-
-  const handleCopyParam = (param: ParsedParam) => {
-    const value = state.showDecoded ? param.decodedValue : param.rawValue;
-    copy(value, t('tool.urlParser.copiedParameter').replace('{key}', () => param.key));
-  };
-
-  const handleCopyAll = () => {
-    if (!parseResult.queryString) return;
-    copy(parseResult.queryString, t('tool.urlParser.copiedQueryString'));
-  };
+  const copyLabel = (name: string) =>
+    t('common.copyItem').replace('{name}', () => name);
+  const orEmpty = (value: string) =>
+    value || (
+      <span className="font-sans text-muted">{t('tool.urlParser.empty')}</span>
+    );
 
   return (
     <div className="flex flex-col min-h-full p-4 md:p-6 max-w-5xl mx-auto">
@@ -224,13 +227,13 @@ const QueryStringTool: React.FC = () => {
       />
       <ShareModal {...shareModalProps} />
 
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <EditorPanel
           title={t('tool.urlParser.urlOrQueryString')}
           value={state.input}
           onChange={(val) => updateState({ input: val })}
           placeholder={t('tool.urlParser.inputPlaceholder')}
-          status={parseResult.error ? 'error' : 'default'}
+          status={error ? 'error' : 'default'}
           resizable
           minHeight={120}
           maxHeight={500}
@@ -254,172 +257,109 @@ const QueryStringTool: React.FC = () => {
       </div>
 
       {/* Scrolls inside, so that a long query string does not move the ad below */}
-      <div className="mt-6 flex h-80 flex-col gap-6 overflow-y-auto *:shrink-0 lg:h-[max(16rem,32dvh)] lg:flex-row lg:items-start lg:*:shrink lg:*:flex-1">
-        {!parseResult.error && !parseResult.urlInfo && parseResult.params.length === 0 && (
+      <div className="mt-4 flex h-80 flex-col gap-4 overflow-y-auto *:shrink-0 lg:h-[max(16rem,32dvh)] lg:flex-row lg:items-start lg:*:max-h-full lg:*:flex-1">
+        {!error && !urlInfo && params.length === 0 && (
           <EmptyState className="h-full">{t('tool.urlParser.emptyState')}</EmptyState>
         )}
 
-        {parseResult.error && (
-          <ErrorBanner message={t('tool.urlParser.parsingFailed')} details={parseResult.error} />
+        {error && (
+          <ErrorBanner message={t('tool.urlParser.parsingFailed')} details={error} />
         )}
 
-        {!parseResult.error && parseResult.urlInfo && (
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
-              <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                {t('tool.urlParser.urlInformation')}
-              </span>
-            </div>
-            <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
-              <div className="p-4 space-y-3">
-                {parseResult.urlInfo.protocol && (
-                  <div className="flex items-start gap-3">
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[80px]">
-                      {t('tool.urlParser.protocol')}:
-                    </span>
-                    <span className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
-                      {parseResult.urlInfo.protocol}
-                    </span>
-                    <button
-                      onClick={() => copy(parseResult.urlInfo!.protocol!, t('tool.urlParser.copiedProtocol'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
-                      title={t('common.copy')}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-                {parseResult.urlInfo.host && (
-                  <div className="flex items-start gap-3">
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[80px]">
-                      {t('tool.urlParser.host')}:
-                    </span>
-                    <span className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
-                      {parseResult.urlInfo.host}
-                    </span>
-                    <button
-                      onClick={() => copy(parseResult.urlInfo!.host!, t('tool.urlParser.copiedHost'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
-                      title={t('common.copy')}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-                {parseResult.urlInfo.path && (
-                  <div className="flex items-start gap-3">
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[80px]">
-                      {t('tool.urlParser.path')}:
-                    </span>
-                    <span className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
-                      {parseResult.urlInfo.path || <span className="text-gray-400 dark:text-gray-500 italic">/</span>}
-                    </span>
-                    <button
-                      onClick={() => copy(parseResult.urlInfo!.path || '/', t('tool.urlParser.copiedPath'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
-                      title={t('common.copy')}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-                {parseResult.urlInfo.fragment && (
-                  <div className="flex items-start gap-3">
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[80px]">
-                      {t('tool.urlParser.fragment')}:
-                    </span>
-                    <span className="text-sm font-mono text-gray-900 dark:text-gray-100 break-all">
-                      {parseResult.urlInfo.fragment}
-                    </span>
-                    <button
-                      onClick={() => copy(parseResult.urlInfo!.fragment!, t('tool.urlParser.copiedFragment'))}
-                      className="p-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors ml-auto"
-                      title={t('common.copy')}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+        {!error && urlInfo && (
+          <Panel
+            title={t('tool.urlParser.urlInformation')}
+            contentClassName="divide-y divide-line overflow-y-auto px-3"
+          >
+            {URL_PARTS.map(([part, message]) => {
+              const value = urlInfo[part];
+              if (!value) return null;
+              const name = t(`tool.urlParser.${part}`);
+              return (
+                <div key={part} className="flex items-center gap-2 py-1">
+                  <span className="w-20 shrink-0 font-medium text-muted">
+                    {name}:
+                  </span>
+                  <span className="min-w-0 flex-1 font-mono break-all">
+                    {value}
+                  </span>
+                  <CopyButton
+                    size="sm"
+                    value={value}
+                    label={copyLabel(name)}
+                    message={t(`tool.urlParser.${message}`)}
+                  />
+                </div>
+              );
+            })}
+          </Panel>
         )}
 
-        {!parseResult.error && parseResult.params.length > 0 && (
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 shrink-0 rounded-t-md border">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  {t('tool.urlParser.parameters')} ({parseResult.params.length})
-                </span>
-              </div>
-              <button
-                onClick={handleCopyAll}
-                disabled={!parseResult.queryString}
-                className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title={t('tool.urlParser.copyQueryString')}
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="border border-gray-200 dark:border-gray-700 rounded-b-md bg-white dark:bg-gray-800 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-                    <tr>
-                      <th className="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        {t('tool.urlParser.key')}
-                      </th>
-                      <th className="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                        {t('tool.urlParser.value')}
-                      </th>
-                      <th className="px-2 sm:px-4 py-2 sm:py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400 w-10 sm:w-16">
-                        <span className="sr-only">{t('tool.urlParser.actions')}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                    {parseResult.params.map((param, index) => (
-                      <tr key={`${param.key}-${index}`} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                        <td className="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-mono text-gray-900 dark:text-gray-100">
-                          {param.key || <span className="text-gray-400 dark:text-gray-500 italic">{t('tool.urlParser.empty')}</span>}
-                        </td>
-                        <td className="px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm">
-                          <div className="flex flex-col gap-1">
-                            {state.showDecoded && (
-                              <div className="font-mono text-gray-900 dark:text-gray-100 break-all">
-                                {param.decodedValue || <span className="text-gray-400 dark:text-gray-500 italic">{t('tool.urlParser.empty')}</span>}
-                              </div>
-                            )}
-                            {state.showRaw && (
-                              <div className="font-mono text-gray-600 dark:text-gray-400 text-xs break-all">
-                                Raw: {param.rawValue || <span className="text-gray-400 dark:text-gray-500 italic">{t('tool.urlParser.empty')}</span>}
-                              </div>
-                            )}
-                            {param.isEncoded && (
-                              <span className="text-xs text-blue-600 dark:text-blue-400 font-medium">
-                                {t('tool.urlParser.encoded')}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-2 sm:px-4 py-2 sm:py-3">
-                          <button
-                            onClick={() => handleCopyParam(param)}
-                            className="p-1 sm:p-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-sm transition-colors"
-                            title={t('common.copy')}
-                          >
-                            <Copy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+        {!error && params.length > 0 && (
+          <Panel
+            title={`${t('tool.urlParser.parameters')} (${params.length})`}
+            contentClassName="overflow-auto"
+            actions={
+              <CopyButton
+                size="sm"
+                className="pointer-coarse:size-11"
+                value={queryString}
+                label={t('tool.urlParser.copyQueryString')}
+                message={t('tool.urlParser.copiedQueryString')}
+              />
+            }
+          >
+            <table className="w-full text-left">
+              <thead className="border-b border-line text-xs text-muted">
+                <tr>
+                  <th className="px-3 py-1.5 font-medium">
+                    {t('tool.urlParser.key')}
+                  </th>
+                  <th className="px-3 py-1.5 font-medium">
+                    {t('tool.urlParser.value')}
+                  </th>
+                  <th className="w-11 px-3 py-1.5">
+                    <span className="sr-only">{t('tool.urlParser.actions')}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {params.map((param, index) => (
+                  <tr key={`${param.key}-${index}`}>
+                    <td className="min-w-20 px-3 py-1.5 font-mono break-all">
+                      {orEmpty(param.key)}
+                    </td>
+                    <td className="min-w-28 px-3 py-1.5">
+                      {state.showDecoded && (
+                        <div className="font-mono break-all">
+                          {orEmpty(param.decodedValue)}
+                        </div>
+                      )}
+                      {state.showRaw && (
+                        <div className="font-mono text-xs break-all text-muted">
+                          {t('tool.urlParser.raw')}: {orEmpty(param.rawValue)}
+                        </div>
+                      )}
+                      {param.isEncoded && (
+                        <Badge tone="info">{t('tool.urlParser.encoded')}</Badge>
+                      )}
+                    </td>
+                    <td className="px-1.5 py-1 text-right">
+                      <CopyButton
+                        size="sm"
+                        value={state.showDecoded ? param.decodedValue : param.rawValue}
+                        label={copyLabel(param.key || t('tool.urlParser.value'))}
+                        message={t('tool.urlParser.copiedParameter').replace(
+                          '{key}',
+                          () => param.key
+                        )}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
         )}
       </div>
 
