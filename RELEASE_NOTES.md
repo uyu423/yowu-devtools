@@ -4,6 +4,14 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.16.2 (December 2026) - Share Links Without Secrets
+
+- 🔒 **API Tester, API Diff, API Burst Test and cURL Parser**: before a link with passwords, tokens or cookies is shared, the dialog names them (#74). By default, the link keeps the names and leaves the values empty. Including them is a choice of its own. Before, they were in the link without a warning
+- 🔧 Secrets are recognized by the names of headers, parameters and body fields, in the address and in options such as `-u` and `-b` of cURL commands. Check values under other names yourself
+- 🔧 Existing links open as before. They still contain what was shared: replace tokens that you sent in a link
+
+---
+
 ## v1.16.1 (December 2026) - Ads Out of the Way
 
 - ✨ The ad of a tool no longer stands between input and result (#66). It follows below, with more distance to buttons and fields
