@@ -48,10 +48,10 @@ export const LatencyHistogram: React.FC<LatencyHistogramProps> = ({
       {/* hey-style histogram */}
       <div className="font-mono text-xs space-y-1">
         {buckets.map((bucket, index) => {
-          const barLength = maxCount > 0
+          const scaledLength = maxCount > 0
             ? Math.round((bucket.count / maxCount) * maxBarWidth)
             : 0;
-          const bar = '■'.repeat(bucket.count > 0 ? Math.max(1, barLength) : 0);
+          const barLength = bucket.count > 0 ? Math.max(1, scaledLength) : 0;
 
           return (
             <div key={index} className="flex items-center gap-2">
@@ -65,9 +65,16 @@ export const LatencyHistogram: React.FC<LatencyHistogramProps> = ({
                 [{bucket.count}]
               </span>
 
-              {/* Bar */}
-              <span className="text-blue-500 dark:text-blue-400">
-                {bar}
+              {/* Bar: a column too narrow for all squares cuts every bar in proportion */}
+              <span className="flex-1 min-w-0 text-blue-500 dark:text-blue-400">
+                {barLength > 0 && (
+                  <span
+                    className="block min-w-[1ch] overflow-hidden whitespace-nowrap"
+                    style={{ width: `${(barLength / maxBarWidth) * 100}%` }}
+                  >
+                    {'■'.repeat(barLength)}
+                  </span>
+                )}
               </span>
             </div>
           );

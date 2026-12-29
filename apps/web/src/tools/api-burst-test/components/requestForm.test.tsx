@@ -40,6 +40,12 @@ describe('UrlMethodInput', () => {
     change(screen.getByRole('textbox'), 'https://a.test');
     expect(onUrlChange).toHaveBeenCalledWith('https://a.test');
   });
+
+  // jsdom has no layout. Without min-w-0 an input never gets narrower than its default width
+  it('lets the URL shrink with a narrow card', () => {
+    renderApp(<UrlMethodInput url="" method="OPTIONS" onUrlChange={() => {}} onMethodChange={() => {}} />);
+    expect([...screen.getByRole('textbox').classList]).toEqual(expect.arrayContaining(['flex-1', 'min-w-0']));
+  });
 });
 
 describe('ParamsEditor', () => {

@@ -59,7 +59,7 @@ export const UrlMethodInput: React.FC<UrlMethodInputProps> = ({
         placeholder={t('tool.apiBurstTest.urlPlaceholder')}
         disabled={disabled}
         className={cn(
-          'flex-1 h-12 px-4',
+          'flex-1 min-w-0 h-12 px-4',
           'border border-gray-200 dark:border-gray-700 rounded-r-lg',
           'bg-white dark:bg-gray-900',
           'text-gray-900 dark:text-gray-100',

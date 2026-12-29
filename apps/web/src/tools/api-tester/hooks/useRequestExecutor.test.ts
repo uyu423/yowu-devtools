@@ -313,6 +313,72 @@ describe('stopping a request', () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  describe.each(['text/plain', 'image/png'])('while a %s body is read', (type) => {
+    /** A server that sends the headers and the start of the body, then stalls */
+    const stall = () =>
+      fetchMock.mockImplementation(
+        async (_url, options) =>
+          new Response(
+            new ReadableStream({
+              start(stream) {
+                stream.enqueue(new Uint8Array([65]));
+                options!.signal!.addEventListener('abort', () =>
+                  stream.error(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+                );
+              },
+            }),
+            { headers: { 'Content-Type': type } }
+          )
+      );
+    const start = async () => {
+      const result = await setup();
+      vi.useFakeTimers();
+      stall();
+      let pending!: Promise<ResponseData>;
+      act(() => {
+        pending = result.current.executeRequest(request({ timeoutMs: 5000 }));
+      });
+      await act(() => vi.advanceTimersByTimeAsync(4999));
+      expect(sentOptions().signal!.aborted).toBe(false);
+      expect(result.current.isLoading).toBe(true);
+      return { result, pending };
+    };
+
+    it('reports a timeout when the body stalls', async () => {
+      const { result, pending } = await start();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(sentOptions().signal!.aborted).toBe(true);
+      expect((await pending).error).toEqual({
+        code: 'TIMEOUT',
+        message: 'Request timeout after 5000ms',
+      });
+      expect(result.current.response?.error?.code).toBe('TIMEOUT');
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it('reports a cancellation when the user cancels', async () => {
+      const { result, pending } = await start();
+      await act(async () => {
+        result.current.cancelRequest();
+        await pending;
+      });
+      expect((await pending).error).toEqual({
+        code: 'CANCELLED',
+        message: 'Request cancelled',
+      });
+      expect(result.current.isLoading).toBe(false);
+    });
+  });
+
+  it('stops the timeout once the body has arrived', async () => {
+    const result = await setup();
+    vi.useFakeTimers();
+    await act(() => result.current.executeRequest(request({ timeoutMs: 5000 })));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(sentOptions().signal!.aborted).toBe(false);
+    expect(result.current.response?.status).toBe(200);
+  });
+
   it('does nothing when there is no request to cancel', async () => {
     const result = await setup();
     act(() => result.current.cancelRequest());

@@ -167,7 +167,6 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
         options.signal = controller.signal;
 
         const res = await fetch(fullUrl, options);
-        clearTimeout(timeoutId);
 
         const timingMs = Math.round(performance.now() - startTime);
 
@@ -206,7 +205,6 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
           method: 'cors',
         };
       } catch (err) {
-        clearTimeout(timeoutId);
         const timingMs = Math.round(performance.now() - startTime);
 
         if (err instanceof Error) {
@@ -262,6 +260,9 @@ export const useRequestExecutor = (): UseRequestExecutorReturn => {
             message: 'An unknown error occurred',
           },
         };
+      } finally {
+        // Only now: the timeout also covers reading the body
+        clearTimeout(timeoutId);
       }
     },
     []

@@ -174,6 +174,16 @@ describe('LatencyHistogram', () => {
     expect(blockOf('0.010s')).toBe(`0.010s[20]${'■'.repeat(10)}`);
   });
 
+  // jsdom has no layout, so this checks the rules that decide it
+  it('keeps the bars inside the column and in proportion when it is narrow', () => {
+    renderApp(<LatencyHistogram buckets={[bucket('0.010s', 20), bucket('0.020s', 5), bucket('0.030s', 0)]} />);
+    const bars = ['0.010s', '0.020s', '0.030s'].map((label) => screen.getByText(label).parentElement!.lastElementChild!);
+    bars.forEach((track) => expect([...track.classList]).toEqual(expect.arrayContaining(['flex-1', 'min-w-0'])));
+    const fills = bars.map((track) => track.firstElementChild as HTMLElement | null);
+    expect(fills.map((fill) => fill?.style.width)).toEqual(['100%', '25%', undefined]);
+    expect([...fills[0]!.classList]).toEqual(expect.arrayContaining(['overflow-hidden', 'whitespace-nowrap']));
+  });
+
   it('says when there is no data', () => {
     renderApp(<LatencyHistogram buckets={[]} />);
     expect(screen.getByText('No data available')).toBeTruthy();
