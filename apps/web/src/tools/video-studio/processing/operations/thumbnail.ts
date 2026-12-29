@@ -98,7 +98,9 @@ export async function extractThumbnail(
       outputData = await readFile(ffmpeg, outputFileName);
     } catch (readError) {
       console.error('[Thumbnail] Failed to read output:', readError);
-      throw new Error('Failed to extract frame. The seek time may be beyond the video duration.');
+      throw new Error('Failed to extract frame. The seek time may be beyond the video duration.', {
+        cause: readError,
+      });
     }
     
     if (outputData.byteLength === 0) {

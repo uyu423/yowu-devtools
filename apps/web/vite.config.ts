@@ -248,14 +248,28 @@ export default defineConfig({
     checkPrecache(),
   ],
   build: {
+    // Supported browsers. Set here because the default of Vite moves to newer
+    // ones with each major version.
+    target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     // A single small stylesheet: a tool must not wait for another file
     cssCodeSplit: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: groupSharedModules,
-        // Otherwise React and the rest of the shell would move along with the
-        // modules that import them
-        onlyExplicitManualChunks: true,
+        codeSplitting: {
+          groups: [
+            {
+              debugName: 'shared modules',
+              // getModuleInfo is a method and needs its context
+              name: (id, context) =>
+                groupSharedModules(id, {
+                  getModuleInfo: (module) => context.getModuleInfo(module),
+                }),
+              // Otherwise React and the rest of the shell would move along with
+              // the modules that import them
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
       },
     },
   },

@@ -589,7 +589,7 @@ const ApiTesterTool: React.FC = () => {
 
       // Extract domain and path from URL
       let domain = '';
-      let path = '';
+      let path: string;
 
       try {
         const urlObj = new URL(url);
