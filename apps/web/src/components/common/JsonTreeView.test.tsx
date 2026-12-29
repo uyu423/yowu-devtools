@@ -53,6 +53,21 @@ describe('values', () => {
     );
   });
 
+  it('shows marked strings as numbers at every level', () => {
+    const { container } = render(
+      <JsonTreeView
+        data={{ a: ['n:1e400', 'x'], b: 'n:12345678901234567890' }}
+        expandLevel={Infinity}
+        isDark={false}
+        exactNumberPrefix="n:"
+      />
+    );
+    expect(container.textContent).toBe(
+      '▾{▾"a":[1e400,"x"],"b":12345678901234567890}'
+    );
+    expect(screen.getByText('1e400').className).toContain('text-purple-600');
+  });
+
   it('links web addresses safely and leaves other text alone', async () => {
     renderTree({ url: 'https://example.com/a', other: 'ftp://example.com' });
     const link = screen.getByRole<HTMLAnchorElement>('link');

@@ -49,7 +49,7 @@ describe('ToolInfoSection', () => {
       '관련 도구',
     ]);
     expect(
-      screen.getByRole('heading', { level: 3, name: '긴 숫자가 왜 바뀌나요?' })
+      screen.getByRole('heading', { level: 3, name: '긴 숫자도 모든 자릿수가 유지되나요?' })
     ).toBeTruthy();
     // Line breaks of the example stay visible
     const code = [...document.querySelectorAll('code')].find((element) =>
