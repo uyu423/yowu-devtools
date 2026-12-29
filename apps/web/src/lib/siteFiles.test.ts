@@ -29,7 +29,17 @@ import {
 } from '../../site-files';
 
 const JSON_LD = 'script[type="application/ld+json"]';
-const toolsWithHelp = ['/json', '/time', '/jwt-encoder'];
+const toolsWithHelp = [
+  '/json',
+  '/url',
+  '/base64',
+  '/time',
+  '/yaml',
+  '/diff',
+  '/url-parser',
+  '/jwt-encoder',
+  '/string-length',
+];
 
 describe('page list', () => {
   it('has the tools of the app in the same order', () => {

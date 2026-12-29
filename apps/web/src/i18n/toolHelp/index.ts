@@ -8,16 +8,28 @@
 import type { LocaleCode } from '../../lib/constants';
 import type { ToolHelp, ToolHelpTitles } from '../../lib/toolInfo';
 import type { ToolKey } from '../staticPages';
+import { base64Help } from './base64';
+import { diffHelp } from './diff';
 import { jsonHelp } from './json';
 import { jwtEncoderHelp } from './jwtEncoder';
+import { stringLengthHelp } from './stringLength';
 import { timeHelp } from './time';
+import { urlHelp } from './url';
+import { urlParserHelp } from './urlParser';
+import { yamlHelp } from './yaml';
 
 export const TOOL_HELP: Partial<
   Record<ToolKey, Record<LocaleCode, ToolHelp>>
 > = {
   json: jsonHelp,
-  jwtEncoder: jwtEncoderHelp,
+  url: urlHelp,
+  base64: base64Help,
   time: timeHelp,
+  yaml: yamlHelp,
+  diff: diffHelp,
+  urlParser: urlParserHelp,
+  jwtEncoder: jwtEncoderHelp,
+  stringLength: stringLengthHelp,
 };
 
 export const TOOL_HELP_TITLES: Record<LocaleCode, ToolHelpTitles> = {

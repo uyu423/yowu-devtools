@@ -1,13 +1,21 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { ComponentType } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import type { LocaleCode } from '@/lib/constants';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
 import { renderApp } from '@/test/renderApp';
+import { base64Tool } from '@/tools/base64';
+import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';
 import { jsonTool } from '@/tools/json';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
+import { stringLengthTool } from '@/tools/string-length';
 import { timeTool } from '@/tools/time';
+import { urlTool } from '@/tools/url';
+import { urlParserTool } from '@/tools/url-parser';
+import { convert } from '@/tools/yaml/convert';
+import type { ToolKey } from '../staticPages';
 import { TOOL_HELP } from '.';
 
 vi.mock('@uiw/react-codemirror', () => ({
@@ -19,10 +27,18 @@ vi.mock('@uiw/react-codemirror', () => ({
   ),
 }));
 
-type HelpKey = 'json' | 'jwtEncoder' | 'time';
-const KEYS = Object.keys(TOOL_HELP) as HelpKey[];
+const KEYS = Object.keys(TOOL_HELP) as ToolKey[];
 const LOCALES = Object.keys(I18N) as LocaleCode[];
-const english = (key: HelpKey) => TOOL_HELP[key]!['en-US'];
+/** Examples whose labels are not all names of fields in the tool */
+const OWN_LABELS: Partial<Record<ToolKey, number>> = {
+  json: 1, // Compares two texts
+};
+const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
+const valuesOf = (key: ToolKey, example = 0) =>
+  english(key).examples[example].values.map(([, value]) => value);
+/** All texts in a part of a locale file */
+const textsIn = (part: unknown): string[] =>
+  typeof part === 'string' ? [part] : Object.values(part!).flatMap(textsIn);
 const textsOf = ({ about, steps, examples, questions }: ToolHelp) => [
   about,
   ...steps,
@@ -65,15 +81,14 @@ describe.each(KEYS)('help for %s', (key) => {
     };
     for (const locale of LOCALES) {
       const { common, tool } = I18N[locale];
-      const shown = [...Object.values(common), ...Object.values(tool[key])];
+      const shown = [...textsIn(common), ...textsIn(tool[key])];
       const help = TOOL_HELP[key]![locale];
       const quoted = textsOf(help).flatMap((text) =>
         [...text.matchAll(quotes[locale])].map(([, name]) => name)
       );
       expect(quoted.length).toBeGreaterThan(3);
-      // The second JSON example compares two texts and has its own labels
       const labels = help.examples
-        .slice(0, key === 'json' ? 1 : 2)
+        .filter((_, index) => index !== OWN_LABELS[key])
         .flatMap(({ values }) => values.map(([label]) => label));
       const unknown = [...quoted, ...labels].filter(
         (name) => !shown.includes(name)
@@ -169,12 +184,21 @@ function seed(toolId: string, state: object) {
   );
 }
 
+/** Opens a tool with this state; again and again in one test, if needed */
+function open(tool: { id: string; Component: ComponentType }, state: object) {
+  cleanup();
+  seed(tool.id, state);
+  return renderApp(<tool.Component />);
+}
+
+/** Text in the second editor, which shows the result */
+const output = () =>
+  screen.getAllByRole<HTMLTextAreaElement>('textbox')[1].value;
+
 describe('json', () => {
   /** Text shown for the input, or null if it is not valid */
   function format(input: string, viewMode: 'pretty' | 'minified', extra = {}) {
-    cleanup();
-    seed('json', { input, viewMode, ...extra });
-    renderApp(<jsonTool.Component />);
+    open(jsonTool, { input, viewMode, ...extra });
     const output = document.querySelector('pre')?.textContent ?? null;
     expect(screen.queryByText('JSON parsing failed') === null).toBe(
       output !== null
@@ -217,6 +241,181 @@ describe('json', () => {
     expect(
       format('{"b":{"d":1,"c":2},"a":3}', 'minified', { sortKeys: true })
     ).toBe('{"a":3,"b":{"c":2,"d":1}}');
+  });
+});
+
+describe('url', () => {
+  it.each([
+    ['encode', false, 0],
+    ['decode', true, 1],
+  ])('%ss the example', (mode, plusForSpace, example) => {
+    const [input, result] = valuesOf('url', example);
+    open(urlTool, { input, mode, plusForSpace });
+    expect(output()).toBe(result);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    for (const [mode, input, result] of [
+      ['encode', 'https://', 'https%3A%2F%2F'],
+      ['encode', ':/?&=#', '%3A%2F%3F%26%3D%23'],
+      ['encode', '+%', '%2B%25'],
+      ['encode', '%20', '%2520'],
+      ['decode', '100%', ''],
+      ['decode', 'caf%E9', ''],
+    ]) {
+      open(urlTool, { input, mode, plusForSpace: false });
+      expect(output()).toBe(result);
+      expect(screen.queryByText('Decoding failed') === null).toBe(!!result);
+    }
+  });
+});
+
+describe('base64', () => {
+  const [[text, encoded], [symbols, urlSafeResult]] = [
+    valuesOf('base64', 0),
+    valuesOf('base64', 1),
+  ];
+
+  it('shows the results of the examples and questions', () => {
+    for (const [mode, urlSafe, input, result] of [
+      ['encode', false, text, encoded],
+      ['decode', false, encoded, text],
+      ['encode', true, symbols, urlSafeResult],
+      ['encode', false, symbols, 'Pz8/Pj4+Pw=='],
+      ['decode', false, urlSafeResult, ''],
+      ['decode', false, 'SGVsbG8s\nIFdvcmxkIQ==', text],
+      // The first bytes of a PNG file
+      ['decode', false, 'iVBORw==', '\ufffdPNG'],
+    ] as const) {
+      open(base64Tool, { input, mode, urlSafe });
+      expect(output()).toBe(result);
+      expect(screen.queryByText('Base64 conversion failed') === null).toBe(
+        !!result
+      );
+    }
+  });
+});
+
+describe('yaml', () => {
+  const toJson = (source: string) =>
+    JSON.parse(convert({ source, direction: 'yaml2json', indent: 2 }));
+
+  it('converts the example', () => {
+    const [source, result] = valuesOf('yaml');
+    expect(convert({ source, direction: 'yaml2json', indent: 2 })).toBe(result);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    expect(toJson('[yes, no, on, off, true, false]')).toEqual([
+      'yes',
+      'no',
+      'on',
+      'off',
+      true,
+      false,
+    ]);
+    expect(toJson('[1.10, 007, "1.10", 2024-01-01]')).toEqual([
+      1.1,
+      7,
+      '1.10',
+      '2024-01-01',
+    ]);
+    expect(toJson('a: &x {b: 1}\nc: *x\nd:\n  <<: *x')).toEqual({
+      a: { b: 1 },
+      c: { b: 1 },
+      d: { '<<': { b: 1 } },
+    });
+    for (const broken of [
+      'a:\n\tb: 1',
+      'a: 1\n b: 2',
+      'a: b: c',
+      'a: 1\n---\nb: 2',
+    ]) {
+      expect(() => toJson(broken), broken).toThrow();
+    }
+  });
+});
+
+describe('diff', () => {
+  const NOTHING = { ignoreWhitespace: false, ignoreCase: false };
+  const SPACES = { ...NOTHING, ignoreWhitespace: true };
+
+  it('creates the patch of the example', () => {
+    const [left, right, patch] = valuesOf('diff');
+    expect(createUnifiedDiff(left, right, NOTHING, 3)).toBe(patch);
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    const same = (left: string, right: string) =>
+      normalizeText(left, SPACES) === normalizeText(right, SPACES);
+    expect(same('a = 1', 'a=1')).toBe(true);
+    expect(same('a\tb', 'a b')).toBe(true);
+    expect(same('a\n\nb', 'a\nb')).toBe(false);
+    expect(createUnifiedDiff('a = 1\n', 'a=1\n', SPACES, 3)).toBe('');
+  });
+});
+
+describe('string-length', () => {
+  const count = (label: string) =>
+    screen.getByText(label).previousElementSibling!.textContent;
+
+  it('shows the counts of the example', () => {
+    const [[, input], ...counts] = english('stringLength').examples[0].values;
+    open(stringLengthTool, { input });
+    expect(counts).toHaveLength(5);
+    for (const [label, value] of counts) {
+      expect(count(label).replace('B', ''), label).toBe(value);
+    }
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    expect('👍🏽'.length).toBe(4);
+    for (const [input, characters, words, lines, bytes] of [
+      ['👍🏽', '1', '1', '1', '8B'],
+      ['日本語です。', '6', '1', '1', '18B'],
+      ['ñ\n', '2', '1', '2', '3B'],
+    ]) {
+      open(stringLengthTool, { input });
+      expect(count('Characters')).toBe(characters);
+      expect(count('Words')).toBe(words);
+      expect(count('Lines')).toBe(lines);
+      expect(count('Bytes (UTF-8)')).toBe(bytes);
+    }
+  });
+});
+
+describe('url-parser', () => {
+  const part = (label: string) =>
+    screen.queryByText(`${label}:`)?.nextElementSibling?.textContent;
+  /** The table as text; "Encoded" below a value is not a part of it */
+  const parameters = () =>
+    screen
+      .queryAllByRole<HTMLTableRowElement>('row')
+      .slice(1)
+      .map(({ cells }) => [
+        cells[0].textContent,
+        cells[1].querySelector('.font-mono')!.textContent,
+      ])
+      .map((cells) => cells.join(' = '))
+      .join('\n');
+
+  it('takes the address of the example apart', () => {
+    const [[, input], ...parts] = english('urlParser').examples[0].values;
+    open(urlParserTool, { input });
+    for (const [label, value] of parts) {
+      expect(label === 'Parameters' ? parameters() : part(label)).toBe(value);
+    }
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    open(urlParserTool, { input: 'example.com/?a=1' });
+    expect(part('Protocol')).toBe('https');
+    expect(parameters()).toBe('a = 1');
+    open(urlParserTool, { input: '?a=1&b=%2B' });
+    expect(parameters()).toBe('a = 1\nb = +');
+    open(urlParserTool, { input: 'https://user:secret@example.com:443/' });
+    expect(part('Host')).toBe('example.com');
+    expect(screen.queryByText(/secret/, { ignore: 'textarea' })).toBeNull();
   });
 });
 
