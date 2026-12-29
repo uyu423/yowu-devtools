@@ -16,7 +16,7 @@ Everything is available in English, Korean, Japanese, Chinese and Spanish, in li
 
 - Your input is processed in the browser. The project has no server that could receive it.
 - Requests leave the browser only when you start them, for example with the API tools. They go directly to the address you entered.
-- What you enter, including keys and tokens, and the history of the API tools are saved unencrypted in your browser until you delete them there.
+- What you enter, including tokens, and the history of the API tools are saved unencrypted in your browser until you delete them there. The secret keys of JWT Decoder, JWT Encoder and Hash/HMAC are only saved if you turn that on.
 - Nothing is shared until you create a share link. It has your input in the URL fragment, which browsers do not send to a server, but anyone with the link can read it.
 - The hosted site uses Google Analytics for aggregate statistics (tool opened, tool used, UI language) and shows ads by Google AdSense. Neither receives your input.
 

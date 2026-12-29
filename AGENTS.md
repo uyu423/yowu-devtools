@@ -135,11 +135,12 @@ Tests or the build fail if a step marked with * is missing.
 - Tool input must not reach analytics, ads or any URL a third party can read. Pass state between tools with router state, and build share links with `src/lib/shareUrl.ts`.
 - The inline script in `index.html` that hides share payloads must stay before all third-party scripts.
 - Without `shareStateFilter` in `useToolState`, a share link contains the **whole** state. Leave out secrets, content of files, results and what only the view needs (search text, selection). For requests, pass `removeSecrets`: `src/lib/secrets.ts` is the only place that decides what looks like a secret, and the user chooses in the share dialog. If a secret must stay in, set `isSensitive`, which shows a warning.
+- A secret key of the user is a field of the state named with `keyField` and shown with `KeyField`: `src/lib/toolKey.ts` keeps it in memory for the visit. It is stored only if the user turns that on, and shared only if the user chooses so in the dialog.
 - The state is also saved unencrypted in localStorage; `storedStateFilter` leaves parts out. The help of a tool must say which secrets it saves or shares.
 
 ### Storage keys
-- Define them in `src/lib/storageKeys.ts` with the prefix **`yowu-devtools:`**, for localStorage and sessionStorage: `common:<name>` for settings, `<toolId>:state` for the state of a tool, `<toolId>:<category>` for its other values (history, presets, `ui:<slot>`), `share:<name>` for what several tools use.
-- The browser can block the storage or run out of space, and stored data can be damaged or newer than the code. Use `src/lib/safeStorage.ts` (enforced by ESLint), for lists `useStoredValue`. They keep in memory what cannot be stored and never replace data they cannot read. Save only when the user changes something, never on mount.
+- Define them in `src/lib/storageKeys.ts` with the prefix **`yowu-devtools:`**, for localStorage and sessionStorage: `common:<name>` for settings, `<toolId>:state` for the state of a tool, `<toolId>:remember-key` for the choice to store its key, `<toolId>:<category>` for its other values (history, presets, `ui:<slot>`), `share:<name>` for what several tools use.
+- The browser can block the storage or run out of space, and stored data can be damaged or newer than the code. Use `src/lib/safeStorage.ts` (enforced by ESLint), for lists `useStoredValue`. They keep in memory what cannot be stored and never replace data they cannot read. Save only when the user changes something, never on mount. The one exception is `removeLegacyKey()`, which takes a secret key out of the storage.
 - `src/storedData.test.tsx` has an example of the data of every key as users have it. Add one for a new key, and convert old data instead of changing its example.
 
 ### API Burst Test and extension

@@ -4,20 +4,21 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.17.0 the code has:
+Most of this guide is a specification. As of v1.18.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page, the tools sql, properties-yaml and the first group of #63 (see "Page patterns" below). The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page and the tools of the first two groups of #63 (see "Page patterns" below). The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
-| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `FileInput`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
+| `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
 | `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
+| `KeyField`, `NumberField`, `GeneratedList`, `GenerateButton`, `onFile` of `file` | Yes, as described below | Done in #63 (v1.18.0) |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
-| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex. The other tools partly | #63, first group in v1.17.0 |
+| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0). The other tools partly | #63 |
 | Automatic checks | No | #64 |
 
 Update this table when an issue is done.
@@ -259,8 +260,9 @@ Square, `ghost`, `sm` or `md`, required `label` that becomes `aria-label` and `t
 
 - Look: `bg-surface border-control rounded-md px-3 text-sm`, placeholder in `muted`. Invalid: `border-danger-border`.
 - A placeholder shows an example. It never replaces the label. In a table of fields each field has an `aria-label` with its column.
-- Numbers: check on blur, not while typing. Do not silently replace what the user typed: show the limits.
+- Numbers: check on blur, not while typing. Do not silently replace what the user typed: show the limits. `NumberField` does this for whole numbers with `min` and `max`: a valid number applies at once, any other leaves the last valid one in use.
 - Secrets have `type="password"` with a button that shows them, and `autocomplete="off"`.
+- `KeyField` is the field for a secret key. Below it stands the switch "Remember the key in this browser", off by default, with a line that says what happens to the key. It takes `keyMemory` of `useToolState`, which needs `keyField`. `isMultiline` also takes PEM text; a public key is not hidden. Buttons for the key, such as copy, go into `actions`.
 - A help icon next to a label is a `HelpTip` (`help` of `Field`, `RadioGroup` and `CheckboxWithLabel`): a button of 24px, because an `IconButton` would make the row of the label higher. It opens the explanation also by click and stands outside the `<label>`. Information needed to use a field is a visible hint, not a tooltip.
 
 ### Select
@@ -290,7 +292,7 @@ Switch between views of the same result (body and headers, summary and details).
 
 Label in the header, connected with the editor. Copy and download in the header of the result. Tab must be able to leave the editor: Escape, then Tab. The state is shown by an icon and text, not only by the colour of the border. Size changes by drag also work with arrow keys.
 
-- `file` of `EditorPanel` adds the button "Choose File" to the header, with accepted types and limit as `title`. The whole panel accepts a dropped file and shows an `accent` outline meanwhile. Dragged text still goes to the position of the pointer. The logic is in `useFileLoader`; `FileInput` with its drop area is only for the studios and for tools that #63 has not changed yet.
+- `file` of `EditorPanel` adds the button "Choose File" to the header, with accepted types and limit as `title`. The whole panel accepts a dropped file and shows an `accent` outline meanwhile. Dragged text still goes to the position of the pointer. The logic is in `useFileLoader`. With `onFile` instead of `onLoad` the tool gets the file itself, of any type: hash then shows it in a panel of the same height, with buttons to change and remove it.
 - `download` of `ResultPanel` adds the download button.
 - Text in a highlighted range uses `foreground`.
 
@@ -350,7 +352,8 @@ Order for all tools: `ToolHeader`, work area, `ToolInfoSection` with help. The t
 | Studio | image-studio, video-studio | Steps in the right panel, each a `Disclosure` with a `Switch` | "Export" at the bottom of the panel, always visible | Preview on the left. Progress and cancel at the export button |
 
 - The input is empty at the start and offers "Example" where a format is expected.
-- From `xl` the Wide converter (yaml) has the input with its `ActionBar` in the left column and the result in the right one. The result column has one height for all states: `ErrorBanner` (`shrink-0`) above the panel (`min-h-24 flex-1`).
+- A generator has `GenerateButton` (primary, also Ctrl+Enter) and shows its values with `GeneratedList`: one row per value with a copy button and an optional `Badge`, "Copy All" in the header. The list scrolls inside.
+- From `xl` the Wide converters (yaml, properties-yaml, sql) have the input with its `ActionBar` in the left column and the result in the right one. The result column has one height for all states: `ErrorBanner` (`shrink-0`) above the panel (`min-h-24 flex-1`).
 - The file selection is a button in the header of the input, and the whole input accepts a dropped file. A large drop area is only for the studio.
 - Shortcuts are listed in tooltips and in the help. They never are the only way.
 - Links to other tools ("Open in ...") are `secondary` buttons in the header of the result.
