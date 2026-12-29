@@ -1,5 +1,5 @@
 import { APP_VERSION, SUPPORTED_LOCALES } from '@/lib/constants';
-import { Command, Github, Keyboard } from 'lucide-react';
+import { Command, Keyboard } from 'lucide-react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
 import { getToolByPath, getToolI18nKey, tools } from '@/tools';
@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import { CommandPalette } from '@/components/common/CommandPalette';
+import { GithubIcon } from '@/components/ui/GithubIcon';
 import { PWAPrompt } from '@/components/common/PWAPrompt';
 import { Toaster } from 'sonner';
 import { ToolInfoSection } from '@/components/common/ToolInfoSection';
@@ -82,7 +83,7 @@ function HomePage() {
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
                 >
-                  <Github className="w-4 h-4" />
+                  <GithubIcon className="w-4 h-4" />
                   <span>{t('homepage.viewOnGithub')}</span>
                 </a>
                 <a

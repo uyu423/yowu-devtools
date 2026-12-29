@@ -167,7 +167,8 @@ export async function getFFmpeg(
     ffmpegInstance = null;
 
     throw new Error(
-      `Failed to load FFmpeg: ${error instanceof Error ? error.message : 'Unknown error'}`
+      `Failed to load FFmpeg: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      { cause: error }
     );
   }
 }
@@ -242,7 +243,7 @@ export async function exec(ffmpeg: FFmpeg, args: string[]): Promise<number> {
     return exitCode;
   } catch (error) {
     if (isCancelled || (error instanceof Error && error.name === 'AbortError')) {
-      throw new Error('Operation cancelled');
+      throw new Error('Operation cancelled', { cause: error });
     }
     throw error;
   } finally {

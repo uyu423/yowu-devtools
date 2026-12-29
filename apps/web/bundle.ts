@@ -2,7 +2,7 @@
 // No Node APIs and no `@/` alias here: vite.config.ts and the tests both load it.
 import { SUPPORTED_LOCALES, type LocaleCode } from './src/lib/constants';
 
-/** The part of Rollup's module information that is used here */
+/** The part of Rolldown's module information that is used here */
 export interface ModuleInfo {
   isEntry: boolean;
   importedIds: readonly string[];
@@ -25,11 +25,12 @@ function reach(id: string, next: (id: string) => readonly string[]) {
 }
 
 /**
- * For Rollup's `manualChunks`. Rollup makes a file for each combination of
- * tools that use a module, which gave more than 20 files for one tool, most of
- * them smaller than 1 kB. So there is one file for the app shell and two for
+ * For Rolldown's `codeSplitting`. The bundler makes a file for each combination
+ * of tools that use a module, which gave more than 20 files for one tool, most
+ * of them smaller than 1 kB. So there is one file for the app shell and two for
  * the tools together: the code editor, which not every tool has, and everything
- * else they share.
+ * else they share. The editor imports the shared file and both import the
+ * shell, never the other way round.
  */
 export function groupSharedModules(
   id: string,
@@ -49,7 +50,7 @@ export function groupSharedModules(
     : 'tool-shared';
 }
 
-/** The part of Rollup's output that is used here */
+/** The part of Rolldown's output that is used here */
 export interface Chunk {
   fileName: string;
   isEntry: boolean;

@@ -4,6 +4,13 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.12.2 (December 2026) - Updated Build Tools and Icons
+
+- 🔧 The app is built with Vite 8. Tools, offline use and supported browsers stay the same
+- 🔧 The icons come from Lucide 1, which redrew some of them, for example help, key, link and send
+
+---
+
 ## v1.12.1 (December 2026) - Large Documents in JSON Viewer, Exact Numbers in API Tools
 
 ### JSON Viewer

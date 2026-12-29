@@ -24,16 +24,16 @@
     "@yowu-devtools/shared": "workspace:*"
   },
   "devDependencies": {
-    "@crxjs/vite-plugin": "^2.7.1",
-    "@eslint/js": "^9.39.5",
-    "@types/chrome": "^0.0.287",
-    "@vitest/coverage-v8": "4.1.12",
-    "eslint": "^9.39.5",
-    "globals": "^16.5.0",
-    "jsdom": "^27.4.0",
+    "@crxjs/vite-plugin": "^3.0.0",
+    "@eslint/js": "^10.0.1",
+    "@types/chrome": "^0.3.10",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
     "typescript": "~5.8.3",
-    "typescript-eslint": "^8.77.0",
-    "vite": "^6.4.6",
-    "vitest": "^4.1.12"
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

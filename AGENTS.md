@@ -39,7 +39,7 @@ AI Agents and humans must follow it before and during any change.
 ## 3) Build, Test, and Development Commands
 
 ### Install
-- `pnpm install` (Node **20+ recommended**)
+- `pnpm install` (Node **24.15 or a later 24.x**, as in `.nvmrc`; the tests need it for jsdom)
 
 ### Dev
 - `pnpm dev` (all)
