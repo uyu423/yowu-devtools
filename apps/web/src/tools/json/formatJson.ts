@@ -19,7 +19,7 @@ export interface FormattedJson {
 const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i;
 
 /** Digits and exponent without the sign, the same for 1.50e3 and 1500 */
-function normalizeNumber(text: string): string {
+export function normalizeNumber(text: string): string {
   const [mantissa, exponent = '0'] = text.replace(/^-/, '').split(/e/i);
   const [integer, fraction = ''] = mantissa.split('.');
   const digits = (integer + fraction).replace(/^0+/, '');
@@ -98,30 +98,45 @@ function sortJsonKeys(value: unknown): unknown {
   );
 }
 
+/** Random, so that no document contains it */
+export const createNumberPrefix = () => `number-${Math.random().toString(36).slice(2)}:`;
+
+/** Turns the marked strings in JSON text back into numbers */
+export const unmarkNumbers = (json: string, prefix: string) =>
+  json.replace(new RegExp(`"${prefix}([^"]+)"`, 'g'), '$1');
+
 /**
- * Parses and formats a document without changing the value of any number. JSON.rawJSON and
- * the source text in revivers would do the same, but only in recent browsers, and a reviver
- * makes parsing large documents several times slower.
+ * Parses a document without changing the value of any number. JSON.rawJSON and the source
+ * text in revivers would do the same, but only in recent browsers, and a reviver makes
+ * parsing large documents several times slower.
+ *
+ * @throws SyntaxError of JSON.parse for the original text
+ */
+export function parseExactJson(
+  input: string
+): Pick<FormattedJson, 'data' | 'exactNumberPrefix'> {
+  // Always first: with a string instead of a number, {1e400:0} would be valid
+  const data: unknown = JSON.parse(input);
+  const prefix = createNumberPrefix();
+  const marked = markExactNumbers(input, prefix);
+  return marked === null ? { data } : { data: JSON.parse(marked), exactNumberPrefix: prefix };
+}
+
+/**
+ * Formats a document without changing the value of any number.
  *
  * @throws SyntaxError of JSON.parse for the original text
  */
 export function formatJson({ input, indent, sortKeys }: JsonFormatRequest): FormattedJson {
-  // Always first: with a string instead of a number, {1e400:0} would be valid
-  const parsed: unknown = JSON.parse(input);
-  // Random, so that no document contains it
-  const prefix = `number-${Math.random().toString(36).slice(2)}:`;
-  const marked = markExactNumbers(input, prefix);
-  const source: unknown = marked === null ? parsed : JSON.parse(marked);
+  const { data: source, exactNumberPrefix } = parseExactJson(input);
   const data = sortKeys ? sortJsonKeys(source) : source;
   const formatted = JSON.stringify(data, null, indent);
   const minified = JSON.stringify(data);
-  if (marked === null) return { data, formatted, minified };
-
-  const marks = new RegExp(`"${prefix}([^"]+)"`, 'g');
+  if (exactNumberPrefix === undefined) return { data, formatted, minified };
   return {
     data,
-    formatted: formatted.replace(marks, '$1'),
-    minified: minified.replace(marks, '$1'),
-    exactNumberPrefix: prefix,
+    formatted: unmarkNumbers(formatted, exactNumberPrefix),
+    minified: unmarkNumbers(minified, exactNumberPrefix),
+    exactNumberPrefix,
   };
 }
