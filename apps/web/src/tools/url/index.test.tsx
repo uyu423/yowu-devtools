@@ -33,7 +33,7 @@ const swapButton = () =>
 
 it('renders the tool inside the app providers', () => {
   renderApp(<urlTool.Component />, '/url/');
-  expect(screen.getByText('URL Encode/Decode')).toBeTruthy();
+  expect(screen.getByText('URL Encoder & Decoder')).toBeTruthy();
 });
 
 describe('encoding', () => {

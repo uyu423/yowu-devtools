@@ -280,7 +280,6 @@ export const koKR = {
     removeFromFavorites: '즐겨찾기에서 제거',
   },
   homepage: {
-    title: "Yowu's DevTools",
     heroDescription:
       '데이터를 로컬에서 안전하게 처리하고 싶은 개발자를 위한 프라이버시 우선 도구 모음입니다. 입력한 내용은 브라우저에서 처리되며 저희 서버로 전송되지 않습니다. 오픈 소스로 검증 가능하며, JSON 뷰어, API 테스터, cURL 파서, 정규식 테스터, 해시 생성기 등 18개 이상의 도구를 제공합니다. 빠르고 안전하며 신뢰할 수 있습니다.',
     whyItExists: '왜 만들었나요?',
@@ -309,7 +308,6 @@ export const koKR = {
   },
   tool: {
     json: {
-      title: 'JSON Pretty Viewer',
       description: '트리 뷰와 구문 강조로 JSON을 포맷, 검증, 탐색합니다.',
       inputTitle: 'JSON 입력',
       inputPlaceholder: '{"key": "value"}',
@@ -338,7 +336,6 @@ export const koKR = {
       treeDepthTooltip: '트리 뷰에서 자동으로 펼쳐지는 중첩 레벨을 제어합니다.',
     },
     url: {
-      title: 'URL Encode/Decode',
       description:
         '특수 문자를 인코딩하거나 퍼센트 인코딩된 URL을 즉시 디코딩합니다.',
       inputPlaceholder: '내용을 입력하거나 붙여넣으세요...',
@@ -350,7 +347,6 @@ export const koKR = {
       decodingFailed: 'Decode 실패',
     },
     base64: {
-      title: 'Base64 Converter',
       description:
         '텍스트를 Base64로 인코딩하거나, UTF-8 및 URL-safe 지원으로 디코딩합니다.',
       textInput: '텍스트 입력',
@@ -367,7 +363,6 @@ export const koKR = {
         '이 데이터는 올바른 UTF-8 텍스트가 아닙니다. 읽을 수 없는 바이트는 \uFFFD로 표시됩니다.',
     },
     time: {
-      title: 'Epoch / ISO Converter',
       description:
         'Unix 타임스탬프와 ISO 8601 날짜를 타임존 지원으로 변환합니다.',
       epochTimestamp: 'Epoch Timestamp',
@@ -412,7 +407,6 @@ export const koKR = {
       utcTooltip: 'UTC (협정 세계시) 기준으로 표시합니다.',
     },
     yaml: {
-      title: 'YAML ↔ JSON',
       description: 'YAML과 JSON 형식 간 양방향 변환 및 구문 검증을 수행합니다.',
       yamlInput: 'YAML 입력',
       jsonInput: 'JSON 입력',
@@ -425,7 +419,6 @@ export const koKR = {
       indentTooltip: '변환된 출력의 들여쓰기 너비를 조정합니다.',
     },
     diff: {
-      title: 'Text Diff',
       description:
         '두 텍스트를 나란히 비교하고 추가, 삭제, 변경 사항을 강조합니다.',
       original: 'Original',
@@ -453,7 +446,6 @@ export const koKR = {
       expandCollapsed: '숨겨진 {n}줄 펼치기',
     },
     cron: {
-      title: 'Cron Parser',
       description:
         'Cron 표현식을 파싱하고, 일반 언어로 설명하며, 다음 실행 시간을 미리 봅니다.',
       cronExpression: 'Cron 표현식',
@@ -554,7 +546,6 @@ export const koKR = {
       copiedNextRuns: '다음 실행 시간이 복사되었습니다.',
     },
     hash: {
-      title: 'Hash Generator',
       description: '텍스트 또는 파일의 Hash 값과 HMAC 서명을 계산합니다',
       modeHash: 'Hash',
       modeHmac: 'HMAC',
@@ -627,7 +618,6 @@ export const koKR = {
       failedToCalculateFileHash: '파일 Hash 계산 실패',
     },
     uuid: {
-      title: 'UUID Generator',
       description: 'UUID v4, UUID v7, ULID 식별자를 생성합니다',
       type: '유형',
       count: '개수',
@@ -656,7 +646,6 @@ export const koKR = {
       resultPlaceholder: '생성된 ID가 여기에 표시됩니다',
     },
     password: {
-      title: 'Password Generator',
       description:
         '사용자 지정 길이와 문자 규칙으로 암호학적으로 안전한 비밀번호를 생성합니다.',
       length: '길이',
@@ -696,7 +685,6 @@ export const koKR = {
       countTooltip: '한 번에 생성할 비밀번호 개수 (1-20).',
     },
     urlParser: {
-      title: 'URL Parser',
       description:
         'URL을 프로토콜, 호스트, 경로, 쿼리 파라미터, 프래그먼트로 분해합니다.',
       inputPlaceholder:
@@ -730,7 +718,6 @@ export const koKR = {
       copiedParameter: '"{key}" 파라미터가 복사되었습니다.',
     },
     regex: {
-      title: 'Regex Tester',
       description:
         '실시간 매치 하이라이트, 그룹 캡처, 치환 미리보기로 정규식 패턴을 테스트합니다.',
       pattern: '패턴',
@@ -978,7 +965,6 @@ export const koKR = {
         '\\P{Letter}는 문자가 아닌 모든 문자를 매칭',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
       description:
         'JWT를 디코딩하여 헤더, 페이로드, 만료 시간을 확인하고 서명을 검증합니다.',
       jwtToken: 'JWT Token',
@@ -1046,7 +1032,6 @@ export const koKR = {
       raw: 'Raw',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
       description:
         '사용자 지정 헤더, 페이로드, HMAC 알고리즘으로 서명된 JWT를 생성합니다.',
       headerJson: 'Header (JSON)',
@@ -1075,7 +1060,6 @@ export const koKR = {
         '지원하지 않는 알고리즘: {alg}. HS256, HS384, HS512, none만 지원됩니다.',
     },
     stringLength: {
-      title: 'String Length',
       description: '텍스트의 문자 수, 단어 수, 줄 수, 바이트 수를 계산합니다.',
       inputPlaceholder: '텍스트를 입력하거나 붙여넣으세요...',
       statistics: '통계',
@@ -1099,7 +1083,6 @@ export const koKR = {
       loadButton: '로드',
     },
     curl: {
-      title: 'cURL Parser',
       description:
         'cURL 명령어를 메서드, URL, 헤더, 쿠키, 바디 구성요소로 파싱합니다.',
       pasteHint: 'cURL 명령어 붙여넣기',
@@ -1164,7 +1147,6 @@ export const koKR = {
       openInJsonViewer: 'JSON Viewer에서 열기',
     },
     apiTester: {
-      title: 'API Tester',
       description:
         '헤더, 바디로 HTTP 요청을 빌드하고 확장 프로그램으로 CORS를 우회합니다.',
       urlPlaceholder: 'URL 입력 또는 cURL 명령어 붙여넣기',
@@ -1284,7 +1266,6 @@ export const koKR = {
       hideErrorDetails: '상세 숨기기',
     },
     apiDiff: {
-      title: 'API Response Diff',
       description:
         '두 API 엔드포인트를 동시에 호출하고 JSON 응답 차이를 강조 표시합니다.',
       domains: '도메인',
@@ -1387,7 +1368,6 @@ export const koKR = {
       },
     },
     imageStudio: {
-      title: 'Image Studio',
       description:
         '이미지를 자르고, 크기 조정, 회전, 변환합니다. 모든 처리는 브라우저에서 이루어집니다.',
       pipeline: '파이프라인',
@@ -1467,7 +1447,6 @@ export const koKR = {
       },
     },
     videoStudio: {
-      title: 'Video Studio',
       description:
         '비디오를 자르고, 잘라내고, 크기 조정, 변환합니다. 모든 처리는 브라우저에서 이루어집니다.',
       pipeline: '파이프라인',
@@ -1602,7 +1581,6 @@ export const koKR = {
       },
     },
     apiBurstTest: {
-      title: 'API Burst Test',
       description: '간단한 브라우저 기반 부하 테스트 도구',
       run: '실행',
       stop: '중지',

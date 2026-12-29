@@ -277,7 +277,6 @@ export const zhCN = {
     removeFromFavorites: '从收藏夹移除',
   },
   homepage: {
-    title: "Yowu's DevTools",
     heroDescription:
       '为希望将数据保留在本地的开发者打造的隐私优先工具箱。您输入的内容在浏览器中处理，不会发送到我们的服务器。开源可审计，提供18+工具，包括JSON查看器、API测试器、cURL解析器、正则表达式测试器、哈希生成器等。快速、安全、可信。',
     whyItExists: '为什么创建这个',
@@ -305,7 +304,6 @@ export const zhCN = {
   },
   tool: {
     json: {
-      title: 'JSON Pretty Viewer',
       description: '使用树形视图和语法高亮来格式化、验证和导航JSON。',
       inputTitle: 'JSON输入',
       inputPlaceholder: '{"key": "value"}',
@@ -334,7 +332,6 @@ export const zhCN = {
       treeDepthTooltip: '控制树形视图中自动展开的嵌套级别。',
     },
     url: {
-      title: 'URL Encode/Decode',
       description: '编码特殊字符或即时解码百分比编码的URL。',
       inputPlaceholder: '输入或粘贴内容...',
       resultPlaceholder: '结果将显示在这里...',
@@ -345,7 +342,6 @@ export const zhCN = {
       decodingFailed: 'Decode失败',
     },
     base64: {
-      title: 'Base64 Converter',
       description:
         '将文本编码为Base64或解码Base64字符串，支持UTF-8和URL安全格式。',
       textInput: '文本输入',
@@ -361,7 +357,6 @@ export const zhCN = {
         '此数据不是有效的 UTF-8 文本。无法读取的字节显示为 \uFFFD。',
     },
     time: {
-      title: 'Epoch / ISO Converter',
       description: '支持时区转换Unix时间戳和ISO 8601日期。',
       epochTimestamp: 'Epoch Timestamp',
       epochPlaceholder: '例如：1704067200000',
@@ -403,7 +398,6 @@ export const zhCN = {
       utcTooltip: '相对于UTC（协调世界时）显示。',
     },
     yaml: {
-      title: 'YAML ↔ JSON',
       description: '双向转换YAML和JSON格式，支持语法验证。',
       yamlInput: 'YAML输入',
       jsonInput: 'JSON输入',
@@ -416,7 +410,6 @@ export const zhCN = {
       indentTooltip: '调整转换输出的缩进宽度。',
     },
     diff: {
-      title: 'Text Diff',
       description: '并排比较两段文本，高亮显示添加、删除和更改。',
       original: 'Original',
       modified: 'Modified',
@@ -443,7 +436,6 @@ export const zhCN = {
       expandCollapsed: '展开隐藏的{n}行',
     },
     cron: {
-      title: 'Cron Parser',
       description: '解析Cron表达式，用通俗语言解释，并预览下次执行时间。',
       cronExpression: 'Cron表达式',
       humanReadable: '易读说明',
@@ -538,7 +530,6 @@ export const zhCN = {
       copiedNextRuns: '下次执行时间已复制。',
     },
     hash: {
-      title: 'Hash Generator',
       description: '计算文本或文件的Hash值和HMAC签名',
       modeHash: 'Hash',
       modeHmac: 'HMAC',
@@ -604,7 +595,6 @@ export const zhCN = {
       failedToCalculateFileHash: '文件Hash计算失败',
     },
     uuid: {
-      title: 'UUID Generator',
       description: '生成UUID v4、UUID v7和ULID标识符',
       type: '类型',
       count: '数量',
@@ -631,7 +621,6 @@ export const zhCN = {
       resultPlaceholder: '生成的ID将显示在此处',
     },
     password: {
-      title: 'Password Generator',
       description: '使用可自定义选项生成安全密码',
       length: '长度',
       characterTypes: '字符类型',
@@ -668,7 +657,6 @@ export const zhCN = {
       countTooltip: '一次生成的密码数量（1-20）。',
     },
     urlParser: {
-      title: 'URL Parser',
       description:
         '解析并可视化URL组件，包括Protocol、Host、Path、Fragment和Query参数。',
       inputPlaceholder:
@@ -701,7 +689,6 @@ export const zhCN = {
       copiedParameter: '参数"{key}"已复制。',
     },
     regex: {
-      title: 'Regex Tester',
       description: '使用匹配高亮和替换预览测试并可视化正则表达式',
       pattern: '模式',
       patternPlaceholder: '输入正则表达式模式...',
@@ -914,7 +901,6 @@ export const zhCN = {
       patternNegatedUnicodePropertyExample: '\\P{Letter}匹配任意非字母字符',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
       description: '解码JSON Web Token以查看Header、Payload和Signature。',
       jwtToken: 'JWT Token',
       jwtTokenTooltip:
@@ -976,7 +962,6 @@ export const zhCN = {
       raw: 'Raw',
     },
     stringLength: {
-      title: 'String Length',
       description: '计算文本的字符、单词、行和字节数。',
       inputPlaceholder: '输入文本或拖放文件...',
       characters: '字符数',
@@ -1000,7 +985,6 @@ export const zhCN = {
       loadButton: '加载',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
       description: '从Header和Payload创建JSON Web Token。',
       headerJson: 'Header (JSON)',
       headerJsonTooltip:
@@ -1028,7 +1012,6 @@ export const zhCN = {
         '不支持的算法：{alg}。仅支持HS256、HS384、HS512、none。',
     },
     curl: {
-      title: 'cURL Parser',
       description: '解析和可视化cURL命令',
       pasteHint: '粘贴cURL命令',
       placeholder:
@@ -1092,7 +1075,6 @@ export const zhCN = {
       openInJsonViewer: '在JSON Viewer中打开',
     },
     apiTester: {
-      title: 'API Tester',
       description: '使用请求构建器测试REST API，支持CORS绕过。',
       urlPlaceholder: '输入URL或粘贴cURL命令',
       send: '发送',
@@ -1203,7 +1185,6 @@ export const zhCN = {
       hideErrorDetails: '隐藏详情',
     },
     apiDiff: {
-      title: 'API Response Diff',
       description: '比较两个域名的 API 响应',
       domains: '域名',
       domainA: '域名 A',
@@ -1305,7 +1286,6 @@ export const zhCN = {
     },
     // TODO: Translate to Chinese
     imageStudio: {
-      title: 'Image Studio',
       description: '裁剪、调整大小、旋转和转换图像。所有处理都在浏览器中进行。',
       pipeline: '处理流程',
       stepsEnabled: '步骤已启用',
@@ -1383,7 +1363,6 @@ export const zhCN = {
     },
     // TODO: Translate to Chinese
     videoStudio: {
-      title: 'Video Studio',
       description: '裁剪、剪切、调整大小和转换视频。所有处理都在浏览器中进行。',
       pipeline: '处理流程',
       stepsEnabled: '步骤已启用',
@@ -1509,7 +1488,6 @@ export const zhCN = {
       },
     },
     apiBurstTest: {
-      title: 'API Burst Test',
       description: '简单的基于浏览器的负载测试工具',
       run: '运行',
       stop: '停止',

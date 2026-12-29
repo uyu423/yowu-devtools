@@ -154,7 +154,9 @@ const command = () => (fake.exec.mock.lastCall![0] as string[]).join(' ');
 describe('loading a video', () => {
   it('starts without a video and cannot export', () => {
     open();
-    expect(screen.getByRole('heading', { name: /Video Studio/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Video Trimmer, Cropper & Converter'
+    );
     expect(button('Run & Export').disabled).toBe(true);
     expect(asksBeforeUnload()).toBe(false);
   });

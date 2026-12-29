@@ -132,6 +132,12 @@ describe('search in another language', () => {
     ['/ko-KR/', 'pretty print', 'JSON Viewer'],
     ['/ja-JP/', 'パスワード', 'Password Generator'],
     ['/es-ES/', 'contraseñas', 'Password Generator'],
+    // The name in the list and the heading of the page
+    ['/', 'time converter', 'Time Converter'],
+    ['/', 'unix timestamp converter', 'Time Converter'],
+    ['/ko-KR/', 'time converter', 'Time Converter'],
+    ['/ko-KR/', '유닉스 타임스탬프 변환기', 'Time Converter'],
+    ['/zh-CN/', 'jwt在线生成工具', 'JWT Encoder'],
   ])('on %s "%s" finds %s', async (entry, query, expected) => {
     const { user } = openPalette(entry);
     await user.type(screen.getByRole('textbox'), query);

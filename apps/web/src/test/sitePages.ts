@@ -3,10 +3,14 @@ import { SUPPORTED_LOCALES } from '@/lib/constants';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { tools } from '@/tools';
 import template from '../../index.html?raw';
-import { generateSiteFiles } from '../../site-files';
+import pageDates from '../../page-dates.json';
+import { generateSiteFiles, updatePageDates } from '../../site-files';
 
 export { template };
-export const files = generateSiteFiles(template, '2026-01-02');
+export const files = generateSiteFiles(
+  template,
+  updatePageDates(pageDates, '2026-01-02')
+);
 export const locales = SUPPORTED_LOCALES.map(({ code }) => code);
 export const toolPaths = ['/', ...tools.map(({ path }) => path)];
 export const fileOf = (address: string) =>
@@ -31,7 +35,9 @@ export const fetchSiteFile = async (url: string) => {
 
 /** Texts and links in reading order, without spaces and bullets */
 export const linesOf = (root: ParentNode) =>
-  [...root.querySelectorAll('h1, h1 > span, h2, p, li, a')].map((element) => {
+  [
+    ...root.querySelectorAll('h1, h1 > span, h2, h3, p, li, a, dt, dd'),
+  ].map((element) => {
     const text = element.textContent!.replace(/[\s•]/g, '');
     return element.tagName === 'A'
       ? `${text} -> ${element.getAttribute('href')}`

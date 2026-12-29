@@ -286,7 +286,6 @@ export const esES = {
     removeFromFavorites: 'Eliminar de favoritos',
   },
   homepage: {
-    title: "Yowu's DevTools",
     heroDescription:
       'Una caja de herramientas con privacidad primero para desarrolladores que quieren mantener sus datos en sus propias máquinas. Lo que introduces se procesa en tu navegador y nunca se envía a nuestros servidores. Código abierto y auditable, con más de 18 herramientas incluyendo visor JSON, probador de API, analizador cURL, probador de regex, generador de hash y más. Rápido, seguro y confiable.',
     whyItExists: 'Por qué existe',
@@ -315,7 +314,6 @@ export const esES = {
   },
   tool: {
     json: {
-      title: 'JSON Pretty Viewer',
       description:
         'Formatea JSON instantáneamente y explora la estructura en árbol.',
       inputTitle: 'Entrada JSON',
@@ -347,7 +345,6 @@ export const esES = {
         'Controla cuántos niveles se expanden automáticamente en la vista de árbol.',
     },
     url: {
-      title: 'URL Encode/Decode',
       description:
         'Transforma parámetros de consulta o segmentos de ruta de forma segura.',
       inputPlaceholder: 'Escribe o pega contenido aquí...',
@@ -360,7 +357,6 @@ export const esES = {
       decodingFailed: 'Error al decodificar',
     },
     base64: {
-      title: 'Base64 Converter',
       description: 'Codifica o decodifica texto UTF-8, incluyendo Base64URL.',
       textInput: 'Entrada de texto',
       base64Input: 'Entrada Base64',
@@ -376,7 +372,6 @@ export const esES = {
         'Estos datos no son texto UTF-8 válido. Los bytes que no se pudieron leer se muestran como \uFFFD.',
     },
     time: {
-      title: 'Epoch / ISO Converter',
       description: 'Convierte entre timestamps Epoch y cadenas ISO8601.',
       epochTimestamp: 'Epoch Timestamp',
       epochPlaceholder: 'Ej: 1704067200000',
@@ -424,7 +419,6 @@ export const esES = {
         'Muestra las conversiones relativas a UTC (Tiempo Universal Coordinado).',
     },
     yaml: {
-      title: 'YAML ↔ JSON',
       description:
         'Convierte en ambas direcciones e inspecciona errores de análisis rápidamente.',
       yamlInput: 'Entrada YAML',
@@ -438,7 +432,6 @@ export const esES = {
       indentTooltip: 'Ajusta el ancho de sangría para la salida convertida.',
     },
     diff: {
-      title: 'Text Diff',
       description:
         'Detecta diferencias entre dos bloques de texto al instante.',
       original: 'Original',
@@ -467,7 +460,6 @@ export const esES = {
       expandCollapsed: 'Expandir {n} líneas ocultas',
     },
     cron: {
-      title: 'Cron Parser',
       description:
         'Explica expresiones cron y previsualiza las próximas ejecuciones.',
       cronExpression: 'Expresión Cron',
@@ -573,7 +565,6 @@ export const esES = {
       copiedNextRuns: 'Próximas ejecuciones copiadas.',
     },
     hash: {
-      title: 'Hash Generator',
       description: 'Calcula valores hash y firmas HMAC para texto o archivos',
       modeHash: 'Hash',
       modeHmac: 'HMAC',
@@ -649,7 +640,6 @@ export const esES = {
       failedToCalculateFileHash: 'Error al calcular hash del archivo',
     },
     uuid: {
-      title: 'UUID Generator',
       description: 'Genera identificadores UUID v4, UUID v7 y ULID',
       type: 'Tipo',
       count: 'Cantidad',
@@ -679,7 +669,6 @@ export const esES = {
       resultPlaceholder: 'Los IDs generados aparecerán aquí',
     },
     password: {
-      title: 'Password Generator',
       description: 'Genera contraseñas seguras con opciones personalizables',
       length: 'Longitud',
       characterTypes: 'Tipos de caracteres',
@@ -719,7 +708,6 @@ export const esES = {
       countTooltip: 'Número de contraseñas a generar a la vez (1-20).',
     },
     urlParser: {
-      title: 'URL Parser',
       description:
         'Analiza y visualiza componentes de URL incluyendo Protocol, Host, Path, Fragment y parámetros Query.',
       inputPlaceholder:
@@ -754,7 +742,6 @@ export const esES = {
       copiedParameter: 'Parámetro "{key}" copiado.',
     },
     regex: {
-      title: 'Regex Tester',
       description:
         'Prueba y visualiza expresiones regulares con resaltado de coincidencias y vista previa de reemplazo',
       pattern: 'Patrón',
@@ -1033,7 +1020,6 @@ export const esES = {
         '\\P{Letter} coincide con cualquier carácter no letra',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
       description:
         'Decodifica JSON Web Tokens para ver Header, Payload y Signature.',
       jwtToken: 'Token JWT',
@@ -1100,7 +1086,6 @@ export const esES = {
       raw: 'Raw',
     },
     stringLength: {
-      title: 'String Length',
       description:
         'Calcula el número de caracteres, palabras, líneas y bytes del texto.',
       inputPlaceholder: 'Ingresa texto o arrastra un archivo aquí...',
@@ -1125,7 +1110,6 @@ export const esES = {
       loadButton: 'Cargar',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
       description: 'Crea JSON Web Tokens a partir de Header y Payload.',
       headerJson: 'Header (JSON)',
       headerJsonTooltip:
@@ -1153,7 +1137,6 @@ export const esES = {
         'Algoritmo no soportado: {alg}. Solo se soportan HS256, HS384, HS512, none.',
     },
     curl: {
-      title: 'cURL Parser',
       description: 'Analizar y visualizar comandos cURL',
       pasteHint: 'Pegar comando cURL',
       placeholder:
@@ -1219,7 +1202,6 @@ export const esES = {
       openInJsonViewer: 'Abrir en JSON Viewer',
     },
     apiTester: {
-      title: 'API Tester',
       description:
         'Prueba APIs REST con constructor de solicitudes y bypass de CORS.',
       urlPlaceholder: 'Ingresa URL o pega comando cURL',
@@ -1339,7 +1321,6 @@ export const esES = {
       hideErrorDetails: 'Ocultar Detalles',
     },
     apiDiff: {
-      title: 'API Response Diff',
       description: 'Comparar respuestas de API de dos dominios',
       domains: 'Dominios',
       domainA: 'Dominio A',
@@ -1443,7 +1424,6 @@ export const esES = {
     },
     // TODO: Translate to Spanish
     imageStudio: {
-      title: 'Image Studio',
       description:
         'Recorta, redimensiona, rota y convierte imágenes. Todo el procesamiento ocurre en tu navegador.',
       pipeline: 'Pipeline',
@@ -1527,7 +1507,6 @@ export const esES = {
       },
     },
     videoStudio: {
-      title: 'Video Studio',
       description:
         'Recorta, corta, redimensiona y convierte videos. Todo el procesamiento ocurre en tu navegador.',
       pipeline: 'Pipeline',
@@ -1669,7 +1648,6 @@ export const esES = {
       },
     },
     apiBurstTest: {
-      title: 'API Burst Test',
       description: 'Herramienta simple de pruebas de carga basada en navegador',
       run: 'Ejecutar',
       stop: 'Detener',

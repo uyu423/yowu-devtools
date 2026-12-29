@@ -10,6 +10,15 @@ export interface PageSeo {
 }
 
 /**
+ * Name of a page: its h1, also used in structured data and in the app. It is
+ * the main phrase of the title for search engines, so everything after ": "
+ * and a last part in parentheses are left out:
+ * "Unix Timestamp Converter: Epoch to Date" -> "Unix Timestamp Converter".
+ */
+export const getPageName = (title: string) =>
+  title.replace(/(: .*| \([^()]*\))$/, '');
+
+/**
  * Title and description of a page.
  * @param toolKey - i18n key of the tool; anything else gets those of the home page
  */

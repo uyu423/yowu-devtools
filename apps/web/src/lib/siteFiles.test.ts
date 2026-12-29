@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import { STATIC_PAGES } from '@/i18n/staticPages';
+import { TOOL_HELP, TOOL_HELP_TITLES } from '@/i18n/toolHelp';
 import type { LocaleCode } from '@/lib/constants';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import {
@@ -16,15 +17,19 @@ import {
   toolPaths,
 } from '@/test/sitePages';
 import { getToolI18nKey, tools } from '@/tools';
+import pageDates from '../../page-dates.json';
 import {
   APP_SHELL,
   escapeHtml,
   generateSiteFiles,
   getPageUrl,
   TOOL_PAGES,
+  updatePageDates,
+  type PageDates,
 } from '../../site-files';
 
 const JSON_LD = 'script[type="application/ld+json"]';
+const toolsWithHelp = ['/json', '/time', '/jwt-encoder'];
 
 describe('page list', () => {
   it('has the tools of the app in the same order', () => {
@@ -98,6 +103,7 @@ describe('titles and descriptions', () => {
       expect(`${title} ${descriptions[0]}`, address).not.toMatch(claims);
     }
     expect(JSON.stringify(STATIC_PAGES)).not.toMatch(claims);
+    expect(JSON.stringify(TOOL_HELP)).not.toMatch(claims);
   });
 });
 
@@ -114,7 +120,14 @@ describe('language', () => {
   it('is that of the page in lang, title, description and headings', () => {
     for (const { doc, locale, path, address } of pages) {
       expect(doc.documentElement.lang).toBe(locale);
-      expect(metaContent(doc, 'property="og:locale"')).toBe(locale);
+      const all = ['en_US', 'ko_KR', 'ja_JP', 'zh_CN', 'es_ES'];
+      const own = `${locale.slice(0, 2)}_${locale.slice(3)}`;
+      expect(metaContent(doc, 'property="og:locale"')).toBe(own);
+      expect(
+        [...doc.querySelectorAll('meta[property="og:locale:alternate"]')].map(
+          (tag) => tag.getAttribute('content')
+        )
+      ).toEqual(all.filter((code) => code !== own));
       const description = metaContent(doc, 'name="description"');
       expect(written[locale](description), `${address}: ${description}`).toBe(
         true
@@ -131,7 +144,13 @@ describe('language', () => {
       ).toEqual(
         path === '/'
           ? [whyItExists, availableTools]
-          : [texts.features, texts.relatedTools]
+          : [
+              ...(toolsWithHelp.includes(path)
+                ? Object.values(TOOL_HELP_TITLES[locale])
+                : []),
+              texts.features,
+              texts.relatedTools,
+            ]
       );
     }
   });
@@ -149,6 +168,36 @@ describe('language', () => {
         .flat()
         .filter((text) => english.includes(text) && /[a-z]{2}/.test(text));
       expect(untranslated).toEqual([]);
+    }
+  });
+});
+
+describe('page names', () => {
+  const h1 = (address: string) =>
+    parse(fileOf(address)).querySelector('h1')!.textContent;
+
+  it('are the main phrase of the title in the language of the page', () => {
+    for (const { doc, address } of pages) {
+      const name = doc.querySelector('h1')!.textContent!;
+      const rest = doc.title.slice(name.length);
+      expect(doc.title.startsWith(name), address).toBe(true);
+      expect(rest, address).toMatch(/^(: .+| \(.+\))? \| Yowu's DevTools$/);
+    }
+    expect(h1('/time/')).toBe('Unix Timestamp Converter');
+    expect(h1('/ko-KR/time/')).toBe('유닉스 타임스탬프 변환기');
+    expect(h1('/ko-KR/diff/')).toBe('텍스트 비교');
+    expect(h1('/ko-KR/regex/')).toBe('정규표현식(정규식) 테스트');
+    expect(h1('/ja-JP/')).toBe('開発者向けオンラインツール集');
+    expect(h1('/zh-CN/json/')).toBe('JSON在线格式化与校验');
+    expect(h1('/es-ES/cron/')).toBe('Expresiones cron');
+  });
+
+  it('are unique in each language', () => {
+    for (const locale of locales) {
+      const names = pages
+        .filter((page) => page.locale === locale)
+        .map(({ doc }) => doc.querySelector('h1')!.textContent);
+      expect(new Set(names).size).toBe(22);
     }
   });
 });
@@ -180,15 +229,16 @@ describe('content', () => {
       const [app, breadcrumb] = [...doc.querySelectorAll(JSON_LD)].map(
         (script) => JSON.parse(script.textContent!)
       );
+      const h1 = doc.querySelector('h1')!.textContent;
       expect(app).toMatchObject({
-        name: doc.title,
+        name: h1,
         featureList: features,
         inLanguage: locale,
         url: getPageUrl(locale, path),
       });
-      expect(breadcrumb.itemListElement[1].name).toBe(
-        doc.querySelector('h1')!.textContent
-      );
+      expect(breadcrumb.itemListElement[1].name).toBe(h1);
+      expect(Object.keys(app)).not.toContain('aggregateRating');
+      expect(Object.keys(app)).not.toContain('review');
     }
   });
 
@@ -224,7 +274,9 @@ describe('escaping', () => {
     try {
       Object.assign(meta.json, { title: evil, description: evil });
       Object.assign(tool.json, { title: evil, description: evil });
-      const html = generateSiteFiles(template, '')['ko-KR/json/index.html'];
+      const html = generateSiteFiles(template, pageDates)[
+        'ko-KR/json/index.html'
+      ];
       const doc = parse(html);
       expect(doc.querySelector('img')).toBeNull();
       expect(html).not.toContain('<script>alert');
@@ -242,9 +294,9 @@ describe('escaping', () => {
 
   it('stops the build when index.html has no place for the content', () => {
     for (const part of [/<title>.*<\/title>/, '<div id="root"></div>']) {
-      expect(() => generateSiteFiles(template.replace(part, ''), '')).toThrow(
-        'exactly once'
-      );
+      expect(() =>
+        generateSiteFiles(template.replace(part, ''), pageDates)
+      ).toThrow('exactly once');
     }
   });
 });
@@ -285,9 +337,11 @@ describe('addresses for search engines', () => {
     expect([...entries.keys()].sort()).toEqual(
       pages.map(({ address }) => address).sort()
     );
-    for (const url of entries.values()) {
+    for (const [address, url] of entries) {
       expect(url.getElementsByTagName('xhtml:link')).toHaveLength(6);
-      expect(url.querySelector('lastmod')!.textContent).toBe('2026-01-02');
+      expect(url.querySelector('lastmod')!.textContent, address).toBe(
+        (pageDates as PageDates)[address].slice(0, 10)
+      );
     }
     expect(
       ['/', '/ko-KR/', '/json/', '/ko-KR/json/'].map(
@@ -311,6 +365,40 @@ describe('addresses for search engines', () => {
       location: { pathname, search: '?a=1', hash: '#d=x', replace },
     });
     expect(replace).toHaveBeenCalledExactlyOnceWith(target);
+  });
+});
+
+describe('dates in the sitemap', () => {
+  const changed = (dates: PageDates) =>
+    Object.keys(dates).filter((address) => dates[address].startsWith('2030'));
+
+  it('are up to date (if not, run "pnpm build" and commit page-dates.json)', () => {
+    expect(changed(updatePageDates(pageDates, '2030-01-01'))).toEqual([]);
+    expect(Object.keys(pageDates).sort()).toEqual(
+      pages.map(({ address }) => address).sort()
+    );
+    for (const entry of Object.values(pageDates)) {
+      expect(entry).toMatch(/^20\d\d-[01]\d-[0-3]\d [\da-f]{8}$/);
+    }
+  });
+
+  it('change only for the pages that show the changed text', () => {
+    const text = I18N['ko-KR'].tool.curl;
+    const { description } = text;
+    try {
+      Object.assign(text, { description: 'Something else' });
+      // cURL Parser, the home page and the pages that list it as related
+      expect(changed(updatePageDates(pageDates, '2030-01-01')).sort()).toEqual([
+        '/ko-KR/',
+        '/ko-KR/api-burst-test/',
+        '/ko-KR/api-tester/',
+        '/ko-KR/curl/',
+        '/ko-KR/url-parser/',
+        '/ko-KR/url/',
+      ]);
+    } finally {
+      Object.assign(text, { description });
+    }
   });
 });
 
@@ -383,7 +471,11 @@ it('has one small file per tool and language for the running app', () => {
       .sort()
   );
   for (const name of names) {
-    expect(new Blob([files[name]]).size, name).toBeLessThan(2500);
+    const hasHelp = toolsWithHelp.some((path) => name.endsWith(`${path}.json`));
+    expect('help' in JSON.parse(files[name]), name).toBe(hasHelp);
+    expect(new Blob([files[name]]).size, name).toBeLessThan(
+      hasHelp ? 6000 : 2500
+    );
   }
 });
 

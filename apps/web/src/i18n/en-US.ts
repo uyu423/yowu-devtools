@@ -279,7 +279,6 @@ export const enUS = {
     removeFromFavorites: 'Remove from favorites',
   },
   homepage: {
-    title: "Yowu's DevTools",
     heroDescription:
       'A privacy-first toolbox for developers who want to keep their data on their own machines. Your input is processed in your browser and never sent to our servers. Open source and auditable, with 18+ tools including JSON viewer, API tester, cURL parser, regex tester, hash generator, and more. Fast, secure, and trustworthy.',
     whyItExists: 'Why it exists',
@@ -308,7 +307,6 @@ export const enUS = {
   },
   tool: {
     json: {
-      title: 'JSON Pretty Viewer',
       description:
         'Format, validate, and navigate JSON with tree view and syntax highlighting.',
       inputTitle: 'Input JSON',
@@ -340,7 +338,6 @@ export const enUS = {
         'Control how many nesting levels automatically expand in the tree view.',
     },
     url: {
-      title: 'URL Encode/Decode',
       description:
         'Encode special characters and decode percent-encoded URLs instantly.',
       inputPlaceholder: 'Type or paste content here...',
@@ -353,7 +350,6 @@ export const enUS = {
       decodingFailed: 'Decoding failed',
     },
     base64: {
-      title: 'Base64 Converter',
       description:
         'Encode text to Base64 or decode Base64 strings with UTF-8 and URL-safe support.',
       textInput: 'Text Input',
@@ -370,7 +366,6 @@ export const enUS = {
         'This data is not valid UTF-8 text. Bytes that could not be read are shown as \uFFFD.',
     },
     time: {
-      title: 'Epoch / ISO Converter',
       description:
         'Convert between Unix timestamps and ISO 8601 dates with timezone support.',
       epochTimestamp: 'Epoch Timestamp',
@@ -418,7 +413,6 @@ export const enUS = {
         'Display conversions relative to UTC (Coordinated Universal Time).',
     },
     yaml: {
-      title: 'YAML ↔ JSON',
       description:
         'Convert between YAML and JSON formats bidirectionally with syntax validation.',
       yamlInput: 'YAML Input',
@@ -432,7 +426,6 @@ export const enUS = {
       indentTooltip: 'Adjust the indentation width for converted output.',
     },
     diff: {
-      title: 'Text Diff',
       description:
         'Compare two texts side-by-side and highlight additions, deletions, and changes.',
       original: 'Original',
@@ -461,7 +454,6 @@ export const enUS = {
       expandCollapsed: 'Expand {n} hidden lines',
     },
     cron: {
-      title: 'Cron Parser',
       description:
         'Parse cron expressions, explain schedules in plain English, and preview next runs.',
       cronExpression: 'Cron Expression',
@@ -563,7 +555,6 @@ export const enUS = {
       copiedNextRuns: 'Next runs copied.',
     },
     hash: {
-      title: 'Hash Generator',
       description:
         'Calculate hash values and HMAC signatures for text or files',
       modeHash: 'Hash',
@@ -639,7 +630,6 @@ export const enUS = {
       failedToCalculateFileHash: 'Failed to calculate file hash',
     },
     uuid: {
-      title: 'UUID Generator',
       description: 'Generate UUID v4, UUID v7, and ULID identifiers',
       type: 'Type',
       count: 'Count',
@@ -669,7 +659,6 @@ export const enUS = {
       resultPlaceholder: 'Generated ID will appear here',
     },
     password: {
-      title: 'Password Generator',
       description:
         'Generate cryptographically secure passwords with custom length and character rules.',
       length: 'Length',
@@ -710,7 +699,6 @@ export const enUS = {
       countTooltip: 'Number of passwords to generate at once (1-20).',
     },
     urlParser: {
-      title: 'URL Parser',
       description:
         'Break down URLs into protocol, host, path, query parameters, and fragment.',
       inputPlaceholder:
@@ -744,7 +732,6 @@ export const enUS = {
       copiedParameter: 'Parameter "{key}" copied.',
     },
     regex: {
-      title: 'Regex Tester',
       description:
         'Test regex patterns with live match highlighting, group capture, and replacements.',
       pattern: 'Pattern',
@@ -1009,7 +996,6 @@ export const enUS = {
         '\\P{Letter} matches any non-letter character',
     },
     jwtDecoder: {
-      title: 'JWT Decoder',
       description:
         'Decode JWTs to inspect header, payload, expiration, and verify signatures.',
       jwtToken: 'JWT Token',
@@ -1076,7 +1062,6 @@ export const enUS = {
       raw: 'Raw',
     },
     jwtEncoder: {
-      title: 'JWT Encoder',
       description:
         'Create signed JWTs with custom header, payload, and HMAC algorithms.',
       headerJson: 'Header (JSON)',
@@ -1105,7 +1090,6 @@ export const enUS = {
         'Unsupported algorithm: {alg}. Only HS256, HS384, HS512, none are supported.',
     },
     stringLength: {
-      title: 'String Length',
       description: 'Count characters, words, lines, and bytes in your text.',
       inputPlaceholder: 'Enter or paste text here...',
       statistics: 'Statistics',
@@ -1129,7 +1113,6 @@ export const enUS = {
       loadButton: 'Load',
     },
     curl: {
-      title: 'cURL Parser',
       description:
         'Parse cURL commands into method, URL, headers, cookies, and body components.',
       pasteHint: 'Paste cURL command',
@@ -1195,7 +1178,6 @@ export const enUS = {
       openInJsonViewer: 'Open in JSON Viewer',
     },
     apiTester: {
-      title: 'API Tester',
       description:
         'Build and send HTTP requests with headers, body, and CORS bypass via extension.',
       urlPlaceholder: 'Enter URL or paste cURL command',
@@ -1316,7 +1298,6 @@ export const enUS = {
       hideErrorDetails: 'Hide Details',
     },
     apiDiff: {
-      title: 'API Response Diff',
       description:
         'Call two API endpoints simultaneously and highlight JSON response differences.',
       domains: 'Domains',
@@ -1419,7 +1400,6 @@ export const enUS = {
       },
     },
     imageStudio: {
-      title: 'Image Studio',
       description:
         'Crop, resize, rotate, and convert images. All processing happens in your browser.',
       pipeline: 'Pipeline',
@@ -1500,7 +1480,6 @@ export const enUS = {
       },
     },
     videoStudio: {
-      title: 'Video Studio',
       description:
         'Trim, cut, crop, resize, and convert videos. All processing happens in your browser.',
       pipeline: 'Pipeline',
@@ -1637,7 +1616,6 @@ export const enUS = {
       },
     },
     apiBurstTest: {
-      title: 'API Burst Test',
       description: 'Simple browser-based load testing for quick API checks',
       // Controls
       run: 'Run',

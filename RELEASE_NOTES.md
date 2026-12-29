@@ -4,6 +4,21 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.10.0 (December 2026) - Help Below Three Tools, Headings in Five Languages
+
+### Time Converter / JSON Viewer / JWT Encoder
+
+- ✨ Help below the tool explains what it does, how to use it and common questions, with examples to compare. It is available in all five languages, also offline
+
+### App
+
+- 🌐 The main heading of every page is in the chosen language and says the same as the page title
+- 🔧 The command palette finds a tool by its short name and by the heading of its page
+- 🔧 Long headings wrap on narrow screens
+- 🔧 Search engines and link previews get the language, the name of the tool and the date of the last change of each page
+
+---
+
 ## v1.9.1 (December 2026) - Current Signature Results, Complete Split Layouts
 
 - 🐛 **JWT Decoder**: a signature result is only shown for the current token and key. A check that finished late could appear for a newer token or key

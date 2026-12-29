@@ -118,11 +118,13 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
       let maxScore = 0;
       let matchType: 'title' | 'keyword' | 'description' = 'title';
 
-      // Match title, in English and in the displayed language
+      // Match the short name and the heading of the page. Scattered letters
+      // occur in any longer text, so the latter must contain the query.
       const i18nKey = `tool.${getToolI18nKey(tool)}`;
+      const heading = t(`${i18nKey}.title`).toLowerCase();
       const titleScore = Math.max(
         fuzzyMatch(queryLower, tool.title),
-        fuzzyMatch(queryLower, t(`${i18nKey}.title`))
+        heading.includes(queryLower) ? fuzzyMatch(queryLower, heading) : 0
       );
       if (titleScore > maxScore) {
         maxScore = titleScore;
@@ -140,8 +142,7 @@ const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
         }
       }
 
-      // Match description, in English and in the displayed language. Scattered
-      // letters occur in any longer text, so the latter must contain the query.
+      // Match description, in English and in the displayed language
       const shown = t(`${i18nKey}.description`).toLowerCase();
       const descScore = Math.max(
         fuzzyMatch(queryLower, tool.description),
