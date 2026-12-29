@@ -90,6 +90,14 @@ export const jaJP = {
     unableToShare: '共有できません。',
     sharedUrlInvalid: '共有URLが無効です。デフォルト状態に戻します。',
     unableToCopy: 'クリップボードにコピーできません。',
+    // Loading parts of the app
+    toolLoadFailed: 'ツールを読み込めませんでした。',
+    toolLoadFailedHint:
+      '接続を確認して、もう一度お試しください。解決しない場合は、ページを再読み込みしてください。',
+    languageLoadFailed:
+      '言語を読み込めませんでした。接続を確認して、もう一度お試しください。解決しない場合は、作業内容を保存してからページを再読み込みしてください。',
+    tryAgain: 'もう一度試す',
+    reloadPage: 'ページを再読み込み',
     // Pipeline/Processing
     enable: '有効',
     disable: '無効',

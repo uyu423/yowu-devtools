@@ -5,15 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { enUS, esES, koKR } from '@/i18n';
 import { LOCALE_STORAGE_KEY } from '@/lib/constants';
+import '@/test/loadTexts';
 import { useI18n } from '../useI18nHooks';
 
-// Incomplete translations: Japanese lacks almost everything, Chinese is missing
-vi.mock('@/i18n', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/i18n')>();
-  return {
-    ...original,
-    I18N: { ...original.I18N, 'ja-JP': { common: {} }, 'zh-CN': undefined },
-  };
+// Incomplete translation. A missing language is in languageLoading.test.tsx
+vi.mock('@/i18n/ja-JP', async (importOriginal) => {
+  const { jaJP } = await importOriginal<typeof import('@/i18n/ja-JP')>();
+  return { jaJP: { ...jaJP, common: {} } };
 });
 
 function setup(entry: InitialEntry) {
@@ -41,7 +39,7 @@ describe('locale', () => {
     choose('es-ES');
     const { current } = setup('/ko-KR/json/');
     expect(current.locale).toBe('ko-KR');
-    expect(current.resources).toBe(koKR);
+    expect(current.resources).toEqual(koKR);
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('ko-KR');
     expect(document.documentElement.lang).toBe('ko-KR');
   });
@@ -139,11 +137,6 @@ describe('t', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(setup('/ja-JP/').current.t('common.copy')).toBe(enUS.common.copy);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('common.copy'));
-  });
-
-  it('uses English for a missing language', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(setup('/zh-CN/').current.t('common.copy')).toBe(enUS.common.copy);
   });
 
   it.each(['common.nope', 'nope.deep.key', 'common.copy.deeper', 'common'])(

@@ -28,6 +28,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { cn } from '@/lib/utils';
 import logoImg from '@/assets/yowu-logo.jpeg';
+import { preloadOnIntent } from '@/lib/toolLoader';
 import { useAppInstall } from '@/hooks/usePWA';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -56,6 +57,7 @@ const CollapsedNavItem: React.FC<{
     <NavLink
       to={to}
       onClick={onClick}
+      {...preloadOnIntent(tool.id)}
       aria-label={tool.title}
       className={({ isActive }) =>
         cn(
@@ -90,6 +92,7 @@ const ToolNavItem: React.FC<{
       <NavLink
         to={to}
         onClick={onClick}
+        {...preloadOnIntent(tool.id)}
         className={({ isActive }) =>
           cn(
             'peer flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors',

@@ -4,6 +4,17 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.12.0 (December 2026) - Faster First Visit
+
+- ⚡ The first visit downloads only the open tool and the chosen language instead of all 21 tools and five languages. That is about 76% less JavaScript for the home page and 52% less for JSON Viewer
+- ⚡ Another tool or language starts to load when you point at it or focus it
+- 🔧 While a tool loads, its heading is already in place
+- 🔧 A tool that cannot be loaded, for example after an update, is requested again. If that fails, the page reloads once and then offers to try again
+- 🔧 A language that cannot be loaded leaves the page and your input as they are, and a message says so
+- 🔧 The installed app still works offline with every tool and language
+
+---
+
 ## v1.11.1 (December 2026) - Exact Numbers in JSON Viewer, Narrow Panels in API Tester
 
 - 🐛 **JSON Viewer**: large integers, long decimals and numbers such as `1e400` keep every digit in all views, copies and downloads. `9007199254740993` became `9007199254740992` without a warning

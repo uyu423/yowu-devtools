@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom';
 import { I18nProvider } from '@/components/i18n/I18nProvider';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import './loadTexts';
 
 function LocationProbe({ onChange }: { onChange: (location: Location) => void }) {
   const location = useLocation();

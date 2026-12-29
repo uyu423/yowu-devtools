@@ -8,9 +8,9 @@
 
 import React, { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Terminal, ExternalLink, Globe } from 'lucide-react';
+import { ExternalLink, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ToolDefinition } from '@/tools/types';
+import type { ToolModule } from '@/tools/types';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ActionBar } from '@/components/common/ActionBar';
@@ -218,13 +218,7 @@ const CurlParserTool: React.FC = () => {
   );
 };
 
-export const curlParserTool: ToolDefinition<CurlParserState> = {
-  id: 'curl-parser',
-  title: 'cURL Parser',
-  description: 'Parse and visualize cURL commands',
-  icon: Terminal,
-  path: '/curl',
-  i18nKey: 'curl',
+export const curlParserTool: ToolModule<CurlParserState> = {
   defaultState: DEFAULT_STATE,
   Component: CurlParserTool,
 };

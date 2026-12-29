@@ -89,6 +89,14 @@ export const enUS = {
     unableToShare: 'Unable to share.',
     sharedUrlInvalid: 'Shared URL is invalid. Restoring default state.',
     unableToCopy: 'Unable to copy to clipboard.',
+    // Loading parts of the app
+    toolLoadFailed: 'This tool could not be loaded.',
+    toolLoadFailedHint:
+      'Check your connection and try again. If that does not help, reload the page.',
+    languageLoadFailed:
+      'The language could not be loaded. Check your connection and try again. If that does not help, save your work and reload the page.',
+    tryAgain: 'Try again',
+    reloadPage: 'Reload page',
     // Pipeline/Processing
     enable: 'Enable',
     disable: 'Disable',

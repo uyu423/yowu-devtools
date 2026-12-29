@@ -10,6 +10,8 @@ import { CommandPalette } from '@/components/common/CommandPalette';
 import { PWAPrompt } from '@/components/common/PWAPrompt';
 import { Toaster } from 'sonner';
 import { ToolInfoSection } from '@/components/common/ToolInfoSection';
+import { ToolPage } from '@/components/common/ToolPage';
+import { preloadOnIntent } from '@/lib/toolLoader';
 import { trackPageView } from '@/lib/analytics';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { usePageSeo } from '@/hooks/usePageSeo';
@@ -152,6 +154,7 @@ function HomePage() {
             <Link
               key={tool.id}
               to={getLocalePath(tool.path)}
+              {...preloadOnIntent(tool.id)}
               className="group block p-5 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-md transition-all bg-white dark:bg-gray-800"
             >
               <div className="flex items-start mb-2">
@@ -213,7 +216,11 @@ function AppContent() {
 
         {/* Tool routes (without locale prefix - en-US, backward compatibility) */}
         {tools.map((tool) => (
-          <Route key={tool.id} path={tool.path} element={<tool.Component />} />
+          <Route
+            key={tool.id}
+            path={tool.path}
+            element={<ToolPage tool={tool} />}
+          />
         ))}
 
         {/* Locale-prefixed tool routes */}
@@ -222,7 +229,7 @@ function AppContent() {
             <Route
               key={`${locale.code}-${tool.id}`}
               path={`/${locale.code}${tool.path}`}
-              element={<tool.Component />}
+              element={<ToolPage tool={tool} />}
             />
           ))
         )}

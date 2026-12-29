@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { useMemo } from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { FileDiff, Copy, ChevronDown } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy, ChevronDown } from 'lucide-react';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
@@ -702,14 +702,7 @@ const CollapsedSection: React.FC<{
   );
 };
 
-export const diffTool: ToolDefinition<DiffToolState> = {
-  id: 'diff',
-  title: 'Text Diff',
-  description: 'Compare two texts',
-  path: '/diff',
-  icon: FileDiff,
-  keywords: ['diff', 'compare', 'difference', 'text', 'unified', 'side'],
-  category: 'viewer',
+export const diffTool: ToolModule<DiffToolState> = {
   defaultState: DEFAULT_STATE,
   Component: DiffTool,
 };

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
-import type { ToolDefinition } from '@/tools/types';
-import { Lock, Copy, HelpCircle } from 'lucide-react';
+import type { ToolModule } from '@/tools/types';
+import { Copy, HelpCircle } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { OptionLabel } from '@/components/ui/OptionLabel';
@@ -503,25 +503,7 @@ const PasswordTool: React.FC = () => {
   );
 };
 
-export const passwordTool: ToolDefinition<PasswordToolState> = {
-  id: 'password',
-  title: 'Password Generator',
-  description: 'Generate secure passwords with customizable options',
-  path: '/password',
-  icon: Lock,
-  keywords: [
-    'password',
-    'password generator',
-    'secure password',
-    'random password',
-    'password creator',
-    'strong password',
-    'password maker',
-    'password tool',
-    'password strength',
-    'password checker',
-  ],
-  category: 'Generators',
+export const passwordTool: ToolModule<PasswordToolState> = {
   defaultState: DEFAULT_STATE,
   Component: PasswordTool,
 };
