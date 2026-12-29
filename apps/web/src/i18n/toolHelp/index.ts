@@ -9,13 +9,19 @@ import type { LocaleCode } from '../../lib/constants';
 import type { ToolHelp, ToolHelpTitles } from '../../lib/toolInfo';
 import type { ToolKey } from '../staticPages';
 import { base64Help } from './base64';
+import { cronHelp } from './cron';
 import { diffHelp } from './diff';
+import { hashHelp } from './hash';
 import { jsonHelp } from './json';
+import { jwtDecoderHelp } from './jwtDecoder';
 import { jwtEncoderHelp } from './jwtEncoder';
+import { passwordHelp } from './password';
+import { regexHelp } from './regex';
 import { stringLengthHelp } from './stringLength';
 import { timeHelp } from './time';
 import { urlHelp } from './url';
 import { urlParserHelp } from './urlParser';
+import { uuidHelp } from './uuid';
 import { yamlHelp } from './yaml';
 
 export const TOOL_HELP: Partial<
@@ -27,7 +33,13 @@ export const TOOL_HELP: Partial<
   time: timeHelp,
   yaml: yamlHelp,
   diff: diffHelp,
+  cron: cronHelp,
+  hash: hashHelp,
+  uuid: uuidHelp,
+  password: passwordHelp,
   urlParser: urlParserHelp,
+  regex: regexHelp,
+  jwtDecoder: jwtDecoderHelp,
   jwtEncoder: jwtEncoderHelp,
   stringLength: stringLengthHelp,
 };

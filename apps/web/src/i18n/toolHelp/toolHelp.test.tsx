@@ -1,19 +1,26 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentType } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { I18N } from '@/i18n';
 import type { LocaleCode } from '@/lib/constants';
+import { digestBytes, encodeDigest, type HashAlgorithm } from '@/lib/hash';
+import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
 import { renderApp } from '@/test/renderApp';
 import { base64Tool } from '@/tools/base64';
+import { cronTool } from '@/tools/cron';
 import { createUnifiedDiff, normalizeText } from '@/tools/diff/textDiff';
 import { jsonTool } from '@/tools/json';
+import { jwtDecoderTool } from '@/tools/jwt-decoder';
 import { jwtEncoderTool } from '@/tools/jwt-encoder';
+import { passwordTool } from '@/tools/password';
+import { regexTool } from '@/tools/regex';
 import { stringLengthTool } from '@/tools/string-length';
 import { timeTool } from '@/tools/time';
 import { urlTool } from '@/tools/url';
 import { urlParserTool } from '@/tools/url-parser';
+import { uuidTool } from '@/tools/uuid';
 import { convert } from '@/tools/yaml/convert';
 import type { ToolKey } from '../staticPages';
 import { TOOL_HELP } from '.';
@@ -32,6 +39,8 @@ const LOCALES = Object.keys(I18N) as LocaleCode[];
 /** Examples whose labels are not all names of fields in the tool */
 const OWN_LABELS: Partial<Record<ToolKey, number>> = {
   json: 1, // Compares two texts
+  uuid: 0, // Reads the time from an ID
+  password: 0, // Compares three kinds of passwords
 };
 const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
 const valuesOf = (key: ToolKey, example = 0) =>
@@ -416,6 +425,205 @@ describe('url-parser', () => {
     open(urlParserTool, { input: 'https://user:secret@example.com:443/' });
     expect(part('Host')).toBe('example.com');
     expect(screen.queryByText(/secret/, { ignore: 'textarea' })).toBeNull();
+  });
+});
+
+describe('cron', () => {
+  /** The first dates on which the expression runs after a time, both in UTC */
+  function nextRuns(expression: string, from: string, spec = 'auto') {
+    const fromDateTime = from.replace(' ', 'T');
+    open(cronTool, { expression, spec, timezone: 'utc', fromDateTime });
+    return screen
+      .queryAllByText(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/)
+      .map(({ textContent }) => textContent);
+  }
+
+  it.each([0, 1])('lists the dates of example %i', (example) => {
+    const [expression, from, dates] = valuesOf('cron', example);
+    expect(nextRuns(expression, from, 'unix').slice(0, 3).join('\n')).toBe(
+      dates
+    );
+  });
+
+  it('answers the questions as the tool behaves', () => {
+    // Thursday; the next Sunday is the 4th and the next Monday the 5th
+    const from = '2026-01-01 00:01';
+    const first = (expression: string, spec: string) =>
+      nextRuns(expression, from, spec)[0]?.slice(0, 10);
+
+    expect(
+      nextRuns('*/40 * * * *', from)
+        .slice(0, 3)
+        .map((date) => date!.slice(11, 16))
+    ).toEqual(['00:40', '01:00', '01:40']);
+    for (const spec of ['unix', 'k8s', 'jenkins']) {
+      expect(first('0 0 * * 0', spec), spec).toBe('2026-01-04');
+      expect(first('0 0 * * 7', spec), spec).toBe('2026-01-04');
+      expect(first('0 0 * * 1', spec), spec).toBe('2026-01-05');
+    }
+    expect(first('0 0 13 * 5', 'k8s')).toBe('2026-01-02');
+    // Friday the 13th
+    expect(first('0 0 13 * 5', 'jenkins')).toBe('2026-02-13');
+    for (const [spec, prefix, suffix] of [
+      ['quartz', '0 ', ''],
+      ['aws', '', ' *'],
+    ]) {
+      const cron = (days: string) => `${prefix}0 0 ${days}${suffix}`;
+      expect(first(cron('? * 1'), spec), spec).toBe('2026-01-04');
+      expect(first(cron('? * 2'), spec), spec).toBe('2026-01-05');
+      expect(first(cron('? * MON'), spec), spec).toBe('2026-01-05');
+      expect(first(cron('13 * 5'), spec), spec).toBeUndefined();
+    }
+  });
+});
+
+describe('hash', () => {
+  const digest = (text: string, algorithm: string, key?: string) =>
+    encodeDigest(
+      digestBytes(new TextEncoder().encode(text), {
+        algorithm: algorithm as HashAlgorithm,
+        key: key === undefined ? key : new TextEncoder().encode(key),
+      }),
+      'hex'
+    );
+
+  it('calculates the values of the examples', () => {
+    const [text, algorithm, hash] = valuesOf('hash', 0);
+    expect(digest(text, algorithm)).toBe(hash);
+    // What "echo hello | sha256sum" prints
+    expect(digest(`${text}\n`, algorithm)).toBe(
+      '5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03'
+    );
+    const [message, key, hmacAlgorithm, mac] = valuesOf('hash', 1);
+    expect(digest(message, hmacAlgorithm, key)).toBe(mac);
+  });
+});
+
+describe('uuid', () => {
+  it('creates the UUID of the example at that time', () => {
+    const [uuid, time] = valuesOf('uuid');
+    const bytes = uuid.replaceAll('-', '').match(/../g)!;
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(time) });
+    onTestFinished(() => void vi.useRealTimers());
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      // The tool has to replace the version, the variant and the time
+      const random = [255, 255, 255, 255, 255, 255, 0xfc, 0xc3, 0xd8];
+      bytes.slice(9).forEach((byte) => random.push(parseInt(byte, 16)));
+      (array as Uint8Array).set(random);
+      return array;
+    });
+    open(uuidTool, { type: 'uuid-v7', count: 1, format: 'lowercase' });
+    expect(screen.getByText(uuid)).toBeTruthy();
+  });
+});
+
+describe('password', () => {
+  /** Bits and rating of passwords with these options */
+  function strength(length: number, options: object) {
+    // 0, 1, 2, ... so a long password has every character the tool uses
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      (array as Uint8Array).forEach((_, i, bytes) => (bytes[i] = i));
+      return array;
+    });
+    const read = () =>
+      screen.getByRole<HTMLTextAreaElement>('textbox').value;
+    open(passwordTool, { length: 128, ...options });
+    const characters = new Set(read()).size;
+    open(passwordTool, { length, ...options });
+    expect(read()).toHaveLength(length);
+    const rating = screen.getByText(/^(Weak|Medium|Strong|Very Strong)$/);
+    return [length * Math.log2(characters), rating.textContent] as const;
+  }
+
+  it('rates passwords as the help says', () => {
+    const noSymbols = { includeSymbols: false };
+    const digits = {
+      ...noSymbols,
+      includeUppercase: false,
+      includeLowercase: false,
+    };
+    const lowercase = { ...digits, includeLowercase: true, includeNumbers: false };
+    const results = [
+      strength(8, digits),
+      strength(12, noSymbols),
+      strength(16, {}),
+    ];
+    expect(results.map(([bits]) => `${Math.round(bits)} bits`)).toEqual(
+      valuesOf('password')
+    );
+    expect(results.map(([, rating]) => rating)).toEqual([
+      'Weak',
+      'Very Strong',
+      'Very Strong',
+    ]);
+    expect(strength(20, lowercase)[0]).toBeGreaterThan(strength(12, {})[0]);
+  });
+});
+
+describe('regex', () => {
+  const FLAGS = { g: false, i: false, m: false, s: false, u: false, y: false };
+  const test = (pattern: string, flags: string, text: string, extra = {}) =>
+    open(regexTool, {
+      pattern,
+      text,
+      flags: {
+        ...FLAGS,
+        ...Object.fromEntries([...flags].map((flag) => [flag, true])),
+      },
+      ...extra,
+    });
+  const matches = () =>
+    screen
+      .queryAllByText(/^Match #\d+ at index/)
+      .map(({ nextElementSibling }) => nextElementSibling!.textContent)
+      .join('\n');
+
+  it('finds the dates of the example', async () => {
+    const [pattern, flags, text, found] = valuesOf('regex', 0);
+    test(pattern, flags, text);
+    await waitFor(() => expect(matches()).toBe(found));
+    expect(document.body.textContent).toMatch(/year.*2025.*month.*11/);
+  });
+
+  it('replaces the text of the example', async () => {
+    const [pattern, text, replacement, result] = valuesOf('regex', 1);
+    test(pattern, '', text, { replacementEnabled: true, replacement });
+    await waitFor(() => expect(screen.getByDisplayValue(result)).toBeTruthy());
+  });
+
+  it.each([
+    ['only the first without g', 'a', '', 'aa', 'a'],
+    ['no é with \\w', '\\w+', 'g', 'caf\u00e9 \ud55c', 'caf'],
+    ['all letters with \\p{L}', '\\p{L}+', 'gu', 'caf\u00e9 \ud55c', 'caf\u00e9\n\ud55c'],
+    ['syllables with [가-힣]', '[가-힣]+', 'g', 'a한글b', '한글'],
+    ['one start without m', '^.', 'g', 'a\nb', 'a'],
+    ['every line with m', '^.', 'gm', 'a\nb', 'a\nb'],
+    ['line breaks with s', 'a.b', 's', 'a\nb', 'a\nb'],
+  ])('finds %s', async (_, pattern, flags, text, found) => {
+    test(pattern, flags, text);
+    await waitFor(() => expect(matches()).toBe(found));
+  });
+
+  it('reports the syntax of other languages', () => {
+    for (const pattern of ['(?P<name>a)', 'a++', '(?>a)']) {
+      expect(() => new RegExp(pattern), pattern).toThrow(SyntaxError);
+    }
+  });
+});
+
+describe('jwt-decoder', () => {
+  it('decodes and verifies the example', async () => {
+    const [token, header, payload, key] = valuesOf('jwtDecoder');
+    const parts = token.split('.').map(base64UrlDecode);
+    expect(parts.slice(0, 2)).toEqual([header, payload]);
+    expect(await verifyJwtSignature(token, key, 'HS256')).toBe(true);
+    // The key as Base64, as some services show it
+    expect(await verifyJwtSignature(token, btoa(key), 'HS256')).toBe(false);
+
+    open(jwtDecoderTool, { token, verifyKey: key });
+    expect(await screen.findByText('Verified')).toBeTruthy();
+    // Without exp and nbf there is no time to check
+    expect(screen.getByText('Valid')).toBeTruthy();
   });
 });
 

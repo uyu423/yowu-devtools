@@ -36,7 +36,13 @@ const toolsWithHelp = [
   '/time',
   '/yaml',
   '/diff',
+  '/cron',
+  '/hash',
+  '/uuid',
+  '/password',
   '/url-parser',
+  '/regex',
+  '/jwt-decoder',
   '/jwt-encoder',
   '/string-length',
 ];
