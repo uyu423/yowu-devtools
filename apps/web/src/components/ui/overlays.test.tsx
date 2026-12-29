@@ -93,6 +93,33 @@ describe.each([
   });
 });
 
+it.each([
+  ['a hidden file input', <input type="file" style={{ display: 'none' }} />],
+  ['a control in a hidden area', <div style={{ display: 'none' }}><button>x</button></div>],
+  ['an invisible control', <div style={{ visibility: 'hidden' }}><button>x</button></div>],
+  ['a disabled button', <button disabled>x</button>],
+  ['a button outside of the tab order', <button tabIndex={-1}>x</button>],
+  ['an inert area', <div inert><button>x</button></div>],
+])('Dialog keeps Tab inside if %s is at its start and end', async (_name, element) => {
+  const { user } = renderApp(
+    <>
+      <Dialog
+        isOpen
+        onClose={() => {}}
+        title="Presets"
+        headerActions={<>{element}<button>first</button></>}
+        footer={<><button>last</button>{element}</>}
+      />
+      <button>outside</button>
+    </>
+  );
+  button('last').focus();
+  await user.tab();
+  expect(document.activeElement).toBe(button('first'));
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(button('last'));
+});
+
 it('Drawer can stand on the left', () => {
   renderApp(
     <Drawer isOpen side="left" title="Menu" closeLabel="Close menu" onClose={() => {}} />

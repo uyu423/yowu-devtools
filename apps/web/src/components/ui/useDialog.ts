@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, type RefObject } from 'react';
-import { FOCUSABLE } from './focusable';
+import { getTabStops } from './focusable';
 
 /** Open dialogs, topmost last. Only the topmost one reacts to the keyboard. */
 const openDialogs: HTMLElement[] = [];
@@ -31,7 +31,7 @@ export function useDialog(
         event.preventDefault();
         onClose();
       } else if (event.key === 'Tab') {
-        const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+        const items = getTabStops(dialog);
         const active = document.activeElement;
         const edge = event.shiftKey ? items[0] : items.at(-1);
         const leaves =
