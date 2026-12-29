@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SESSION_KEYS } from '@/lib/storageKeys';
+import { blockStorage, fillStorage } from '@/test/brokenStorage';
 
 const TAB_LOCK = 'yowu-devtools:tab';
 const START = Date.UTC(2026, 0, 1);
@@ -28,8 +29,11 @@ function fakeLocks(openTabs: number) {
   };
 }
 
-async function open(nav: object, prod = true) {
-  const deleteCache = vi.fn().mockResolvedValue(true);
+async function open(
+  nav: object,
+  prod = true,
+  deleteCache = vi.fn().mockResolvedValue(true)
+) {
   const reload = vi.fn();
   vi.stubGlobal('navigator', nav);
   vi.stubGlobal('caches', { delete: deleteCache });
@@ -227,6 +231,55 @@ describe('startPwa', () => {
     const { container, waiting } = fakeServiceWorker();
     const { updateController } = await open({ serviceWorker: container, locks });
     expect(waiting.postMessage).not.toHaveBeenCalled();
+    expect(updateController!.getState().status).toBe('ready');
+  });
+
+  it('asks first when the browser refuses to list the open tabs', async () => {
+    const { container, waiting } = fakeServiceWorker();
+    const query = vi.fn().mockRejectedValue(new DOMException('no', 'SecurityError'));
+    const { updateController } = await open({
+      serviceWorker: container,
+      locks: { ...fakeLocks(1), query },
+    });
+    expect(waiting.postMessage).not.toHaveBeenCalled();
+    expect(updateController!.getState().status).toBe('ready');
+  });
+
+  it.each([
+    ['blocked', blockStorage],
+    ['full', fillStorage],
+  ])(
+    'asks first when the storage is %s, because it could reload in a loop',
+    async (_, breakStorage) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      breakStorage();
+      const { container, waiting } = fakeServiceWorker();
+      const { updateController } = await open({
+        serviceWorker: container,
+        locks: fakeLocks(1),
+      });
+      expect(waiting.postMessage).not.toHaveBeenCalled();
+      expect(updateController!.getState().status).toBe('ready');
+    }
+  );
+
+  it('works without updates when the service worker is blocked too', async () => {
+    const nav = {
+      get serviceWorker(): never {
+        throw new DOMException('no', 'SecurityError');
+      },
+    };
+    expect((await open(nav)).updateController).toBeNull();
+  });
+
+  it('ignores that old caches cannot be deleted', async () => {
+    const { container } = fakeServiceWorker();
+    // An unhandled rejection would fail the test run
+    const deleteCache = vi
+      .fn()
+      .mockRejectedValue(new DOMException('no', 'SecurityError'));
+    const { updateController } = await open({ serviceWorker: container }, true, deleteCache);
+    expect(deleteCache).toHaveBeenCalled();
     expect(updateController!.getState().status).toBe('ready');
   });
 

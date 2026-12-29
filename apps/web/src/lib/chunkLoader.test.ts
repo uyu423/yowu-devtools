@@ -146,6 +146,17 @@ describe('recover', () => {
     expect(await openPage().loader.recover('a', always)).toBe(false);
   });
 
+  it('asks the server when the browser blocks the service worker', async () => {
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      get: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    });
+    expect(await openPage().loader.recover('a', always)).toBe(true);
+    expect(server).toHaveBeenCalledOnce();
+  });
+
   it('does not reload when the user has moved on in the meantime', async () => {
     let isOpen = true;
     const { loader } = openPage();

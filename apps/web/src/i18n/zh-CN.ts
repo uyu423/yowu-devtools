@@ -99,6 +99,10 @@ export const zhCN = {
       '无法加载该语言。请检查网络连接后重试。如果仍然无法加载，请先保存您的内容，再刷新页面。',
     tryAgain: '重试',
     reloadPage: '刷新页面',
+    changeNotSaved:
+      '浏览器无法保存此更改。在您刷新或关闭此页面之前，更改会保留。',
+    storedDataKept:
+      '无法读取之前保存的数据，因此没有覆盖它。新的更改会保留到您刷新或关闭此页面为止。如需重新保存，请在“本地存储管理”中删除旧数据。',
     // Pipeline/Processing
     enable: '启用',
     disable: '禁用',

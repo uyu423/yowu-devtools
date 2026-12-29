@@ -1,3 +1,4 @@
+import { safeSessionStorage } from './safeStorage';
 import { SESSION_KEYS } from './storageKeys';
 
 /** A short break in the connection should be over by then */
@@ -8,7 +9,11 @@ const RETRY_DELAY_MS = 800;
  * would replace the page with its own error page when the server is away.
  */
 async function canReload(): Promise<boolean> {
-  if (navigator.serviceWorker?.controller) return true;
+  try {
+    if (navigator.serviceWorker?.controller) return true;
+  } catch {
+    // Blocked together with the storage
+  }
   try {
     return (await fetch(location.pathname, { cache: 'no-store' })).ok;
   } catch {
@@ -42,12 +47,8 @@ export function createChunkLoader<Key extends string, Value>(
 
   const keep = (key: Key, value: Value) => {
     loaded.set(key, value);
-    try {
-      if (sessionStorage.getItem(SESSION_KEYS.chunkReload) === markOf(key)) {
-        sessionStorage.removeItem(SESSION_KEYS.chunkReload);
-      }
-    } catch {
-      // Blocked storage: then recover() does not reload either
+    if (safeSessionStorage.read(SESSION_KEYS.chunkReload) === markOf(key)) {
+      safeSessionStorage.remove(SESSION_KEYS.chunkReload);
     }
     listeners.forEach((listener) => listener());
     return value;
@@ -82,17 +83,18 @@ export function createChunkLoader<Key extends string, Value>(
      * @param isNeeded - false when the user has moved on in the meantime
      */
     async recover(key: Key, isNeeded: () => boolean): Promise<boolean> {
-      try {
-        const hasNote = () =>
-          sessionStorage.getItem(SESSION_KEYS.chunkReload) !== null;
-        // Checked again after waiting: another chunk may have been faster
-        if (hasNote() || !(await canReload()) || hasNote() || !isNeeded()) {
-          return false;
-        }
-        sessionStorage.setItem(SESSION_KEYS.chunkReload, markOf(key));
-      } catch {
-        return false; // Without the note it could loop
+      const hasNote = () =>
+        safeSessionStorage.read(SESSION_KEYS.chunkReload) !== null;
+      // Checked again after waiting: another chunk may have been faster
+      if (hasNote() || !(await canReload()) || hasNote() || !isNeeded()) {
+        return false;
       }
+      const isNoted = safeSessionStorage.write(
+        SESSION_KEYS.chunkReload,
+        markOf(key),
+        { isSilent: true }
+      );
+      if (!isNoted) return false; // Without the note it could loop
       window.location.reload();
       return true;
     },

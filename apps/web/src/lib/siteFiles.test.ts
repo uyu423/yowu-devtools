@@ -8,6 +8,7 @@ import { TOOL_HELP, TOOL_HELP_TITLES } from '@/i18n/toolHelp';
 import type { LocaleCode } from '@/lib/constants';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { blockStorage } from '@/test/brokenStorage';
 import {
   expectHeadingOrder,
   fileOf,
@@ -493,6 +494,12 @@ describe('scripts in the page', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('denied');
     });
+    runInlineScripts('/');
+    expect(document.documentElement.className).toBe('light');
+  });
+
+  it('set the theme when the browser blocks the storage', () => {
+    blockStorage();
     runInlineScripts('/');
     expect(document.documentElement.className).toBe('light');
   });

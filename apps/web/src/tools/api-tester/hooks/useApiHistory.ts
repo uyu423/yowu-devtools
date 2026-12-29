@@ -2,13 +2,14 @@
  * useApiHistory - Hook for managing API request history and favorites
  */
 
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import type { HistoryItem, ApiTesterState } from '../types';
 import { buildUrlWithParams, generateId, getBaseUrl } from '../utils';
+import { useStoredValue } from '@/hooks/useStoredValue';
+import { isRecord } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { loadStored, storedTextSet, type StoredFormat } from '@/lib/storedValue';
 
-const HISTORY_STORAGE_KEY = STORAGE_KEYS.apiTester.history;
-const FAVORITES_STORAGE_KEY = STORAGE_KEYS.apiTester.favorites;
 /** Limit for requests without a star; starred ones are always kept */
 const MAX_HISTORY_ITEMS = 30;
 
@@ -38,94 +39,34 @@ interface UseApiHistoryReturn {
   searchHistory: (term: string) => HistoryItem[];
 }
 
-/**
- * Load history from localStorage
- */
-const loadHistory = (): HistoryItem[] => {
-  try {
-    const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
-    if (stored) {
-      const items: unknown = JSON.parse(stored);
-      if (Array.isArray(items)) {
-        return items.filter((item: HistoryItem | null) => item?.request);
-      }
-    }
-  } catch {
-    // The message of a parse error quotes the stored requests
-    console.error('Failed to load API history');
-  }
-  return [];
+const isHistoryItem = (item: unknown): item is HistoryItem =>
+  isRecord(item) &&
+  isRecord(item.request) &&
+  typeof item.request.url === 'string' &&
+  typeof item.request.method === 'string';
+
+const HISTORY: StoredFormat<HistoryItem[]> = {
+  key: STORAGE_KEYS.apiTester.history,
+  empty: [],
+  parse: (data) => (Array.isArray(data) ? data.filter(isHistoryItem) : null),
+  toJson: (items) => items,
 };
 
-/**
- * Save history to localStorage
- */
-const saveHistory = (history: HistoryItem[]): void => {
-  try {
-    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
-  } catch (e) {
-    console.error('Failed to save API history:', e);
-  }
-};
-
-/**
- * Load favorites from localStorage
- */
-const loadFavorites = (): Set<string> => {
-  try {
-    const stored = localStorage.getItem(FAVORITES_STORAGE_KEY);
-    if (stored) {
-      return new Set(JSON.parse(stored));
-    }
-  } catch (e) {
-    console.error('Failed to load API favorites:', e);
-  }
-  return new Set();
-};
-
-/**
- * Save favorites to localStorage
- */
-const saveFavorites = (favorites: Set<string>): void => {
-  try {
-    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([...favorites]));
-  } catch (e) {
-    console.error('Failed to save API favorites:', e);
-  }
-};
+const FAVORITES = storedTextSet(STORAGE_KEYS.apiTester.favorites);
 
 export const useApiHistory = (): UseApiHistoryReturn => {
-  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
-  const [favorites, setFavorites] = useState<Set<string>>(() => loadFavorites());
+  const [history, updateHistory] = useStoredValue(HISTORY);
+  const [favorites, changeFavorites] = useStoredValue(FAVORITES);
 
-  // Save to localStorage when history changes
-  useEffect(() => {
-    saveHistory(history);
-  }, [history]);
-
-  // Save to localStorage when favorites change
-  useEffect(() => {
-    saveFavorites(favorites);
-  }, [favorites]);
-
-  // Always the latest list, so that an update can also read it
-  const historyRef = useRef(history);
-  const updateHistory = useCallback(
-    (update: (prev: HistoryItem[]) => HistoryItem[]) => {
-      historyRef.current = update(historyRef.current);
-      setHistory(historyRef.current);
-    },
-    []
+  const updateFavorites = useCallback(
+    (update: (next: Set<string>) => void) =>
+      changeFavorites((prev) => {
+        const next = new Set(prev);
+        update(next);
+        return next;
+      }),
+    [changeFavorites]
   );
-
-  // A request can finish after a star was set, so addHistory needs the latest marks
-  const favoritesRef = useRef(favorites);
-  const updateFavorites = useCallback((update: (next: Set<string>) => void) => {
-    const next = new Set(favoritesRef.current);
-    update(next);
-    favoritesRef.current = next;
-    setFavorites(next);
-  }, []);
 
   /**
    * Add a new history item. A repeated request (same method + URL) replaces the
@@ -137,7 +78,7 @@ export const useApiHistory = (): UseApiHistoryReturn => {
       response?: { status?: number; statusText?: string; timingMs?: number }
     ): HistoryItem => {
       const url = buildUrlWithParams(getBaseUrl(state.url), state.queryParams);
-      const previous = historyRef.current.find(
+      const previous = loadStored(HISTORY).find(
         (item) => item.request.method === state.method && item.request.url === url
       );
       const newItem: HistoryItem = {
@@ -159,12 +100,13 @@ export const useApiHistory = (): UseApiHistoryReturn => {
           : undefined,
       };
 
-      // Add new item at the beginning and drop the oldest ones without a star
+      // Add new item at the beginning and drop the oldest ones without a star.
+      // The star may have been set while the request was running.
+      const starred = loadStored(FAVORITES);
       updateHistory((prev) => {
         let unstarred = 0;
-        return [newItem, ...prev.filter((item) => item !== previous)].filter(
-          (item) =>
-            favoritesRef.current.has(item.id) || ++unstarred <= MAX_HISTORY_ITEMS
+        return [newItem, ...prev.filter((item) => item.id !== newItem.id)].filter(
+          (item) => starred.has(item.id) || ++unstarred <= MAX_HISTORY_ITEMS
         );
       });
 
@@ -187,9 +129,10 @@ export const useApiHistory = (): UseApiHistoryReturn => {
    */
   const clearHistory = useCallback(() => {
     // Keep only favorited items
-    updateHistory((prev) => prev.filter((item) => favorites.has(item.id)));
+    const starred = loadStored(FAVORITES);
+    updateHistory((prev) => prev.filter((item) => starred.has(item.id)));
     // Do not clear favorites - they should be preserved
-  }, [favorites, updateHistory]);
+  }, [updateHistory]);
 
   /**
    * Toggle favorite status

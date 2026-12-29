@@ -47,6 +47,14 @@ describe('locale', () => {
   it('comes from the browser on the first visit', () => {
     browser('es-MX');
     expect(setup('/json/').current.t('common.copy')).toBe(esES.common.copy);
+    // This was no choice of the user
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('does not replace a stored language it does not know', () => {
+    choose('fr-FR');
+    expect(setup('/ko-KR/json/').current.locale).toBe('ko-KR');
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fr-FR');
   });
 
   it('falls back to English', () => {
@@ -121,6 +129,15 @@ describe('setLocale', () => {
     const result = setup('/ko-KR/');
     act(() => result.current.setLocale('en-US'));
     expect(result.current.location.pathname).toBe('/');
+    expect(result.current.locale).toBe('en-US');
+  });
+
+  it('shows English at once in a browser of another language', () => {
+    browser('ko-KR');
+    const result = setup('/json/');
+    expect(result.current.locale).toBe('ko-KR');
+    act(() => result.current.setLocale('en-US'));
+    expect(result.current.location.pathname).toBe('/json/');
     expect(result.current.locale).toBe('en-US');
   });
 

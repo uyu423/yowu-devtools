@@ -20,7 +20,11 @@ describe('useFavorites', () => {
 
     act(() => result.current.toggleFavorite('json'));
     expect(result.current.favorites).toEqual(['json']);
-    expect(saved(FAVORITES)).toEqual(['json']);
+    // A list only loses its unusable entries. Anything else may be the data of
+    // another version and stays.
+    expect(localStorage.getItem(FAVORITES)).toBe(
+      value.startsWith('[') ? '["json"]' : value
+    );
   });
 
   it('keeps the usable part of a damaged list', () => {

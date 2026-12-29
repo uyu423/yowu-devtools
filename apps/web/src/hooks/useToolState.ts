@@ -5,7 +5,7 @@ import { getToolById } from '../tools';
 import { useI18n } from './useI18nHooks';
 import { writeToClipboard } from '@/lib/clipboard';
 import { MAX_SHARE_URL_LENGTH } from '@/lib/constants';
-import { storeItem } from '@/lib/safeStorage';
+import { isRecord, safeLocalStorage } from '@/lib/safeStorage';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { trackToolUse } from '@/lib/analytics';
 import {
@@ -52,14 +52,34 @@ function readHandoff<T>(locationState: unknown, toolId: string): Partial<T> | nu
     : null;
 }
 
-function readStoredState<T>(toolId: string): Partial<T> | null {
-  try {
-    const raw = window.localStorage.getItem(buildToolStateKey(toolId));
-    const parsed = raw && (JSON.parse(raw) as StoredToolState<T>);
-    return (parsed && parsed.state) || null;
-  } catch {
-    return null; // broken or blocked storage
+/**
+ * Whether a tool can work with a stored value. Only texts, lists and objects
+ * are compared: calling a method on another type would crash the tool.
+ */
+function fitsDefault(value: unknown, fallback: unknown): boolean {
+  if (Array.isArray(fallback)) {
+    return (
+      Array.isArray(value) &&
+      (!isRecord(fallback[0]) || value.every((item) => isRecord(item)))
+    );
   }
+  if (isRecord(fallback)) return isRecord(value);
+  return typeof fallback !== 'string' || typeof value === 'string';
+}
+
+/** Null if there is no usable state; damaged fields are left out */
+function readStoredState<T extends object>(
+  toolId: string,
+  defaultState: T
+): Partial<T> | null {
+  return safeLocalStorage.readJson(buildToolStateKey(toolId), (data) => {
+    if (!isRecord(data) || !isRecord(data.state)) return null;
+    return Object.fromEntries(
+      Object.entries(data.state).filter(([name, value]) =>
+        fitsDefault(value, defaultState[name as keyof T])
+      )
+    ) as Partial<T>;
+  });
 }
 
 function hasSameContent(a: OpenedLocation, b: OpenedLocation): boolean {
@@ -68,7 +88,7 @@ function hasSameContent(a: OpenedLocation, b: OpenedLocation): boolean {
   );
 }
 
-function getInitialState<T>(
+function getInitialState<T extends object>(
   toolId: string,
   defaultState: T,
   location: OpenedLocation
@@ -84,7 +104,7 @@ function getInitialState<T>(
     ...cloneState(defaultState),
     ...(readHandoff<T>(location.state, toolId) ??
       (payload ? decodeSharePayload<Partial<T>>(payload, toolId) : null) ??
-      readStoredState<T>(toolId)),
+      readStoredState(toolId, defaultState)),
   };
 }
 
@@ -158,7 +178,7 @@ export function useToolState<T extends object>(
 
     // Leaving a shared link brings back the saved state
     if (previous && readSharePayload(previous) && !isEditedRef.current) {
-      const saved = readStoredState<T>(toolId);
+      const saved = readStoredState(toolId, defaultState);
       if (saved) open(saved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,7 +193,7 @@ export function useToolState<T extends object>(
           typeof updater === 'function'
             ? (updater as (prev: T) => T)(prev)
             : updater;
-        storeItem(
+        safeLocalStorage.write(
           buildToolStateKey(toolId),
           JSON.stringify({
             state: storedStateFilter ? storedStateFilter(next) : next,

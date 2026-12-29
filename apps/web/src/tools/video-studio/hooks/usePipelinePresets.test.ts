@@ -49,8 +49,19 @@ describe('stored presets', () => {
 
   it('drops stored presets whose settings are broken and keeps the others', () => {
     const broken = { id: 'x', name: 'Broken', createdAt: 3, settings: null };
-    expect(setup([broken as never, first]).current.presets).toEqual([first]);
-    expect(stored().presets).toEqual([first]);
+    const hook = setup([broken as never, first]);
+    expect(hook.current.presets).toEqual([first]);
+    // Opening the tool changes nothing, only the user does
+    expect(stored().presets).toEqual([broken, first]);
+    act(() => hook.current.updatePreset('a', { name: 'Renamed' }));
+    expect(stored().presets).toEqual([{ ...first, name: 'Renamed' }]);
+  });
+
+  it('can delete a stored preset without an id', () => {
+    const { name, createdAt } = first;
+    const hook = setup([{ name, createdAt, settings }, second]);
+    act(() => hook.current.removePreset(hook.current.presets[0].id));
+    expect(hook.current.presets).toEqual([second]);
   });
 
   it('completes stored presets that lack newer settings', () => {

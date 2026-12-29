@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './themeContext';
-import { storeItem } from '@/lib/safeStorage';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 
 export type Theme = 'light' | 'dark' | 'system';
@@ -17,11 +17,7 @@ const THEME_CLASSES: ResolvedTheme[] = ['light', 'dark'];
 
 
 const getStoredTheme = (): Theme => {
-  if (typeof window === 'undefined') {
-    return 'system';
-  }
-
-  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+  const saved = safeLocalStorage.read(THEME_STORAGE_KEY);
   if (saved === 'light' || saved === 'dark' || saved === 'system') {
     return saved;
   }
@@ -57,11 +53,9 @@ function useProvideTheme(): ThemeContextValue {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, systemPreferenceCounter]);
 
-  // Sync DOM + localStorage whenever theme changes
   useEffect(() => {
-    storeItem(THEME_STORAGE_KEY, theme);
     applyThemeClass(resolvedTheme);
-  }, [theme, resolvedTheme]);
+  }, [resolvedTheme]);
 
   // Subscribe to system preference only when theme === 'system'
   // Update counter state in event handler (acceptable, not in effect body)
@@ -83,6 +77,7 @@ function useProvideTheme(): ThemeContextValue {
 
   const setThemeValue = useCallback((nextTheme: Theme) => {
     setTheme(nextTheme);
+    safeLocalStorage.write(THEME_STORAGE_KEY, nextTheme);
   }, []);
 
   return useMemo(

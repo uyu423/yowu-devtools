@@ -223,9 +223,14 @@ describe('export', () => {
 
   it('falls back to PNG when the browser cannot write WebP', async () => {
     webpSupported = false;
-    await setup({ exportFormat: 'webp' });
+    const { user } = await setup({ exportFormat: 'webp' });
     expect(button('WebP').disabled).toBe(true);
-    expect(stored().exportFormat).toBe('png');
+    expect(screen.getByText('photo_edited.png')).toBeTruthy();
+    await user.click(button('Download'));
+    await waitFor(() => expect(downloads).toEqual(['photo_edited.png']));
+    expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png', undefined);
+    // The choice stays saved for a browser that can write it
+    expect(stored().exportFormat).toBe('webp');
   });
 });
 

@@ -17,7 +17,7 @@ export function useFavorites() {
   const [saved, setFavorites] = useLocalStorage<string[]>(
     STORAGE_KEY,
     [],
-    { syncEventName: SYNC_EVENT_NAME }
+    { syncEventName: SYNC_EVENT_NAME, isValid: Array.isArray }
   );
   const favorites = useMemo(() => toFavorites(saved), [saved]);
 

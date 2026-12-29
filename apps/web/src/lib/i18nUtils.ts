@@ -1,7 +1,7 @@
 // i18n utility functions
 import type { LocaleCode } from './constants';
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, LOCALE_STORAGE_KEY } from './constants';
-import { storeItem } from './safeStorage';
+import { safeLocalStorage, type WriteOptions } from './safeStorage';
 
 /**
  * Extract locale from URL path
@@ -21,19 +21,15 @@ export function getLocaleFromUrl(pathname: string): LocaleCode | null {
   return locale ? (locale.code as LocaleCode) : null;
 }
 
+const isLocaleCode = (text: string): text is LocaleCode =>
+  SUPPORTED_LOCALES.some(({ code }) => code === text);
+
 /**
  * Get locale from localStorage
  */
 export function getStoredLocale(): LocaleCode | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-  if (stored && SUPPORTED_LOCALES.some((loc) => loc.code === stored)) {
-    return stored as LocaleCode;
-  }
-  return null;
+  const stored = safeLocalStorage.read(LOCALE_STORAGE_KEY);
+  return stored !== null && isLocaleCode(stored) ? stored : null;
 }
 
 /**
@@ -101,8 +97,17 @@ export function detectLocale(pathname: string): LocaleCode {
 /**
  * Save locale to localStorage
  */
-export function saveLocale(locale: LocaleCode): void {
-  storeItem(LOCALE_STORAGE_KEY, locale);
+export function saveLocale(locale: LocaleCode, options?: WriteOptions): void {
+  safeLocalStorage.write(LOCALE_STORAGE_KEY, locale, options);
+}
+
+/**
+ * Remember the language of an opened address. The user did not change a
+ * setting, so an unknown language of a newer version stays stored.
+ */
+export function saveOpenedLocale(locale: LocaleCode): void {
+  if (locale === getStoredLocale()) return;
+  saveLocale(locale, { isSilent: true, canReplace: isLocaleCode });
 }
 
 /**

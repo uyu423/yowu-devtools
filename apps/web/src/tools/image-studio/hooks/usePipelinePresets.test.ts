@@ -85,6 +85,16 @@ describe('storage', () => {
     expect(setup().current.presets).toEqual([good]);
   });
 
+  it('can delete a stored preset without an id', () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ version: 1, presets: [{ name: 'old', createdAt: 1, settings }] })
+    );
+    const hook = setup();
+    act(() => hook.current.removePreset(hook.current.presets[0].id));
+    expect(hook.current.presets).toEqual([]);
+  });
+
   it('keeps working in memory when storage is full', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');

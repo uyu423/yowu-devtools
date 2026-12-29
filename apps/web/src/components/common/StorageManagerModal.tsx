@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { Select } from '@/components/ui/Select';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import { getToolById } from '@/tools';
 
 interface StoredItem {
@@ -48,16 +49,11 @@ const formatSize = (size: number) => {
 const getTotalSize = (items: StoredItem[]) =>
   formatSize(items.reduce((sum, item) => sum + item.size, 0));
 
-const readStorage = (): StoredItem[] => {
-  const items: StoredItem[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key) continue;
-    const value = localStorage.getItem(key) ?? '';
-    items.push({ key, value, size: new Blob([value]).size });
-  }
-  return items.sort((a, b) => a.key.localeCompare(b.key));
-};
+const readStorage = (): StoredItem[] =>
+  safeLocalStorage
+    .entries()
+    .map(([key, value]) => ({ key, value, size: new Blob([value]).size }))
+    .sort((a, b) => a.key.localeCompare(b.key));
 
 /** `common`, `share`, `legacy` or `tool:<id>` */
 const getGroupId = (key: string) => {
@@ -135,7 +131,7 @@ function OpenStorageManager({ onClose }: { onClose: () => void }) {
     });
 
   const confirmDeletion = () => {
-    deletion?.keys.forEach((key) => localStorage.removeItem(key));
+    deletion?.keys.forEach((key) => safeLocalStorage.remove(key));
     setDeletion(null);
     refresh();
   };

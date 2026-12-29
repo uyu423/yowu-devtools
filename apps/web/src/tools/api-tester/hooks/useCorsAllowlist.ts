@@ -5,10 +5,12 @@
  * for CORS bypass without showing the modal repeatedly.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useStoredValue } from '@/hooks/useStoredValue';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { storedTextSet } from '@/lib/storedValue';
 
-const STORAGE_KEY = STORAGE_KEYS.apiTester.corsAllowlist;
+const ALLOWLIST = storedTextSet(STORAGE_KEYS.apiTester.corsAllowlist);
 
 interface UseCorsAllowlistReturn {
   /** Set of allowed origins */
@@ -37,39 +39,8 @@ const extractOrigin = (url: string): string | null => {
   }
 };
 
-/**
- * Load allowlist from localStorage
- */
-const loadAllowlist = (): Set<string> => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      return new Set(JSON.parse(stored));
-    }
-  } catch (e) {
-    console.error('Failed to load CORS allowlist:', e);
-  }
-  return new Set();
-};
-
-/**
- * Save allowlist to localStorage
- */
-const saveAllowlist = (allowlist: Set<string>): void => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...allowlist]));
-  } catch (e) {
-    console.error('Failed to save CORS allowlist:', e);
-  }
-};
-
 export const useCorsAllowlist = (): UseCorsAllowlistReturn => {
-  const [allowedOrigins, setAllowedOrigins] = useState<Set<string>>(() => loadAllowlist());
-
-  // Save to localStorage when allowlist changes
-  useEffect(() => {
-    saveAllowlist(allowedOrigins);
-  }, [allowedOrigins]);
+  const [allowedOrigins, changeAllowlist] = useStoredValue(ALLOWLIST);
 
   /**
    * Get origin from URL
@@ -94,30 +65,26 @@ export const useCorsAllowlist = (): UseCorsAllowlistReturn => {
     const origin = extractOrigin(url);
     if (!origin) return;
     
-    setAllowedOrigins((prev) => {
-      const next = new Set(prev);
-      next.add(origin);
-      return next;
-    });
-  }, []);
+    changeAllowlist((prev) => new Set(prev).add(origin));
+  }, [changeAllowlist]);
 
   /**
    * Remove origin from allowlist
    */
   const removeOrigin = useCallback((origin: string): void => {
-    setAllowedOrigins((prev) => {
+    changeAllowlist((prev) => {
       const next = new Set(prev);
       next.delete(origin);
       return next;
     });
-  }, []);
+  }, [changeAllowlist]);
 
   /**
    * Clear all allowed origins
    */
   const clearAllowlist = useCallback((): void => {
-    setAllowedOrigins(new Set());
-  }, []);
+    changeAllowlist(() => new Set());
+  }, [changeAllowlist]);
 
   return {
     allowedOrigins,

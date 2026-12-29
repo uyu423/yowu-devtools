@@ -6,6 +6,7 @@ import { HTTP_METHODS } from './parseCurl';
 import type { CurlParseResult } from './types';
 import type { ApiTesterState } from '@/tools/api-tester/types';
 import { createKeyValueItem } from '@/tools/api-tester/utils';
+import { isRecord, safeSessionStorage } from '../safeStorage';
 import { SESSION_KEYS } from '../storageKeys';
 
 /**
@@ -97,34 +98,29 @@ export function convertToApiTesterState(result: CurlParseResult): Partial<ApiTes
 }
 
 /**
- * Store cURL parse result for API Tester
+ * Store cURL parse result for API Tester. In memory if the storage is blocked:
+ * the user goes there without loading the page again.
  */
 export function storeForApiTester(result: CurlParseResult): void {
-  const state = convertToApiTesterState(result);
-  if (typeof window !== 'undefined') {
-    sessionStorage.setItem(SESSION_KEYS.apiTester.fromCurl, JSON.stringify(state));
-  }
+  safeSessionStorage.write(
+    SESSION_KEYS.apiTester.fromCurl,
+    JSON.stringify(convertToApiTesterState(result)),
+    { isSilent: true }
+  );
 }
 
 /**
  * Get stored API Tester state
  */
 export function getStoredApiTesterState(): Partial<ApiTesterState> | null {
-  if (typeof window === 'undefined') return null;
-  const stored = sessionStorage.getItem(SESSION_KEYS.apiTester.fromCurl);
-  if (!stored) return null;
-  try {
-    return JSON.parse(stored);
-  } catch {
-    return null;
-  }
+  return safeSessionStorage.readJson(SESSION_KEYS.apiTester.fromCurl, (data) =>
+    isRecord(data) ? (data as Partial<ApiTesterState>) : null
+  );
 }
 
 /**
  * Clear stored API Tester state
  */
 export function clearStoredApiTesterState(): void {
-  if (typeof window !== 'undefined') {
-    sessionStorage.removeItem(SESSION_KEYS.apiTester.fromCurl);
-  }
+  safeSessionStorage.remove(SESSION_KEYS.apiTester.fromCurl);
 }

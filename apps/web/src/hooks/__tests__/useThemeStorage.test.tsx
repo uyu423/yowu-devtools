@@ -29,6 +29,12 @@ describe('theme choice', () => {
   it('follows the system when the stored value is unknown', () => {
     localStorage.setItem(KEY, 'sepia');
     expect(setup().current.theme).toBe('system');
+    expect(localStorage.getItem(KEY)).toBe('sepia');
+  });
+
+  it('is not stored before the user has made one', () => {
+    setup();
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('needs a provider', () => {

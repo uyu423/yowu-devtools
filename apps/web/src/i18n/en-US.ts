@@ -99,6 +99,10 @@ export const enUS = {
       'The language could not be loaded. Check your connection and try again. If that does not help, save your work and reload the page.',
     tryAgain: 'Try again',
     reloadPage: 'Reload page',
+    changeNotSaved:
+      'Your browser could not save this change. It is kept until you reload or close this page.',
+    storedDataKept:
+      'The data saved here earlier cannot be read, so it was not replaced. New changes are kept until you reload or close this page. To save again, delete the old data in the “Local storage manager”.',
     // Pipeline/Processing
     enable: 'Enable',
     disable: 'Disable',

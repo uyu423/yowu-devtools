@@ -5,6 +5,10 @@ import { reactRefresh } from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+const STORAGES = ['localStorage', 'sessionStorage']
+const STORAGE_MESSAGE =
+  'It throws if the browser blocks it. Use src/lib/safeStorage.ts.'
+
 export default defineConfig([
   globalIgnores(['dist', 'dev-dist']),
   {
@@ -18,6 +22,26 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/safeStorage.ts', 'src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...STORAGES.map((name) => ({ name, message: STORAGE_MESSAGE })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis', 'self'].flatMap((object) =>
+          STORAGES.map((property) => ({
+            object,
+            property,
+            message: STORAGE_MESSAGE,
+          }))
+        ),
+      ],
     },
   },
 ])

@@ -25,7 +25,7 @@ export function useRecentTools() {
   const [saved, setRecentTools] = useLocalStorage<RecentTool[]>(
     STORAGE_KEY,
     [],
-    { syncEventName: SYNC_EVENT_NAME }
+    { syncEventName: SYNC_EVENT_NAME, isValid: Array.isArray, isSilent: true }
   );
   const recentTools = useMemo(() => toRecentTools(saved), [saved]);
 
