@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey, STORAGE_KEYS } from '@/lib/storageKeys';
 import { decodeSharePayload } from '@/lib/shareUrl';
+import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import type { ApiDiffState } from './types';
 import { apiDiffTool } from '.';
@@ -138,6 +139,18 @@ describe('comparing', () => {
     fireEvent.keyDown(window, { key: 'Enter', [modifier]: true });
     await screen.findByText('Responses are identical', {}, WAIT);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts the shortcut as soon as the Execute button is back', async () => {
+    const fetchMock = mockFetch({}, {});
+    setup();
+    fireEvent.click(execute());
+    await pressOnceShown(() => screen.queryByRole('button', { name: 'Execute' }), {
+      key: 'Enter',
+      ctrlKey: true,
+    });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    expect(await screen.findByText('Responses are identical', {}, WAIT)).toBeTruthy();
   });
 
   it('ignores Ctrl+Enter while requests are running', async () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionResponse, RequestSpec, ResponseSpec, WebAppMessage } from '@yowu-devtools/shared';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
+import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { apiBurstTestTool } from '.';
 import { createBurstHeaderItem, createBurstParamItem, type ApiBurstTestState } from './types';
@@ -81,14 +82,9 @@ describe('running a test', () => {
     store({});
     renderApp(<Tool />);
     startRun();
-    // Reacts right after React has changed the page, before anything else can run
-    await new Promise<void>((resolve) => {
-      new MutationObserver((_changes, observer) => {
-        if (!screen.queryByRole('button', { name: 'Run' })) return;
-        observer.disconnect();
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
-        resolve();
-      }).observe(document.body, { childList: true, subtree: true });
+    await pressOnceShown(() => screen.queryByRole('button', { name: 'Run' }), {
+      key: 'Enter',
+      ctrlKey: true,
     });
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
     await waitFor(() => expect(runButton().disabled).toBe(false));

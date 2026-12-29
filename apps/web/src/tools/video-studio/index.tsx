@@ -5,6 +5,7 @@ import type { ToolDefinition } from '@/tools/types';
 import { Video, ExternalLink } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -709,68 +710,54 @@ const VideoStudioTool: React.FC = () => {
   };
 
   // Keyboard shortcuts
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Cmd/Ctrl + O: Open file
-      if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
+  useGlobalKeyDown((e) => {
+    // Cmd/Ctrl + O: Open file
+    if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
+      e.preventDefault();
+      const input =
+        document.getElementById('video-studio-file-input') ??
+        document.getElementById('video-studio-replace-input');
+      input?.click();
+      return;
+    }
+
+    // Cmd/Ctrl + Enter: Export
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (
+        videoFile &&
+        videoMetadata &&
+        !processingState.isProcessing &&
+        !isExtractingThumbnail
+      ) {
+        handleExport();
+      }
+      return;
+    }
+
+    // Cmd/Ctrl + Shift + R: Reset pipeline
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      handleResetPipeline();
+      return;
+    }
+
+    // Esc: Close the preset modal or show cancel confirmation.
+    // The confirmation dialogs handle the key themselves and mark it as used.
+    if (e.key === 'Escape' && !e.defaultPrevented) {
+      if (presetModalOpen) {
         e.preventDefault();
-        const input =
-          document.getElementById('video-studio-file-input') ??
-          document.getElementById('video-studio-replace-input');
-        input?.click();
+        setPresetModalOpen(false);
         return;
       }
-
-      // Cmd/Ctrl + Enter: Export
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      // If processing, show cancel confirmation modal
+      if (processingState.isProcessing) {
         e.preventDefault();
-        if (
-          videoFile &&
-          videoMetadata &&
-          !processingState.isProcessing &&
-          !isExtractingThumbnail
-        ) {
-          handleExport();
-        }
+        handleShowCancelConfirm();
         return;
       }
-
-      // Cmd/Ctrl + Shift + R: Reset pipeline
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
-        e.preventDefault();
-        handleResetPipeline();
-        return;
-      }
-
-      // Esc: Close the preset modal or show cancel confirmation.
-      // The confirmation dialogs handle the key themselves and mark it as used.
-      if (e.key === 'Escape' && !e.defaultPrevented) {
-        if (presetModalOpen) {
-          e.preventDefault();
-          setPresetModalOpen(false);
-          return;
-        }
-        // If processing, show cancel confirmation modal
-        if (processingState.isProcessing) {
-          e.preventDefault();
-          handleShowCancelConfirm();
-          return;
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    videoFile,
-    videoMetadata,
-    processingState.isProcessing,
-    isExtractingThumbnail,
-    presetModalOpen,
-    handleResetPipeline,
-    handleShowCancelConfirm,
-    handleExport,
-  ]);
+    }
+  });
 
   // Get current settings for preset (excluding thumbnail - separate action)
   const getCurrentSettings = React.useCallback(

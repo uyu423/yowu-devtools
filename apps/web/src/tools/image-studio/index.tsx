@@ -4,6 +4,7 @@ import type { ToolDefinition } from '@/tools/types';
 import { Image, ExternalLink } from 'lucide-react';
 import { ToolHeader } from '@/components/common/ToolHeader';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
+import { useGlobalKeyDown } from '@/hooks/useGlobalKeyDown';
 import { useToolState } from '@/hooks/useToolState';
 import { useShareModal } from '@/hooks/useShareModal';
 import { useI18n } from '@/hooks/useI18nHooks';
@@ -377,70 +378,65 @@ const ImageStudioTool: React.FC = () => {
   };
 
   // Keyboard shortcuts
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeElement = document.activeElement;
-      const isInputFocused =
-        activeElement instanceof HTMLInputElement ||
-        activeElement instanceof HTMLTextAreaElement ||
-        activeElement?.getAttribute('contenteditable') === 'true';
+  useGlobalKeyDown((e) => {
+    const activeElement = document.activeElement;
+    const isInputFocused =
+      activeElement instanceof HTMLInputElement ||
+      activeElement instanceof HTMLTextAreaElement ||
+      activeElement?.getAttribute('contenteditable') === 'true';
 
-      // Cmd/Ctrl + O: Open file
-      if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
+    // Cmd/Ctrl + O: Open file
+    if ((e.metaKey || e.ctrlKey) && e.key === 'o') {
+      e.preventDefault();
+      // Click the file input to trigger file picker
+      // (a loaded image has its own input for replacing it)
+      document
+        .querySelector<HTMLInputElement>('#image-studio-file-input, #image-studio-replace-input')
+        ?.click();
+      return;
+    }
+
+    // Cmd/Ctrl + Enter: Export
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (imageUrl && imageMetadata && !isProcessing && !isCopying) {
+        handleExport();
+      }
+      return;
+    }
+
+    // Cmd/Ctrl + Shift + R: Reset pipeline
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      handleResetPipeline();
+      return;
+    }
+
+    // Esc: Close modal
+    if (e.key === 'Escape') {
+      if (presetModalOpen) {
         e.preventDefault();
-        // Click the file input to trigger file picker
-        // (a loaded image has its own input for replacing it)
-        document
-          .querySelector<HTMLInputElement>('#image-studio-file-input, #image-studio-replace-input')
-          ?.click();
+        setPresetModalOpen(false);
+      }
+      return;
+    }
+
+    // Cmd/Ctrl + C: Copy image to clipboard
+    if ((e.metaKey || e.ctrlKey) && e.key === 'c') {
+      // Skip if focus is on an input
+      if (isInputFocused) {
+        return; // Allow default copy behavior for text inputs
+      }
+
+      // Skip if no image is loaded or already processing
+      if (!imageUrl || !imageMetadata || isCopying || isProcessing) {
         return;
       }
 
-      // Cmd/Ctrl + Enter: Export
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-        e.preventDefault();
-        if (imageUrl && imageMetadata && !isProcessing && !isCopying) {
-          handleExport();
-        }
-        return;
-      }
-
-      // Cmd/Ctrl + Shift + R: Reset pipeline
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
-        e.preventDefault();
-        handleResetPipeline();
-        return;
-      }
-
-      // Esc: Close modal
-      if (e.key === 'Escape') {
-        if (presetModalOpen) {
-          e.preventDefault();
-          setPresetModalOpen(false);
-        }
-        return;
-      }
-
-      // Cmd/Ctrl + C: Copy image to clipboard
-      if ((e.metaKey || e.ctrlKey) && e.key === 'c') {
-        // Skip if focus is on an input
-        if (isInputFocused) {
-          return; // Allow default copy behavior for text inputs
-        }
-
-        // Skip if no image is loaded or already processing
-        if (!imageUrl || !imageMetadata || isCopying || isProcessing) {
-          return;
-        }
-
-        e.preventDefault();
-        handleCopyToClipboard();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [imageUrl, imageMetadata, isCopying, isProcessing, presetModalOpen, handleCopyToClipboard, handleResetPipeline, handleExport]);
+      e.preventDefault();
+      handleCopyToClipboard();
+    }
+  });
 
   // Get current settings for preset
   const getCurrentSettings = React.useCallback((): ImagePipelinePreset['settings'] => ({
