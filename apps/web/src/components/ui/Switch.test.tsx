@@ -41,6 +41,16 @@ describe('Switch', () => {
     expect(isOn()).toBe('false');
   });
 
+  it('keeps its name when the label is hidden', async () => {
+    const onChange = vi.fn();
+    const { user } = renderApp(
+      <Switch label="Replace" isLabelHidden checked onChange={onChange} />
+    );
+    expect(screen.getByText('Replace').className).toContain('sr-only');
+    await user.click(control());
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it('does nothing when disabled', async () => {
     const onChange = vi.fn();
     const { user } = renderApp(

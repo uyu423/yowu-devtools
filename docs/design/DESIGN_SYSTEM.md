@@ -14,7 +14,8 @@ Most of this guide is a specification. As of v1.19.0 the code has:
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
 | `Select`, `Checkbox`, `RadioGroup`, `Tooltip`, `ErrorBanner`, `IssueList`, `ActionBar`, `EditorPanel`, `ResultPanel`, `ToolHeader`, `useDialog` | Yes, as described below | Done in #61 |
 | `Notice`, `PresetDialog`, `HistoryDrawer` | Yes, in `src/components/common` | Done in #61 |
-| `PipelineStep`, `PipelinePresetDialog` | Yes, in `src/components/studio` | Done in #63 (v1.20.0) |
+| `StudioLayout`, `StudioPanel`, `PipelineStep`, `PipelinePresetDialog`, `MediaPanel`, `PictureFrame`, `CropOverlay`, `CropSettings`, `ResizeSettings`, `FileNameFields` | Yes, in `src/components/studio` | Done in #63 (v1.20.0) |
+| `Slider`, `isLabelHidden` of `Switch` | Yes, in `src/components/ui` | Done in #63 (v1.20.0) |
 | `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
 | `KeyField`, `NumberField`, `GeneratedList`, `GenerateButton`, `onFile` of `file` | Yes, as described below | Done in #63 (v1.18.0) |
 | `KeyValueEditor`, `KeyValueTable`, `RequestBar`, `RunButton`, `AllowedOrigins`, `CodeView`, `PlainText` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |
@@ -283,8 +284,12 @@ Switch between views of the same result (body and headers, summary and details).
 
 - Checkbox: an option that is on or off. Box 16px, `border-control`, checked `bg-accent`. The label belongs to the target.
 - Radio: one of several options with explanations. One tab stop, arrows move. The group has a visible label.
-- Switch: only for turning a step or feature on, `role="switch"` with its visible label as name. The knob stands left when off and right when on, so the state does not depend on colour.
+- Switch: only for turning a step or feature on, `role="switch"` with its visible label as name. The knob stands left when off and right when on, so the state does not depend on colour. `isLabelHidden` is only for a switch next to a title with the same text.
 - Always the shared component, never a styled raw input.
+
+### Slider
+
+For a value that is found by trying: a position in a video, the quality of an image. `onChange` gets the value once, at the end of a drag or when the key is released, because it writes the storage. `onDrag` gets every value, for example to move the preview. `keyStep` is what an arrow key changes, page up and down change 10 times as much. Next to a slider stands the exact value, as a field if the user may need it.
 
 ### Panel and ActionBar
 
@@ -342,6 +347,15 @@ Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-
 ### Disclosure
 
 A button with chevron and `aria-expanded` that shows a section. Heading level fits the page. Use it for advanced options, not for the main input. Controls that belong to the section, such as clear, go into `actions` next to the button, never into it. The steps of the studios use `PipelineStep`, a `Disclosure` with a button that switches the step on or off.
+
+### Parts of a studio
+
+- `StudioLayout` is the page: preview and ad on the left, panel on the right from `xl` on, else below. From `xl` each column scrolls by itself.
+- `StudioPanel` has the number of the steps that are on, presets and reset in its header, the steps, and `footer` for the export button with its progress and error. On small screens the footer sticks to the bottom of the screen as long as the panel is visible.
+- `MediaPanel` is the drop area, and the preview once a file is open. The tool gets every dropped file and says why it cannot open one. `PictureFrame` shows an image or a video as large as it fits, turned and flipped. Both have the same height in all states, so that the ad below stays.
+- `CropOverlay` is the selection on the picture. It works with pointer events and the arrow keys, its corners are buttons of 24px (44px for touch) named by their place on the screen. It calls `onChange` once per drag. `CropSettings` has the same values as fields.
+- Handles and text on a picture are white with a black edge, because the picture can have any colour. These are the only places without tokens.
+- `ResizeSettings` and `FileNameFields` are steps that both studios have. One action of the user makes one `onChange`.
 
 ### Empty, loading and error
 

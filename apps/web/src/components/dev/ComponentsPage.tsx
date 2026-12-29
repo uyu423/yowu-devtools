@@ -32,6 +32,9 @@ import { ResultPanel } from '@/components/common/ResultPanel';
 import { RunButton } from '@/components/common/RunButton';
 import { ShareModal } from '@/components/common/ShareModal';
 import { ToolHeader } from '@/components/common/ToolHeader';
+import { CropOverlay } from '@/components/studio/CropOverlay';
+import { MediaPanel } from '@/components/studio/MediaPanel';
+import { PictureFrame } from '@/components/studio/PictureFrame';
 import { PipelineStep } from '@/components/studio/PipelineStep';
 import { Badge } from '@/components/ui/Badge';
 import { BetaBadge } from '@/components/ui/BetaBadge';
@@ -54,6 +57,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { RadioGroup } from '@/components/ui/RadioGroup';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
+import { Slider } from '@/components/ui/Slider';
 import { Spinner } from '@/components/ui/Spinner';
 import { Switch } from '@/components/ui/Switch';
 import { Tabs } from '@/components/ui/Tabs';
@@ -84,6 +88,12 @@ const PRESETS = [
   { id: '1', name: 'Staging' },
   { id: '2', name: LONG },
 ];
+
+const PICTURE_SIZE = { width: 800, height: 400 };
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="400" height="400" fill="teal"/><rect x="400" width="400" height="400" fill="orange"/></svg>'
+)}`;
+const TURNED = { rotation: 90, flipHorizontal: false, flipVertical: false } as const;
 
 /** Overlays, also opened by the address: /dev/components/?open=dialog */
 const OVERLAYS = [
@@ -125,6 +135,7 @@ export function ComponentsPage() {
     createKeyValueItem('Accept', 'application/json'),
     createKeyValueItem('X-Off', '1', false),
   ]);
+  const [area, setArea] = useState({ x: 200, y: 100, width: 300, height: 200 });
   const [isStepOpen, setIsStepOpen] = useState(true);
   const [isStepOn, setIsStepOn] = useState(true);
   const close = () => setOverlay(null);
@@ -296,6 +307,12 @@ export function ComponentsPage() {
             checked={!isStepOn}
             onChange={(checked) => setIsStepOn(!checked)}
           />
+          <Switch
+            label="Without visible label"
+            isLabelHidden
+            checked={isStepOn}
+            onChange={setIsStepOn}
+          />
           <Switch label="Disabled" checked disabled onChange={setIsStepOn} />
           <Switch label={LONG} checked={false} disabled onChange={setIsStepOn} />
         </Row>
@@ -403,6 +420,47 @@ export function ComponentsPage() {
         >
           <span className="text-sm text-foreground">Settings</span>
         </PipelineStep>
+      </Section>
+
+      <Section title="MediaPanel, PictureFrame, CropOverlay">
+        <div className="grid gap-4 md:grid-cols-2">
+          <MediaPanel
+            accept="image/*"
+            dropText="Drop an image here"
+            hints={['PNG or JPEG', LONG]}
+            replaceText="Drop to replace"
+            file={null}
+            onFile={(file) => toast.success(file.name)}
+          >
+            {null}
+          </MediaPanel>
+          <MediaPanel
+            accept="image/*"
+            dropText="Drop an image here"
+            hints={[]}
+            replaceText="Drop to replace"
+            file={{ name: 'photo.png', details: '800 × 400, 12 KB' }}
+            onFile={(file) => toast.success(file.name)}
+          >
+            <PictureFrame orientation={isChecked ? TURNED : undefined}>
+              <img src={PICTURE} alt="Sample" />
+              <CropOverlay
+                area={area}
+                source={PICTURE_SIZE}
+                orientation={isChecked ? TURNED : undefined}
+                onChange={setArea}
+              />
+            </PictureFrame>
+          </MediaPanel>
+        </div>
+        <Slider
+          label="Position"
+          min={0}
+          max={60}
+          value={count}
+          onChange={setCount}
+        />
+        <Slider label="Position, disabled" min={0} max={60} value={20} onChange={setCount} disabled />
       </Section>
 
       <Section title="Panel">

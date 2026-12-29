@@ -23,6 +23,17 @@ export interface Orientation {
   flipVertical: boolean;
 }
 
+/** "free", "custom", or a ratio of width to height such as "16:9" */
+export function getRatio(name: string, custom: Size): number | undefined {
+  if (name === 'free') return undefined;
+  if (name === 'custom') return custom.width / custom.height;
+  const [width, height] = name.split(':').map(Number);
+  return width / height;
+}
+
+export const isSideways = ({ rotation }: Orientation) =>
+  rotation === 90 || rotation === 270;
+
 /** Smallest side of a selection */
 const MIN_SIZE = 50;
 
@@ -154,9 +165,6 @@ export function setAreaValue(
     height: Math.min(next.height, source.height - next.y),
   };
 }
-
-const isSideways = ({ rotation }: Orientation) =>
-  rotation === 90 || rotation === 270;
 
 /** Movement on the screen as movement on the picture before it was turned */
 export function toPictureDelta(
