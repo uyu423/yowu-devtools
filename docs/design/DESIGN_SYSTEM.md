@@ -4,11 +4,11 @@ This guide decides how the UI of tools.yowu.dev looks and behaves. It wins over 
 
 ## Status
 
-Most of this guide is a specification. As of v1.18.0 the code has:
+Most of this guide is a specification. As of v1.19.0 the code has:
 
 | Part | In the code | Comes with |
 |---|---|---|
-| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page and the tools of the first two groups of #63 (see "Page patterns" below). The parts of the other tools that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
+| Colour tokens, dark overrides, reduced motion rule | Yes, in `src/index.css`. In use: page background and text, raw checkboxes and radio buttons, toasts in dark mode, static HTML, the shared components, the shell, the home page and all tools except image-studio and video-studio. The parts of these two that are not shared components still have palette classes with `dark:` | Done in #60, used from #61 to #63 |
 | Tailwind 4 names (`rounded-sm` = 4px, `shadow-xs`, `pointer-coarse:`) | Yes | Done in #60 |
 | Tailwind 3 palette and defaults in `src/index.css`, marked `TEMPORARY` | Yes, so that pages keep their look until they are changed | Removed in #63 |
 | `Button`, `IconButton`, `CopyButton`, `Field`, `Input`, `SegmentedControl`, `Tabs`, `Dialog`, `ConfirmDialog`, `Drawer`, `Menu`, `Disclosure`, `Badge`, `EmptyState`, `Spinner`, `ProgressBar`, `HelpTip`, `MethodBadge` | Yes, in `src/components/ui` | Done in #61, used in all tools in #63 |
@@ -16,10 +16,10 @@ Most of this guide is a specification. As of v1.18.0 the code has:
 | `Notice`, `PresetDialog`, `HistoryDrawer`, `PipelineStep` | Yes, in `src/components/common` | Done in #61 |
 | `Panel`, `Switch`, `file` of `EditorPanel` | Yes, as described below | Done in #63 (v1.17.0) |
 | `KeyField`, `NumberField`, `GeneratedList`, `GenerateButton`, `onFile` of `file` | Yes, as described below | Done in #63 (v1.18.0) |
-| `KeyValueEditor`, `KeyValueTable` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |
+| `KeyValueEditor`, `KeyValueTable`, `RequestBar`, `RunButton`, `AllowedOrigins`, `CodeView`, `PlainText` | Yes, in `src/components/common` | Done in #63 (v1.19.0) |
 | Home and app shell as described | Yes, in `src/components/home` and `src/components/layout` | Done in #62 |
 | Place of the ads as described | Yes, in all tools | Done in #66 (v1.16.1) |
-| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0). The other tools partly | #63 |
+| Page patterns in the tools | In json, yaml, diff, url, base64, url-parser, string-length, time, cron and regex (v1.17.0), jwt-decoder, jwt-encoder, hash, uuid, password, sql and properties-yaml (v1.18.0), curl-parser, api-tester, api-diff and api-burst-test (v1.19.0). image-studio and video-studio partly | #63 |
 | Automatic checks | No | #64 |
 
 Update this table when an issue is done.

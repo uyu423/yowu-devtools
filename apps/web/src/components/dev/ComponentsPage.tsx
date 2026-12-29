@@ -13,6 +13,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ActionBar } from '@/components/common/ActionBar';
+import { CodeView } from '@/components/common/CodeView';
 import { EditorPanel } from '@/components/common/EditorPanel';
 import { ErrorBanner } from '@/components/common/ErrorBanner';
 import { GenerateButton } from '@/components/common/GenerateButton';
@@ -25,6 +26,7 @@ import { KeyValueTable } from '@/components/common/KeyValueTable';
 import { Notice } from '@/components/common/Notice';
 import { Panel } from '@/components/common/Panel';
 import { PipelineStep } from '@/components/common/PipelineStep';
+import { PlainText } from '@/components/common/PlainText';
 import { PresetDialog } from '@/components/common/PresetDialog';
 import { RequestBar } from '@/components/common/RequestBar';
 import { ResultPanel } from '@/components/common/ResultPanel';
@@ -481,6 +483,15 @@ export function ComponentsPage() {
         />
       </Section>
 
+      <Section title="CodeView, PlainText">
+        <div className="h-24">
+          <CodeView label="JSON" text={text} />
+        </div>
+        <div className="h-24">
+          <PlainText label="Text" text={text} />
+        </div>
+      </Section>
+
       <Section title="KeyValueEditor, KeyValueTable">
         <KeyValueEditor
           items={pairs}
@@ -529,6 +540,15 @@ export function ComponentsPage() {
             max={20}
             value={count}
             onChange={setCount}
+          />
+          <NumberField
+            label="Timeout (sec)"
+            hasDecimals
+            min={0.1}
+            max={60}
+            value={2.5}
+            onChange={(seconds) => toast.success(seconds)}
+            error="Longer than the test"
           />
         </div>
         <Row>

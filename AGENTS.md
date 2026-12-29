@@ -144,7 +144,7 @@ Tests or the build fail if a step marked with * is missing.
 - `src/storedData.test.tsx` has an example of the data of every key as users have it. Add one for a new key, and convert old data instead of changing its example.
 
 ### API Burst Test and extension
-- The limits of API Burst Test (`HARD_LIMITS` in its `types.ts`) keep it from being used to attack servers and protect the memory of the browser. Do not raise them or make them optional. `engine.ts` applies those for the load again, because shared or saved values bypass the form. The user confirms permission to test the server again on every visit: never save this answer.
+- The limits of API Burst Test (`HARD_LIMITS` in its `limits.ts`) keep it from being used to attack servers and protect the memory of the browser. Do not raise them or make them optional. `engine.ts` applies those for the load and the body again, because shared or saved values bypass the form. The user confirms permission to test the server again on every visit: never save this answer.
 - The extension reaches users later than the web app, after a review by the store. The web app must keep working with older versions of it.
 - The extension asks for hosts only when a request needs them. A new permission also changes what `apps/extension/PRIVACY_POLICY.md` has to say.
 

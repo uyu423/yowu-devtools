@@ -53,7 +53,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'What can I do about CORS errors?',
         answer:
-          'Both servers have to allow requests from this site. If they do not, use the browser extension for desktop Chrome, which you can install from the error message. As soon as it is connected, it sends both requests, and “Include Cookies” becomes available.',
+          'Both servers have to allow requests from this site. If they do not, use the browser extension for desktop Chrome, which you can install from the error message. Then press “Retry with Extension”. From then on, the extension sends the requests to these servers; “Allowed Origins” lists them and removes them again. “Include Cookies” only works for these servers.',
       },
       {
         question: 'What happens to my input?',
@@ -101,7 +101,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'CORS 오류는 어떻게 해결하나요?',
         answer:
-          '두 서버가 모두 이 사이트의 요청을 허용해야 합니다. 허용하지 않으면 데스크톱 Chrome용 확장 프로그램을 쓰세요. 오류 안내에서 설치할 수 있습니다. 확장 프로그램이 연결되면 두 요청을 모두 확장 프로그램이 보내고 ‘쿠키 포함’도 쓸 수 있습니다.',
+          '두 서버가 모두 이 사이트의 요청을 허용해야 합니다. 허용하지 않으면 데스크톱 Chrome용 확장 프로그램을 쓰세요. 오류 안내에서 설치한 뒤 ‘확장 프로그램으로 재시도’를 누르세요. 그때부터 이 서버로 가는 요청은 확장 프로그램이 보냅니다. ‘허용된 도메인’에서 서버 목록을 보고 지울 수 있습니다. ‘쿠키 포함’은 이 목록의 서버에만 적용됩니다.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -149,7 +149,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'CORSエラーはどうすればよいですか？',
         answer:
-          '両方のサーバーがこのサイトからのリクエストを許可している必要があります。許可していない場合は、デスクトップ版Chromeの拡張機能を使ってください。エラーの画面からインストールできます。接続すると両方のリクエストを拡張機能が送り、「Cookieを含める」も使えます。',
+          '両方のサーバーがこのサイトからのリクエストを許可している必要があります。許可していない場合は、デスクトップ版Chromeの拡張機能を使ってください。エラーの画面からインストールし、「拡張機能で再試行」を押します。その後、これらのサーバーへのリクエストは拡張機能が送ります。「許可されたドメイン」で一覧を確認し、削除できます。「Cookieを含める」はこれらのサーバーにだけ効きます。',
       },
       {
         question: '入力した内容はどう扱われますか？',
@@ -197,7 +197,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '出现CORS错误怎么办？',
         answer:
-          '两个服务器都必须允许来自本网站的请求。如果不允许，请使用桌面版Chrome的扩展程序，可以从错误提示中安装。连接后，两个请求都由扩展程序发送，并且可以使用“包含 Cookie”。',
+          '两个服务器都必须允许来自本网站的请求。如果不允许，请使用桌面版Chrome的扩展程序，可以从错误提示中安装，然后点击“使用扩展重试”。此后，发往这些服务器的请求由扩展程序发送。在“允许的域”中可以查看并移除它们。“包含 Cookie”只对这些服务器有效。',
       },
       {
         question: '我输入的内容会怎样处理？',
@@ -245,7 +245,7 @@ export const apiDiffHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Qué hago con los errores de CORS?',
         answer:
-          'Los dos servidores deben permitir solicitudes desde este sitio. Si no lo hacen, usa la extensión para Chrome de escritorio, que puedes instalar desde el mensaje de error. Cuando está conectada, envía las dos solicitudes y se puede usar «Incluir Cookies».',
+          'Los dos servidores deben permitir solicitudes desde este sitio. Si no lo hacen, usa la extensión para Chrome de escritorio, que puedes instalar desde el mensaje de error. Después pulsa «Reintentar con extensión». Desde entonces, la extensión envía las solicitudes a estos servidores; «Dominios permitidos» los muestra y permite quitarlos. «Incluir Cookies» solo funciona con estos servidores.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

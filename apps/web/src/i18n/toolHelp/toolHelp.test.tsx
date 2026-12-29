@@ -123,6 +123,11 @@ describe.each(KEYS)('help for %s', (key) => {
     for (const locale of LOCALES) {
       const { common, shareModal, tool } = I18N[locale];
       const shown = [common, shareModal, tool[key]].flatMap(textsIn);
+      if (key === 'apiDiff') {
+        // From CorsModal and AllowedOrigins, which it shares with API Tester
+        const { corsRetryWithExtension, corsAllowedOrigins } = tool.apiTester;
+        shown.push(corsRetryWithExtension, corsAllowedOrigins);
+      }
       const help = TOOL_HELP[key]![locale];
       const quoted = textsOf(help).flatMap((text) =>
         [...text.matchAll(quotes[locale])].map(([, name]) => name)
