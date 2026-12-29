@@ -38,6 +38,7 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { useTextSearch } from '@/hooks/useTextSearch';
 import { indexJsonLines, type JsonLines } from '@/lib/jsonLines';
 import { formatJson, type JsonFormatRequest } from '@/lib/formatJson';
+import { MAX_STORED_TEXT_LENGTH } from '@/lib/toolStateStore';
 import { cn } from '@/lib/utils';
 import { SearchBar } from './SearchBar';
 
@@ -68,12 +69,6 @@ const DEFAULT_STATE: JsonToolState = {
 
 /** With 20 MB each step on the main thread still takes well below a second */
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-
-/** The input is written to localStorage on every change, which blocks the page */
-const MAX_STORED_INPUT_LENGTH = 1_000_000;
-
-const withoutLargeInput = (state: JsonToolState): JsonToolState =>
-  state.input.length > MAX_STORED_INPUT_LENGTH ? { ...state, input: '' } : state;
 
 /** Texts of each view */
 const VIEWS = {
@@ -119,7 +114,7 @@ const JsonTool: React.FC = () => {
         viewMode,
         expandLevel,
       }),
-      storedStateFilter: withoutLargeInput,
+      isLargeTextNoted: true,
     });
 
   const { handleShare, shareModalProps } = useShareModal({
@@ -334,7 +329,7 @@ const JsonTool: React.FC = () => {
               className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
             />
             <p role="status" className="mt-2 text-xs text-muted empty:hidden">
-              {state.input.length > MAX_STORED_INPUT_LENGTH && t('tool.json.inputNotSaved')}
+              {state.input.length > MAX_STORED_TEXT_LENGTH && t('common.inputNotSaved')}
             </p>
           </div>
         }

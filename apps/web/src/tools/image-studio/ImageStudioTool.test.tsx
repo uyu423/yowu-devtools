@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import type { ImageStudioState } from './types';
@@ -86,7 +87,7 @@ async function setup(state?: Partial<ImageStudioState>, file: File | null = imag
   return view;
 }
 
-const stored = (): ImageStudioState => JSON.parse(localStorage.getItem(STATE_KEY)!).state;
+const stored = (): ImageStudioState => readStoredTool('image-studio').state;
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 const toggle = (step: 'Crop' | 'Rotate / Flip' | 'Resize') =>
   screen.getByRole('switch', { name: step });

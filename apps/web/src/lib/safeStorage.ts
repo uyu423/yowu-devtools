@@ -10,8 +10,9 @@
 /**
  * - `notSaved`: the browser refused to store a change
  * - `kept`: the stored data cannot be read, so the change did not replace it
+ * - `tooLarge`: a text of the user is not stored because of its length
  */
-export type StorageProblem = 'notSaved' | 'kept';
+export type StorageProblem = 'notSaved' | 'kept' | 'tooLarge';
 
 export interface WriteOptions {
   /** For values the user did not change: do not report a failure */
@@ -37,10 +38,10 @@ export function onStorageProblem(listener: (problem: StorageProblem) => void) {
   };
 }
 
-function report(problem: StorageProblem) {
+export function reportStorageProblem(problem: StorageProblem) {
   if (reported.has(problem)) return;
   reported.add(problem);
-  // Some callers write while React renders, when no other state may be set
+  // Some callers write while React commits, when no other state may be set
   queueMicrotask(() => listeners.forEach((listener) => listener(problem)));
 }
 
@@ -112,7 +113,7 @@ function createSafeStorage(name: 'localStorage' | 'sessionStorage') {
         }
       }
       unsaved.set(key, { value, stored: readStored(key) });
-      if (!isSilent) report(problem);
+      if (!isSilent) reportStorageProblem(problem);
       return false;
     },
 

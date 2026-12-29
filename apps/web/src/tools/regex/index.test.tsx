@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
 import { regexTool } from '.';
@@ -157,7 +158,7 @@ describe('flags', () => {
     await user.click(screen.getByLabelText('d'));
     await user.click(screen.getByLabelText('v'));
     expect(
-      JSON.parse(localStorage.getItem(buildToolStateKey('regex'))!).state.flags
+      readStoredTool('regex').state.flags
     ).toEqual({ ...NO_FLAGS, g: true, i: true, s: true, d: true, v: true });
     await waitFor(() => expect(matches()).toHaveLength(3));
   });
@@ -420,7 +421,7 @@ describe('slow patterns', () => {
     screen.queryByText('The search was stopped after 2 seconds.');
   const retry = () => screen.getByRole('button', { name: 'Try again' });
   const stored = () =>
-    JSON.parse(localStorage.getItem(buildToolStateKey('regex'))!).state;
+    readStoredTool('regex').state;
   const processing = () => screen.queryAllByText('Processing...').length;
 
   /** The pattern never ends, as long as `isSlow` is not changed */

@@ -9,6 +9,7 @@ import { koKR } from '@/i18n/ko-KR';
 import { buildToolStateKey, STORAGE_KEYS } from '@/lib/storageKeys';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { createVideoFile, fakeFFmpeg as fake } from '@/test/fakeFFmpeg';
+import { readStoredTool } from '@/test/leavePage';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { videoStudioTool } from '.';
@@ -115,7 +116,7 @@ const type = (role: 'textbox' | 'spinbutton', name: string, value: string) => {
   fireEvent.blur(input);
 };
 const saved = (): VideoStudioState =>
-  JSON.parse(localStorage.getItem(buildToolStateKey('video-studio'))!).state;
+  readStoredTool('video-studio').state;
 const command = () => (fake.exec.mock.lastCall![0] as string[]).join(' ');
 const log = (message: string) =>
   act(() => fake.logHandlers.forEach((handler) => handler({ message })));

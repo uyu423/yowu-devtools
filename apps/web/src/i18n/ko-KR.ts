@@ -118,6 +118,8 @@ export const koKR = {
     reloadPage: '페이지 새로고침',
     changeNotSaved:
       '브라우저에 변경 내용을 저장하지 못했습니다. 이 페이지를 새로고침하거나 닫을 때까지만 유지됩니다.',
+    inputNotSaved:
+      '입력이 너무 커서 브라우저에 저장하지 않습니다. 새로고침하면 다시 열어야 합니다.',
     storedDataKept:
       '이전에 저장한 데이터를 읽을 수 없어 덮어쓰지 않았습니다. 새 변경 내용은 이 페이지를 새로고침하거나 닫을 때까지만 유지됩니다. 다시 저장하려면 ‘로컬 스토리지 관리’에서 이전 데이터를 삭제해 주세요.',
     openInJsonViewer: 'JSON Viewer에서 열기',
@@ -464,8 +466,6 @@ export const koKR = {
       searchNoMatch: '일치하는 내용이 없습니다. 더 짧은 텍스트로 검색해 보세요.',
       searchPrevious: '이전 검색 결과',
       searchNext: '다음 검색 결과',
-      inputNotSaved:
-        '입력이 너무 커서 브라우저에 저장하지 않습니다. 새로고침하면 다시 열어야 합니다.',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

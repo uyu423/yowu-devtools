@@ -43,6 +43,7 @@ import { REPOSITORY_URL } from '@/lib/homeContent';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
 import { isMac } from '@/lib/platform';
 import { preloadOnIntent } from '@/lib/toolLoader';
+import { flushToolStates } from '@/lib/toolStateStore';
 import { cn } from '@/lib/utils';
 import { getToolByPath, tools } from '@/tools';
 import { groupTools } from '@/tools/categories';
@@ -223,7 +224,11 @@ export function Sidebar({
         onClose={() => setOpenDialog(undefined)}
         toolOrder={toolOrder}
         onToolOrderChange={setToolOrder}
-        onOpenStorage={() => setOpenDialog('storage')}
+        onOpenStorage={() => {
+          // The dialog shows what is stored, and what it deletes must not come back
+          flushToolStates();
+          setOpenDialog('storage');
+        }}
       />
       <StorageManagerModal
         isOpen={openDialog === 'storage'}

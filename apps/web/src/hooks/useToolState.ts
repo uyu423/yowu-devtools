@@ -1,4 +1,10 @@
-import { useCallback, useState, useEffect, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useLocation, type Location } from 'react-router-dom';
 import { toast } from 'sonner';
 import { getToolById } from '../tools';
@@ -24,11 +30,7 @@ import {
   restoreKey,
   setKeyRemembered,
 } from '@/lib/toolKey';
-
-interface StoredToolState<T> {
-  state: T;
-  updatedAt: number;
-}
+import { getToolStateStore, type ToolStateStore } from '@/lib/toolStateStore';
 
 function cloneState<T>(state: T): T {
   if (typeof structuredClone === 'function') {
@@ -79,16 +81,19 @@ function fitsDefault(value: unknown, fallback: unknown): boolean {
 function readStoredState<T extends object>(
   toolId: string,
   defaultState: T,
+  store: ToolStateStore<T>,
   keyField?: string
 ): Partial<T> | null {
-  const stored = safeLocalStorage.readJson(buildToolStateKey(toolId), (data) => {
-    if (!isRecord(data) || !isRecord(data.state)) return null;
-    return Object.fromEntries(
-      Object.entries(data.state).filter(([name, value]) =>
-        fitsDefault(value, defaultState[name as keyof T])
-      )
-    ) as Partial<T>;
-  });
+  const stored =
+    store.readLarge() ??
+    safeLocalStorage.readJson(buildToolStateKey(toolId), (data) => {
+      if (!isRecord(data) || !isRecord(data.state)) return null;
+      return Object.fromEntries(
+        Object.entries(data.state).filter(([name, value]) =>
+          fitsDefault(value, defaultState[name as keyof T])
+        )
+      ) as Partial<T>;
+    });
   return stored && keyField ? restoreKey(toolId, keyField, stored) : stored;
 }
 
@@ -102,12 +107,9 @@ function getInitialState<T extends object>(
   toolId: string,
   defaultState: T,
   location: OpenedLocation,
+  store: ToolStateStore<T>,
   keyField?: string
 ): T {
-  if (typeof window === 'undefined') {
-    return cloneState(defaultState);
-  }
-
   // Priority: state from another tool > shared link > saved state.
   // A broken link is reported by the effect in useToolState.
   const payload = readSharePayload(location);
@@ -115,7 +117,7 @@ function getInitialState<T extends object>(
     ...cloneState(defaultState),
     ...(readHandoff<T>(location.state, toolId) ??
       (payload ? decodeSharePayload<Partial<T>>(payload, toolId) : null) ??
-      readStoredState(toolId, defaultState, keyField)),
+      readStoredState(toolId, defaultState, store, keyField)),
   };
 }
 
@@ -134,10 +136,12 @@ export interface ToolStateOptions<T extends object> {
    */
   shareStateFilter?: (state: T) => Partial<T>;
   /**
-   * Returns what to keep for the next visit, for example without a very large input:
-   * the state is written on every change. Define it outside of the component.
+   * Returns what to keep for the next visit, for example without responses and files.
+   * Texts that are too large are left out for every tool.
    */
   storedStateFilter?: (state: T) => Partial<T>;
+  /** The tool says itself that a text is too large to be stored */
+  isLargeTextNoted?: boolean;
   /**
    * Takes secrets out of the shared part of the state. If there are any, the user
    * chooses in the share dialog whether the link contains them.
@@ -157,11 +161,19 @@ export function useToolState<T extends object>(
 ) {
   const { t } = useI18n();
   const storedStateFilter = options?.storedStateFilter;
+  const isLargeTextNoted = options?.isLargeTextNoted;
   const keyField = options?.keyField;
   const location = useLocation();
-  const [state, setState] = useState<T>(() =>
-    getInitialState(toolId, defaultState, location, keyField)
-  );
+  const [store] = useState(() => {
+    const opened = getToolStateStore(toolId, defaultState);
+    if (!opened.isInUse()) {
+      opened.open(
+        getInitialState(toolId, defaultState, location, opened, keyField)
+      );
+    }
+    return opened;
+  });
+  const state = useSyncExternalStore(store.subscribe, store.getState);
   const [isRemembered, setIsRemembered] = useState(
     () => keyField !== undefined && isKeyRemembered(toolId)
   );
@@ -182,10 +194,12 @@ export function useToolState<T extends object>(
     const previous = handledLocationRef.current;
     if (previous === location) return;
     handledLocationRef.current = location;
+    // Before other content takes the place of the change
+    store.flush();
 
     const open = (opened: Partial<T>) => {
       isEditedRef.current = false;
-      setState({ ...cloneState(defaultState), ...opened });
+      store.open({ ...cloneState(defaultState), ...opened });
     };
     // Only the language differs between two addresses of the same tool. The
     // user may have edited the content since, so it must not be loaded again.
@@ -216,7 +230,7 @@ export function useToolState<T extends object>(
 
     // Leaving a shared link brings back the saved state
     if (previous && readSharePayload(previous) && !isEditedRef.current) {
-      const saved = readStoredState(toolId, defaultState, keyField);
+      const saved = readStoredState(toolId, defaultState, store, keyField);
       if (saved) open(saved);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,33 +240,33 @@ export function useToolState<T extends object>(
     (updater: T | ((prev: T) => T)) => {
       trackToolUse(toolId);
       isEditedRef.current = true;
-      setState((prev) => {
-        const next =
+      store.change(
+        (prev) =>
           typeof updater === 'function'
             ? (updater as (prev: T) => T)(prev)
-            : updater;
-        const kept = storedStateFilter ? storedStateFilter(next) : next;
-        safeLocalStorage.write(
-          buildToolStateKey(toolId),
-          JSON.stringify({
-            state: keyField ? keepKey(toolId, keyField, kept) : kept,
-            updatedAt: Date.now(),
-          } satisfies StoredToolState<Partial<T>>)
-        );
-        return next;
-      });
+            : updater,
+        {
+          toStored: (changed) => {
+            const kept = storedStateFilter ? storedStateFilter(changed) : changed;
+            return keyField ? keepKey(toolId, keyField, kept) : kept;
+          },
+          isLargeTextNoted,
+        }
+      );
     },
-    [toolId, storedStateFilter, keyField]
+    [toolId, store, storedStateFilter, isLargeTextNoted, keyField]
   );
 
   const setRemembered = useCallback(
     (next: boolean) => {
       setKeyRemembered(toolId, next);
       setIsRemembered(next);
-      // Writes the state again, with or without the key
+      // Writes the state again, with or without the key. A key that the user does
+      // not want to have stored must not stay in the storage for a moment longer.
       setAndPersist((prev) => ({ ...prev }));
+      store.flush();
     },
-    [toolId, setAndPersist]
+    [toolId, store, setAndPersist]
   );
 
   const resetState = useCallback(() => {

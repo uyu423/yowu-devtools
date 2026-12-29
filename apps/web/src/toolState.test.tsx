@@ -11,6 +11,7 @@ import { blockStorage, fillStorage } from '@/test/brokenStorage';
 import { hidePage, leavePage } from '@/test/leavePage';
 import '@/test/loadTexts';
 import '@/test/loadTools';
+import { stubScreen } from '@/test/stubScreen';
 
 /**
  * How a tool keeps the work of the user, seen from outside: only the page, the
@@ -129,7 +130,22 @@ describe('a change is stored', () => {
     expect(stored()).toMatchObject({ expression: TYPED, nextCount: 20 });
   });
 
-  it('as the defaults after a reset', async () => {
+  it('when the storage manager opens, and stays deleted', async () => {
+    stubScreen(true);
+    save(SAVED);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    type(TYPED);
+    fireEvent.click(
+      screen.getByRole('button', { name: /Local storage manager/ })
+    );
+    expect(stored().expression).toBe(TYPED);
+    localStorage.removeItem(KEY);
+    leavePage();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('as the defaults after a reset', () => {
     save(SAVED);
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Reset Tool' }));

@@ -116,6 +116,8 @@ export const zhCN = {
     reloadPage: '刷新页面',
     changeNotSaved:
       '浏览器无法保存此更改。在您刷新或关闭此页面之前，更改会保留。',
+    inputNotSaved:
+      '输入内容过大，不会保存在浏览器中。重新加载页面后需要再次打开。',
     storedDataKept:
       '无法读取之前保存的数据，因此没有覆盖它。新的更改会保留到您刷新或关闭此页面为止。如需重新保存，请在“本地存储管理”中删除旧数据。',
     openInJsonViewer: '在JSON Viewer中打开',
@@ -457,7 +459,6 @@ export const zhCN = {
       searchNoMatch: '没有匹配项。请尝试更短的文本。',
       searchPrevious: '上一个匹配项',
       searchNext: '下一个匹配项',
-      inputNotSaved: '输入内容过大，不会保存在浏览器中。重新加载页面后需要再次打开。',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

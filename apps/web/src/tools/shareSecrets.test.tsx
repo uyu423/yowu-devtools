@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { leavePage } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { apiBurstTestTool } from './api-burst-test';
 import { apiDiffTool } from './api-diff';
@@ -99,7 +100,10 @@ type ToolId = keyof typeof TOOLS;
 const IDS = Object.keys(TOOLS) as ToolId[];
 
 const share = vi.fn();
-const stored = (id: ToolId) => localStorage.getItem(buildToolStateKey(id));
+const stored = (id: ToolId) => {
+  leavePage();
+  return localStorage.getItem(buildToolStateKey(id));
+};
 const decodeLink = (id: ToolId, link: string) =>
   decodeSharePayload<object>(
     new URLSearchParams(new URL(link).hash.slice(1)).get('d')!,

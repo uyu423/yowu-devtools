@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { compressToEncodedURIComponent } from 'lz-string';
 import type { ReactNode } from 'react';
 import {
@@ -17,6 +17,7 @@ import {
   decodeSharePayload,
   readSharePayload,
 } from '@/lib/shareUrl';
+import { readStoredTool } from '@/test/leavePage';
 import '@/test/loadTexts';
 import { useI18n } from '../useI18nHooks';
 import { useToolState } from '../useToolState';
@@ -35,7 +36,7 @@ const sharedState = (state: object, tool?: string) => ({
 });
 const store = (state: unknown) =>
   localStorage.setItem(KEY, JSON.stringify({ state, updatedAt: 1 }));
-const stored = () => JSON.parse(localStorage.getItem(KEY)!);
+const stored = () => readStoredTool('json');
 
 function setup(entry: InitialEntry = '/json/', options?: Options) {
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -87,6 +88,28 @@ describe('storedStateFilter', () => {
     act(() => result.current.updateState({ input: 'large', indent: 4 }));
     expect(result.current.state).toMatchObject({ input: 'large', indent: 4 });
     expect(stored().state).toEqual({ ...DEFAULTS, indent: 4 });
+  });
+});
+
+describe('a text that is too large to be stored', () => {
+  const large = 'x'.repeat(1_000_001);
+
+  it('is there again after another tool, but not after a reload', () => {
+    store({ input: 'saved', indent: 4 });
+    const result = setup();
+    act(() => result.current.updateState({ input: large }));
+    expect(stored().state).toEqual({ ...DEFAULTS, input: '', indent: 4 });
+    cleanup();
+    expect(setup().current.state).toEqual({ ...DEFAULTS, input: large, indent: 4 });
+    cleanup();
+    // The same text again, as another page would find it
+    store({ input: '', indent: 4 });
+    expect(setup().current.state.input).toBe('');
+  });
+
+  it('is read if an earlier version has stored it', () => {
+    store({ input: large });
+    expect(setup().current.state.input).toBe(large);
   });
 });
 

@@ -117,6 +117,8 @@ export const enUS = {
     reloadPage: 'Reload page',
     changeNotSaved:
       'Your browser could not save this change. It is kept until you reload or close this page.',
+    inputNotSaved:
+      'This input is too large to save in your browser. After a reload you have to open it again.',
     storedDataKept:
       'The data saved here earlier cannot be read, so it was not replaced. New changes are kept until you reload or close this page. To save again, delete the old data in the “Local storage manager”.',
     openInJsonViewer: 'Open in JSON Viewer',
@@ -464,8 +466,6 @@ export const enUS = {
       searchNoMatch: 'No matches. Try a shorter text.',
       searchPrevious: 'Previous match',
       searchNext: 'Next match',
-      inputNotSaved:
-        'This input is too large to save in your browser. After a reload you have to open it again.',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',
