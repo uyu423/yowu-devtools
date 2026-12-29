@@ -1,22 +1,26 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { endInstallOffer, offerInstall } from '@/test/offerInstall';
 import { renderApp } from '@/test/renderApp';
+import { stubScreen } from '@/test/stubScreen';
 import { tools } from '@/tools';
 import { Sidebar } from './Sidebar';
 
 function renderSidebar({ isCollapsed = false, entry = '/' } = {}) {
   const onCloseMobile = vi.fn();
   const onToggleCollapse = vi.fn();
+  const onOpenSearch = vi.fn();
   const view = renderApp(
     <Sidebar
       isCollapsed={isCollapsed}
       onCloseMobile={onCloseMobile}
       onToggleCollapse={onToggleCollapse}
+      onOpenSearch={onOpenSearch}
     />,
     entry
   );
-  return { onCloseMobile, onToggleCollapse, ...view };
+  return { onCloseMobile, onToggleCollapse, onOpenSearch, ...view };
 }
 
 const seed = (key: string, value: unknown) =>
@@ -29,44 +33,76 @@ const seedRecent = (...ids: string[]) =>
     ids.map((toolId) => ({ toolId, timestamp: 1 }))
   );
 
-/** Links listed under a section heading */
-function linksIn(heading: string) {
-  let section = screen.getByText(heading);
-  while (!section.querySelector('a')) section = section.parentElement!;
-  return within(section).getAllByRole<HTMLAnchorElement>('link');
-}
+const GROUPS = {
+  'Convert and format': [
+    '/json/',
+    '/url/',
+    '/base64/',
+    '/time/',
+    '/yaml/',
+    '/sql/',
+    '/properties-yaml/',
+  ],
+  'Text and expressions': ['/diff/', '/cron/', '/regex/', '/string-length/'],
+  'Security and generators': [
+    '/hash/',
+    '/uuid/',
+    '/password/',
+    '/jwt-decoder/',
+    '/jwt-encoder/',
+  ],
+  'API and HTTP': [
+    '/url-parser/',
+    '/curl/',
+    '/api-tester/',
+    '/api-diff/',
+    '/api-burst-test/',
+  ],
+  'Images and video': ['/image-studio/', '/video-studio/'],
+};
+const SECURITY = 'Security and generators';
+
+const nav = () => within(screen.getByRole('navigation', { name: 'All Tools' }));
+const section = (name: string) => nav().queryByRole('list', { name });
+/** Links of a section */
+const linksIn = (name: string) =>
+  within(section(name)!).getAllByRole<HTMLAnchorElement>('link');
 const hrefs = (links: HTMLElement[]) =>
   links.map((link) => link.getAttribute('href'));
-const linkIn = (heading: string, href: string) =>
-  linksIn(heading).find((link) => link.getAttribute('href') === href)!;
-
-/** The favorite button in the row of a link */
-const starIn = (heading: string, href: string, name: string) =>
-  within(linkIn(heading, href).parentElement!).getByRole('button', { name });
-
-/** Finds an icon button the way a mouse user does: by its tooltip */
-function buttonWithTooltip(label: string) {
-  const buttons = screen.getAllByRole('button');
-  // The pointer may still rest on the button clicked last
-  buttons.forEach((button) => fireEvent.mouseOut(button));
-  const match = buttons.find((button) => {
-    fireEvent.mouseOver(button);
-    const found = screen.queryByText(label) !== null;
-    fireEvent.mouseOut(button);
-    return found;
-  });
-  if (!match) throw new Error(`No button shows the tooltip "${label}"`);
-  return match;
-}
+const linkIn = (name: string, href: string) =>
+  linksIn(name).find((link) => link.getAttribute('href') === href)!;
+const sectionNames = () =>
+  nav()
+    .getAllByRole('list')
+    .map(
+      (list) =>
+        list.getAttribute('aria-label') ??
+        document.getElementById(list.getAttribute('aria-labelledby')!)!
+          .textContent
+    );
+const button = (name: string) => screen.getByRole('button', { name });
 
 describe('tool list', () => {
-  it('links to every tool, newest first', () => {
+  it('has every tool once, in its group', () => {
     renderSidebar();
-    expect(hrefs(linksIn('All Tools'))).toEqual(
-      tools.map((tool) => `${tool.path}/`).reverse()
-    );
-    expect(screen.queryByText('Favorites')).toBeNull();
-    expect(screen.queryByText('Recent')).toBeNull();
+    expect(sectionNames()).toEqual(Object.keys(GROUPS));
+    for (const [name, links] of Object.entries(GROUPS)) {
+      expect(hrefs(linksIn(name)).sort()).toEqual([...links].sort());
+    }
+    expect(nav().getAllByRole('link')).toHaveLength(tools.length);
+  });
+
+  it('names the groups in the language of the page', () => {
+    renderSidebar({ entry: '/ko-KR/' });
+    expect(
+      screen.getAllByRole('list').map((list) => list.previousSibling?.textContent)
+    ).toEqual([
+      '변환과 포맷',
+      '텍스트와 표현식',
+      '보안과 생성',
+      'API와 HTTP',
+      '이미지와 비디오',
+    ]);
   });
 
   it('opens a tool in the current language and closes the mobile menu', async () => {
@@ -80,10 +116,9 @@ describe('tool list', () => {
 
   it('marks the open tool as the current page', () => {
     seedFavorites('json');
-    seedRecent('json', 'url');
     renderSidebar({ entry: '/json/' });
-    for (const heading of ['Favorites', 'Recent', 'All Tools']) {
-      const current = linksIn(heading).filter(
+    for (const name of ['Favorites', 'Convert and format']) {
+      const current = linksIn(name).filter(
         (link) => link.getAttribute('aria-current') === 'page'
       );
       expect(hrefs(current)).toEqual(['/json/']);
@@ -95,34 +130,75 @@ describe('tool list', () => {
     await user.click(screen.getByRole('link', { name: "Yowu's DevTools" }));
     expect(location().pathname).toBe('/ja-JP/');
   });
+
+  /** A list from 0 to 300 px, in which the links stand at these positions */
+  function stubPositions(tops: Record<string, number>) {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: Element) {
+        const top = tops[this.getAttribute('href') ?? ''];
+        return top === undefined
+          ? new DOMRect(0, 0, 200, 300)
+          : new DOMRect(0, top, 200, 36);
+      }
+    );
+    return () =>
+      screen.getByRole('navigation', { name: 'All Tools' }).parentElement!
+        .scrollTop;
+  }
+
+  it('scrolls to the open tool only if it is out of sight', () => {
+    const scrollTop = stubPositions({ '/hash/': 700, '/json/': 40 });
+    const first = renderSidebar({ entry: '/json/' });
+    expect(scrollTop()).toBe(0);
+    first.unmount();
+    renderSidebar({ entry: '/hash/' });
+    // In the middle of the list
+    expect(scrollTop()).toBe(550);
+  });
 });
 
-describe('sorting', () => {
-  it('cycles through the sort orders and remembers the choice', async () => {
-    const { user } = renderSidebar();
-    const saved = () => localStorage.getItem(STORAGE_KEYS.common.toolSort);
-    const alphabetical = [...tools]
-      .sort((a, b) => a.title.localeCompare(b.title))
-      .map((tool) => `${tool.path}/`);
+describe('order of the tools', () => {
+  const chooseOrder = async (
+    user: ReturnType<typeof renderSidebar>['user'],
+    from: string,
+    to: string
+  ) => {
+    await user.click(button('Settings'));
+    await user.click(button(`Order of tools in the sidebar ${from}`));
+    await user.click(screen.getByRole('option', { name: to }));
+    await user.keyboard('{Escape}');
+  };
+  const saved = () => localStorage.getItem(STORAGE_KEYS.common.toolSort);
 
-    await user.click(buttonWithTooltip('Newest first'));
-    expect(hrefs(linksIn('All Tools'))).toEqual(alphabetical);
+  it('changes inside the groups and is remembered', async () => {
+    const { user } = renderSidebar();
+    expect(hrefs(linksIn('API and HTTP'))[0]).toBe('/api-tester/');
+
+    await chooseOrder(user, 'Default order', 'Alphabetical');
+    expect(hrefs(linksIn('Convert and format'))).toEqual([
+      '/base64/',
+      '/json/',
+      '/properties-yaml/',
+      '/sql/',
+      '/time/',
+      '/url/',
+      '/yaml/',
+    ]);
     expect(saved()).toBe('alphabetical');
 
-    await user.click(buttonWithTooltip('Alphabetical'));
-    expect(hrefs(linksIn('All Tools'))).toEqual(
-      tools.map((tool) => `${tool.path}/`)
-    );
-    expect(saved()).toBe('added');
-
-    await user.click(buttonWithTooltip('Added order'));
+    await chooseOrder(user, 'Alphabetical', 'Newest first');
+    expect(hrefs(linksIn('Images and video'))).toEqual([
+      '/video-studio/',
+      '/image-studio/',
+    ]);
     expect(saved()).toBe('newest');
+    expect(sectionNames()).toEqual(Object.keys(GROUPS));
   });
 
-  it('restores the saved order', () => {
-    localStorage.setItem(STORAGE_KEYS.common.toolSort, 'added');
+  it('keeps the order saved by earlier versions', () => {
+    localStorage.setItem(STORAGE_KEYS.common.toolSort, 'newest');
     renderSidebar();
-    expect(hrefs(linksIn('All Tools'))[0]).toBe('/json/');
+    expect(hrefs(linksIn('Images and video'))[0]).toBe('/video-studio/');
   });
 });
 
@@ -135,15 +211,19 @@ it.each([
 ])('still lists the tools when the saved %s is unusable', (_name, key, value) => {
   localStorage.setItem(key, value);
   renderSidebar();
-  expect(hrefs(linksIn('All Tools'))).toEqual(
-    tools.map((tool) => `${tool.path}/`).reverse()
-  );
+  expect(sectionNames()).toEqual(Object.keys(GROUPS));
+  expect(nav().getAllByRole('link')).toHaveLength(tools.length);
+  expect(hrefs(linksIn('Images and video'))).toEqual([
+    '/image-studio/',
+    '/video-studio/',
+  ]);
 });
 
 describe('favorites and recent tools', () => {
   it('lists favorites in the order they were added', () => {
     seedFavorites('yaml', 'json');
     renderSidebar();
+    expect(sectionNames()[0]).toBe('Favorites');
     expect(hrefs(linksIn('Favorites'))).toEqual(['/yaml/', '/json/']);
   });
 
@@ -153,17 +233,25 @@ describe('favorites and recent tools', () => {
     expect(hrefs(linksIn('Recent'))).toEqual(['/hash/', '/cron/', '/json/']);
   });
 
+  it('does not repeat favorites and the open tool as recent tools', () => {
+    seedFavorites('hash');
+    seedRecent('json', 'hash', 'cron');
+    renderSidebar({ entry: '/json/' });
+    expect(sectionNames().slice(0, 2)).toEqual(['Favorites', 'Recent']);
+    expect(hrefs(linksIn('Recent'))).toEqual(['/cron/']);
+  });
+
   it('skips stored tools that no longer exist', () => {
     seedFavorites('retired', 'json');
     seedRecent('retired');
     renderSidebar();
     expect(hrefs(linksIn('Favorites'))).toEqual(['/json/']);
-    expect(screen.queryByText('Recent')).toBeNull();
+    expect(section('Recent')).toBeNull();
   });
 
-  it('adds a favorite from the full list without opening the tool', async () => {
+  it('adds a favorite from its group without opening the tool', async () => {
     const { user, location, onCloseMobile } = renderSidebar();
-    await user.click(starIn('All Tools', '/hash/', 'Add to favorites'));
+    await user.click(button('Add Hash Generator to favorites'));
     expect(hrefs(linksIn('Favorites'))).toEqual(['/hash/']);
     expect(localStorage.getItem(STORAGE_KEYS.common.favorites)).toBe(
       '["hash"]'
@@ -172,14 +260,17 @@ describe('favorites and recent tools', () => {
     expect(onCloseMobile).not.toHaveBeenCalled();
   });
 
-  it.each(['Favorites', 'Recent', 'All Tools'])(
+  it.each(['Favorites', SECURITY])(
     'removes a favorite from the "%s" section',
-    async (heading) => {
+    async (name) => {
       seedFavorites('hash');
-      seedRecent('hash');
       const { user, location } = renderSidebar();
-      await user.click(starIn(heading, '/hash/', 'Remove from favorites'));
-      expect(screen.queryByText('Favorites')).toBeNull();
+      await user.click(
+        within(section(name)!).getByRole('button', {
+          name: 'Remove Hash Generator from favorites',
+        })
+      );
+      expect(section('Favorites')).toBeNull();
       expect(localStorage.getItem(STORAGE_KEYS.common.favorites)).toBe('[]');
       expect(location().pathname).toBe('/');
     }
@@ -189,10 +280,10 @@ describe('favorites and recent tools', () => {
     seedFavorites('hash');
     seedRecent('hash', 'cron');
     const { container } = renderSidebar();
-    expect(container.querySelectorAll('nav a')).toHaveLength(3 + tools.length);
-    expect(
-      screen.getAllByRole('button', { name: /favorites$/ })
-    ).toHaveLength(3 + tools.length);
+    expect(nav().getAllByRole('link')).toHaveLength(2 + tools.length);
+    expect(nav().getAllByRole('button', { name: /favorites$/ })).toHaveLength(
+      2 + tools.length
+    );
     expect(
       container.querySelectorAll('a button, a [tabindex], button a')
     ).toHaveLength(0);
@@ -200,10 +291,10 @@ describe('favorites and recent tools', () => {
 
   it('reaches the star right after its link with Tab', async () => {
     const { user, location } = renderSidebar();
-    act(() => linkIn('All Tools', '/hash/').focus());
+    act(() => linkIn(SECURITY, '/hash/').focus());
     await user.tab();
     expect(document.activeElement).toBe(
-      starIn('All Tools', '/hash/', 'Add to favorites')
+      button('Add Hash Generator to favorites')
     );
     await user.keyboard('{Enter}');
     expect(hrefs(linksIn('Favorites'))).toEqual(['/hash/']);
@@ -212,13 +303,33 @@ describe('favorites and recent tools', () => {
 
   it('shows the beta mark in every section', () => {
     seedFavorites('video-studio');
-    seedRecent('video-studio');
     renderSidebar();
-    for (const heading of ['Favorites', 'Recent', 'All Tools']) {
+    for (const name of ['Favorites', 'Images and video']) {
       expect(
-        within(linkIn(heading, '/video-studio/')).getByText('Beta')
+        within(linkIn(name, '/video-studio/')).getByText('Beta')
       ).toBeTruthy();
     }
+  });
+});
+
+describe('search button', () => {
+  it.each([false, true])(
+    'opens the search, collapsed: %s',
+    async (isCollapsed) => {
+      const { user, onOpenSearch } = renderSidebar({ isCollapsed });
+      const search = button('Search tools');
+      await user.click(search);
+      expect(onOpenSearch).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(search);
+    }
+  );
+
+  it('shows its shortcut', () => {
+    renderSidebar();
+    expect(within(button('Search tools')).getByText('Ctrl+K')).toBeTruthy();
+    expect(button('Search tools').getAttribute('aria-keyshortcuts')).toBe(
+      'Control+K Meta+K'
+    );
   });
 });
 
@@ -229,10 +340,10 @@ describe('collapsed mode', () => {
     expect(screen.getAllByRole('link', { name: 'Hash Generator' })).toHaveLength(
       2
     );
-    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeTruthy();
-    for (const control of screen.queryAllByRole('link', { name: '' })) {
-      throw new Error(`Link without a name: ${control.outerHTML}`);
-    }
+    expect(button('Expand sidebar')).toBeTruthy();
+    expect(screen.queryAllByRole('link', { name: '' })).toEqual([]);
+    expect(screen.queryAllByRole('button', { name: '' })).toEqual([]);
+    expect(sectionNames()).toEqual(['Favorites', ...Object.keys(GROUPS)]);
   });
 
   it('keeps the focus on a link while the sidebar updates', () => {
@@ -261,164 +372,168 @@ describe('collapsed mode', () => {
   it('keeps favorites, recent tools and navigation', async () => {
     seedFavorites('hash');
     seedRecent('hash', 'cron');
-    const { user, location, container, onCloseMobile } = renderSidebar({
+    const { user, location, onCloseMobile } = renderSidebar({
       isCollapsed: true,
       entry: '/hash/',
     });
-    const links = [
-      ...container.querySelectorAll<HTMLAnchorElement>('nav a'),
-    ];
-    expect(hrefs(links).slice(0, 3)).toEqual(['/hash/', '/hash/', '/cron/']);
-    expect(links).toHaveLength(3 + tools.length);
+    const links = nav().getAllByRole('link');
+    expect(hrefs(links).slice(0, 2)).toEqual(['/hash/', '/cron/']);
+    expect(links).toHaveLength(2 + tools.length);
     expect(links[0].getAttribute('aria-current')).toBe('page');
 
-    await user.click(links[2]);
+    await user.click(links[1]);
     expect(location().pathname).toBe('/cron/');
     expect(onCloseMobile).toHaveBeenCalledOnce();
   });
 
-  it('can be expanded and collapsed', async () => {
+  // jsdom has no layout, so this checks what the width depends on
+  it('leaves room for a scrollbar and never scrolls sideways', () => {
+    renderSidebar({ isCollapsed: true });
+    const list = screen.getByRole('navigation', { name: 'All Tools' });
+    const scroller = list.parentElement!;
+    expect(scroller.classList).toContain('overflow-x-hidden');
+    expect(scroller.classList).toContain('[scrollbar-width:thin]');
+    for (const box of [scroller, list, ...nav().getAllByRole('list')]) {
+      expect(box.className).not.toMatch(/(^|\s)(p|px|pl|pr|m|mx|ml|mr)-/);
+    }
+  });
+
+  it('leads to the home page', async () => {
+    const { user, location } = renderSidebar({
+      isCollapsed: true,
+      entry: '/ko-KR/json/',
+    });
+    await user.click(screen.getByRole('link', { name: '홈' }));
+    expect(location().pathname).toBe('/ko-KR/');
+  });
+
+  it('reaches the language and the theme through the settings', async () => {
+    const { user, location } = renderSidebar({
+      isCollapsed: true,
+      entry: '/json/',
+    });
+    await user.click(button('Settings'));
+    const dialog = within(screen.getByRole('dialog', { name: 'Settings' }));
+    await user.click(dialog.getByRole('button', { name: 'Dark Mode' }));
+    expect(localStorage.getItem(STORAGE_KEYS.common.theme)).toBe('dark');
+    // The name starts with the visible label
+    expect(dialog.getByText('Language').tagName).toBe('LABEL');
+    await user.click(dialog.getByRole('button', { name: 'Language English' }));
+    await user.click(dialog.getByRole('option', { name: '한국어' }));
+    await waitFor(() => expect(location().pathname).toBe('/ko-KR/json/'));
+  });
+
+  it('can be expanded and collapsed on a large screen', async () => {
+    stubScreen(true);
     const collapsed = renderSidebar({ isCollapsed: true });
-    await collapsed.user.click(buttonWithTooltip('Expand sidebar'));
+    await collapsed.user.click(button('Expand sidebar'));
     expect(collapsed.onToggleCollapse).toHaveBeenCalledOnce();
     collapsed.unmount();
 
     const expanded = renderSidebar();
-    await expanded.user.click(buttonWithTooltip('Collapse sidebar'));
+    expect(screen.queryByRole('button', { name: 'Close menu' })).toBeNull();
+    await expanded.user.click(button('Collapse sidebar'));
     expect(expanded.onToggleCollapse).toHaveBeenCalledOnce();
   });
 });
 
-it('names the icon buttons of the expanded sidebar', async () => {
-  const { user, onToggleCollapse, onCloseMobile } = renderSidebar();
+it('names all buttons and can be closed as a menu', async () => {
+  const { user, onCloseMobile } = renderSidebar();
   expect(screen.queryAllByRole('button', { name: '' })).toEqual([]);
-  expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
-  await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
-  expect(onToggleCollapse).toHaveBeenCalledOnce();
-  await user.click(screen.getByRole('button', { name: 'Close menu' }));
+  expect(screen.queryByRole('button', { name: 'Collapse sidebar' })).toBeNull();
+  await user.click(button('Close menu'));
   expect(onCloseMobile).toHaveBeenCalledOnce();
-  await user.click(screen.getByRole('button', { name: 'Newest first' }));
-  expect(screen.getByRole('button', { name: 'Alphabetical' })).toBeTruthy();
 });
 
-it('shows the current theme to assistive technology', async () => {
-  const { user } = renderSidebar();
-  await user.click(screen.getByRole('button', { name: 'Dark Mode' }));
-  expect(
-    screen.getByRole('button', { name: 'Dark Mode', pressed: true })
-  ).toBeTruthy();
-  expect(
-    screen.getByRole('button', { name: 'Light Mode', pressed: false })
-  ).toBeTruthy();
-});
-
-describe('settings menu', () => {
-  const settings = () => buttonWithTooltip('Settings');
+describe('settings', () => {
   const storageItem = () =>
     screen.queryByRole('button', { name: 'Local storage manager' });
   const installItem = () => screen.queryByRole('button', { name: 'Install App' });
 
-  // The install controller is shared by the whole page
-  afterEach(() => {
-    act(() => {
-      window.dispatchEvent(new Event('appinstalled'));
-    });
-  });
+  afterEach(endInstallOffer);
 
-  it('opens and closes, also with Escape and a click outside', async () => {
+  it('returns the focus after Escape', async () => {
     const { user } = renderSidebar();
-    const button = settings();
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-
-    await user.click(button);
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(storageItem()).not.toBeNull();
-    await user.click(button);
-    expect(storageItem()).toBeNull();
-
-    await user.click(button);
-    await user.keyboard('a');
-    expect(storageItem()).not.toBeNull();
-    await user.keyboard('{Escape}');
-    expect(storageItem()).toBeNull();
-
-    await user.click(button);
-    await user.click(screen.getByText('All Tools'));
-    expect(storageItem()).toBeNull();
-  });
-
-  it('opens the storage manager and closes it again', async () => {
-    const { user } = renderSidebar();
-    await user.click(settings());
-    await user.click(storageItem()!);
-    expect(
-      screen.getByRole('heading', { name: 'Local storage manager' })
-    ).toBeTruthy();
-    expect(storageItem()).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-    expect(
-      screen.queryByRole('heading', { name: 'Local storage manager' })
-    ).toBeNull();
-  });
-
-  it('returns the focus to the settings button', async () => {
-    const { user } = renderSidebar();
-    const button = settings();
-    await user.click(button);
-    await user.tab();
-    expect(document.activeElement).toBe(storageItem());
-    await user.keyboard('{Escape}');
-    expect(document.activeElement).toBe(button);
-
-    await user.click(button);
-    await user.click(storageItem()!);
-    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(
-      true
-    );
+    await user.click(button('Settings'));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(button);
+    expect(document.activeElement).toBe(button('Settings'));
+  });
+
+  it('opens the storage manager in its place and returns the focus', async () => {
+    const { user } = renderSidebar();
+    await user.click(button('Settings'));
+    await user.click(storageItem()!);
+    const dialog = screen.getByRole('dialog', { name: 'Local storage manager' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button('Settings'));
   });
 
   it('offers installation only when the browser supports it', async () => {
     const { user } = renderSidebar();
-    await user.click(settings());
+    await user.click(button('Settings'));
     expect(installItem()).toBeNull();
 
-    const prompt = vi.fn(async () => {});
-    act(() => {
-      window.dispatchEvent(
-        Object.assign(new Event('beforeinstallprompt'), {
-          prompt,
-          userChoice: Promise.resolve({ outcome: 'accepted' }),
-        })
-      );
-    });
+    const prompt = offerInstall();
     await user.click(installItem()!);
     expect(prompt).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.click(settings());
+    await user.click(button('Settings'));
     expect(storageItem()).not.toBeNull();
     expect(installItem()).toBeNull();
   });
 });
 
+describe('install prompt', () => {
+  const prompt = () => screen.queryByRole('region', { name: 'Install App' });
+  afterEach(endInstallOffer);
+
+  it('is in the open sidebar of a large screen', () => {
+    seedRecent('json', 'url');
+    stubScreen(true);
+    const { unmount } = renderSidebar();
+    offerInstall();
+    expect(prompt()).not.toBeNull();
+    unmount();
+    renderSidebar({ isCollapsed: true });
+    expect(prompt()).toBeNull();
+  });
+
+  it('is not in the menu of a small screen', () => {
+    seedRecent('json', 'url');
+    renderSidebar();
+    offerInstall();
+    expect(prompt()).toBeNull();
+  });
+});
+
 describe('theme', () => {
-  it('switches and remembers the theme', async () => {
+  it('switches, tells and remembers the theme', async () => {
     const { user } = renderSidebar();
     const saved = () => localStorage.getItem(STORAGE_KEYS.common.theme);
     const root = document.documentElement;
+    const themes = within(screen.getByRole('group', { name: 'Theme' }));
+    const pressed = () =>
+      themes.getByRole('button', { pressed: true }).getAttribute('aria-label');
 
-    await user.click(screen.getByRole('button', { name: 'Dark Mode' }));
+    await user.click(button('Dark Mode'));
     expect(saved()).toBe('dark');
     expect(root.classList).toContain('dark');
+    expect(pressed()).toBe('Dark Mode');
 
-    await user.click(screen.getByRole('button', { name: 'Light Mode' }));
+    await user.click(button('Light Mode'));
     expect(saved()).toBe('light');
     expect(root.classList).not.toContain('dark');
+    expect(pressed()).toBe('Light Mode');
 
-    await user.click(screen.getByRole('button', { name: 'System Mode' }));
+    await user.click(button('System Mode'));
     await waitFor(() => expect(saved()).toBe('system'));
+    expect(pressed()).toBe('System Mode');
   });
 });

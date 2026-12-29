@@ -105,6 +105,8 @@ History sidebar (2), key/value editor (4), body editor (2), `PipelinePanel`, `Pi
 
 ## Shell and home
 
+All of these points were changed in #62 (v1.16.0).
+
 - `App.tsx`: hero, reasons, GitHub block and a card about the command palette come before the grid of tools at line 147. There is no search and no grouping. The owner's screenshots show no tool on the first screen of a phone.
 - `components/layout/AppLayout.tsx:39` uses `h-screen`. On phones the browser bar can cover the bottom **[browser]**. There is no skip link.
 - The command palette opens only with a shortcut. Touch users cannot open it.
@@ -176,6 +178,8 @@ Done in v1.15.0, except one key/value editor. All components exist and are used 
 | P3 | `Badge` without gradient, `EmptyState`, remove unused components |
 
 ### #62 Home and shell
+
+Done in v1.16.0. "Home and shell" in the guide describes the result. Checked by component tests in jsdom, not in a browser or with a screen reader **[browser]**.
 
 | P | Task |
 |---|---|

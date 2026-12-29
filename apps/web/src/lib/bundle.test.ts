@@ -71,10 +71,17 @@ describe('first load of the source code', () => {
     expect(
       shell.filter(
         (path) =>
-          (path.startsWith('tools/') && path !== 'tools/index.ts') ||
+          (path.startsWith('tools/') &&
+            path !== 'tools/index.ts' &&
+            path !== 'tools/categories.ts') ||
           (path.startsWith('i18n/') && path !== 'i18n/pageNames.ts')
       )
     ).toEqual([]);
+    // Only a list of IDs, so it cannot bring a tool with it
+    expect(reachableFrom('tools/categories.ts')).toEqual([
+      'tools/categories.ts',
+    ]);
+    expect(byPath.get('tools/categories.ts')).not.toMatch(/^import\b/m);
     expect(
       shell.filter((path) => /codemirror/.test(byPath.get(path)!))
     ).toEqual([]);

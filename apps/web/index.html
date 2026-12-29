@@ -9,6 +9,12 @@
     <title>Yowu's DevTools</title>
     <meta name="naver-site-verification" content="864d7acc0fcc19f0e3da6dc2422c36f1be1f4e95" />
     <meta name="theme-color" content="#111827" />
+    <!-- Scrollbars and native controls in the colours of the theme. Here and not
+         in index.css, so that it applies before the stylesheet is loaded. -->
+    <style>
+      html { color-scheme: light; }
+      html.dark { color-scheme: dark; }
+    </style>
     <!-- Theme before the first paint, or a dark page would start white. Same
          choice as src/hooks/useTheme.tsx (tested), which takes over later. -->
     <script>

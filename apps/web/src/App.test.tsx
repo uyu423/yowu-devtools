@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { I18N } from '@/i18n';
@@ -6,6 +6,7 @@ import { trackPageView } from '@/lib/analytics';
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/lib/constants';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import '@/test/loadTools';
+import { endInstallOffer, offerInstall } from '@/test/offerInstall';
 import { renderApp } from '@/test/renderApp';
 import { getToolI18nKey, tools } from '@/tools';
 
@@ -35,7 +36,7 @@ const expectHome = (locale: LocaleCode) =>
   expect(
     page().getByRole('heading', {
       level: 2,
-      name: I18N[locale].homepage.availableTools,
+      name: I18N[locale].toolCategory.convert,
     })
   ).toBeTruthy();
 
@@ -142,33 +143,42 @@ describe('recent tools', () => {
     expect(recentIds()).toEqual(['hash', 'diff', 'cron']);
   });
 
-  it('shows visited tools in the sidebar and offers installation', async () => {
+  it('shows visited tools in the sidebar and offers installation at home', async () => {
     const error = vi.spyOn(console, 'error');
     const { user } = renderApp(<App />, '/');
     const sidebar = within(screen.getByRole('navigation'));
-    act(() => {
-      window.dispatchEvent(
-        Object.assign(new Event('beforeinstallprompt'), {
-          prompt: async () => {},
-          userChoice: Promise.resolve({ outcome: 'accepted' }),
+    const goHome = () =>
+      user.click(
+        within(screen.getByRole('banner')).getByRole('link', {
+          name: "Yowu's DevTools",
         })
       );
-    });
+    const installPrompt = () =>
+      screen.queryByRole('region', { name: 'Install App' });
+    offerInstall();
     expect(sidebar.queryByText('Recent')).toBeNull();
 
+    // The open tool is not a recent one
     await user.click(sidebar.getByText('Hash Generator'));
+    expect(sidebar.queryByText('Recent')).toBeNull();
+    await goHome();
     expect(sidebar.getByText('Recent')).toBeTruthy();
     expect(sidebar.getAllByText('Hash Generator')).toHaveLength(2);
-    expect(screen.queryByRole('status', { name: 'Install App' })).toBeNull();
+    expect(installPrompt()).toBeNull();
 
     await user.click(sidebar.getByText('Cron Parser'));
-    expect(screen.getByRole('status', { name: 'Install App' })).toBeTruthy();
+    expect(sidebar.getAllByText('Hash Generator')).toHaveLength(2);
+    expect(sidebar.getAllByText('Cron Parser')).toHaveLength(1);
+    // Never in the way of a tool
+    expect(installPrompt()).toBeNull();
+    await goHome();
+    expect(installPrompt()).not.toBeNull();
     expect(
       error.mock.calls.filter(([message]) =>
         String(message).includes('Cannot update a component')
       )
     ).toEqual([]);
-    act(() => void window.dispatchEvent(new Event('appinstalled')));
+    endInstallOffer();
   });
 
   it('does not count the home page', () => {
@@ -185,7 +195,8 @@ it('counts page views by tool and language only', async () => {
 });
 
 describe('command palette shortcut', () => {
-  const palette = () => screen.queryByPlaceholderText('Search tools...');
+  const palette = () =>
+    screen.queryByRole('combobox', { name: 'Search tools' });
 
   it.each(['ctrlKey', 'metaKey'])('toggles with %s + K', (modifier) => {
     renderApp(<App />, '/');

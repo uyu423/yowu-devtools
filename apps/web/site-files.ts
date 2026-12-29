@@ -12,6 +12,7 @@ import {
   SUPPORTED_LOCALES,
   type LocaleCode,
 } from './src/lib/constants';
+import { getHomeContent, REPOSITORY_URL } from './src/lib/homeContent';
 import { getPageSeo, SITE_NAME } from './src/lib/seo';
 import { getToolInfoFile, type ToolInfo } from './src/lib/toolInfo';
 
@@ -449,7 +450,7 @@ function headTags(
 const list = (items: string[]) =>
   `<ul>\n${items.map((item) => `<li>${item}</li>`).join('\n')}\n</ul>`;
 
-/** Name and description of each tool, as on the home page of the app. */
+/** Name and description of each tool, for the related tools. */
 const toolItems = (locale: LocaleCode, tools: readonly ToolPage[]) =>
   tools.map(({ path, title, i18nKey }) => ({
     path,
@@ -541,27 +542,37 @@ function toolContent(locale: LocaleCode, tool: ToolPage): string[] {
   ];
 }
 
+/** Same elements and order as HomePage.tsx, from the same source */
 function homeContent(locale: LocaleCode): string[] {
-  const { homepage } = I18N[locale];
-  const reasons = [
-    [homepage.privacyFirst, homepage.privacyFirstDescription],
-    [homepage.fastEfficient, homepage.fastEfficientDescription],
-    [homepage.installablePwa, homepage.installablePwaDescription],
-    [homepage.openAuditable, homepage.openAuditableDescription],
-  ];
+  const { title, intro, groups, about } = getHomeContent(
+    I18N[locale],
+    TOOL_PAGES,
+    ({ i18nKey }) => i18nKey
+  );
   return [
-    `<h1>${escapeHtml(homepage.title)}</h1>`,
-    `<p>${escapeHtml(homepage.heroDescription)}</p>`,
-    `<h2>${escapeHtml(homepage.whyItExists)}</h2>`,
+    `<h1>${escapeHtml(title)}</h1>`,
+    `<p>${escapeHtml(intro)}</p>`,
+    ...groups.flatMap((group) => [
+      `<h2>${escapeHtml(group.title)}</h2>`,
+      toolList(
+        locale,
+        group.tools.map(({ tool, summary }) => ({
+          path: tool.path,
+          title: tool.title,
+          description: summary,
+        }))
+      ),
+    ]),
+    `<h2>${escapeHtml(about.title)}</h2>`,
+    `<p>${escapeHtml(about.text)}</p>`,
     list(
-      reasons.map(
+      about.reasons.map(
         ([name, text]) =>
           `<strong>${escapeHtml(name)}</strong> – ${escapeHtml(text)}`
       )
     ),
-    `<h2>${escapeHtml(homepage.availableTools)}</h2>`,
-    // Same order as on the home page of the app
-    toolList(locale, toolItems(locale, [...TOOL_PAGES].reverse())),
+    `<p>${escapeHtml(about.hosting)}</p>`,
+    `<p><a href="${REPOSITORY_URL}">${escapeHtml(about.source)}</a></p>`,
   ];
 }
 

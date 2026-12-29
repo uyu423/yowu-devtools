@@ -1,377 +1,249 @@
-import React, {
-  useState,
+import {
+  Fragment,
   useEffect,
+  useId,
   useRef,
-  useMemo,
-  useCallback,
+  useState,
+  type KeyboardEvent,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Search, X, Star, Clock } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { tools, getToolI18nKey } from '@/tools';
+import { Link, useNavigate } from 'react-router-dom';
+import { Star, X } from 'lucide-react';
+import { BetaBadge } from '@/components/ui/BetaBadge';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import { useDialog } from '@/components/ui/useDialog';
 import { useFavorites } from '@/hooks/useFavorites';
-import { useRecentTools } from '@/hooks/useRecentTools';
 import { useI18n } from '@/hooks/useI18nHooks';
+import { usePersonalTools } from '@/hooks/usePersonalTools';
 import { buildLocalePath } from '@/lib/i18nUtils';
 import { getScrollBehavior } from '@/lib/motion';
-import { BetaBadge } from '@/components/ui/BetaBadge';
-import { useDialog } from '@/components/ui/useDialog';
+import { preloadOnIntent } from '@/lib/toolLoader';
+import { searchTools } from '@/lib/toolSearch';
+import { cn } from '@/lib/utils';
+import { getToolI18nKey, tools } from '@/tools';
+import { groupTools } from '@/tools/categories';
+import type { ToolDefinition } from '@/tools/types';
 
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-interface SearchResult {
-  tool: (typeof tools)[0];
-  matchScore: number;
-  matchType: 'title' | 'keyword' | 'description';
+const KEY = 'rounded-sm border border-line bg-surface px-1 font-sans';
+
+export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
+  return isOpen ? <OpenCommandPalette onClose={onClose} /> : null;
 }
-
-/**
- * Simple fuzzy search function
- * Returns a score based on how well the query matches the text
- */
-function fuzzyMatch(query: string, text: string): number {
-  const queryLower = query.toLowerCase();
-  const textLower = text.toLowerCase();
-
-  // Exact match
-  if (textLower === queryLower) return 100;
-
-  // Starts with query
-  if (textLower.startsWith(queryLower)) return 80;
-
-  // Contains query
-  if (textLower.includes(queryLower)) return 60;
-
-  // Check if all characters in query appear in order in text
-  let queryIndex = 0;
-  for (let i = 0; i < textLower.length && queryIndex < queryLower.length; i++) {
-    if (textLower[i] === queryLower[queryIndex]) {
-      queryIndex++;
-    }
-  }
-  if (queryIndex === queryLower.length) return 40;
-
-  return 0;
-}
-
-export const CommandPalette: React.FC<CommandPaletteProps> = ({
-  isOpen,
-  onClose,
-}) => (isOpen ? <OpenCommandPalette onClose={onClose} /> : null);
 
 /** Mounted only while open, so every opening starts with a fresh state */
-const OpenCommandPalette: React.FC<Pick<CommandPaletteProps, 'onClose'>> = ({
-  onClose,
-}) => {
+function OpenCommandPalette({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
   const navigate = useNavigate();
+  const { locale, t } = useI18n();
+  const { toggleFavorite, isFavorite } = useFavorites();
+  const personal = usePersonalTools();
   const [query, setQuery] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [chosenId, setChosenId] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dialogRef = useDialog(true, onClose, inputRef);
-  const { favorites, toggleFavorite, isFavorite } = useFavorites();
-  const { recentTools } = useRecentTools();
-  const { locale, t } = useI18n();
+  const id = useId();
+  const optionId = (toolId: string) => `${id}-${toolId}`;
 
-  // Helper function to build locale-aware path
-  const getLocalePath = useCallback(
-    (path: string) => buildLocalePath(locale, path),
-    [locale]
-  );
+  const results = searchTools(query, t);
+  const byCategory = (list: typeof results) =>
+    groupTools(list).map((group) => ({
+      title: t(`toolCategory.${group.category}`),
+      tools: group.tools,
+    }));
+  // Every tool once. With a search, the best match and its group come first.
+  const personalTools = personal.flatMap((list) => list.tools);
+  const rank = (tool: ToolDefinition) => results.indexOf(tool);
+  const groups = query.trim()
+    ? byCategory(results)
+        .map(({ title, tools }) => ({
+          title,
+          tools: tools.sort((a, b) => rank(a) - rank(b)),
+        }))
+        .sort((a, b) => rank(a.tools[0]) - rank(b.tools[0]))
+    : [
+        ...personal.map((list) => ({
+          title: t(list.labelKey),
+          tools: list.tools,
+        })),
+        ...byCategory(tools.filter((tool) => !personalTools.includes(tool))),
+      ];
+  const options = groups.flatMap((group) => group.tools);
+  const active = options.find((tool) => tool.id === chosenId) ?? options.at(0);
 
-  // Search results
-  const results = useMemo<SearchResult[]>(() => {
-    if (!query.trim()) {
-      // No query: show recent tools first, then favorites, then all tools
-      const recentToolIds = new Set(recentTools.map((rt) => rt.toolId));
-      const favoriteIds = new Set(favorites);
-
-      const recent = tools
-        .filter((tool) => recentToolIds.has(tool.id))
-        .map((tool) => ({
-          tool,
-          matchScore: 100,
-          matchType: 'title' as const,
-        }));
-
-      const favorite = tools
-        .filter(
-          (tool) => favoriteIds.has(tool.id) && !recentToolIds.has(tool.id)
-        )
-        .map((tool) => ({ tool, matchScore: 90, matchType: 'title' as const }));
-
-      const others = tools
-        .filter(
-          (tool) => !recentToolIds.has(tool.id) && !favoriteIds.has(tool.id)
-        )
-        .map((tool) => ({ tool, matchScore: 0, matchType: 'title' as const }));
-
-      return [...recent, ...favorite, ...others];
-    }
-
-    const queryLower = query.toLowerCase();
-    const scored: SearchResult[] = [];
-
-    for (const tool of tools) {
-      let maxScore = 0;
-      let matchType: 'title' | 'keyword' | 'description' = 'title';
-
-      // Match the short name and the heading of the page. Scattered letters
-      // occur in any longer text, so the latter must contain the query.
-      const i18nKey = `tool.${getToolI18nKey(tool)}`;
-      const heading = t(`${i18nKey}.title`).toLowerCase();
-      const titleScore = Math.max(
-        fuzzyMatch(queryLower, tool.title),
-        heading.includes(queryLower) ? fuzzyMatch(queryLower, heading) : 0
-      );
-      if (titleScore > maxScore) {
-        maxScore = titleScore;
-        matchType = 'title';
-      }
-
-      // Match keywords
-      if (tool.keywords) {
-        for (const keyword of tool.keywords) {
-          const keywordScore = fuzzyMatch(queryLower, keyword);
-          if (keywordScore > maxScore) {
-            maxScore = keywordScore;
-            matchType = 'keyword';
-          }
-        }
-      }
-
-      // Match description, in English and in the displayed language
-      const shown = t(`${i18nKey}.description`).toLowerCase();
-      const descScore = Math.max(
-        fuzzyMatch(queryLower, tool.description),
-        shown.includes(queryLower) ? 60 : 0
-      );
-      if (descScore > maxScore) {
-        maxScore = descScore;
-        matchType = 'description';
-      }
-
-      // Match ID
-      const idScore = fuzzyMatch(queryLower, tool.id);
-      if (idScore > maxScore) {
-        maxScore = idScore;
-        matchType = 'keyword';
-      }
-
-      if (maxScore > 0) {
-        scored.push({ tool, matchScore: maxScore, matchType });
-      }
-    }
-
-    // Sort by score (descending)
-    return scored.sort((a, b) => b.matchScore - a.matchScore);
-  }, [query, favorites, recentTools, t]);
-
-  // Scroll selected item into view
+  // The focus stays in the field, so the browser does not scroll to the option
   useEffect(() => {
-    if (!listRef.current) return;
+    if (!chosenId) return;
+    listRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', behavior: getScrollBehavior() });
+  }, [chosenId]);
 
-    const selectedItem = listRef.current.querySelector(
-      `[data-index="${selectedIndex}"]`
-    ) as HTMLElement | null;
-
-    if (selectedItem) {
-      selectedItem.scrollIntoView({
-        block: 'nearest',
-        behavior: getScrollBehavior(),
-      });
+  // Escape and Tab are handled by useDialog
+  const handleKeyDown = (event: KeyboardEvent) => {
+    // The key belongs to an input method that is still composing text
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (!active) return;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      const next = options[options.indexOf(active) + step];
+      if (next) setChosenId(next.id);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      navigate(buildLocalePath(locale, active.path));
+      onClose();
     }
-  }, [selectedIndex]);
-
-  // Keyboard navigation (Escape and Tab are handled by useDialog)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // The key belongs to an input method that is still composing text
-      if (e.isComposing || e.keyCode === 229) return;
-
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < results.length - 1 ? prev + 1 : prev
-        );
-        return;
-      }
-
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
-        return;
-      }
-
-      // Enter on a focused button must press that button
-      const isOnButton = e.target instanceof Element && e.target.closest('button');
-      if (e.key === 'Enter' && !isOnButton && results.length > 0) {
-        e.preventDefault();
-        const selected = results[selectedIndex];
-        if (selected) {
-          navigate(getLocalePath(selected.tool.path));
-          onClose();
-        }
-        return;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [results, selectedIndex, navigate, onClose, getLocalePath]);
-
-  const handleToolClick = (tool: (typeof tools)[0]) => {
-    navigate(getLocalePath(tool.path));
-    onClose();
-  };
-
-  const handleFavoriteToggle = (e: React.MouseEvent, toolId: string) => {
-    e.stopPropagation();
-    toggleFavorite(toolId);
-  };
-
-  const isRecentTool = (toolId: string) => {
-    return recentTools.some((rt) => rt.toolId === toolId);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh] px-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 md:pt-[10dvh]"
+      onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      {/* Overlay */}
-      <div className="fixed inset-0 bg-black/50 dark:bg-black/70" />
-
-      {/* Palette */}
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t('commandPalette.searchTools')}
+        aria-label={t('toolSearch.label')}
         tabIndex={-1}
-        className="relative w-full max-w-2xl outline-hidden bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-line bg-surface text-foreground shadow-xl outline-hidden md:max-h-[70dvh]"
       >
-        {/* Search Input */}
-        <div className="flex items-center px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-          <Search className="w-5 h-5 text-gray-400 mr-3" />
-          <input
+        <div className="flex shrink-0 items-center gap-2 border-b border-line p-3">
+          <Input
             ref={inputRef}
-            type="text"
+            role="combobox"
+            aria-label={t('toolSearch.label')}
+            aria-autocomplete="list"
+            aria-expanded={options.length > 0}
+            aria-controls={`${id}-list`}
+            aria-activedescendant={active && optionId(active.id)}
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setSelectedIndex(0);
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setChosenId(undefined);
+              listRef.current!.scrollTop = 0;
             }}
-            placeholder={t('commandPalette.searchTools')}
-            className="flex-1 bg-transparent border-none outline-hidden text-gray-900 dark:text-white placeholder-gray-400 text-lg"
+            onKeyDown={handleKeyDown}
+            placeholder={t('toolSearch.example')}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="go"
           />
-          <button
-            onClick={onClose}
-            className="ml-2 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm"
-            aria-label={t('common.close')}
-          >
-            <X className="w-5 h-5 text-gray-400" />
-          </button>
+          <IconButton icon={X} label={t('common.close')} onClick={onClose} />
         </div>
 
-        {/* Results */}
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto">
-          {results.length === 0 ? (
-            <div className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
-              {t('commandPalette.noResults')}
-            </div>
-          ) : (
-            <div className="py-2">
-              {results.map((result, index) => {
-                const tool = result.tool;
-                const isSelected = index === selectedIndex;
-                const isFav = isFavorite(tool.id);
-                const isRecent = isRecentTool(tool.id);
-
-                return (
-                  <div
+        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto">
+          <div role="status">
+            {options.length === 0 && (
+              <EmptyState>
+                {t('toolSearch.empty').replace('{query}', () => query.trim())}
+              </EmptyState>
+            )}
+          </div>
+          <div
+            id={`${id}-list`}
+            role="listbox"
+            aria-label={t('toolSearch.label')}
+            className="space-y-2 p-2 empty:hidden"
+          >
+            {groups.map((group, index) => (
+              <div
+                key={group.title}
+                role="group"
+                aria-labelledby={`${id}-group-${index}`}
+              >
+                <div
+                  id={`${id}-group-${index}`}
+                  className="px-3 py-1 text-xs font-semibold text-muted"
+                >
+                  {group.title}
+                </div>
+                {group.tools.map((tool) => (
+                  <Link
                     key={tool.id}
-                    data-index={index}
-                    onClick={() => handleToolClick(tool)}
+                    id={optionId(tool.id)}
+                    role="option"
+                    aria-selected={tool === active}
+                    tabIndex={-1}
+                    to={buildLocalePath(locale, tool.path)}
+                    {...preloadOnIntent(tool.id)}
+                    onClick={onClose}
                     className={cn(
-                      'flex items-center px-4 py-3 cursor-pointer transition-colors',
-                      isSelected
-                        ? 'bg-blue-50 dark:bg-blue-900/30'
-                        : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                      'flex min-h-11 items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors duration-150',
+                      tool === active
+                        ? 'bg-surface-selected shadow-[inset_3px_0_0_var(--color-accent)]'
+                        : 'hover:bg-surface-hover'
                     )}
                   >
                     {tool.icon && (
-                      <tool.icon className="w-5 h-5 mr-3 text-gray-400 dark:text-gray-500" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-gray-900 dark:text-white">
-                          {tool.title}
-                        </span>
-                        {tool.beta && <BetaBadge />}
-                        {isRecent && (
-                          <span title={t('commandPalette.recent')}>
-                            <Clock className="w-3.5 h-3.5 text-gray-400" />
-                          </span>
-                        )}
-                        {isFav && (
-                          <span title={t('commandPalette.favorites')}>
-                            <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
-                        {t(`tool.${getToolI18nKey(tool)}.description`)}
-                      </div>
-                    </div>
-                    <button
-                      onClick={(e) => handleFavoriteToggle(e, tool.id)}
-                      className={cn(
-                        'ml-2 p-1.5 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors',
-                        isFav && 'bg-yellow-50 dark:bg-yellow-900/20'
-                      )}
-                      title={
-                        isFav
-                          ? t('commandPalette.removeFromFavorites')
-                          : t('commandPalette.addToFavorites')
-                      }
-                    >
-                      <Star
-                        className={cn(
-                          'w-4 h-4',
-                          isFav && 'fill-yellow-400 text-yellow-400'
-                        )}
+                      <tool.icon
+                        aria-hidden
+                        className="size-4 shrink-0 text-muted"
                       />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                    )}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                      <span className="font-medium">{tool.title}</span>
+                      {tool.beta && <BetaBadge />}
+                      <span className="text-muted">
+                        {t(`toolSummary.${getToolI18nKey(tool)}`)}
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Footer Hint */}
-        <div className="px-4 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 text-xs text-gray-500 dark:text-gray-400 flex items-center justify-between">
-          <span>
-            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm">
-              ↑↓
-            </kbd>{' '}
-            {t('commandPalette.navigate')}{' '}
-            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm">
-              Enter
-            </kbd>{' '}
-            {t('commandPalette.select')}{' '}
-            <kbd className="px-1.5 py-0.5 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-sm">
-              Esc
-            </kbd>{' '}
-            {t('commandPalette.close')}
-          </span>
-        </div>
+        {active && (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-muted px-3 py-2 text-xs text-muted">
+            <span className="pointer-coarse:hidden">
+              {(
+                [
+                  ['↑↓', 'commandPalette.navigate'],
+                  ['Enter', 'commandPalette.select'],
+                  ['Esc', 'commandPalette.close'],
+                ] as const
+              ).map(([key, label]) => (
+                <Fragment key={key}>
+                  <kbd className={KEY}>{key}</kbd> {t(label)}{' '}
+                </Fragment>
+              ))}
+            </span>
+            {/* An option of a listbox cannot contain another button */}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                // It moves to another group, but stays the active one
+                setChosenId(active.id);
+                toggleFavorite(active.id);
+              }}
+            >
+              <Star
+                aria-hidden
+                className={cn(
+                  'size-4 shrink-0',
+                  isFavorite(active.id) && 'fill-current text-link'
+                )}
+              />
+              {t(
+                isFavorite(active.id)
+                  ? 'sidebar.removeToolFromFavorites'
+                  : 'sidebar.addToolToFavorites'
+              ).replace('{tool}', active.title)}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
-};
+}

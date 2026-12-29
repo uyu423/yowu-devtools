@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { I18N } from '@/i18n';
 import { getToolById, getToolByPath, getToolI18nKey, tools } from '.';
+import { groupTools, TOOL_CATEGORIES } from './categories';
 import type { ToolDefinition } from './types';
 
 describe('tool registry', () => {
@@ -35,6 +36,27 @@ describe('tool registry', () => {
       expect(missing).toEqual([]);
     }
   );
+});
+
+describe('categories', () => {
+  it('contain every tool exactly once', () => {
+    expect(Object.values(TOOL_CATEGORIES).flat().sort()).toEqual(
+      tools.map(({ id }) => id).sort()
+    );
+  });
+
+  it('divide the tools in their own order and leave out empty ones', () => {
+    const some = ['image-studio', 'time', 'json'].map((id) => getToolById(id)!);
+    expect(
+      groupTools(some).map(({ category, tools }) => [
+        category,
+        tools.map(({ id }) => id),
+      ])
+    ).toEqual([
+      ['convert', ['json', 'time']],
+      ['media', ['image-studio']],
+    ]);
+  });
 });
 
 describe('getToolI18nKey', () => {

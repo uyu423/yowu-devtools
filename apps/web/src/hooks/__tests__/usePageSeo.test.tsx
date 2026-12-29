@@ -39,12 +39,6 @@ afterEach(() =>
   document.head.querySelectorAll(TAGS).forEach((tag) => tag.remove())
 );
 
-const textAndLink = (element: Element) => [
-  element.textContent,
-  element.querySelector('a')?.getAttribute('href') ??
-    element.getAttribute('href'),
-];
-
 it.each(locales)(
   'shows what the HTML of each page says in %s',
   { timeout: 180_000 },
@@ -62,21 +56,9 @@ it.each(locales)(
       const main = document.querySelector('main')!;
       const root = doc.getElementById('static-content')!;
       if (path === '/') {
-        // On the home page each tool is one large link
-        const list = root.querySelector('ul:last-of-type')!;
-        const cards = [...main.querySelectorAll('a.group')];
-        expect(cards.map(textAndLink)).toEqual(
-          [...list.children].map(textAndLink)
-        );
-        list.remove();
-        // The app shows more, for example shortcuts, but nothing is missing
-        const shown = linesOf(main);
-        let position = -1;
-        for (const line of linesOf(root)) {
-          const next = shown.indexOf(line, position + 1);
-          expect(next, `${address}: ${line}`).toBeGreaterThan(position);
-          position = next;
-        }
+        // Both have the same content, nothing more and nothing less
+        expect(linesOf(main), address).toEqual(linesOf(root));
+        expect(root.querySelectorAll('li a')).toHaveLength(23);
       } else {
         const [home, homeLink, name, description, ...below] = linesOf(root);
         // In the app the link to the home page is at the top of the sidebar

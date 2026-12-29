@@ -33,6 +33,10 @@ const code: TokenValues = Object.fromEntries(
   [...light].map(([name, value]) => [name, [value, dark.get(name)!]])
 );
 
+it('keeps ads light: in dark mode their frames would get a white background', () => {
+  expect(css).toContain('\n.adsbygoogle {\n  color-scheme: light;\n}\n');
+});
+
 describe('colour tokens in index.css', () => {
   it('have the values of the table in the design guide', () => {
     expect(Object.keys(guide)).toHaveLength(37);

@@ -1,29 +1,36 @@
 import { act, renderHook, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { afterEach, describe, expect, it } from 'vitest';
+import { CommandPalette } from '@/components/common/CommandPalette';
 import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { renderApp } from '@/test/renderApp';
+import { stubScreen } from '@/test/stubScreen';
 import { AppLayout } from './AppLayout';
 
-const renderLayout = () =>
-  renderApp(
-    <AppLayout>
-      <p>Page content</p>
-    </AppLayout>
+/** The layout with the command palette, as in the app */
+function Shell() {
+  const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+  return (
+    <>
+      <AppLayout onOpenSearch={() => setIsOpen(true)}>
+        <p>Page content</p>
+        <button onClick={() => navigate('/yaml/')}>Related tool</button>
+      </AppLayout>
+      <CommandPalette isOpen={isOpen} onClose={() => setIsOpen(false)} />
+    </>
   );
+}
+const renderLayout = (entry = '/') => renderApp(<Shell />, entry);
 
 /** The sidebar slides in from the left on small screens */
-const isMenuOpen = () =>
-  screen
-    .getByRole('navigation')
-    .closest('.fixed')!
-    .classList.contains('translate-x-0');
-const menuButton = () => {
-  const header = screen
-    .getAllByText("Yowu's DevTools")
-    .find((element) => element.tagName === 'SPAN')!.parentElement!;
-  return within(header).getByRole('button');
-};
+const panel = () => screen.getByRole('navigation').closest<HTMLElement>('.fixed')!;
+const isMenuOpen = () => panel().classList.contains('translate-x-0');
+const header = () => within(screen.getByRole('banner'));
+const menuButton = () => header().getByRole('button', { name: 'Open menu' });
+const main = () => screen.getByRole('main');
 
 // The collapse state is shared by the whole page
 afterEach(() => {
@@ -34,9 +41,7 @@ afterEach(() => {
 describe('AppLayout', () => {
   it('shows the page content in the main landmark', () => {
     renderLayout();
-    expect(
-      within(screen.getByRole('main')).getByText('Page content')
-    ).toBeTruthy();
+    expect(within(main()).getByText('Page content')).toBeTruthy();
   });
 
   it('opens the mobile menu and closes it when a tool is chosen', async () => {
@@ -51,7 +56,7 @@ describe('AppLayout', () => {
 
   it('names the menu button and tells whether the menu is open', async () => {
     const { user } = renderLayout();
-    const button = screen.getByRole('button', { name: 'Open menu' });
+    const button = menuButton();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     await user.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -65,30 +70,105 @@ describe('AppLayout', () => {
     expect(container.querySelector('.fixed.inset-0')).toBeNull();
   });
 
+  it('leads home from the top bar of small screens', async () => {
+    const { user, location } = renderLayout('/ko-KR/json/');
+    await user.click(
+      header().getByRole('link', { name: "Yowu's DevTools" })
+    );
+    expect(location().pathname).toBe('/ko-KR/');
+  });
+
+  describe('skip link', () => {
+    it('is the first stop and moves the focus without changing the address', async () => {
+      const { user, location } = renderLayout('/json/');
+      await user.tab();
+      const link = screen.getByRole('link', { name: 'Skip to content' });
+      expect(document.activeElement).toBe(link);
+      expect(link.getAttribute('href')).toBe(`#${main().id}`);
+      await user.keyboard('{Enter}');
+      expect(document.activeElement).toBe(main());
+      expect(location().hash).toBe('');
+      expect(window.location.hash).toBe('');
+      await user.tab();
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Related tool' })
+      );
+    });
+  });
+
+  describe('search', () => {
+    const field = () => screen.queryByRole('combobox', { name: 'Search tools' });
+
+    it('opens from the top bar and returns the focus', async () => {
+      const { user } = renderLayout();
+      const button = header().getByRole('button', { name: 'Search tools' });
+      await user.click(button);
+      expect(document.activeElement).toBe(field());
+      await user.keyboard('{Escape}');
+      expect(field()).toBeNull();
+      expect(document.activeElement).toBe(button);
+    });
+
+    it('takes the place of the open menu', async () => {
+      const { user } = renderLayout();
+      await user.click(menuButton());
+      await user.click(
+        within(panel()).getByRole('button', { name: 'Search tools' })
+      );
+      expect(isMenuOpen()).toBe(false);
+      expect(document.activeElement).toBe(field());
+      await user.keyboard('{Escape}');
+      expect(document.activeElement).toBe(menuButton());
+    });
+  });
+
+  describe('opening another tool', () => {
+    it('moves the focus to its top', async () => {
+      stubScreen(true);
+      const { user, location } = renderLayout('/json/');
+      main().scrollTop = 300;
+      await user.click(screen.getByText('Hash Generator'));
+      expect(location().pathname).toBe('/hash/');
+      expect(document.activeElement).toBe(main());
+      expect(main().scrollTop).toBe(0);
+    });
+
+    it('does so after the menu and the search are closed', async () => {
+      const { user } = renderLayout();
+      await user.click(menuButton());
+      await user.click(screen.getByText('Hash Generator'));
+      expect(document.activeElement).toBe(main());
+
+      await user.click(header().getByRole('button', { name: 'Search tools' }));
+      await user.keyboard('cron{Enter}');
+      expect(document.activeElement).toBe(main());
+    });
+
+    it('leaves the focus alone if it is already in the page', async () => {
+      const { user, location } = renderLayout('/json/');
+      const link = screen.getByRole('button', { name: 'Related tool' });
+      await user.click(link);
+      expect(location().pathname).toBe('/yaml/');
+      expect(document.activeElement).toBe(link);
+    });
+
+    it('is not a change of the language', async () => {
+      stubScreen(true);
+      const { user, location } = renderLayout('/json/');
+      main().scrollTop = 300;
+      await user.click(
+        screen.getByRole('button', { name: 'Select Language English' })
+      );
+      await user.click(screen.getByRole('option', { name: '한국어' }));
+      expect(location().pathname).toBe('/ko-KR/json/');
+      expect(main().scrollTop).toBe(300);
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '언어 선택 한국어' })
+      );
+    });
+  });
+
   describe('mobile menu focus', () => {
-    const panel = () =>
-      screen.getByRole('navigation').closest<HTMLElement>('.fixed')!;
-
-    /** Simulates a screen that can cross the desktop breakpoint */
-    function stubScreen(isDesktop: boolean) {
-      const listeners = new Set<() => void>();
-      let matches = isDesktop;
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        get matches() {
-          return query === '(min-width: 1024px)' && matches;
-        },
-        addEventListener: (_type: string, listener: () => void) =>
-          listeners.add(listener),
-        removeEventListener: (_type: string, listener: () => void) =>
-          listeners.delete(listener),
-      }));
-      return (next: boolean) =>
-        act(() => {
-          matches = next;
-          listeners.forEach((listener) => listener());
-        });
-    }
-
     it('cannot be reached while closed', async () => {
       const { user } = renderLayout();
       expect(panel().hasAttribute('inert')).toBe(true);
@@ -119,14 +199,6 @@ describe('AppLayout', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('returns the focus after choosing a tool', async () => {
-      const { user } = renderLayout();
-      const opener = menuButton();
-      await user.click(opener);
-      await user.click(screen.getByText('Hash Generator'));
-      expect(document.activeElement).toBe(opener);
-    });
-
     it.each([
       ['Settings', 'Local storage manager'],
       ['Select Language English', '한국어'],
@@ -146,6 +218,9 @@ describe('AppLayout', () => {
       const resizeTo = stubScreen(true);
       const { user } = renderLayout();
       expect(panel().hasAttribute('inert')).toBe(false);
+      expect(
+        screen.getByRole('complementary', { name: "Yowu's DevTools" })
+      ).toBe(panel());
 
       resizeTo(false);
       expect(panel().hasAttribute('inert')).toBe(true);
@@ -158,14 +233,27 @@ describe('AppLayout', () => {
     });
   });
 
-  it('shows only icons when the saved state is collapsed', () => {
-    const { result } = renderHook(() => useSidebarCollapse());
-    renderLayout();
+  it('collapses to icons, remembers it and keeps the focus on the button', async () => {
+    stubScreen(true);
+    const { user } = renderLayout();
     expect(screen.getByText('Hash Generator')).toBeTruthy();
-    act(() => result.current.toggleCollapse());
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(screen.queryByText('Hash Generator')).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.common.sidebarCollapsed)).toBe(
       'true'
     );
+    const expand = screen.getByRole('button', { name: 'Expand sidebar' });
+    expect(document.activeElement).toBe(expand);
+    await user.click(expand);
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Collapse sidebar' })
+    );
+  });
+
+  it('shows the names in the mobile menu even if the sidebar is collapsed', () => {
+    const { result } = renderHook(() => useSidebarCollapse());
+    act(() => result.current.setCollapsed(true));
+    renderLayout();
+    expect(screen.getByText('Hash Generator')).toBeTruthy();
   });
 });

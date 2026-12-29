@@ -7,7 +7,9 @@ import {
   type UpdateController,
 } from '@/lib/pwa/updateController';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
+import { offerInstall as offerInstallTo } from '@/test/offerInstall';
 import { renderApp } from '@/test/renderApp';
+import { InstallPrompt } from './InstallPrompt';
 import { PWAPrompt } from './PWAPrompt';
 
 type InstallController = ReturnType<typeof createInstallController>;
@@ -36,18 +38,8 @@ function seedRecentTools(...ids: string[]) {
   );
 }
 
-function offerInstall(outcome: 'accepted' | 'dismissed' = 'accepted') {
-  const prompt = vi.fn(async () => {});
-  act(() => {
-    installTarget.dispatchEvent(
-      Object.assign(new Event('beforeinstallprompt'), {
-        prompt,
-        userChoice: Promise.resolve({ outcome }),
-      })
-    );
-  });
-  return prompt;
-}
+const offerInstall = (outcome?: 'accepted' | 'dismissed') =>
+  offerInstallTo(outcome, installTarget);
 
 /** Starts the update controller against a service worker in the given state. */
 async function startServiceWorker({ controlled = true, waiting = true } = {}) {
@@ -85,7 +77,15 @@ async function startServiceWorker({ controlled = true, waiting = true } = {}) {
 
 const updatePrompt = () =>
   screen.queryByRole('status', { name: 'New version available' });
-const installPrompt = () => screen.queryByRole('status', { name: 'Install App' });
+const installPrompt = () => screen.queryByRole('region', { name: 'Install App' });
+
+/** Both prompts, as on the home page */
+const Prompts = () => (
+  <>
+    <InstallPrompt />
+    <PWAPrompt />
+  </>
+);
 
 beforeEach(() => {
   reload.mockReset();
@@ -97,7 +97,7 @@ beforeEach(() => {
 describe('install prompt', () => {
   it('stays hidden until the browser offers installation', () => {
     seedRecentTools('json', 'url');
-    renderApp(<PWAPrompt />);
+    renderApp(<Prompts />);
     expect(installPrompt()).toBeNull();
 
     offerInstall();
@@ -106,14 +106,14 @@ describe('install prompt', () => {
 
   it('stays hidden for a visitor who used only one tool', () => {
     seedRecentTools('json');
-    renderApp(<PWAPrompt />);
+    renderApp(<Prompts />);
     offerInstall();
     expect(installPrompt()).toBeNull();
   });
 
   it('opens the browser dialog and disappears when Install is clicked', async () => {
     seedRecentTools('json', 'url');
-    const { user } = renderApp(<PWAPrompt />);
+    const { user } = renderApp(<Prompts />);
     const prompt = offerInstall();
 
     await user.click(screen.getByRole('button', { name: 'Install' }));
@@ -124,7 +124,7 @@ describe('install prompt', () => {
 
   it('is not offered again after "Not now"', async () => {
     seedRecentTools('json', 'url');
-    const { user } = renderApp(<PWAPrompt />);
+    const { user } = renderApp(<Prompts />);
     const prompt = offerInstall();
 
     await user.click(screen.getByRole('button', { name: 'Not now' }));
@@ -141,7 +141,7 @@ describe('install prompt', () => {
 
   it('is not offered again after the browser dialog was refused', async () => {
     seedRecentTools('json', 'url');
-    const { user } = renderApp(<PWAPrompt />);
+    const { user } = renderApp(<Prompts />);
     offerInstall('dismissed');
     await user.click(screen.getByRole('button', { name: 'Install' }));
 
@@ -154,23 +154,22 @@ describe('update prompt', () => {
   it('comes before the install prompt, which appears once it is dismissed', async () => {
     seedRecentTools('json', 'url');
     await startServiceWorker();
-    const { user } = renderApp(<PWAPrompt />);
+    const { user } = renderApp(<Prompts />);
     offerInstall();
 
-    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(installPrompt()).toBeNull();
     expect(updatePrompt()).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Later' }));
 
     expect(updatePrompt()).toBeNull();
-    expect(screen.getAllByRole('status')).toHaveLength(1);
     expect(installPrompt()).not.toBeNull();
     expect(reload).not.toHaveBeenCalled();
   });
 
   it('blocks both buttons while the update is being applied', async () => {
     const { waitingWorker } = await startServiceWorker();
-    const { user } = renderApp(<PWAPrompt />);
+    const { user } = renderApp(<Prompts />);
 
     await user.click(screen.getByRole('button', { name: 'Update now' }));
 
@@ -191,7 +190,7 @@ describe('update prompt', () => {
 
   it('appears when a new version finishes downloading during the visit', async () => {
     const worker = await startServiceWorker({ waiting: false });
-    renderApp(<PWAPrompt />);
+    renderApp(<Prompts />);
     expect(updatePrompt()).toBeNull();
 
     worker.finishInstalling();
@@ -200,7 +199,7 @@ describe('update prompt', () => {
 
   it('asks before reloading a tab that another tab made outdated', async () => {
     const worker = await startServiceWorker({ waiting: false });
-    const { user } = renderApp(<PWAPrompt />);
+    const { user } = renderApp(<Prompts />);
 
     worker.anotherTabUpdated();
     expect(updatePrompt()).not.toBeNull();
