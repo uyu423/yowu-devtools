@@ -27,17 +27,6 @@ export default defineConfig([
   {
     // These files export the definition of a tool: a change reloads the page
     files: ['src/tools/*/index.tsx'],
-    // They still turn the rule off with a comment, which would be reported as
-    // unused. Remove a name together with its comment.
-    ignores: [
-      'hash',
-      'jwt-decoder',
-      'jwt-encoder',
-      'password',
-      'properties-yaml',
-      'sql',
-      'uuid',
-    ].map((id) => `src/tools/${id}/index.tsx`),
     rules: { 'react-refresh/only-export-components': 'off' },
   },
   {
