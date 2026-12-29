@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
 import { forgetKeys } from '@/lib/toolKey';
+import { leavePage, readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { hashTool } from './hash';
 import { jwtDecoderTool } from './jwt-decoder';
@@ -44,15 +45,15 @@ const store = (id: ToolId, state: object) =>
     `yowu-devtools:${id}:state`,
     JSON.stringify({ state, updatedAt: 1767225600000 })
   );
-const readStored = (id: ToolId) =>
-  JSON.parse(localStorage.getItem(`yowu-devtools:${id}:state`)!);
-/** Everything the browser keeps, whatever the name */
-const allStored = () =>
-  [localStorage, sessionStorage]
+/** Everything the browser keeps, whatever the name, also after the page is left */
+const allStored = () => {
+  leavePage();
+  return [localStorage, sessionStorage]
     .flatMap((storage) =>
       Object.keys(storage).map((key) => `${key}=${storage.getItem(key)}`)
     )
     .join('\n');
+};
 
 describe.each(Object.keys(TOOLS) as ToolId[])('the key of %s', (id) => {
   const { Component, field, label, state } = TOOLS[id];
@@ -73,8 +74,8 @@ describe.each(Object.keys(TOOLS) as ToolId[])('the key of %s', (id) => {
     expect(remember().getAttribute('aria-checked')).toBe('false');
     type(KEY);
     expect(allStored()).not.toContain(KEY);
-    expect(readStored(id).state).toMatchObject(state);
-    expect(readStored(id).state).not.toHaveProperty(field);
+    expect(readStoredTool(id).state).toMatchObject(state);
+    expect(readStoredTool(id).state).not.toHaveProperty(field);
 
     // Another tool and back
     unmount();
@@ -94,7 +95,7 @@ describe.each(Object.keys(TOOLS) as ToolId[])('the key of %s', (id) => {
     const { user, unmount } = open();
     type(KEY);
     await user.click(remember());
-    expect(readStored(id).state[field]).toBe(KEY);
+    expect(readStoredTool(id).state[field]).toBe(KEY);
     expect(screen.getByText(/^The key is saved unencrypted/)).toBeTruthy();
 
     unmount();
@@ -105,6 +106,8 @@ describe.each(Object.keys(TOOLS) as ToolId[])('the key of %s', (id) => {
     expect(screen.queryByText(LEGACY)).toBeNull();
 
     await next.click(remember());
+    // At once, not only when the page is left
+    expect(localStorage.getItem(`yowu-devtools:${id}:state`)).not.toContain(KEY);
     expect(allStored()).not.toContain(KEY);
     expect(keyField().value).toBe(KEY);
   });
@@ -115,7 +118,7 @@ describe.each(Object.keys(TOOLS) as ToolId[])('the key of %s', (id) => {
     expect(keyField().value).toBe(KEY);
     expect(screen.getByText(LEGACY)).toBeTruthy();
     // Nothing else has changed
-    expect(JSON.parse(localStorage.getItem(`yowu-devtools:${id}:state`)!)).toEqual({
+    expect(readStoredTool(id)).toEqual({
       state: { ...state, unknown: 1 },
       updatedAt: 1767225600000,
     });

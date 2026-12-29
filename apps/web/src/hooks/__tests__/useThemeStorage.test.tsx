@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
 import { useResolvedTheme, useTheme } from '../useThemeHooks';
 
@@ -35,6 +36,17 @@ describe('theme choice', () => {
   it('is not stored before the user has made one', () => {
     setup();
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('follows another tab and the storage manager', () => {
+    const result = setup();
+    localStorage.setItem(KEY, 'dark');
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
+    expect(result.current).toMatchObject({ theme: 'dark', shown: 'dark' });
+    expect(themeClasses()).toEqual(['dark']);
+    act(() => safeLocalStorage.remove(KEY));
+    expect(result.current).toMatchObject({ theme: 'system', shown: 'light' });
+    expect(themeClasses()).toEqual(['light']);
   });
 
   it('needs a provider', () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExtensionResponse, RequestSpec, ResponseSpec, WebAppMessage } from '@yowu-devtools/shared';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
+import { readStoredTool } from '@/test/leavePage';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { createKeyValueItem } from '@/lib/http/editableRequest';
@@ -16,7 +17,7 @@ const Tool = apiBurstTestTool.Component;
 const store = (state: Partial<ApiBurstTestState>) => localStorage.setItem(KEY, JSON.stringify({
   state: { url: TARGET, concurrency: 1, loadMode: { type: 'requests', n: 3, durationMs: 1000 }, ...state },
 }));
-const stored = (): ApiBurstTestState => JSON.parse(localStorage.getItem(KEY)!).state;
+const stored = (): ApiBurstTestState => readStoredTool('api-burst-test').state;
 const runButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Run' });
 /** The same button stops a running test */
 const waitForEnd = () => waitFor(() => expect(runButton()).toBeTruthy());

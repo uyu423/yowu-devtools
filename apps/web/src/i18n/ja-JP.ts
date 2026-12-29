@@ -118,6 +118,8 @@ export const jaJP = {
     reloadPage: 'ページを再読み込み',
     changeNotSaved:
       '変更をブラウザに保存できませんでした。このページを再読み込みするか閉じるまでは保持されます。',
+    inputNotSaved:
+      '入力が大きすぎるため、ブラウザには保存されません。再読み込みした後は、もう一度開いてください。',
     storedDataKept:
       '以前に保存したデータを読み取れないため、上書きしませんでした。新しい変更は、このページを再読み込みするか閉じるまで保持されます。再び保存するには、「ローカルストレージ管理」で古いデータを削除してください。',
     openInJsonViewer: 'JSON Viewerで開く',
@@ -466,8 +468,6 @@ export const jaJP = {
       searchNoMatch: '一致するものがありません。短いテキストで試してください。',
       searchPrevious: '前の一致',
       searchNext: '次の一致',
-      inputNotSaved:
-        '入力が大きすぎるため、ブラウザには保存されません。再読み込みした後は、もう一度開いてください。',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

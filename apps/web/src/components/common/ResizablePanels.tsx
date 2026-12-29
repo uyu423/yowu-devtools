@@ -1,10 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { FOCUS_RING } from '@/components/ui/controlStyles';
 import { cn } from '@/lib/utils';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { buildUiKey } from '@/lib/storageKeys';
-import { safeLocalStorage } from '@/lib/safeStorage';
-import { useSaveSize } from '@/hooks/useStoredValue';
+import { usePanelSize } from '@/hooks/usePanelSize';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /** Change per arrow key press, in percent */
@@ -48,114 +47,22 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
 }) => {
   const { t } = useOptionalI18n();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [leftWidth, setLeftWidth] = useState<number>(() => {
-    if (storageKey && typeof window !== 'undefined') {
-      const stored = safeLocalStorage.read(buildUiKey(storageKey));
-      if (stored) {
-        const parsed = parseFloat(stored);
-        if (!isNaN(parsed) && parsed >= minLeftWidth && parsed <= maxLeftWidth) {
-          return parsed;
-        }
-      }
-    }
-    return initialLeftWidth;
+  const {
+    size: leftWidth,
+    isDragging,
+    resizeTo,
+    dragHandlers,
+  } = usePanelSize({
+    storageKey: storageKey && buildUiKey(storageKey),
+    initialSize: initialLeftWidth,
+    min: minLeftWidth,
+    max: maxLeftWidth,
+    cursor: 'col-resize',
+    getSize: ({ clientX }) => {
+      const { left, width } = containerRef.current!.getBoundingClientRect();
+      return ((clientX - left) / width) * 100;
+    },
   });
-  const [isDragging, setIsDragging] = useState(false);
-
-  useSaveSize(storageKey && buildUiKey(storageKey), leftWidth);
-
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isDragging || !containerRef.current) return;
-
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const containerWidth = containerRect.width;
-      const mouseX = e.clientX - containerRect.left;
-      
-      // Calculate percentage
-      let newLeftWidth = (mouseX / containerWidth) * 100;
-      
-      // Clamp to min/max
-      newLeftWidth = Math.max(minLeftWidth, Math.min(maxLeftWidth, newLeftWidth));
-      
-      setLeftWidth(newLeftWidth);
-    },
-    [isDragging, minLeftWidth, maxLeftWidth]
-  );
-
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
-  // Add global mouse event listeners when dragging
-  useEffect(() => {
-    if (isDragging) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      // Prevent text selection while dragging
-      document.body.style.userSelect = 'none';
-      document.body.style.cursor = 'col-resize';
-    }
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-    };
-  }, [isDragging, handleMouseMove, handleMouseUp]);
-
-  // Touch support
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleTouchMove = useCallback(
-    (e: TouchEvent) => {
-      if (!isDragging || !containerRef.current) return;
-
-      const touch = e.touches[0];
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const containerWidth = containerRect.width;
-      const touchX = touch.clientX - containerRect.left;
-      
-      let newLeftWidth = (touchX / containerWidth) * 100;
-      newLeftWidth = Math.max(minLeftWidth, Math.min(maxLeftWidth, newLeftWidth));
-      
-      setLeftWidth(newLeftWidth);
-    },
-    [isDragging, minLeftWidth, maxLeftWidth]
-  );
-
-  const handleTouchEnd = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-
-  useEffect(() => {
-    if (isDragging) {
-      document.addEventListener('touchmove', handleTouchMove, { passive: false });
-      document.addEventListener('touchend', handleTouchEnd);
-    }
-
-    return () => {
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [isDragging, handleTouchMove, handleTouchEnd]);
-
-  // Double-click to reset to initial width
-  const handleDoubleClick = useCallback(() => {
-    setLeftWidth(initialLeftWidth);
-  }, [initialLeftWidth]);
-
-  const resizeTo = (width: number) =>
-    setLeftWidth(Math.max(minLeftWidth, Math.min(maxLeftWidth, width)));
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     const widths: Record<string, number> = {
@@ -245,9 +152,8 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
               FOCUS_RING,
               isDragging && 'bg-surface-selected'
             )}
-            onMouseDown={handleMouseDown}
-            onTouchStart={handleTouchStart}
-            onDoubleClick={handleDoubleClick}
+            {...dragHandlers}
+            onDoubleClick={() => resizeTo(initialLeftWidth)}
             title={t('common.dragToResizeOrReset')}
           >
             <div

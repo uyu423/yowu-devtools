@@ -11,8 +11,7 @@ import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { IconButton } from '@/components/ui/IconButton';
 import { buildUiKey } from '@/lib/storageKeys';
-import { safeLocalStorage } from '@/lib/safeStorage';
-import { useSaveSize } from '@/hooks/useStoredValue';
+import { usePanelSize } from '@/hooks/usePanelSize';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
 
 /** Change per arrow key press, in pixels */
@@ -107,106 +106,21 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [editorHeight, setEditorHeight] = React.useState<string>('100%');
   
-  // Resizable state
-  const [panelHeight, setPanelHeight] = React.useState<number>(() => {
-    if (resizable && heightStorageKey && typeof window !== 'undefined') {
-      const stored = safeLocalStorage.read(buildUiKey(heightStorageKey));
-      if (stored) {
-        const parsed = parseInt(stored, 10);
-        if (!isNaN(parsed) && parsed >= minHeight && parsed <= maxHeight) {
-          return parsed;
-        }
-      }
-    }
-    // Default height from className or fallback
-    return 192; // 12rem = 192px (h-48)
+  const {
+    size: panelHeight,
+    isDragging: isResizing,
+    resizeTo,
+    dragHandlers,
+  } = usePanelSize({
+    storageKey:
+      resizable && heightStorageKey ? buildUiKey(heightStorageKey) : undefined,
+    initialSize: 192, // 12rem (h-48)
+    min: minHeight,
+    max: maxHeight,
+    cursor: 'row-resize',
+    getSize: ({ clientY }) =>
+      clientY - containerRef.current!.getBoundingClientRect().top,
   });
-  const [isResizing, setIsResizing] = React.useState(false);
-
-  useSaveSize(
-    resizable && heightStorageKey ? buildUiKey(heightStorageKey) : undefined,
-    panelHeight
-  );
-
-  // Handle resize
-  const handleMouseDown = React.useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsResizing(true);
-  }, []);
-
-  const handleMouseMove = React.useCallback(
-    (e: MouseEvent) => {
-      if (!isResizing || !containerRef.current) return;
-
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const newHeight = e.clientY - containerRect.top;
-      
-      // Clamp to min/max
-      const clampedHeight = Math.max(minHeight, Math.min(maxHeight, newHeight));
-      setPanelHeight(clampedHeight);
-    },
-    [isResizing, minHeight, maxHeight]
-  );
-
-  const handleMouseUp = React.useCallback(() => {
-    setIsResizing(false);
-  }, []);
-
-  // Add global mouse event listeners when resizing
-  React.useEffect(() => {
-    if (isResizing) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-      document.body.style.userSelect = 'none';
-      document.body.style.cursor = 'row-resize';
-    }
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-    };
-  }, [isResizing, handleMouseMove, handleMouseUp]);
-
-  // Touch support for resize
-  const handleTouchStart = React.useCallback((e: React.TouchEvent) => {
-    e.preventDefault();
-    setIsResizing(true);
-  }, []);
-
-  const handleTouchMove = React.useCallback(
-    (e: TouchEvent) => {
-      if (!isResizing || !containerRef.current) return;
-
-      const touch = e.touches[0];
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const newHeight = touch.clientY - containerRect.top;
-      
-      const clampedHeight = Math.max(minHeight, Math.min(maxHeight, newHeight));
-      setPanelHeight(clampedHeight);
-    },
-    [isResizing, minHeight, maxHeight]
-  );
-
-  const handleTouchEnd = React.useCallback(() => {
-    setIsResizing(false);
-  }, []);
-
-  React.useEffect(() => {
-    if (isResizing) {
-      document.addEventListener('touchmove', handleTouchMove, { passive: false });
-      document.addEventListener('touchend', handleTouchEnd);
-    }
-
-    return () => {
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [isResizing, handleTouchMove, handleTouchEnd]);
-
-  const resizeTo = (height: number) =>
-    setPanelHeight(Math.max(minHeight, Math.min(maxHeight, height)));
 
   const handleResizeKeyDown = (e: React.KeyboardEvent) => {
     const heights: Record<string, number> = {
@@ -435,8 +349,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
             FOCUS_RING_INSET,
             isResizing && 'bg-surface-selected'
           )}
-          onMouseDown={handleMouseDown}
-          onTouchStart={handleTouchStart}
+          {...dragHandlers}
           title={t('common.dragToResize')}
         >
           <div

@@ -137,7 +137,7 @@ describe('resizing', () => {
     expect(document.body.style.cursor).toBe('row-resize');
     fireEvent.mouseMove(document, { clientY: 300 });
     expect(height()).toBe('300px');
-    expect(localStorage.getItem(KEY)).toBe('300');
+    expect(localStorage.getItem(KEY)).toBeNull();
     fireEvent.mouseMove(document, { clientY: 10 });
     expect(height()).toBe('150px');
     fireEvent.mouseMove(document, { clientY: 9999 });
@@ -145,6 +145,7 @@ describe('resizing', () => {
 
     fireEvent.mouseUp(document);
     expect(document.body.style.cursor).toBe('');
+    expect(localStorage.getItem(KEY)).toBe('400');
     fireEvent.mouseMove(document, { clientY: 200 });
     expect(height()).toBe('400px');
   });

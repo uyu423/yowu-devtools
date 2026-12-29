@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { stringLengthTool } from '.';
 
@@ -83,10 +84,7 @@ describe('statistics', () => {
     await waitFor(() =>
       expect(stat('Characters')).toBe((1234).toLocaleString())
     );
-    expect(
-      JSON.parse(localStorage.getItem(buildToolStateKey('string-length'))!)
-        .state.input
-    ).toHaveLength(1234);
+    expect(readStoredTool('string-length').state.input).toHaveLength(1234);
   });
 
   it('writes numbers in the language of the page', () => {

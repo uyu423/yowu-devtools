@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { STORAGE_KEYS, buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { jsonTool } from '.';
 
@@ -309,8 +310,7 @@ describe('search', () => {
 
 describe('very large input', () => {
   const notice = /too large to save in your browser/;
-  const storedState = () =>
-    JSON.parse(localStorage.getItem(buildToolStateKey('json'))!).state;
+  const storedState = () => readStoredTool('json').state;
 
   it('says that it is not stored, and stores the rest', async () => {
     vi.stubGlobal('Worker', FakeWorker);

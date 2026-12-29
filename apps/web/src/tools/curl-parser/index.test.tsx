@@ -3,7 +3,8 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
-import { buildToolStateKey, SESSION_KEYS } from '@/lib/storageKeys';
+import { SESSION_KEYS } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { curlParserTool } from '.';
 
@@ -12,7 +13,7 @@ const COMMAND = `curl -L -k -X PUT 'https://a.dev/%ED%95%9C?page=2' \\
   -H 'Content-Type: application/json' \\
   -b 'sid=abc' \\
   -d '{"n":1}'`;
-const saved = () => JSON.parse(localStorage.getItem(buildToolStateKey('curl-parser'))!).state;
+const saved = () => readStoredTool('curl-parser').state;
 
 function setup(input?: string, path = '/curl/') {
   return renderApp(<curlParserTool.Component />, {

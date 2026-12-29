@@ -232,7 +232,7 @@ Breakpoints are those of Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. The
 | 40 | The prompt for a new version |
 | 50 | Dialog or drawer with its backdrop |
 | 60 | Menu and select list, also inside a dialog |
-| 70 | Tooltip, progress bar of the navigation, skip link while it has the focus |
+| 70 | Tooltip, skip link while it has the focus |
 
 Use only these values. Toasts keep the value of the library `sonner`.
 
@@ -357,7 +357,7 @@ For 2 or more secondary actions. `role="menu"`, `aria-expanded` on the trigger, 
 
 ### Tooltip
 
-Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-xs`. Escape hides it. Never the only place for something the user must know, because touch does not show it. Only `HelpTip` opens it by tap.
+Short extra text for hover and keyboard focus. `bg-inverse text-on-inverse text-xs`. Escape hides it. Never the only place for something the user must know, because touch does not show it. Only `HelpTip` opens it by tap. Around something that is not a control, such as a `Badge`, set `isFocusable`: otherwise the keyboard cannot reach it.
 
 ### Badge
 

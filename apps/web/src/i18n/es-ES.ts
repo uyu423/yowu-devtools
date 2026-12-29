@@ -122,6 +122,8 @@ export const esES = {
     reloadPage: 'Recargar la página',
     changeNotSaved:
       'El navegador no pudo guardar este cambio. Se conserva hasta que recargues o cierres esta página.',
+    inputNotSaved:
+      'Esta entrada es demasiado grande para guardarla en el navegador. Si recargas la página, tendrás que abrirla de nuevo.',
     storedDataKept:
       'Los datos guardados anteriormente no se pueden leer, así que no se han reemplazado. Los cambios nuevos se conservan hasta que recargues o cierres esta página. Para volver a guardar, elimina los datos antiguos en «Gestor de almacenamiento local».',
     openInJsonViewer: 'Abrir en JSON Viewer',
@@ -471,8 +473,6 @@ export const esES = {
       searchNoMatch: 'No hay coincidencias. Prueba con un texto más corto.',
       searchPrevious: 'Coincidencia anterior',
       searchNext: 'Coincidencia siguiente',
-      inputNotSaved:
-        'Esta entrada es demasiado grande para guardarla en el navegador. Si recargas la página, tendrás que abrirla de nuevo.',
       treeView: 'Tree View',
       prettyJson: 'Pretty JSON',
       minifiedJson: 'Minified JSON',

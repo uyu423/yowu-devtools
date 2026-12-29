@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { uuidTool } from '.';
 
@@ -53,7 +54,7 @@ describe('UUID v4', () => {
     await user.click(screen.getByRole('button', { name: 'UPPERCASE' }));
     expect(generated()[0]).toMatch(new RegExp(UUID_V4.source.replaceAll('a-f', 'A-F').replace('89ab', '89AB')));
     expect(
-      JSON.parse(localStorage.getItem(buildToolStateKey('uuid'))!).state.format
+      readStoredTool('uuid').state.format
     ).toBe('uppercase');
   });
 });

@@ -3,6 +3,7 @@ import { toast, Toaster } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildShareHash, decodeSharePayload } from '@/lib/shareUrl';
 import { buildToolStateKey, SESSION_KEYS, STORAGE_KEYS } from '@/lib/storageKeys';
+import { leavePage, readStoredTool } from '@/test/leavePage';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import { apiBurstTestTool } from '../api-burst-test';
@@ -416,7 +417,7 @@ describe('cURL', () => {
     const key = buildToolStateKey('api-tester');
     const write = vi.spyOn(Storage.prototype, 'setItem');
     const writes = () => write.mock.calls.filter(([name]) => name === key).length;
-    const stored = () => JSON.parse(localStorage.getItem(key)!).state;
+    const stored = () => readStoredTool('api-tester').state;
 
     await user.click(urlInput());
     await user.paste("curl https://api.test/new -H 'X-New: 1'");
@@ -424,6 +425,7 @@ describe('cURL', () => {
     expect(writes()).toBe(1);
 
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    leavePage();
     expect(writes()).toBe(2);
     expect(stored()).toMatchObject(before);
     expect(urlInput().value).toBe(before.url);
@@ -738,8 +740,7 @@ describe('history', () => {
       ],
     };
     expect(storedHistory()[0].request.body).toEqual(body);
-    const stored = localStorage.getItem(buildToolStateKey('api-tester'))!;
-    expect(JSON.parse(stored).state.body).toEqual(body);
+    expect(readStoredTool('api-tester').state.body).toEqual(body);
     unmount();
 
     setup();
@@ -1005,9 +1006,7 @@ describe('sharing', () => {
     });
     setup({ url: 'https://api.test/mine' }, `${PATH}${hash}`);
     expect(urlInput().value).toBe('https://api.test/shared');
-    const saved = JSON.parse(
-      localStorage.getItem(buildToolStateKey('api-tester'))!
-    ) as { state: ApiTesterState };
+    const saved = readStoredTool('api-tester') as { state: ApiTesterState };
     expect(saved.state.url).toBe('https://api.test/mine');
   });
 

@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { diffTool } from '.';
 
@@ -374,7 +375,7 @@ describe('input and export', () => {
       )
     );
     expect(
-      JSON.parse(localStorage.getItem(buildToolStateKey('diff'))!).state
+      readStoredTool('diff').state
     ).toMatchObject({ left: 'left', right: 'right' });
   });
 

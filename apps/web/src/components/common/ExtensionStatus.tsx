@@ -52,6 +52,7 @@ export function ExtensionStatus({
           position="bottom"
           align="left"
           nowrap={false}
+          isFocusable
         >
           <Badge tone={tone} className="min-h-6">
             <Icon

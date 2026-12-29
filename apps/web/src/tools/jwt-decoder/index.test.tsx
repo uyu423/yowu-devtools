@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { jwtDecoderTool } from '.';
 
@@ -117,7 +118,7 @@ describe('decoding', () => {
     await user.click(screen.getByTitle('Reset Tool'));
     expect(screen.queryByText('Validation Status')).toBeNull();
     expect(
-      JSON.parse(localStorage.getItem(buildToolStateKey('jwt-decoder'))!).state
+      readStoredTool('jwt-decoder').state
     ).toEqual({ token: '' });
     fireEvent.change(screen.getByPlaceholderText(/^Paste JWT token/), {
       target: { value: SIGNED[0][1] },

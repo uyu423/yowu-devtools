@@ -1,5 +1,5 @@
  
-import React, { useMemo } from 'react';
+import React, { useDeferredValue, useMemo } from 'react';
 import type { ToolModule } from '@/tools/types';
 import {
   Infinity as InfinityIcon,
@@ -38,6 +38,7 @@ import { useI18n } from '@/hooks/useI18nHooks';
 import { useTextSearch } from '@/hooks/useTextSearch';
 import { indexJsonLines, type JsonLines } from '@/lib/jsonLines';
 import { formatJson, type JsonFormatRequest } from '@/lib/formatJson';
+import { MAX_STORED_TEXT_LENGTH } from '@/lib/toolStateStore';
 import { cn } from '@/lib/utils';
 import { SearchBar } from './SearchBar';
 
@@ -68,12 +69,6 @@ const DEFAULT_STATE: JsonToolState = {
 
 /** With 20 MB each step on the main thread still takes well below a second */
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-
-/** The input is written to localStorage on every change, which blocks the page */
-const MAX_STORED_INPUT_LENGTH = 1_000_000;
-
-const withoutLargeInput = (state: JsonToolState): JsonToolState =>
-  state.input.length > MAX_STORED_INPUT_LENGTH ? { ...state, input: '' } : state;
 
 /** Texts of each view */
 const VIEWS = {
@@ -119,7 +114,7 @@ const JsonTool: React.FC = () => {
         viewMode,
         expandLevel,
       }),
-      storedStateFilter: withoutLargeInput,
+      isLargeTextNoted: true,
     });
 
   const { handleShare, shareModalProps } = useShareModal({
@@ -131,6 +126,8 @@ const JsonTool: React.FC = () => {
 
   const [isRightPanelExpanded, setIsRightPanelExpanded] = React.useState(false);
   const debouncedInput = useDebouncedValue(state.input, 300);
+  // The checkbox answers at once, the sorted result follows
+  const sortKeys = useDeferredValue(state.sortKeys);
 
   // Worker 사용 여부 결정 (디바운싱 전 state.input을 기준으로 결정하여 붙여넣기 시 즉시 Worker 모드 전환)
   const shouldUseWorker = React.useMemo(
@@ -147,9 +144,9 @@ const JsonTool: React.FC = () => {
     return {
       input: debouncedInput,
       indent: state.indent,
-      sortKeys: state.sortKeys,
+      sortKeys,
     };
-  }, [shouldUseWorker, debouncedInput, state.indent, state.sortKeys]);
+  }, [shouldUseWorker, debouncedInput, state.indent, sortKeys]);
 
   // Worker를 사용한 파싱
   const { result: workerResult, isProcessing, error: workerError } = useWebWorker<
@@ -185,13 +182,13 @@ const JsonTool: React.FC = () => {
       const { formatted, minified } = formatJson({
         input: debouncedInput,
         indent: state.indent,
-        sortKeys: state.sortKeys,
+        sortKeys,
       });
       return { formatted, minified, error: null };
     } catch (error) {
       return { ...empty, error: (error as Error).message };
     }
-  }, [debouncedInput, state.indent, state.sortKeys, shouldUseWorker]);
+  }, [debouncedInput, state.indent, sortKeys, shouldUseWorker]);
 
   // 최종 파싱 결과 (Worker 또는 메인 스레드)
   const parseResult = shouldUseWorker ? workerParseResult : mainThreadParseResult;
@@ -259,7 +256,7 @@ const JsonTool: React.FC = () => {
       <CheckboxWithLabel
         checked={state.sortKeys}
         onChange={(checked) => updateState({ sortKeys: checked })}
-        useTransitionOnChange
+        isLoading={sortKeys !== state.sortKeys}
         label={t('tool.json.sortKeys')}
         help={t('tool.json.sortKeysTooltip')}
       />
@@ -334,7 +331,7 @@ const JsonTool: React.FC = () => {
               className="h-48 xl:h-auto xl:min-h-0 xl:flex-1"
             />
             <p role="status" className="mt-2 text-xs text-muted empty:hidden">
-              {state.input.length > MAX_STORED_INPUT_LENGTH && t('tool.json.inputNotSaved')}
+              {state.input.length > MAX_STORED_TEXT_LENGTH && t('common.inputNotSaved')}
             </p>
           </div>
         }

@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { safeLocalStorage } from '@/lib/safeStorage';
 import type { StoredFormat } from '@/lib/storedValue';
-import { blockStorage } from '@/test/brokenStorage';
-import { useSaveSize, useStoredValue } from '../useStoredValue';
+import { blockStorage, fillStorage } from '@/test/brokenStorage';
+import { useStoredValue } from '../useStoredValue';
 
 const KEY = 'yowu-devtools:test:list';
 const LIST: StoredFormat<string[]> = {
@@ -82,25 +83,48 @@ describe('useStoredValue', () => {
     expect(hook.current[0]).toEqual(['x', 'y']);
     expect(setup().current[0]).toEqual(['x', 'y']);
   });
-});
 
-describe('useSaveSize', () => {
-  const open = (key: string | undefined, size: number) =>
-    renderHook((props: { size: number }) => useSaveSize(key, props.size), {
-      initialProps: { size },
-    });
-
-  it('stores a size only after it has changed', () => {
-    const { rerender } = open(KEY, 300);
-    expect(localStorage.getItem(KEY)).toBeNull();
-    rerender({ size: 340 });
-    expect(localStorage.getItem(KEY)).toBe('340');
-    rerender({ size: 300 });
-    expect(localStorage.getItem(KEY)).toBe('300');
+  it.each([
+    ['is stored', () => {}],
+    ['cannot be stored', fillStorage],
+  ])('keeps all components in step when it %s', (_, prepare) => {
+    const one = setup();
+    const two = setup();
+    prepare();
+    add(one, 'x');
+    add(two, 'y');
+    expect(one.current[0]).toEqual(['x', 'y']);
+    expect(two.current[0]).toBe(one.current[0]);
   });
 
-  it('stores nothing for a panel without a key', () => {
-    open(undefined, 300).rerender({ size: 340 });
-    expect(localStorage).toHaveLength(0);
+  it('is empty again when the entry is deleted or damaged', () => {
+    store('a');
+    const hook = setup();
+    act(() => safeLocalStorage.remove(KEY));
+    expect(hook.current[0]).toEqual([]);
+    store('b');
+    fromOtherTab(KEY);
+    expect(hook.current[0]).toEqual(['b']);
+    localStorage.setItem(KEY, '{oops');
+    fromOtherTab(KEY);
+    expect(hook.current[0]).toEqual([]);
+  });
+
+  it('listens to other tabs only while it is shown', () => {
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const ofStorage = (calls: unknown[][]) =>
+      calls.filter(([type]) => type === 'storage');
+    const { unmount } = renderHook(() => useStoredValue(LIST));
+    const other = renderHook(() => useStoredValue(LIST));
+    expect(ofStorage(add.mock.calls)).toHaveLength(1);
+    unmount();
+    expect(ofStorage(remove.mock.calls)).toHaveLength(0);
+    other.unmount();
+    expect(ofStorage(remove.mock.calls)).toEqual(ofStorage(add.mock.calls));
+
+    // What changed without a listener is there when it is shown again
+    store('later');
+    expect(setup().current[0]).toEqual(['later']);
   });
 });

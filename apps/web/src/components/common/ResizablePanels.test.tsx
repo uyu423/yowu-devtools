@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildUiKey } from '@/lib/storageKeys';
@@ -116,11 +116,47 @@ describe('ResizablePanels', () => {
     expect(widths()).toEqual([40, 60]);
   });
 
-  it('remembers the width', () => {
+  it('stores the width once, when the user lets go', () => {
+    const write = vi.spyOn(Storage.prototype, 'setItem');
     renderPanels({ storageKey: 'demo:split' });
     fireEvent.mouseDown(divider());
-    fireEvent.mouseMove(document, { clientX: 400 });
-    expect(localStorage.getItem(KEY)).toBe('30');
+    for (const clientX of [600, 500, 400]) {
+      fireEvent.mouseMove(document, { clientX });
+    }
+    expect(write).not.toHaveBeenCalled();
+    fireEvent.mouseUp(document);
+    expect(write.mock.calls).toEqual([[KEY, '30']]);
+    // A click on the divider changes nothing
+    fireEvent.mouseDown(divider());
+    fireEvent.mouseUp(document);
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it.each(['touchEnd', 'touchCancel'] as const)(
+    'stores the width after a finger with %s',
+    (end) => {
+      renderPanels({ storageKey: 'demo:split' });
+      fireEvent.touchStart(divider());
+      fireEvent.touchMove(document, { touches: [{ clientX: 700 }] });
+      fireEvent[end](document);
+      expect(localStorage.getItem(KEY)).toBe('60');
+    }
+  );
+
+  it('stores every step of keys and buttons, but nothing at the limit', async () => {
+    const user = userEvent.setup();
+    renderPanels({ storageKey: 'demo:split', maxLeftWidth: 60 });
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(localStorage.getItem(KEY)).toBe('55');
+    await user.click(screen.getByRole('button', { name: 'Move divider right' }));
+    expect(localStorage.getItem(KEY)).toBe('60');
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+    act(() => screen.getByRole('separator').focus());
+    await user.keyboard('{ArrowRight}');
+    expect(write).not.toHaveBeenCalled();
+    fireEvent.doubleClick(divider());
+    expect(localStorage.getItem(KEY)).toBe('50');
   });
 
   it('restores a saved width', () => {

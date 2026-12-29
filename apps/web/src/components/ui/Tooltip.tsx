@@ -27,6 +27,8 @@ interface TooltipProps {
   nowrap?: boolean;
   /** Stays open after a click or tap, until the next one. For `HelpTip`. */
   opensOnClick?: boolean;
+  /** Set if there is no control inside or around: the target takes the focus itself */
+  isFocusable?: boolean;
 }
 
 interface TooltipPosition {
@@ -75,6 +77,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   align = 'center',
   nowrap = true,
   opensOnClick = false,
+  isFocusable = false,
 }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [tooltipPosition, setTooltipPosition] =
@@ -84,18 +87,6 @@ export const Tooltip: React.FC<TooltipProps> = ({
   /** Opened by a click, so moving the mouse away does not hide it */
   const isPinned = useRef(false);
   const tooltipId = useId();
-
-  // Without a control inside or around it, the target itself has to take the
-  // focus. Checked after each render because the children may change.
-  useLayoutEffect(() => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    if (trigger.querySelector(FOCUSABLE) || trigger.closest('a, button')) {
-      trigger.removeAttribute('tabindex');
-    } else {
-      trigger.tabIndex = 0;
-    }
-  });
 
   // Screen readers read the description of the control that has the focus
   useLayoutEffect(() => {
@@ -278,6 +269,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   return (
     <div
       ref={triggerRef}
+      tabIndex={isFocusable ? 0 : undefined}
       className={cn('relative inline-flex rounded-sm', FOCUS_RING, className)}
       onMouseEnter={show}
       onMouseLeave={() => isPinned.current || hide()}

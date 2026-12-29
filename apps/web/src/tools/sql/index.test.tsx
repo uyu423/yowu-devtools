@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import { stubDirectWorker } from '@/test/directWorker';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { sqlTool } from '.';
 import { processSql } from './process';
@@ -81,7 +82,7 @@ describe('formatting', () => {
     await choose('Database MySQL','Oracle (PL/SQL)');
     await waitFor(() =>
       expect(
-        JSON.parse(localStorage.getItem(buildToolStateKey('sql'))!).state
+        readStoredTool('sql').state
       ).toMatchObject({ dialect: 'oracle', indent: '4', keywordCase: 'lower' })
     );
   });

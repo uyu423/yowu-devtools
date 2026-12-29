@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey, STORAGE_KEYS } from '@/lib/storageKeys';
 import { decodeSharePayload } from '@/lib/shareUrl';
+import { readStoredTool } from '@/test/leavePage';
 import { pressOnceShown } from '@/test/pressOnceShown';
 import { renderApp } from '@/test/renderApp';
 import type { ApiDiffState } from './types';
@@ -16,8 +17,7 @@ const request: Partial<ApiDiffState> = {
   domainA: 'https://a.dev',
   domainB: 'https://b.dev',
 };
-const saved = (): ApiDiffState =>
-  JSON.parse(localStorage.getItem(buildToolStateKey('api-diff'))!).state;
+const saved = (): ApiDiffState => readStoredTool('api-diff').state;
 
 function setup(state: Partial<ApiDiffState> = request) {
   return renderApp(<apiDiffTool.Component />, {

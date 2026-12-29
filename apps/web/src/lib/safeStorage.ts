@@ -10,8 +10,9 @@
 /**
  * - `notSaved`: the browser refused to store a change
  * - `kept`: the stored data cannot be read, so the change did not replace it
+ * - `tooLarge`: a text of the user is not stored because of its length
  */
-export type StorageProblem = 'notSaved' | 'kept';
+export type StorageProblem = 'notSaved' | 'kept' | 'tooLarge';
 
 export interface WriteOptions {
   /** For values the user did not change: do not report a failure */
@@ -37,10 +38,10 @@ export function onStorageProblem(listener: (problem: StorageProblem) => void) {
   };
 }
 
-function report(problem: StorageProblem) {
+export function reportStorageProblem(problem: StorageProblem) {
   if (reported.has(problem)) return;
   reported.add(problem);
-  // Some callers write while React renders, when no other state may be set
+  // Some callers write while React commits, when no other state may be set
   queueMicrotask(() => listeners.forEach((listener) => listener(problem)));
 }
 
@@ -61,6 +62,13 @@ export const isRecord = (data: unknown): data is Record<string, unknown> =>
 
 function createSafeStorage(name: 'localStorage' | 'sessionStorage') {
   const unsaved = new Map<string, Unsaved>();
+  const readers = new Map<string, Set<() => void>>();
+
+  const notify = (key: string) =>
+    readers.get(key)?.forEach((onChange) => onChange());
+  /** From another tab. Without a key, everything has been cleared. */
+  const onStorage = ({ key }: StorageEvent) =>
+    (key === null ? [...readers.keys()] : [key]).forEach(notify);
 
   const readStored = (key: string): string | null => {
     try {
@@ -82,6 +90,18 @@ function createSafeStorage(name: 'localStorage' | 'sessionStorage') {
   return {
     /** Null if there is nothing or the storage is blocked */
     read,
+
+    /** Tells about every change of a key, on this page and in another tab */
+    subscribe(key: string, onChange: () => void) {
+      if (readers.size === 0) window.addEventListener('storage', onStorage);
+      const ofKey = readers.get(key) ?? new Set();
+      readers.set(key, ofKey.add(onChange));
+      return () => {
+        ofKey.delete(onChange);
+        if (ofKey.size === 0) readers.delete(key);
+        if (readers.size === 0) window.removeEventListener('storage', onStorage);
+      };
+    },
 
     /** Null if there is nothing or `validate` returns null or throws */
     readJson<T>(key: string, validate: (data: unknown) => T | null): T | null {
@@ -105,6 +125,7 @@ function createSafeStorage(name: 'localStorage' | 'sessionStorage') {
         try {
           window[name].setItem(key, value);
           unsaved.delete(key);
+          notify(key);
           return true;
         } catch (error) {
           console.error(`Failed to save to ${name} key "${key}":`, error);
@@ -112,7 +133,8 @@ function createSafeStorage(name: 'localStorage' | 'sessionStorage') {
         }
       }
       unsaved.set(key, { value, stored: readStored(key) });
-      if (!isSilent) report(problem);
+      notify(key);
+      if (!isSilent) reportStorageProblem(problem);
       return false;
     },
 
@@ -123,6 +145,7 @@ function createSafeStorage(name: 'localStorage' | 'sessionStorage') {
       } catch (error) {
         console.error(`Failed to remove ${name} key "${key}":`, error);
       }
+      notify(key);
     },
 
     /** Everything that is really stored, for the storage manager */

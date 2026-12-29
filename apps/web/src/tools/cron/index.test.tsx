@@ -2,6 +2,8 @@ import { fireEvent, screen } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildToolStateKey } from '@/lib/storageKeys';
+import { getToolStateStore } from '@/lib/toolStateStore';
+import { readStoredTool } from '@/test/leavePage';
 import { renderApp } from '@/test/renderApp';
 import { cronTool } from '.';
 
@@ -188,9 +190,7 @@ describe('next runs in local time', () => {
     await user.click(screen.getByRole('button', { name: / 10 items$/ }));
     await user.click(screen.getByRole('option', { name: '20 items' }));
     expect(nextRuns()).toHaveLength(20);
-    const before = JSON.parse(
-      localStorage.getItem(buildToolStateKey('cron'))!
-    ).state;
+    const before = readStoredTool('cron').state;
     expect(before).toMatchObject({ nextCount: 20, timezone: 'local' });
 
     await user.click(screen.getByRole('button', { name: / Local$/ }));
@@ -312,6 +312,19 @@ describe('dialects', () => {
     expect(seconds().disabled).toBe(false);
     await user.click(seconds());
     expect(seconds().getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('changes the dialect and its seconds in one step', async () => {
+    const { user } = open({ expression: '0 0 12 ? * MON' });
+    const onChange = vi.fn();
+    const stop = getToolStateStore('cron', {}).subscribe(onChange);
+    await chooseSpec(user, 'Auto Detect', 'Quartz');
+    stop();
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(readStoredTool('cron').state).toMatchObject({
+      spec: 'quartz',
+      hasSeconds: true,
+    });
   });
 
   it('warns when a dialect needs a question mark', () => {

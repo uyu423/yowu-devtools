@@ -10,6 +10,7 @@ import { createKeyValueItem } from '@/lib/http/editableRequest';
 import { base64UrlDecode, verifyJwtSignature } from '@/lib/jwtUtils';
 import { buildToolStateKey } from '@/lib/storageKeys';
 import type { ToolHelp } from '@/lib/toolInfo';
+import { leavePage } from '@/test/leavePage';
 import { definitionOf } from '@/test/loadTools';
 import { stubRegexWorker } from '@/test/regexWorker';
 import { renderApp } from '@/test/renderApp';
@@ -927,7 +928,10 @@ describe('video-studio', () => {
 });
 
 describe('jwt-encoder', () => {
-  const stored = () => localStorage.getItem(buildToolStateKey('jwt-encoder'))!;
+  const stored = () => {
+    leavePage();
+    return localStorage.getItem(buildToolStateKey('jwt-encoder'))!;
+  };
 
   it.each([
     ['signed', 0],
