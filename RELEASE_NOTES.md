@@ -20,6 +20,7 @@ RELEASE_NOTES.md must be written in English.
 ### Video Studio
 
 - 🐛 The browser's Back button asks before it ends a running export, also if you opened the tool from the home page
+- 🐛 Extracting a thumbnail as JPEG, the default format, works again (#77). It never finished before
 - 🐛 The corners of the crop selection keep the chosen ratio
 - ✨ Extracting a thumbnail can be stopped
 - ✨ Settings can be changed while a video is exported. The running export keeps the ones it started with

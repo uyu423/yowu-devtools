@@ -5,7 +5,8 @@ import type { OnVideoProgress, ThumbnailConfig, VideoResult } from './types';
 
 const FORMAT_ARGS: Record<ThumbnailFormat, string[]> = {
   png: [],
-  jpeg: ['-f', 'image2'],
+  // This build of FFmpeg hangs or crashes when it computes optimal tables
+  jpeg: ['-huffman', 'default', '-f', 'image2'],
   webp: ['-c:v', 'libwebp', '-lossless', '0', '-compression_level', '4'],
 };
 

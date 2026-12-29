@@ -12,7 +12,7 @@ afterEach(cleanupFFmpeg);
 describe('extractThumbnail', () => {
   it.each([
     ['png', '-y thumbnail.png'],
-    ['jpeg', '-f image2 -y thumbnail.jpg'],
+    ['jpeg', '-huffman default -f image2 -y thumbnail.jpg'],
     [
       'webp',
       '-c:v libwebp -lossless 0 -compression_level 4 -y thumbnail.webp',
