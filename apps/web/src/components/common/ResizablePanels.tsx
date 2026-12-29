@@ -202,10 +202,11 @@ export const ResizablePanels: React.FC<ResizablePanelsProps> = ({
   // Calculate right panel width
   const rightWidth = 100 - leftWidth;
 
-  // CSS custom property for dynamic panel widths
+  // CSS custom property for dynamic panel widths. Each panel gives up half of the
+  // space between them: divider (w-1.5) and two gaps (lg:gap-2), 1.375rem in total
   const cssVars = {
-    '--left-panel-width': `calc(${leftWidth}% - 3px)`,
-    '--right-panel-width': `calc(${rightWidth}% - 3px)`,
+    '--left-panel-width': `calc(${leftWidth}% - 0.6875rem)`,
+    '--right-panel-width': `calc(${rightWidth}% - 0.6875rem)`,
   } as React.CSSProperties;
 
   return (
