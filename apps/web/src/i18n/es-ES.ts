@@ -862,7 +862,16 @@ export const esES = {
       patternFeatures: 'Características del patrón',
       note: 'Nota',
       securityNote:
-        'Esta herramienta usa el motor JavaScript RegExp. Ten cuidado con patrones complejos.',
+        'Esta herramienta usa el motor RegExp de JavaScript de tu navegador. Detiene las búsquedas que duran más de {seconds} segundos.',
+      searchStopped: 'La búsqueda se detuvo después de {seconds} segundos.',
+      searchStoppedHint:
+        'El patrón necesita demasiados intentos con este texto. La causa habitual es una repetición dentro de otra, como (a+)+. Escríbelo sin la repetición interior, por ejemplo a+, o prueba un texto más corto.',
+      searchUnavailable:
+        'Este navegador no puede ejecutar la búsqueda en segundo plano.',
+      searchUnavailableHint:
+        'Los web workers no existen o están bloqueados. Sin ellos, un patrón lento podría bloquear la página, así que no se buscó nada. Permítelos en este sitio o usa otro navegador.',
+      replacementTooLong:
+        'El resultado es demasiado largo para mostrarlo. Acorta el texto o el reemplazo.',
       flagsTooltip:
         'g=global, i=ignorar mayúsculas, m=multilínea, s=dotAll, u=unicode, y=sticky',
       // Regex spec categories

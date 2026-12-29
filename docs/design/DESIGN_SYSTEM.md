@@ -332,6 +332,8 @@ A button with chevron and `aria-expanded` that shows a section. Heading level fi
 | Error of a field | Text below the field | `aria-invalid`, says how to fix it |
 | Error of the input or a request | `ErrorBanner` directly above the result | `role="alert"`, input stays. `details` (what to do) is visible, `technicalDetails` can be opened |
 | Partial or old result | `Notice`, a `warning` box | Says what is missing |
+| Older result while the next one is calculated | Its controls are disabled, no count, no marks in the text, "Processing..." after 500ms (`MatchPanel` in regex) | No copy. Never says "nothing found" before the work has ended |
+| Work stopped after a time limit | `ErrorBanner` in place of the result, below it `secondary` "Try again" | Names the reason and how to fix it. A change of the input starts again by itself |
 | Notes about parts of a result | `IssueList` below the result: `warning` box, or `danger` if a part has an error | `aria-live="polite"`. Names the line or part, shows at most 20 and counts the rest |
 | Success | Result itself, toast for copy, save and share | No box |
 

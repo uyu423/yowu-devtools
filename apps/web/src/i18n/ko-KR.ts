@@ -838,7 +838,15 @@ export const koKR = {
       patternFeatures: '패턴 기능',
       note: '참고',
       securityNote:
-        '이 도구는 JavaScript RegExp 엔진을 사용합니다. 복잡한 패턴에 주의하세요.',
+        '이 도구는 브라우저의 JavaScript RegExp 엔진을 사용합니다. 검색이 {seconds}초를 넘으면 중단합니다.',
+      searchStopped: '검색이 {seconds}초를 넘겨 중단했습니다.',
+      searchStoppedHint:
+        '이 텍스트에 패턴을 적용하려면 시도 횟수가 너무 많습니다. 대부분 (a+)+처럼 반복 안에 반복이 있을 때 생깁니다. a+처럼 안쪽 반복을 없애거나 더 짧은 텍스트로 테스트해 주세요.',
+      searchUnavailable: '이 브라우저에서는 백그라운드 검색을 실행할 수 없습니다.',
+      searchUnavailableHint:
+        'Web Worker가 없거나 차단되어 있습니다. Web Worker 없이는 느린 패턴이 페이지를 멈출 수 있어 검색하지 않았습니다. 이 사이트에 허용하거나 다른 브라우저를 사용해 주세요.',
+      replacementTooLong:
+        '결과가 너무 길어 표시할 수 없습니다. 텍스트나 치환 문자열을 줄여 주세요.',
       flagsTooltip:
         'g=전역, i=대소문자 무시, m=여러 줄, s=dotAll, u=유니코드, y=sticky',
       // Regex spec categories
