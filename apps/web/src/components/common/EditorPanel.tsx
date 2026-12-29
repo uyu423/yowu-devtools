@@ -1,5 +1,6 @@
 import React from 'react';
-import CodeMirror, { Prec } from '@uiw/react-codemirror';
+import CodeMirror from '@uiw/react-codemirror';
+import { Prec } from '@codemirror/state';
 import { EditorView, Decoration, keymap } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { ChevronDown, ChevronUp, CircleAlert, Upload } from 'lucide-react';
