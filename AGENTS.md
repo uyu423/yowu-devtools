@@ -207,6 +207,7 @@ Include:
 - The HTML must not say anything the running app does not show. `ToolInfoSection` shows help, features and related tools below each tool. It loads them from `tool-info/<locale>/<toolId>.json`, generated from the same data as the HTML, so do not import `staticPages.ts` or `toolHelp/` in the app. `usePageSeo.test.tsx` compares both for every page.
 - Help for a tool (what it does, steps, examples, questions) is optional: one file per tool with all languages in `src/i18n/toolHelp/`, listed in its `index.ts`. When a tool changes, check its help. `toolHelp.test.tsx` runs every example with the tool itself and checks the names of buttons and fields.
 - `lastmod` in the sitemap is the date on which the title, description or content of a page last changed. `apps/web/page-dates.json` stores it with a hash of these texts. After a change of texts, `pnpm build` updates the file: commit it. `siteFiles.test.ts` fails if it is out of date. For a merge conflict in it, take either side and build again.
+- After a deploy, the workflow submits the pages whose entry in `page-dates.json` differs from the one on the live site to search engines with IndexNow (`apps/web/indexnow.ts`). The build publishes `page-dates.json` and the key file `<key>.txt` for it; the key is public by design. A failed submission does not fail the deploy. Tests must never send real requests.
 - The service worker serves `app-shell.html`, never `index.html`, which has the content of the home page.
 
 ---
