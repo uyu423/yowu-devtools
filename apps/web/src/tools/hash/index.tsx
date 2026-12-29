@@ -18,6 +18,7 @@ import { GoogleAdsenseBlock } from '@/components/common/GoogleAdsenseBlock';
 import { cn } from '@/lib/utils';
 import {
   calculateDigest,
+  digestBytes,
   encodeDigest,
   type DigestEncoding,
   type HashAlgorithm,
@@ -49,6 +50,27 @@ const DEFAULT_STATE: HashToolState = {
 
 const MAX_FILE_SIZE_MB = 100;
 
+// Text up to this length is hashed while rendering, which takes a few
+// milliseconds at most, so its digest is never out of date
+const MAX_SYNC_TEXT_LENGTH = 64 * 1024;
+
+interface DigestRequest {
+  source: string | File;
+  algorithm: HashAlgorithm;
+  key?: Uint8Array;
+}
+
+type DigestOutcome = { digest: Uint8Array } | { error: unknown };
+
+const digestShortText = ({ source, ...options }: DigestRequest): DigestOutcome => {
+  try {
+    const bytes = new TextEncoder().encode(source as string);
+    return { digest: digestBytes(bytes, options) };
+  } catch (error) {
+    return { error };
+  }
+};
+
 const hexToBytes = (hex: string): Uint8Array => {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
@@ -57,26 +79,25 @@ const hexToBytes = (hex: string): Uint8Array => {
   return bytes;
 };
 
-// Decode the HMAC key; throws an error with a translated message
+// Decode the HMAC key; the error is an i18n key
 const decodeHmacKey = (
   key: string,
-  encoding: HashToolState['hmacKeyEncoding'],
-  t: (key: string) => string
-): Uint8Array => {
+  encoding: HashToolState['hmacKeyEncoding']
+): { bytes?: Uint8Array; error?: string } => {
   if (encoding === 'hex') {
     const hex = key.trim();
-    if (!/^[0-9a-f]*$/i.test(hex)) throw new Error(t('tool.hash.invalidHexKey'));
-    if (hex.length % 2 !== 0) throw new Error(t('tool.hash.oddHexKey'));
-    return hexToBytes(hex);
+    if (!/^[0-9a-f]*$/i.test(hex)) return { error: 'tool.hash.invalidHexKey' };
+    if (hex.length % 2 !== 0) return { error: 'tool.hash.oddHexKey' };
+    return { bytes: hexToBytes(hex) };
   }
   if (encoding === 'base64') {
     try {
-      return Uint8Array.from(atob(key), (char) => char.charCodeAt(0));
+      return { bytes: Uint8Array.from(atob(key), (char) => char.charCodeAt(0)) };
     } catch {
-      throw new Error(t('tool.hash.invalidBase64Key'));
+      return { error: 'tool.hash.invalidBase64Key' };
     }
   }
-  return new TextEncoder().encode(key);
+  return { bytes: new TextEncoder().encode(key) };
 };
 
 const HashTool: React.FC = () => {
@@ -127,17 +148,15 @@ const HashTool: React.FC = () => {
     toolName: t('tool.hash.title'),
   });
 
-  const debouncedText = useDebouncedValue(state.text || '', 300);
-  const debouncedHmacKey = useDebouncedValue(state.hmacKeyText || '', 300);
+  const text = state.text || '';
+  const hmacKeyText = state.hmacKeyText || '';
+  const isTextSettled = useDebouncedValue(text, 300) === text;
+  const isKeySettled = useDebouncedValue(hmacKeyText, 300) === hmacKeyText;
 
-  const [digest, setDigest] = React.useState<Uint8Array | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [isCalculating, setIsCalculating] = React.useState(false);
+  // Outcome of the last asynchronous calculation and the request it answers
+  const [finished, setFinished] = React.useState<{ request: DigestRequest; outcome: DigestOutcome } | null>(null);
   const [currentFile, setCurrentFile] = React.useState<File | null>(null);
   const [fileMetadata, setFileMetadata] = React.useState<{ name: string; size: number; lastModified: number } | null>(null);
-  const [verificationResult, setVerificationResult] = React.useState<'match' | 'mismatch' | null>(null);
-
-  const hashResult = digest ? encodeDigest(digest, state.outputEncoding) : '';
 
   // Generate random HMAC key
   const generateRandomKey = React.useCallback(async () => {
@@ -166,55 +185,78 @@ const HashTool: React.FC = () => {
     !(state.hmacKeyEncoding === 'hex' || state.hmacKeyEncoding === 'base64'
       ? key.trim()
       : key);
-  const hmacKeyMissing = state.mode === 'hmac' && isKeyMissing(debouncedHmacKey);
+  const showKeyHint = isKeyMissing(hmacKeyText);
 
-  const source = state.inputType === 'file' ? currentFile : debouncedText;
+  const source = state.inputType === 'file' ? currentFile : text;
+  // Never pass off the plain hash as an HMAC
+  const hasInput = !!source && !(state.mode === 'hmac' && showKeyHint);
 
-  // Calculate the digest; a newer input aborts the previous calculation
+  const { bytes: key, error: keyError } = React.useMemo(
+    () =>
+      state.mode === 'hmac'
+        ? decodeHmacKey(hmacKeyText, state.hmacKeyEncoding)
+        : {},
+    [state.mode, hmacKeyText, state.hmacKeyEncoding]
+  );
+
+  // A new object for every change of the input or the settings: an outcome is
+  // only shown if it belongs to this very request
+  const request = React.useMemo<DigestRequest | null>(
+    () =>
+      source && hasInput && !keyError
+        ? { source, algorithm: state.algorithm, key }
+        : null,
+    [source, hasInput, keyError, state.algorithm, key]
+  );
+  const isShortText =
+    typeof source === 'string' && source.length <= MAX_SYNC_TEXT_LENGTH;
+  const shortTextOutcome = React.useMemo(
+    () => (request && isShortText ? digestShortText(request) : null),
+    [request, isShortText]
+  );
+
+  // Hash files and long text; a newer request aborts the previous calculation
+  const isSettled = isTextSettled && isKeySettled;
   React.useEffect(() => {
-    // Never pass off the plain hash as an HMAC
-    if (!source || hmacKeyMissing) {
-      setDigest(null);
-      setError(null);
-      setIsCalculating(false);
-      return;
-    }
+    if (!request || isShortText || !isSettled) return;
 
     const controller = new AbortController();
     const { signal } = controller;
-
-    const calculate = async () => {
-      setIsCalculating(true);
-      setError(null);
-      try {
-        const result = await calculateDigest(
-          typeof source === 'string' ? new TextEncoder().encode(source) : source,
-          {
-            algorithm: state.algorithm,
-            key:
-              state.mode === 'hmac'
-                ? decodeHmacKey(debouncedHmacKey, state.hmacKeyEncoding, t)
-                : undefined,
-            signal,
-          }
-        );
-        if (signal.aborted) return;
-        setDigest(result);
-      } catch (err) {
-        if (signal.aborted) return;
-        const fallback =
-          typeof source === 'string'
-            ? 'tool.hash.failedToCalculateHash'
-            : 'tool.hash.failedToCalculateFileHash';
-        setError(err instanceof Error ? err.message : t(fallback));
-        setDigest(null);
-      }
-      setIsCalculating(false);
+    const finish = (outcome: DigestOutcome) => {
+      if (!signal.aborted) setFinished({ request, outcome });
     };
 
-    calculate();
+    const { source, ...options } = request;
+    calculateDigest(
+      typeof source === 'string' ? new TextEncoder().encode(source) : source,
+      { ...options, signal }
+    ).then(
+      (digest) => finish({ digest }),
+      (error) => finish({ error })
+    );
     return () => controller.abort();
-  }, [source, state.mode, state.algorithm, state.hmacKeyEncoding, debouncedHmacKey, hmacKeyMissing, t]);
+  }, [request, isShortText, isSettled]);
+
+  const outcome =
+    shortTextOutcome ??
+    (request && finished?.request === request ? finished.outcome : null);
+  const hashResult =
+    outcome && 'digest' in outcome
+      ? encodeDigest(outcome.digest, state.outputEncoding)
+      : '';
+
+  let error: string | null = null;
+  if (hasInput && keyError) {
+    // A key is often invalid for a moment while it is typed
+    if (isKeySettled) error = t(keyError);
+  } else if (outcome && 'error' in outcome) {
+    const fallback =
+      state.inputType === 'text'
+        ? 'tool.hash.failedToCalculateHash'
+        : 'tool.hash.failedToCalculateFileHash';
+    error = outcome.error instanceof Error ? outcome.error.message : t(fallback);
+  }
+  const isCalculating = hasInput && !outcome && !error;
 
   // Handle file selection
   const handleFileSelect = React.useCallback((file: File) => {
@@ -232,20 +274,15 @@ const HashTool: React.FC = () => {
   }, [updateState, t]);
 
   // Verify MAC
-  React.useEffect(() => {
-    if (!state.expectedMac || !hashResult) {
-      setVerificationResult(null);
-      return;
-    }
-
+  let verificationResult: 'match' | 'mismatch' | null = null;
+  if (state.expectedMac && hashResult) {
     // Only hex digits mean the same in both cases
     const normalize = (mac: string) =>
       state.outputEncoding === 'hex' ? mac.toLowerCase() : mac;
 
-    setVerificationResult(
-      normalize(state.expectedMac.trim()) === normalize(hashResult) ? 'match' : 'mismatch'
-    );
-  }, [state.expectedMac, state.outputEncoding, hashResult]);
+    verificationResult =
+      normalize(state.expectedMac.trim()) === normalize(hashResult) ? 'match' : 'mismatch';
+  }
 
   const handleCopy = async () => {
     if (hashResult) {
@@ -253,15 +290,10 @@ const HashTool: React.FC = () => {
     }
   };
 
-  const showKeyHint = isKeyMissing(state.hmacKeyText || '');
-
   const handleReset = () => {
     resetState();
     setCurrentFile(null);
     setFileMetadata(null);
-    setDigest(null);
-    setError(null);
-    setVerificationResult(null);
   };
 
   return (
@@ -344,10 +376,7 @@ const HashTool: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => {
-              updateState({ inputType: 'file' });
-              setDigest(null);
-            }}
+            onClick={() => updateState({ inputType: 'file' })}
             className={cn(
               'px-4 py-2 text-sm font-medium rounded-md transition-colors',
               state.inputType === 'file'

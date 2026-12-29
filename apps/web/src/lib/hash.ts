@@ -20,7 +20,19 @@ interface DigestOptions {
   algorithm: HashAlgorithm;
   /** Calculates an HMAC when present */
   key?: Uint8Array;
-  signal?: AbortSignal;
+}
+
+function createHasher({ algorithm, key }: DigestOptions) {
+  const hash = HASHES[algorithm];
+  return key ? hmac.create(hash, key) : hash.create();
+}
+
+/** Hashes a few bytes at once; use calculateDigest for anything large */
+export function digestBytes(
+  data: Uint8Array,
+  options: DigestOptions
+): Uint8Array {
+  return createHasher(options).update(data).digest();
 }
 
 /**
@@ -44,10 +56,9 @@ function nextTask() {
  */
 export async function calculateDigest(
   data: Uint8Array | Blob,
-  { algorithm, key, signal }: DigestOptions
+  { signal, ...options }: DigestOptions & { signal?: AbortSignal }
 ): Promise<Uint8Array> {
-  const hash = HASHES[algorithm];
-  const hasher = key ? hmac.create(hash, key) : hash.create();
+  const hasher = createHasher(options);
   const size = data instanceof Blob ? data.size : data.length;
 
   for (let start = 0; start < size; start += HASH_CHUNK_SIZE) {

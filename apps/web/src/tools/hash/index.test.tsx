@@ -1,3 +1,4 @@
+import { createHash, createHmac } from 'node:crypto';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -163,8 +164,9 @@ describe('text hashes', () => {
   });
 
   it('copies the digest', async () => {
-    const { user } = open({ text: 'abc' });
+    const { user } = open({ text: '' });
     expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(true);
+    fireEvent.change(input(), { target: { value: 'abc' } });
     await waitFor(() => expect(output()).toBe(ABC[2][1]));
     await user.click(screen.getByTitle('Copy'));
     expect(await navigator.clipboard.readText()).toBe(ABC[2][1]);
@@ -420,6 +422,106 @@ describe('outdated calculations', () => {
       await finish();
       expect(output()).toBe('');
     }
+  });
+});
+
+describe('results that no longer belong to the input', () => {
+  const RFC_TEXT = 'what do ya want for nothing?';
+  const keyInput = () => screen.getByPlaceholderText('Enter HMAC key...');
+  const sha256 = (value: string) =>
+    createHash('sha256').update(value).digest('hex');
+  type User = ReturnType<typeof open>['user'];
+
+  it.each<[string, (user: User) => unknown, string]>([
+    [
+      'algorithm',
+      (user) => user.selectOptions(screen.getByDisplayValue('SHA-256'), 'SHA-512'),
+      HMAC_JEFE[3][1],
+    ],
+    [
+      'mode',
+      (user) => user.click(screen.getByRole('button', { name: 'Hash' })),
+      sha256(RFC_TEXT),
+    ],
+    [
+      'key',
+      () => fireEvent.change(keyInput(), { target: { value: 'other' } }),
+      createHmac('sha256', 'other').update(RFC_TEXT).digest('hex'),
+    ],
+    [
+      'key encoding',
+      (user) => user.selectOptions(screen.getByDisplayValue('Raw Text (UTF-8)'), 'base64'),
+      createHmac('sha256', Buffer.from('Jefe', 'base64')).update(RFC_TEXT).digest('hex'),
+    ],
+  ])('hides the digest of a file as soon as the %s changes', async (_name, change, digest) => {
+    const mac = HMAC_JEFE[2][1];
+    const { user } = open({
+      inputType: 'file',
+      mode: 'hmac',
+      hmacKeyText: 'Jefe',
+      expectedMac: mac,
+    });
+    const file = new File([RFC_TEXT], 'rfc.txt');
+    await user.upload(fileInput(), file);
+    await waitFor(() => expect(output()).toBe(mac));
+    expect(screen.getByText(/^Match/)).toBeTruthy();
+
+    const finish = holdReads(file);
+    await change(user);
+    expect(output()).toBe('Calculating...');
+    expect(screen.getByTitle<HTMLButtonElement>('Copy').disabled).toBe(true);
+    expect(screen.queryByText(/MAC verification/)).toBeNull();
+    // Let the 300 ms wait for more typing pass
+    await act(() => new Promise((done) => setTimeout(done, 400)));
+    expect(output()).toBe('Calculating...');
+    await finish();
+    await waitFor(() => expect(output()).toBe(digest));
+  });
+
+  it('hides the digest of the previous file', async () => {
+    const { user } = open({ inputType: 'file' });
+    await user.upload(fileInput(), binaryFile([1, 2, 3], 'first.bin'));
+    await waitFor(() => expect(output()).toMatch(/^[0-9a-f]{64}$/));
+    const second = binaryFile([97, 98, 99], 'abc.txt');
+    const finish = holdReads(second);
+    await user.upload(fileInput(), second);
+    expect(output()).toBe('Calculating...');
+    await finish();
+    await waitFor(() => expect(output()).toBe(ABC[2][1]));
+  });
+
+  it('hides the digest of a long text while it is edited', async () => {
+    const long = 'a'.repeat(100_000);
+    open({ text: long });
+    await waitFor(() => expect(output()).toBe(sha256(long)));
+    fireEvent.change(input(), { target: { value: `${long}b` } });
+    expect(output()).toBe('Calculating...');
+    await waitFor(() => expect(output()).toBe(sha256(`${long}b`)));
+  });
+
+  it('follows every keystroke of a short text without a gap', () => {
+    open({ text: '' });
+    for (const text of ['a', 'ab', 'abc', 'ab']) {
+      fireEvent.change(input(), { target: { value: text } });
+      expect(output()).toBe(sha256(text));
+    }
+  });
+
+  it('checks the MAC of a short text against the key just typed', () => {
+    open({ mode: 'hmac', text: RFC_TEXT, hmacKeyText: 'Jefe', expectedMac: HMAC_JEFE[2][1] });
+    expect(screen.getByText(/^Match/)).toBeTruthy();
+    fireEvent.change(keyInput(), { target: { value: 'Jeff' } });
+    expect(screen.queryByText(/^Match/)).toBeNull();
+    expect(screen.getByText(/^Mismatch/)).toBeTruthy();
+  });
+
+  it('waits for a pause before it complains about a half typed key', async () => {
+    open({ mode: 'hmac', text: 'abc', hmacKeyEncoding: 'hex', hmacKeyText: '0b' });
+    fireEvent.change(keyInput(), { target: { value: '0b0' } });
+    expect(output()).toBe('Calculating...');
+    expect(screen.queryByText(/^Invalid key encoding: /)).toBeNull();
+    expect(await screen.findByText(/^Invalid key encoding: /)).toBeTruthy();
+    expect(output()).toBe('');
   });
 });
 
