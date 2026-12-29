@@ -8,9 +8,10 @@ RELEASE_NOTES.md must be written in English.
 
 - 🔧 Numbers, dates, sizes and durations that you read follow the language of the page (#72). Results that you copy or export stay as they were
 - ✨ Enter runs the request in the address field of API Tester and in the fields of API Diff
+- ✨ Enter saves in the dialogs for presets
 - ✨ A pasted address or time value loses the spaces around it
 - 🔧 Fields for code, tokens and addresses are no longer changed by spell check or auto-capitalization, and the browser suggests no old entries for them
-- 🔧 When something is missing, the cursor moves to that field
+- 🔧 When a preset cannot be saved because a name or address is missing, the cursor moves to that field
 - 🔧 On touch devices the keyboard no longer opens by itself when you open the command palette or a dialog, and a double tap no longer zooms in on a button
 - 🐛 Buttons, drawers and messages stay clear of the notch and the home indicator of a phone
 - 🔧 Scrolling to the end of a list in a dialog or drawer no longer scrolls the page behind it
