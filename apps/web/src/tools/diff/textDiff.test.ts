@@ -6,8 +6,12 @@ import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   computeLineDiff,
+  countChangedCharacters,
+  countChangedLines,
   createUnifiedDiff,
   diffCharacters,
+  findHiddenLines,
+  groupIntoHunks,
   normalizeText,
   toOriginalSegments,
 } from './textDiff';
@@ -147,6 +151,50 @@ describe('agreement between views', () => {
       { op: -1, left: 'x', right: '' },
       { op: 1, left: '', right: 'y' },
     ]);
+  });
+});
+
+describe('counts of changes', () => {
+  it('counts the characters of each side', () => {
+    expect(
+      countChangedCharacters([
+        { op: 0, left: 'same', right: 'same' },
+        { op: -1, left: 'abc', right: '' },
+        { op: 1, left: '', right: 'de' },
+      ])
+    ).toEqual({ added: 2, removed: 3 });
+  });
+
+  it('counts the changed lines', () => {
+    const lines = computeLineDiff('a\nb\nc', 'a\nx\ny\nc', EXACT);
+    expect(countChangedLines(lines)).toEqual({ added: 2, removed: 1 });
+  });
+});
+
+describe('lines that no hunk shows', () => {
+  const text = (changed: number[]) =>
+    Array.from({ length: 20 }, (_, i) => (changed.includes(i) ? `new ${i}` : `line ${i}`)).join('\n');
+
+  it('are before, between and after the hunks', () => {
+    // A changed line is a removed and an added one: 22 entries for 20 lines
+    const lineDiff = computeLineDiff(text([]), text([5, 14]), EXACT);
+    expect(lineDiff).toHaveLength(22);
+    // Hunks are the entries 4-7 and 14-17
+    expect(findHiddenLines(lineDiff, groupIntoHunks(lineDiff, 1))).toEqual([
+      { start: 0, count: 4 },
+      { start: 8, count: 6 },
+      { start: 18, count: 4 },
+    ]);
+  });
+
+  it('are none at an end that is changed', () => {
+    const lineDiff = computeLineDiff(text([]), text([0, 19]), EXACT);
+    const gaps = findHiddenLines(lineDiff, groupIntoHunks(lineDiff, 0));
+    expect(gaps.map(({ count }) => count)).toEqual([0, 18, 0]);
+  });
+
+  it('are not listed without a hunk', () => {
+    expect(findHiddenLines(computeLineDiff('a', 'a', EXACT), [])).toEqual([]);
   });
 });
 
