@@ -1949,7 +1949,7 @@ export const enUS = {
         'Encode text to Base64 or decode Base64 to text online. Supports UTF-8, including emoji and CJK characters, and URL-safe Base64.',
     },
     time: {
-      title: 'Unix Timestamp Converter: Epoch to ISO Date',
+      title: 'Unix Timestamp Converter: Epoch to ISO',
       description:
         'Convert a Unix (epoch) timestamp in seconds or milliseconds to an ISO 8601 date, and ISO 8601 back to epoch time. Shows local time, UTC and other zones.',
     },
