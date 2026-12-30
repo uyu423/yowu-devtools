@@ -8,8 +8,6 @@ interface CheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-  /** For layout only */
-  className?: string;
   /** For a label outside. `CheckboxWithLabel` brings its own. */
   id?: string;
   'aria-label'?: string;
@@ -21,7 +19,6 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   checked,
   onChange,
   disabled = false,
-  className,
   id,
   'aria-label': ariaLabel,
   isLoading = false,
@@ -43,8 +40,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         FOCUS_RING,
         checked
           ? 'border-accent bg-accent text-on-accent'
-          : 'border-control bg-surface text-muted not-disabled:hover:bg-surface-hover',
-        className
+          : 'border-control bg-surface text-muted not-disabled:hover:bg-surface-hover'
       )}
     >
       {(checked || isLoading) && (
@@ -68,14 +64,13 @@ interface CheckboxWithLabelProps
 export const CheckboxWithLabel: React.FC<CheckboxWithLabelProps> = ({
   label,
   help,
-  className,
   ...checkboxProps
 }) => {
   const id = useId();
   const isBlocked = checkboxProps.disabled || checkboxProps.isLoading;
 
   return (
-    <div className={cn('inline-flex items-center gap-1', className)}>
+    <div className="inline-flex items-center gap-1">
       <label
         id={`${id}-label`}
         htmlFor={id}

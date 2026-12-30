@@ -143,10 +143,6 @@ export function useShareModal(options: UseShareModalOptions) {
   );
 
   return {
-    /** Whether the share modal is open */
-    isShareModalOpen,
-    /** Function to set the share modal open state */
-    setIsShareModalOpen,
     /** Function to open the share modal (use as onShare handler) */
     handleShare,
     /** Props to spread to ShareModal component */

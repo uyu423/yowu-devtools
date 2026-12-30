@@ -21,6 +21,12 @@ Adapted from vercel-labs/agent-skills at 18e8440 (MIT) and the React documentati
 - Keep values that no render shows (timers, drag start, last request) in a ref. Do not read or write refs while rendering.
 - Copy before sorting: `toSorted()` or `[...items].sort()`, never `sort()` on props or state.
 
+## Tool folders
+
+- `<Name>Tool.tsx` only puts the page together: state, hooks and the parts from `components/`.
+- A calculation moves to a file without React and gets its own test. Its errors are codes, translated where they are shown.
+- State that only one part needs stays in that part. Split a shared component by responsibility, not by line count.
+
 ## Effects
 
 - An effect synchronises with something outside React: a listener, timer, worker, observer, `document`, object URL. If you cannot name it, do not write the effect.

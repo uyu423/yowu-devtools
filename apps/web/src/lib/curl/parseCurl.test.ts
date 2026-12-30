@@ -3,7 +3,6 @@ import {
   decodeCookie,
   decodeUrl,
   encodeUrl,
-  normalizeCurl,
   parseCurl,
 } from './parseCurl';
 
@@ -353,12 +352,6 @@ describe('parseCurl: options', () => {
 });
 
 describe('text helpers', () => {
-  it('puts a command on one line', () => {
-    expect(normalizeCurl(' curl \\\n  -L\n\thttps://a.test ')).toBe(
-      'curl -L https://a.test'
-    );
-  });
-
   it('encodes and decodes text, and returns what it cannot convert', () => {
     expect(encodeUrl('a b&한')).toBe('a%20b%26%ED%95%9C');
     expect(encodeUrl('\ud800')).toBe('\ud800');

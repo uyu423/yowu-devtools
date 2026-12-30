@@ -1,45 +1,29 @@
 // JWT 공통 유틸리티 함수
 
-// Base64URL 디코딩 함수
-export function base64UrlDecode(str: string): string {
+import { base64ToBytes, bytesToBase64 } from '@/lib/base64';
+
+// Base64URL을 바이트 배열로 디코딩하는 함수
+export function base64UrlDecodeToBytes(str: string): Uint8Array<ArrayBuffer> {
   // Base64URL을 일반 Base64로 변환
   let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
-  
+
   // 패딩 추가
   while (base64.length % 4 !== 0) {
     base64 += '=';
   }
 
-  // Base64 디코딩
-  const binary = atob(base64);
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  const decoder = new TextDecoder();
-  return decoder.decode(bytes);
+  return base64ToBytes(base64);
+}
+
+// Base64URL 디코딩 함수
+export function base64UrlDecode(str: string): string {
+  return new TextDecoder().decode(base64UrlDecodeToBytes(str));
 }
 
 // Base64URL 인코딩 함수
 export function base64UrlEncode(str: string): string {
-  const encoder = new TextEncoder();
-  const bytes = encoder.encode(str);
-  // Uint8Array를 Base64로 직접 변환 (더 안전하고 효율적)
-  const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join('');
-  const base64 = btoa(binary);
+  const base64 = bytesToBase64(new TextEncoder().encode(str));
   return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-// Base64URL을 바이트 배열로 디코딩하는 함수
-export function base64UrlDecodeToBytes(str: string): Uint8Array {
-  // Base64URL을 일반 Base64로 변환
-  let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
-  
-  // 패딩 추가
-  while (base64.length % 4 !== 0) {
-    base64 += '=';
-  }
-
-  // Base64 디코딩하여 바이트 배열로 변환
-  const binary = atob(base64);
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
 const HASHES: Record<string, string> = {
@@ -56,9 +40,7 @@ const CURVES: Record<string, { namedCurve: string; size: number }> = {
 /** Reads an SPKI public key in PEM format; the BEGIN/END lines are optional */
 function decodePublicKey(key: string): Uint8Array<ArrayBuffer> {
   const base64 = key.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, '');
-  return Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) =>
-    c.charCodeAt(0)
-  );
+  return base64ToBytes(base64.replace(/\s/g, ''));
 }
 
 // JWT 서명 검증 함수 (RFC 7518 section 3)

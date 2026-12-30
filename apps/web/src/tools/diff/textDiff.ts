@@ -170,9 +170,7 @@ function splitLines(text: string, other: string): string[] {
   return lines;
 }
 
-/**
- * 라인 단위 diff 계산 (hunk view용)
- */
+/** The line by line comparison, which the hunk view shows */
 export function computeLineDiff(
   left: string,
   right: string,
@@ -181,16 +179,13 @@ export function computeLineDiff(
   return diffLines(splitLines(left, right), splitLines(right, left), options);
 }
 
-/**
- * 라인 diff를 hunk들로 그룹화
- */
+/** Puts the changes with the lines around them into hunks, as "diff -u" does */
 export function groupIntoHunks(
   lineDiff: LineDiffEntry[],
   contextLines: number
 ): Hunk[] {
   if (lineDiff.length === 0) return [];
 
-  // 변경된 라인들의 인덱스 찾기
   const changedIndices: number[] = [];
   lineDiff.forEach((line, idx) => {
     if (line.type !== 'same') {
@@ -200,7 +195,7 @@ export function groupIntoHunks(
 
   if (changedIndices.length === 0) return [];
 
-  // 변경 영역들을 그룹화 (context로 연결되는 영역들은 하나의 hunk로)
+  // Changes whose context lines meet share one hunk
   const ranges: { start: number; end: number }[] = [];
   let currentRange: { start: number; end: number } | null = null;
 
@@ -211,10 +206,8 @@ export function groupIntoHunks(
     if (currentRange === null) {
       currentRange = { start: rangeStart, end: rangeEnd };
     } else if (rangeStart <= currentRange.end + 1) {
-      // 범위가 겹치거나 인접함
       currentRange.end = Math.max(currentRange.end, rangeEnd);
     } else {
-      // 새로운 범위 시작
       ranges.push(currentRange);
       currentRange = { start: rangeStart, end: rangeEnd };
     }
@@ -223,11 +216,9 @@ export function groupIntoHunks(
     ranges.push(currentRange);
   }
 
-  // 각 범위를 hunk로 변환
   return ranges.map((range) => {
     const lines = lineDiff.slice(range.start, range.end + 1);
 
-    // hunk의 시작 라인 번호 계산
     let startLeft = 1;
     let startRight = 1;
     for (let i = 0; i < range.start; i++) {
@@ -240,7 +231,6 @@ export function groupIntoHunks(
       }
     }
 
-    // hunk의 라인 수 계산
     let countLeft = 0;
     let countRight = 0;
     for (const line of lines) {
@@ -261,6 +251,49 @@ export function groupIntoHunks(
       lines,
     };
   });
+}
+
+/** Characters that only one side of the character view has */
+export function countChangedCharacters(segments: TextSegment[]) {
+  return segments.reduce(
+    (counts, { op, left, right }) => {
+      if (op === 1) counts.added += right.length;
+      if (op === -1) counts.removed += left.length;
+      return counts;
+    },
+    { added: 0, removed: 0 }
+  );
+}
+
+export function countChangedLines(lineDiff: LineDiffEntry[]) {
+  return lineDiff.reduce(
+    (counts, line) => {
+      if (line.type === 'add') counts.added++;
+      if (line.type === 'remove') counts.removed++;
+      return counts;
+    },
+    { added: 0, removed: 0 }
+  );
+}
+
+/**
+ * The lines that no hunk shows: before the first hunk, between two and after
+ * the last. One entry more than there are hunks, and none without a hunk.
+ * The hunks must be those of this comparison: their lines are found by identity.
+ */
+export function findHiddenLines(
+  lineDiff: LineDiffEntry[],
+  hunks: Hunk[]
+): { start: number; count: number }[] {
+  if (hunks.length === 0) return [];
+  let end = 0;
+  const gaps = hunks.map((hunk) => {
+    const start = end;
+    const hunkStart = lineDiff.indexOf(hunk.lines[0], start);
+    end = hunkStart + hunk.lines.length;
+    return { start, count: hunkStart - start };
+  });
+  return [...gaps, { start: end, count: lineDiff.length - end }];
 }
 
 /** Both sides get the same name, which "git apply" needs */

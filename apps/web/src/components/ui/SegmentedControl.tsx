@@ -17,7 +17,6 @@ interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   size?: ControlSize;
   disabled?: boolean;
-  className?: string;
 }
 
 /** One of 2 to 4 short options that change the result at once */
@@ -28,13 +27,12 @@ export function SegmentedControl<T extends string>({
   onChange,
   size = 'md',
   disabled = false,
-  className,
 }: SegmentedControlProps<T>) {
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn('inline-flex flex-wrap items-center gap-1', className)}
+      className="inline-flex flex-wrap items-center gap-1"
     >
       {options.map((option) => {
         const isSelected = option.value === value;

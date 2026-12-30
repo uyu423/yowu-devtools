@@ -23,36 +23,6 @@ export type CronSpec =
   | 'jenkins';
 
 /**
- * Cron tool state (v1.3.2)
- */
-export interface CronToolState {
-  /** Cron expression input */
-  expression: string;
-  /** Cron spec/dialect (default: 'auto') */
-  spec: CronSpec;
-  /** Include seconds field (6-field format) - synced with spec */
-  hasSeconds: boolean;
-  /** Timezone for calculations */
-  timezone: 'local' | 'utc';
-  /** Number of next runs to display */
-  nextCount: 10 | 20 | 50;
-  /** Base datetime for next runs calculation (ISO string, default: now) */
-  fromDateTime?: string;
-}
-
-/**
- * Default state for Cron tool
- */
-export const DEFAULT_CRON_STATE: CronToolState = {
-  expression: '*/5 * * * *',
-  spec: 'auto',
-  hasSeconds: false,
-  timezone: 'local',
-  nextCount: 10,
-  fromDateTime: undefined,
-};
-
-/**
  * Cron field types
  */
 export type CronFieldType =

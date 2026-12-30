@@ -19,7 +19,6 @@ import {
   JENKINS_MACROS,
   SPECIAL_TOKENS,
 } from '../types';
-import { parseSchedule, type ScheduleSpec } from './schedule';
 
 /**
  * Remove month and weekday names, whose letters are not special tokens
@@ -429,15 +428,6 @@ export function parseCronExpression(
 }
 
 /**
- * Check if a spec supports a given special token
- */
-export function isTokenSupported(token: string, spec: CronSpec): boolean {
-  const tokenInfo = SPECIAL_TOKENS[token];
-  if (!tokenInfo) return false;
-  return tokenInfo.supportedSpecs.includes(spec);
-}
-
-/**
  * Whether a day-of-week field uses 7 for Sunday, alone, in a list or as the
  * end of a range. A step of 7 is not a day.
  *
@@ -449,43 +439,4 @@ export function usesSevenForSunday(dayOfWeek: string): boolean {
     .split(',')
     .flatMap((item) => item.split('/')[0].split('-'))
     .some((day) => /^0*7$/.test(day));
-}
-
-/**
- * Get the specs that can run an expression
- */
-export function getSupportedSpecs(expression: string): CronSpec[] {
-  const { normalized } = normalizeCronExpression(expression);
-  if (expandMacro(normalized)) return ['unix', 'k8s', 'jenkins'];
-
-  const fields = normalized.split(/\s+/);
-  const canRun = (spec: ScheduleSpec) => {
-    try {
-      parseSchedule(fields, spec);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  const isPlain = !/[?LW#H]/i.test(withoutNames(normalized));
-
-  switch (fields.length) {
-    case 5:
-      return [
-        ...(isPlain ? (['unix'] as const) : []),
-        ...(isPlain && !usesSevenForSunday(fields[4]) ? (['k8s'] as const) : []),
-        ...(canRun('jenkins') ? (['jenkins'] as const) : []),
-      ];
-    case 6:
-      return [
-        ...(isPlain ? (['unix-seconds'] as const) : []),
-        ...(canRun('quartz') ? (['quartz'] as const) : []),
-        // AWS requires ? in one of the day fields
-        ...(fields.includes('?') && canRun('aws') ? (['aws'] as const) : []),
-      ];
-    case 7:
-      return canRun('quartz') ? ['quartz'] : [];
-    default:
-      return [];
-  }
 }

@@ -3,22 +3,16 @@ import CodeMirror from '@uiw/react-codemirror';
 import { Prec } from '@codemirror/state';
 import { EditorView, Decoration, keymap } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { ChevronDown, ChevronUp, CircleAlert, Upload } from 'lucide-react';
+import { CircleAlert, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFileLoader, type FileSource } from '@/hooks/useFileLoader';
 import { useResolvedTheme } from '@/hooks/useThemeHooks';
 import { Button } from '@/components/ui/Button';
-import { FOCUS_RING_INSET } from '@/components/ui/controlStyles';
 import { HelpTip } from '@/components/ui/HelpTip';
-import { IconButton } from '@/components/ui/IconButton';
 import { buildUiKey } from '@/lib/storageKeys';
 import { usePanelSize } from '@/hooks/usePanelSize';
 import { useOptionalI18n } from '@/components/i18n/useOptionalI18n';
-
-/** Change per arrow key press, in pixels */
-const KEYBOARD_STEP = 20;
-/** Change per button click, in pixels */
-const BUTTON_STEP = 60;
+import { ResizeButtons, ResizeHandle } from './EditorResize';
 
 /** Swallow Mod-Enter before the default keymap inserts a blank line, so the
  *  key still reaches window listeners that run a request on Ctrl/Cmd+Enter. */
@@ -129,55 +123,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       clientY - containerRef.current!.getBoundingClientRect().top,
   });
 
-  const handleResizeKeyDown = (e: React.KeyboardEvent) => {
-    const heights: Record<string, number> = {
-      ArrowUp: panelHeight - KEYBOARD_STEP,
-      ArrowDown: panelHeight + KEYBOARD_STEP,
-      Home: minHeight,
-      End: maxHeight,
-    };
-    if (!(e.key in heights)) return;
-    e.preventDefault();
-    resizeTo(heights[e.key]);
-  };
-
-  // Not a tab stop: the resize handle itself takes the arrow keys
-  const renderResizeButton = (
-    label: string,
-    Icon: typeof ChevronUp,
-    step: number,
-    limit: number
-  ) => (
-    <IconButton
-      icon={Icon}
-      label={label}
-      size="sm"
-      tabIndex={-1}
-      onClick={() => resizeTo(panelHeight + step)}
-      disabled={panelHeight === limit}
-    />
-  );
-  const resizeButtons = resizable && (
-    <div
-      className={cn(
-        'flex',
-        !title && 'absolute right-4 bottom-2 z-10 rounded-md bg-surface'
-      )}
-    >
-      {renderResizeButton(
-        t('common.makeEditorShorter'),
-        ChevronUp,
-        -BUTTON_STEP,
-        minHeight
-      )}
-      {renderResizeButton(
-        t('common.makeEditorTaller'),
-        ChevronDown,
-        BUTTON_STEP,
-        maxHeight
-      )}
-    </div>
-  );
+  const height = { height: panelHeight, min: minHeight, max: maxHeight, resizeTo };
+  const resizeButtons = resizable && <ResizeButtons {...height} isFloating={!title} />;
 
   // Create highlight extension when highlights change
   const highlightExtension = React.useMemo(() => {
@@ -340,33 +287,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       
       {!title && resizeButtons}
 
-      {/* Resize Handle */}
       {resizable && (
-        <div
-          role="separator"
-          tabIndex={0}
-          aria-orientation="horizontal"
-          aria-label={t('common.resizeEditor')}
-          aria-valuenow={Math.round(panelHeight)}
-          aria-valuemin={minHeight}
-          aria-valuemax={maxHeight}
-          onKeyDown={handleResizeKeyDown}
-          className={cn(
-            'group absolute right-0 bottom-0 left-0 flex h-2 cursor-row-resize items-center justify-center select-none',
-            'transition-colors duration-150 hover:bg-surface-selected',
-            FOCUS_RING_INSET,
-            isResizing && 'bg-surface-selected'
-          )}
-          {...dragHandlers}
-          title={t('common.dragToResize')}
-        >
-          <div
-            className={cn(
-              'h-1 w-16 rounded-full transition-colors duration-150 group-hover:bg-accent',
-              isResizing ? 'bg-accent' : 'bg-control'
-            )}
-          />
-        </div>
+        <ResizeHandle {...height} isResizing={isResizing} dragHandlers={dragHandlers} />
       )}
     </div>
   );

@@ -1,66 +1,36 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Home,
-  Laptop,
-  Moon,
-  Search,
-  Settings,
-  Star,
-  Sun,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Home, Search, Settings, X } from 'lucide-react';
 import {
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
-  type ReactNode,
 } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import logoImg from '@/assets/yowu-logo.jpeg';
 import { InstallPrompt } from '@/components/common/InstallPrompt';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
 import { StorageManagerModal } from '@/components/common/StorageManagerModal';
-import { BetaBadge } from '@/components/ui/BetaBadge';
 import { Button } from '@/components/ui/Button';
-import {
-  FOCUS_RING,
-  FOCUS_RING_INSET,
-  iconButtonClasses,
-} from '@/components/ui/controlStyles';
+import { FOCUS_RING, iconButtonClasses } from '@/components/ui/controlStyles';
 import { IconButton } from '@/components/ui/IconButton';
 import { Tooltip } from '@/components/ui/Tooltip';
-import { useFavorites } from '@/hooks/useFavorites';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { usePersonalTools } from '@/hooks/usePersonalTools';
-import { useTheme } from '@/hooks/useThemeHooks';
 import { sortTools, useToolOrder } from '@/hooks/useToolOrder';
 import { APP_VERSION } from '@/lib/constants';
 import { REPOSITORY_URL } from '@/lib/homeContent';
 import { buildLocalePath, getToolPathFromUrl } from '@/lib/i18nUtils';
 import { isMac } from '@/lib/platform';
-import { preloadOnIntent } from '@/lib/toolLoader';
 import { flushToolStates } from '@/lib/toolStateStore';
 import { cn } from '@/lib/utils';
 import { getToolByPath, tools } from '@/tools';
 import { groupTools } from '@/tools/categories';
 import type { ToolDefinition } from '@/tools/types';
 import { SettingsDialog } from './SettingsDialog';
-
-const THEMES = [
-  { value: 'light', labelKey: 'sidebar.lightMode', icon: Sun },
-  { value: 'system', labelKey: 'sidebar.systemMode', icon: Laptop },
-  { value: 'dark', labelKey: 'sidebar.darkMode', icon: Moon },
-] as const;
-
-/** Color of a link to a page. The open one also has a bar, not only a color. */
-const pageLinkColors = (isActive: boolean) =>
-  isActive
-    ? 'bg-surface-selected text-link shadow-[inset_3px_0_0_var(--color-accent)]'
-    : 'text-foreground hover:bg-surface-hover';
+import { CollapsedToolLink, FooterLink, ToolRow } from './SidebarLinks';
+import { ThemeSwitch } from './ThemeSwitch';
 
 interface SidebarProps {
   onCloseMobile: () => void;
@@ -68,90 +38,6 @@ interface SidebarProps {
   onOpenSearch: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
-}
-
-interface ToolLinkProps {
-  tool: ToolDefinition;
-  onClick: () => void;
-}
-
-function CollapsedToolLink({ tool, onClick }: ToolLinkProps) {
-  const { locale } = useI18n();
-  return (
-    <Tooltip content={tool.title} position="right" nowrap>
-      <NavLink
-        to={buildLocalePath(locale, tool.path)}
-        onClick={onClick}
-        {...preloadOnIntent(tool.id)}
-        aria-label={tool.title}
-        className={({ isActive }) =>
-          cn(
-            'flex size-10 items-center justify-center rounded-md transition-colors duration-150',
-            FOCUS_RING_INSET,
-            pageLinkColors(isActive)
-          )
-        }
-      >
-        {tool.icon && <tool.icon aria-hidden className="size-5" />}
-      </NavLink>
-    </Tooltip>
-  );
-}
-
-/** A link and, next to it, the button for favorites */
-function ToolRow({ tool, onClick }: ToolLinkProps) {
-  const { locale, t } = useI18n();
-  const { isFavorite, toggleFavorite } = useFavorites();
-  const isStarred = isFavorite(tool.id);
-  return (
-    <li className="flex items-center gap-1">
-      <NavLink
-        to={buildLocalePath(locale, tool.path)}
-        onClick={onClick}
-        {...preloadOnIntent(tool.id)}
-        className={({ isActive }) =>
-          cn(
-            'flex min-h-9 min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors duration-150 pointer-coarse:min-h-11',
-            FOCUS_RING_INSET,
-            pageLinkColors(isActive),
-            isActive && 'font-medium'
-          )
-        }
-      >
-        {tool.icon && <tool.icon aria-hidden className="size-4 shrink-0" />}
-        <span className="min-w-0 flex-1">{tool.title}</span>
-        {tool.beta && <BetaBadge />}
-      </NavLink>
-      <IconButton
-        size="sm"
-        icon={Star}
-        isFilled={isStarred}
-        label={t(
-          isStarred
-            ? 'sidebar.removeToolFromFavorites'
-            : 'sidebar.addToolToFavorites'
-        ).replace('{tool}', tool.title)}
-        onClick={() => toggleFavorite(tool.id)}
-        className={cn('pointer-coarse:size-11', isStarred && 'text-link')}
-      />
-    </li>
-  );
-}
-
-function FooterLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        'inline-block rounded-sm py-1 underline-offset-2 hover:underline',
-        FOCUS_RING
-      )}
-    >
-      {children}
-    </a>
-  );
 }
 
 /**
@@ -180,7 +66,6 @@ export function Sidebar({
   onToggleCollapse,
 }: SidebarProps) {
   const { t, locale } = useI18n();
-  const { theme, setTheme } = useTheme();
   const isDesktop = useIsDesktop();
   const [toolOrder, setToolOrder] = useToolOrder();
   const [openDialog, setOpenDialog] = useState<'settings' | 'storage'>();
@@ -411,21 +296,7 @@ export function Sidebar({
           >
             {t('sidebar.settings')}
           </Button>
-          <div role="group" aria-label={t('sidebar.theme')} className="flex gap-1">
-            {THEMES.map(({ value, labelKey, icon }) => (
-              <IconButton
-                key={value}
-                icon={icon}
-                label={t(labelKey)}
-                aria-pressed={theme === value}
-                onClick={() => setTheme(value)}
-                className={cn(
-                  theme === value &&
-                    'border-accent bg-surface-selected text-link'
-                )}
-              />
-            ))}
-          </div>
+          <ThemeSwitch />
         </div>
       </div>
       {dialogs}

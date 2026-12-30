@@ -77,10 +77,7 @@ export function useToolSetup<T extends object>(
     // Share functionality
     handleShare,
     shareModalProps,
-    copyShareLink,
-    shareViaWebShare,
     generateShareUrl,
-    getShareStateInfo,
     keyMemory,
     // Device detection
     isMobile,

@@ -4,48 +4,28 @@ export const enUS = {
     copy: 'Copy',
     copyItem: 'Copy {name}',
     copyAll: 'Copy All',
-    copied: 'Copied!',
-    copyFailed: 'Failed to copy',
-    paste: 'Paste',
     clear: 'Clear',
     reset: 'Reset',
-    share: 'Share',
     actions: 'Actions',
     error: 'Error',
     loading: 'Loading',
     download: 'Download',
-    downloaded: 'Downloaded!',
     downloadJson: 'Download JSON',
-    upload: 'Upload',
     changeFile: 'Change File',
     export: 'Export',
     import: 'Import',
     save: 'Save',
     cancel: 'Cancel',
-    confirm: 'Confirm',
     close: 'Close',
-    minimize: 'Minimize',
-    expand: 'Expand',
-    search: 'Search',
-    filter: 'Filter',
-    apply: 'Apply',
     ok: 'OK',
-    yes: 'Yes',
-    no: 'No',
     resetTool: 'Reset Tool',
     shareState: 'Share State',
     input: 'Input',
-    output: 'Output',
     result: 'Result',
-    options: 'Options',
     encode: 'Encode',
     decode: 'Decode',
-    convert: 'Convert',
     format: 'Format',
     minify: 'Minify',
-    validate: 'Validate',
-    generate: 'Generate',
-    parse: 'Parse',
     indent: 'Indent',
     spaces2: '2 spaces',
     spaces4: '4 spaces',
@@ -53,20 +33,16 @@ export const enUS = {
     copiedToClipboard: 'Copied to clipboard',
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit Fullscreen',
-    processingLargeData: 'Processing large data…',
     workerTimeout:
       'Processing took longer than {seconds} seconds and was stopped. The input may be too large.',
     workerCrash: 'Background processing stopped unexpectedly. Try again.',
-    noDataFound: 'No data found',
     moreItems: 'And {count} more',
-    invalidInput: 'Invalid input',
     // File operations
     fileDownloadSuccess: 'File downloaded successfully',
     fileDownloadFailed: 'Failed to download file',
     fileTooLarge: 'File is too large. Maximum size is {size}MB',
     fileLoadedSuccess: 'File "{name}" loaded successfully',
     fileReadFailed: 'Failed to read file',
-    loadingFile: 'Loading file…',
     accepted: 'Accepted',
     allTextFiles: 'All text files',
     max: 'Max',
@@ -154,7 +130,6 @@ export const enUS = {
     view: 'View',
     moreActions: 'More actions',
     editorTabHint: 'To leave the editor, press Escape and then Tab.',
-    load: 'Load',
     // Common options for Image/Video Studio
     aspectRatio: {
       free: 'Free',
@@ -206,23 +181,6 @@ export const enUS = {
       suffix: 'File Name Suffix',
       suffixHelp: 'Text to append to the original filename',
       outputFileName: 'Output File Name',
-    },
-    // Chrome Extension Status (shared across tools)
-    extension: {
-      checking: 'Checking…',
-      notConnected: 'Not Connected',
-      permissionRequired: 'Permission Required',
-      connected: 'CORS Bypass Ready',
-      tooltipChecking: 'Verifying extension connection…',
-      tooltipNotConnected:
-        'Extension not detected. Install the CORS Helper extension to bypass CORS restrictions. Click to retry detection.',
-      tooltipPermissionRequired:
-        'Extension detected but needs permission for this domain. Click the extension icon and allow access to continue.',
-      tooltipConnected:
-        'Extension connected and ready! CORS restrictions will be bypassed automatically when needed.',
-      install: 'Install Extension',
-      installTooltip:
-        'Install extension to bypass CORS restrictions. Not needed if the API allows cross-origin requests.',
     },
     videoQuality: {
       fast: 'Fast',
@@ -352,9 +310,6 @@ export const enUS = {
     storageGroupTool: 'Tool: {tool}',
     storageGroupLegacy: 'Legacy / other',
     storageSummary: '{count} items · {size}',
-    storageKey: 'Key',
-    storageValuePreview: 'Preview',
-    storageSize: 'Size',
     storageDeleteKey: 'Delete key',
     storageDeleteMenu: 'Delete menu data',
     storageDeleteQuestion: 'Delete saved data?',
@@ -703,8 +658,6 @@ export const enUS = {
       tokenH: 'H - Hash-based value for load distribution',
       // Copy formats
       copyIso: 'Copy as ISO',
-      copyRfc3339: 'Copy as RFC3339',
-      copyEpoch: 'Copy as Epoch',
       copiedNextRuns: 'Next runs copied.',
     },
     hash: {
@@ -784,8 +737,6 @@ export const enUS = {
       countTooltip: 'Number of IDs to generate (1-100).',
       formatTooltip: 'Output format (lowercase or uppercase).',
       countHint: 'Max 100 at once',
-      formatHint: 'Case style for output',
-      resultPlaceholder: 'Generated ID will appear here',
     },
     password: {
       description:
@@ -810,7 +761,6 @@ export const enUS = {
       count: 'Count',
       regenerate: 'Regenerate',
       generatedPasswords: 'Generated Passwords',
-      strength: 'Strength',
       strengthTooltip:
         'Password strength is calculated based on entropy - the combination of length and character set size.',
       weak: 'Weak',
@@ -822,7 +772,6 @@ export const enUS = {
       atLeastOneCharType: 'At least one character type must be selected',
       lengthError: 'Password length must be between 4 and 128',
       failedToGenerate: 'Failed to generate password',
-      resultPlaceholder: 'Generated password will appear here',
       lengthTooltip:
         'Password length (4-128 characters). Longer passwords are more secure.',
       countTooltip: 'Number of passwords to generate at once (1-20).',
@@ -885,17 +834,11 @@ export const enUS = {
       validation: 'Validation',
       extraction: 'Extraction',
       formatting: 'Formatting',
-      matchNumber: 'Match #{n}',
       matchInfo: 'Match #{n} at index {index} (length: {length})',
-      atIndex: 'at index {n}',
-      lengthLabel: 'length: {n}',
       groups: 'Groups',
       namedGroups: 'Named Groups',
       noMatches:
         'No matches found. Enter a pattern and test text to see results.',
-      noMatchesFound:
-        'No matches found. Enter a pattern and test text to see results.',
-      appliedPreset: 'Applied preset: {name}',
       presetApplied: 'Applied preset: {name}',
       patternFeatures: 'Pattern Features',
       note: 'Note',
@@ -1161,7 +1104,6 @@ export const enUS = {
       verificationKey: 'Verification Key',
       verificationKeyTooltip:
         'For HMAC (HS256/384/512): enter the secret key. For RSA/ECDSA: enter the public key in PEM format.',
-      verificationKeyPlaceholder: 'Enter verification key',
       enterVerificationKey: 'Enter verification key',
       hmacKeyPlaceholder: 'Enter HMAC secret key (for HS256, HS384, HS512)',
       publicKeyPlaceholder:
@@ -1169,22 +1111,17 @@ export const enUS = {
       valid: 'Valid',
       invalid: 'Invalid',
       verified: 'Verified',
-      failed: 'Failed',
       notVerified: 'Not verified',
       tokenExpired: 'Token has expired',
       expiredAt: 'Expired at {time}',
       tokenNotYetValid: 'Token is not yet valid',
       validFrom: 'Valid from {time}',
-      tokenValid: 'Token is valid (not expired)',
       tokenIsValid: 'Token is valid (not expired)',
       issuedAt: 'Issued at: {time}',
-      signatureValid: 'Signature is valid',
       signatureVerificationFailed:
         'Signature verification failed. The token may have been tampered with or the key is incorrect.',
       enterKeyToVerify: 'Enter a key above to verify the signature',
       invalidJwtFormat:
-        'Invalid JWT format. Expected 3 parts separated by dots (header.payload.signature).',
-      invalidJwtFormatDetails:
         'Invalid JWT format. Expected 3 parts separated by dots (header.payload.signature).',
       failedToDecodeHeader:
         'Failed to decode JWT header. Invalid Base64URL encoding.',
@@ -1192,7 +1129,6 @@ export const enUS = {
         'Failed to decode JWT payload. Invalid Base64URL encoding.',
       headerNotObject: 'The JWT header must be a JSON object.',
       payloadNotObject: 'The JWT payload must be a JSON object.',
-      enterJwtToDecode: 'Enter a JWT token to decode it.',
       enterTokenToDecode: 'Enter a JWT token to decode it.',
       signatureNote:
         'Note: Decoding does not check the signature. Enter a key under Signature Verification to verify it in your browser.',
@@ -1206,11 +1142,9 @@ export const enUS = {
       headerJson: 'Header (JSON)',
       headerJsonTooltip:
         'JWT header contains metadata: "alg" specifies the signing algorithm, "typ" is usually "JWT".',
-      headerPlaceholder: '{"alg":"HS256","typ":"JWT"}',
       payloadJson: 'Payload (JSON)',
       payloadJsonTooltip:
         'JWT payload contains claims. Common claims: "sub" (subject), "exp" (expiration), "iat" (issued at), "iss" (issuer).',
-      payloadPlaceholder: '{"sub":"1234567890","name":"John Doe"}',
       algorithm: 'Algorithm',
       algorithmTooltip:
         'HS256/384/512 use HMAC with SHA-256/384/512. "none" creates an unsigned token (not recommended for production).',
@@ -1255,8 +1189,6 @@ export const enUS = {
       pasteHint: 'Paste cURL command',
       placeholder:
         'curl -X POST https://api.example.com/v1/users -H "Content-Type: application/json" -d \'{"name":"John"}\'',
-      parse: 'Parse',
-      parseSuccess: 'cURL command parsed successfully',
       parseFailed: 'Failed to parse cURL command',
       openInApiTester: 'Open in API Tester',
       requestSummary: 'Request Summary',
@@ -1270,16 +1202,8 @@ export const enUS = {
       url: 'URL',
       urlDecodeInDisplay: 'URL Decode in display',
       urlDecodeTooltip: 'Decode URL-encoded values for better readability',
-      cookieDecode: 'Cookie decode',
-      cookieDecodeTooltip: 'Decode URL-encoded cookie values',
       emptyState: 'Paste a cURL command to parse and visualize',
-      noQueryParams: 'No query parameters',
-      noHeaders: 'No headers',
-      noBody: 'No body',
-      disabled: 'disabled',
       raw: 'Raw',
-      parsed: 'Parsed',
-      code: 'Code',
       followRedirects: 'Follow redirects',
       insecureTLSBrowser: 'Insecure TLS - not supported in browser',
       compressed: 'Compressed',
@@ -1359,7 +1283,6 @@ export const enUS = {
         'Extension detected but needs permission for this domain. Click the extension icon and allow access to continue.',
       extensionTooltipConnected:
         'Extension connected and ready! CORS restrictions will be bypassed automatically when needed.',
-      retryWithExtension: 'Retry with Extension',
       corsErrorTitle: 'CORS Error Detected',
       corsErrorDescription:
         "This request was blocked by the browser's CORS policy.",
@@ -1435,19 +1358,11 @@ export const enUS = {
       fieldFile: 'File',
       noFile: 'No file chosen',
       bodyType: 'Type',
-      justNow: 'just now',
-      minutesAgo: '{n}m ago',
-      hoursAgo: '{n}h ago',
-      daysAgo: '{n}d ago',
       curlApplied: 'cURL parsed and applied',
       curlFilesLeftOut:
         'The files of these fields were left out, because a web page cannot open them: {names}. Add them again in the body.',
       curlFailed: 'cURL parse failed: {message}',
       pasteAsUrl: 'Paste as URL',
-      timeoutError: 'Request timeout after {ms}ms',
-      networkError: 'Network error',
-      permissionDenied:
-        'Permission denied for {origin}. Grant permission and try again.',
       // Include Cookies option
       includeCookies: 'Include Cookies',
       includeCookiesTooltip:
@@ -1857,9 +1772,6 @@ export const enUS = {
         rps: 'Requests per second. Measures throughput - how many requests completed each second.',
         errorRate: 'Percentage of requests that failed (timeouts, network errors, HTTP 4xx/5xx).',
         bodyHandling: 'How to handle response body. Affects performance and memory usage.',
-        bodyCancel: 'Cancel body stream immediately (fastest). No body data captured. Best for latency testing.',
-        bodyStream: 'Read body as stream (medium). Captures size but skips text decoding.',
-        bodyFull: 'Read and decode full body (slowest). Required for content validation.',
         networkTiming: 'Network timing from Resource Timing API. May be unavailable for cross-origin requests without Timing-Allow-Origin header.',
         protocol: 'Detected HTTP protocol (h2, http/1.1, h3). Requires Timing-Allow-Origin header for cross-origin.',
         stalledTime: 'Time spent waiting in browser queue before request was sent. High values indicate connection pool saturation.',
@@ -1918,7 +1830,6 @@ export const enUS = {
         requestsPerSec: 'Avg RPS',
         peakRps: 'Peak RPS',
         totalData: 'Total Data',
-        sizePerRequest: 'Size/Request',
         successFailure: 'Success / Failure',
         startTime: 'Start',
         endTime: 'End',
@@ -1927,7 +1838,6 @@ export const enUS = {
       graph: {
         rps: 'RPS Over Time',
         latency: 'Latency Over Time',
-        errors: 'Errors Over Time',
       },
       // Errors
       errors: {
@@ -1955,7 +1865,6 @@ export const enUS = {
         copySummary: 'Copy Summary',
         copyHeyCommand: 'Copy hey CLI Command',
       },
-      shareLink: 'Share',
       // Warnings
       warning: {
         responsibleUse: 'Responsible Use Notice',
@@ -1965,12 +1874,9 @@ export const enUS = {
         largeRequests: 'Large number of requests. Ensure you have permission to test this endpoint.',
         longDuration: 'Long-duration test. Monitor browser memory usage.',
         highQps: 'High QPS may be throttled by browser or network',
-        externalDomain: 'Testing external domains may violate their terms of service',
         // Browser limitations
         browserLimitations: 'Browser-Based Limitations',
         maxConnections: 'HTTP/1.1: max {max} connections | HTTP/2 mode: up to {maxHttp2} (requires server support)',
-        jsOverhead: 'JavaScript runtime overhead affects throughput vs native tools (hey, wrk)',
-        notProduction: 'Not suitable for production load testing - use CLI tools for accurate results',
         performanceGap: '⚠️ Results may differ 5x or more from CLI tools (hey, wrk, ab) - use for quick checks only',
         // Tab visibility warning
         tabHidden: 'Test is running slower - tab is hidden',
@@ -2015,8 +1921,6 @@ export const enUS = {
       // Empty state
       emptyState: 'Configure a target URL and run the test',
       toRun: 'to run test',
-      // CORS notice
-      corsNotice: 'CORS-enabled APIs only. Browser restrictions apply.',
     },
   },
   // Page titles and descriptions for search results and browser tabs, used by

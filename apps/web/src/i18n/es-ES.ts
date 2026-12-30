@@ -6,48 +6,28 @@ export const esES = {
     copy: 'Copiar',
     copyItem: 'Copiar {name}',
     copyAll: 'Copiar todo',
-    copied: '¡Copiado!',
-    copyFailed: 'Error al copiar',
-    paste: 'Pegar',
     clear: 'Borrar',
     reset: 'Restablecer',
-    share: 'Compartir',
     actions: 'Acciones',
     error: 'Error',
     loading: 'Cargando',
     download: 'Descargar',
-    downloaded: '¡Descargado!',
     downloadJson: 'Descargar JSON',
-    upload: 'Subir',
     changeFile: 'Cambiar archivo',
     export: 'Exportar',
     import: 'Importar',
     save: 'Guardar',
     cancel: 'Cancelar',
-    confirm: 'Confirmar',
     close: 'Cerrar',
-    minimize: 'Minimizar',
-    expand: 'Expandir',
-    search: 'Buscar',
-    filter: 'Filtrar',
-    apply: 'Aplicar',
     ok: 'OK',
-    yes: 'Sí',
-    no: 'No',
     resetTool: 'Restablecer herramienta',
     shareState: 'Compartir estado',
     input: 'Entrada',
-    output: 'Salida',
     result: 'Resultado',
-    options: 'Opciones',
     encode: 'Encode',
     decode: 'Decode',
-    convert: 'Convertir',
     format: 'Formatear',
     minify: 'Minificar',
-    validate: 'Validar',
-    generate: 'Generar',
-    parse: 'Analizar',
     indent: 'Sangría',
     spaces2: '2 espacios',
     spaces4: '4 espacios',
@@ -55,14 +35,11 @@ export const esES = {
     copiedToClipboard: 'Copiado al portapapeles',
     fullscreen: 'Pantalla completa',
     exitFullscreen: 'Salir de pantalla completa',
-    processingLargeData: 'Procesando datos grandes…',
     workerTimeout:
       'El procesamiento superó los {seconds} segundos y se detuvo. Puede que la entrada sea demasiado grande.',
     workerCrash:
       'El procesamiento en segundo plano se detuvo inesperadamente. Inténtalo de nuevo.',
-    noDataFound: 'No se encontraron datos',
     moreItems: 'Y {count} más',
-    invalidInput: 'Entrada no válida',
     // File operations
     fileDownloadSuccess: 'Archivo descargado correctamente',
     fileDownloadFailed: 'Error al descargar el archivo',
@@ -70,7 +47,6 @@ export const esES = {
       'El archivo es demasiado grande. El tamaño máximo es {size}MB',
     fileLoadedSuccess: 'Archivo "{name}" cargado correctamente',
     fileReadFailed: 'Error al leer el archivo',
-    loadingFile: 'Cargando archivo…',
     accepted: 'Aceptados',
     allTextFiles: 'Todos los archivos de texto',
     max: 'Máx',
@@ -159,7 +135,6 @@ export const esES = {
     view: 'Vista',
     moreActions: 'Más acciones',
     editorTabHint: 'Para salir del editor, pulsa Escape y después Tab.',
-    load: 'Cargar',
     // Common options for Image/Video Studio
     aspectRatio: {
       free: 'Libre',
@@ -212,23 +187,6 @@ export const esES = {
       suffix: 'Sufijo del nombre de archivo',
       suffixHelp: 'Texto para añadir al nombre de archivo original',
       outputFileName: 'Nombre del archivo de salida',
-    },
-    // Chrome Extension Status (shared across tools)
-    extension: {
-      checking: 'Verificando…',
-      notConnected: 'No conectado',
-      permissionRequired: 'Permiso requerido',
-      connected: 'CORS Bypass Listo',
-      tooltipChecking: 'Verificando conexión de extensión…',
-      tooltipNotConnected:
-        'Extensión no detectada. Instala la extensión CORS Helper para evitar restricciones CORS. Haz clic para reintentar.',
-      tooltipPermissionRequired:
-        'Extensión detectada pero necesita permiso para este dominio. Haz clic en el icono de la extensión y permite el acceso.',
-      tooltipConnected:
-        '¡Extensión conectada! Las restricciones CORS se evitarán automáticamente cuando sea necesario.',
-      install: 'Instalar extensión',
-      installTooltip:
-        'Instala la extensión para evitar restricciones CORS. No es necesario si la API permite solicitudes de origen cruzado.',
     },
     videoQuality: {
       fast: 'Rápido',
@@ -359,9 +317,6 @@ export const esES = {
     storageGroupTool: 'Herramienta: {tool}',
     storageGroupLegacy: 'Legado/otros',
     storageSummary: '{count} ítems · {size}',
-    storageKey: 'Clave',
-    storageValuePreview: 'Vista previa',
-    storageSize: 'Tamaño',
     storageDeleteKey: 'Eliminar clave',
     storageDeleteMenu: 'Eliminar datos del menú',
     storageDeleteQuestion: '¿Eliminar los datos guardados?',
@@ -713,8 +668,6 @@ export const esES = {
       tokenH: 'H - Valor basado en hash para distribución de carga',
       // Copy formats
       copyIso: 'Copiar como ISO',
-      copyRfc3339: 'Copiar como RFC3339',
-      copyEpoch: 'Copiar como Epoch',
       copiedNextRuns: 'Próximas ejecuciones copiadas.',
     },
     hash: {
@@ -794,8 +747,6 @@ export const esES = {
       countTooltip: 'Número de IDs a generar (1-100).',
       formatTooltip: 'Formato de salida (minúsculas o mayúsculas).',
       countHint: 'Genera hasta 100',
-      formatHint: 'Estilo de mayúsculas/minúsculas',
-      resultPlaceholder: 'Los IDs generados aparecerán aquí',
     },
     password: {
       description: 'Genera contraseñas seguras con opciones personalizables',
@@ -819,7 +770,6 @@ export const esES = {
       count: 'Cantidad',
       regenerate: 'Regenerar',
       generatedPasswords: 'Contraseñas generadas',
-      strength: 'Fortaleza',
       strengthTooltip:
         'La fortaleza se basa en la entropía - una combinación de longitud y tamaño del conjunto de caracteres.',
       weak: 'Débil',
@@ -831,7 +781,6 @@ export const esES = {
       atLeastOneCharType: 'Se debe seleccionar al menos un tipo de carácter',
       lengthError: 'La longitud de la contraseña debe estar entre 4 y 128',
       failedToGenerate: 'Error al generar contraseña',
-      resultPlaceholder: 'Las contraseñas generadas aparecerán aquí',
       lengthTooltip:
         'Longitud de la contraseña (4-128 caracteres). Más largo = más seguro.',
       countTooltip: 'Número de contraseñas a generar a la vez (1-20).',
@@ -895,17 +844,11 @@ export const esES = {
       validation: 'Validación',
       extraction: 'Extracción',
       formatting: 'Formateo',
-      matchNumber: 'Coincidencia #{n}',
       matchInfo: 'Coincidencia #{n} en índice {index} (longitud: {length})',
-      atIndex: 'índice {n}',
-      lengthLabel: 'longitud: {n}',
       groups: 'Grupos',
       namedGroups: 'Grupos nombrados',
       noMatches:
         'No se encontraron coincidencias. Ingresa un patrón y texto de prueba.',
-      noMatchesFound:
-        'No se encontraron coincidencias. Ingresa un patrón y texto de prueba.',
-      appliedPreset: 'Preset aplicado: {name}',
       presetApplied: 'Preset aplicado: {name}',
       patternFeatures: 'Características del patrón',
       note: 'Nota',
@@ -1186,7 +1129,6 @@ export const esES = {
       verificationKey: 'Key de verificación',
       verificationKeyTooltip:
         'Para HMAC (HS256/384/512): ingresa la clave secreta. Para RSA/ECDSA: ingresa la clave pública en formato PEM.',
-      verificationKeyPlaceholder: 'Ingresa key de verificación',
       enterVerificationKey: 'Ingresa key de verificación',
       hmacKeyPlaceholder: 'Ingresa secret key HMAC (para HS256, HS384, HS512)',
       publicKeyPlaceholder:
@@ -1194,22 +1136,17 @@ export const esES = {
       valid: 'Válido',
       invalid: 'Inválido',
       verified: 'Verificado',
-      failed: 'Fallido',
       notVerified: 'No verificado',
       tokenExpired: 'El token ha expirado',
       expiredAt: 'Expiró el {time}',
       tokenNotYetValid: 'El token aún no es válido',
       validFrom: 'Válido desde {time}',
-      tokenValid: 'El token es válido (no ha expirado)',
       tokenIsValid: 'El token es válido (no ha expirado)',
       issuedAt: 'Emitido: {time}',
-      signatureValid: 'La firma es válida',
       signatureVerificationFailed:
         'La verificación de firma falló. El token puede haber sido manipulado o la key es incorrecta.',
       enterKeyToVerify: 'Ingresa una key arriba para verificar la firma',
       invalidJwtFormat:
-        'Formato JWT inválido. Se esperan 3 partes separadas por puntos (header.payload.signature).',
-      invalidJwtFormatDetails:
         'Formato JWT inválido. Se esperan 3 partes separadas por puntos (header.payload.signature).',
       failedToDecodeHeader:
         'Error al decodificar header JWT. Codificación Base64URL inválida.',
@@ -1217,7 +1154,6 @@ export const esES = {
         'Error al decodificar payload JWT. Codificación Base64URL inválida.',
       headerNotObject: 'El header JWT debe ser un objeto JSON.',
       payloadNotObject: 'El payload JWT debe ser un objeto JSON.',
-      enterJwtToDecode: 'Ingresa un token JWT para decodificarlo.',
       enterTokenToDecode: 'Ingresa un token JWT para decodificarlo.',
       signatureNote:
         'Nota: Decodificar no comprueba la firma. Ingresa arriba la key de verificación para verificarla en tu navegador.',
@@ -1253,11 +1189,9 @@ export const esES = {
       headerJson: 'Header (JSON)',
       headerJsonTooltip:
         'El header JWT contiene metadatos: "alg" especifica el algoritmo de firma, "typ" normalmente es "JWT".',
-      headerPlaceholder: '{"alg":"HS256","typ":"JWT"}',
       payloadJson: 'Payload (JSON)',
       payloadJsonTooltip:
         'El payload JWT contiene claims. Claims comunes: "sub" (sujeto), "exp" (expiración), "iat" (emitido en), "iss" (emisor).',
-      payloadPlaceholder: '{"sub":"1234567890","name":"John Doe"}',
       algorithm: 'Algoritmo',
       algorithmTooltip:
         'HS256/384/512 usan HMAC con SHA-256/384/512. "none" crea tokens sin firmar (no recomendado para producción).',
@@ -1279,8 +1213,6 @@ export const esES = {
       pasteHint: 'Pegar comando cURL',
       placeholder:
         'curl -X POST https://api.example.com/v1/users -H "Content-Type: application/json" -d \'{"name":"John"}\'',
-      parse: 'Analizar',
-      parseSuccess: 'Comando cURL analizado correctamente',
       parseFailed: 'Error al analizar comando cURL',
       openInApiTester: 'Abrir en API Tester',
       requestSummary: 'Resumen de solicitud',
@@ -1295,16 +1227,8 @@ export const esES = {
       urlDecodeInDisplay: 'Decodificar URL en visualización',
       urlDecodeTooltip:
         'Decodificar valores codificados en URL para mejor legibilidad',
-      cookieDecode: 'Decodificar cookie',
-      cookieDecodeTooltip: 'Decodificar valores de cookie codificados en URL',
       emptyState: 'Pega un comando cURL para analizar y visualizar',
-      noQueryParams: 'Sin parámetros de consulta',
-      noHeaders: 'Sin encabezados',
-      noBody: 'Sin cuerpo',
-      disabled: 'deshabilitado',
       raw: 'Crudo',
-      parsed: 'Analizado',
-      code: 'Código',
       followRedirects: 'Seguir redirecciones',
       insecureTLSBrowser: 'TLS inseguro - no compatible con navegador',
       compressed: 'Respuesta comprimida',
@@ -1383,7 +1307,6 @@ export const esES = {
         'Extensión detectada pero necesita permiso para este dominio. Haz clic en el icono de la extensión y permite el acceso.',
       extensionTooltipConnected:
         '¡Extensión conectada! Las restricciones CORS se evitarán automáticamente cuando sea necesario.',
-      retryWithExtension: 'Reintentar con extensión',
       corsErrorTitle: 'Error de CORS Detectado',
       corsErrorDescription:
         'Esta solicitud fue bloqueada por la política CORS del navegador.',
@@ -1459,19 +1382,11 @@ export const esES = {
       fieldFile: 'Archivo',
       noFile: 'Ningún archivo elegido',
       bodyType: 'Tipo',
-      justNow: 'ahora mismo',
-      minutesAgo: 'hace {n} min',
-      hoursAgo: 'hace {n} h',
-      daysAgo: 'hace {n} d',
       curlApplied: 'Comando cURL aplicado a la solicitud',
       curlFilesLeftOut:
         'Se omitieron los archivos de estos campos, porque una página web no puede abrirlos: {names}. Añádelos de nuevo en el cuerpo.',
       curlFailed: 'No se pudo analizar el comando cURL: {message}',
       pasteAsUrl: 'Pegar como URL',
-      timeoutError: 'Tiempo de espera agotado después de {ms}ms',
-      networkError: 'Error de red',
-      permissionDenied:
-        'Permiso denegado para {origin}. Otorga permiso e intenta de nuevo.',
       // Include Cookies option
       includeCookies: 'Incluir Cookies',
       includeCookiesTooltip:
@@ -1878,9 +1793,6 @@ export const esES = {
         rps: 'Solicitudes por segundo. Mide el rendimiento - cuántas solicitudes se completaron cada segundo.',
         errorRate: 'Porcentaje de solicitudes fallidas (tiempos de espera, errores de red, HTTP 4xx/5xx).',
         bodyHandling: 'Cómo manejar el cuerpo de respuesta. Afecta el rendimiento y uso de memoria.',
-        bodyCancel: 'Cancelar flujo de cuerpo inmediatamente (más rápido). Sin datos de cuerpo. Mejor para pruebas de latencia.',
-        bodyStream: 'Leer cuerpo como flujo (medio). Captura tamaño pero omite decodificación de texto.',
-        bodyFull: 'Leer y decodificar cuerpo completo (más lento). Requerido para validación de contenido.',
         networkTiming: 'Tiempos de red de Resource Timing API. Puede no estar disponible para solicitudes cross-origin sin encabezado Timing-Allow-Origin.',
         protocol: 'Protocolo HTTP detectado (h2, http/1.1, h3). Cross-origin requiere encabezado Timing-Allow-Origin.',
         stalledTime: 'Tiempo esperando en cola del navegador antes de enviar la solicitud. Valores altos indican saturación del pool de conexiones.',
@@ -1934,7 +1846,6 @@ export const esES = {
         average: 'Promedio',
         requestsPerSec: 'RPS Promedio',
         totalData: 'Datos totales',
-        sizePerRequest: 'Tamaño/solicitud',
         successFailure: 'Éxito / Fracaso',
         startTime: 'Inicio',
         endTime: 'Fin',
@@ -1944,7 +1855,6 @@ export const esES = {
       graph: {
         rps: 'RPS a lo largo del tiempo',
         latency: 'Latencia a lo largo del tiempo',
-        errors: 'Errores a lo largo del tiempo',
       },
       errors: {
         type: 'Tipo de error',
@@ -1964,7 +1874,6 @@ export const esES = {
         runFailed: 'No se pudo ejecutar la prueba. Revisa la configuración e inténtalo de nuevo.',
       },
       export: { json: 'JSON', csv: 'CSV', copySummary: 'Copiar resumen', copyHeyCommand: 'Copiar comando hey CLI' },
-      shareLink: 'Compartir',
       warning: {
         responsibleUse: 'Aviso de uso responsable',
         responsibleUseDesc:
@@ -1973,11 +1882,8 @@ export const esES = {
         largeRequests: 'Gran cantidad de solicitudes. Asegúrate de tener permiso para probar este endpoint.',
         longDuration: 'Prueba de larga duración. Monitorea el uso de memoria del navegador.',
         highQps: 'Alto QPS puede ser limitado por el navegador o la red',
-        externalDomain: 'Probar dominios externos puede violar sus términos de servicio',
         browserLimitations: 'Limitaciones del navegador',
         maxConnections: 'HTTP/1.1: máx {max} conexiones | Modo HTTP/2: hasta {maxHttp2} (requiere soporte del servidor)',
-        jsOverhead: 'Sobrecarga del runtime de JavaScript reduce el rendimiento vs herramientas nativas (hey, wrk)',
-        notProduction: 'No apto para pruebas de carga en producción - usar herramientas CLI para resultados precisos',
         performanceGap: '⚠️ Puede haber más de 5x diferencia vs CLI (hey, wrk, ab) - solo para verificaciones rápidas',
         tabHidden: 'La prueba va más lento - pestaña oculta',
         tabHiddenDesc: 'La prueba continúa, pero el navegador limita las pestañas en segundo plano. Mantén esta pestaña visible para resultados precisos.',
@@ -2017,7 +1923,6 @@ export const esES = {
       },
       emptyState: 'Configura una URL objetivo y ejecuta la prueba',
       toRun: 'para ejecutar prueba',
-      corsNotice: 'Solo APIs con CORS habilitado. Se aplican restricciones del navegador.',
     },
   },
   meta: {
