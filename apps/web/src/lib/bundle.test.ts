@@ -105,7 +105,7 @@ describe('first load of the source code', () => {
       'components/common/LargeTextView.tsx',
       ['json', 'api-tester', 'api-diff'],
     ],
-    ['tools/json/SearchBar.tsx', ['json']],
+    ['tools/json/components/SearchBar.tsx', ['json']],
   ])('loads %s only for %j', (path, expected) => {
     const users = tools
       .map(({ id }) => id)
