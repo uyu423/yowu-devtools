@@ -1,0 +1,145 @@
+/* Written by scripts/build-fonts.py: do not edit */
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-1.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+AC00-AFE7;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-2.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+AFE8-B3CF;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-3.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+B3D0-B7B7;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-4.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+B7B8-BB9F;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-5.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+BBA0-BF87;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-6.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+BF88-C36F;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-7.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+C370-C757;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-8.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+C758-CB3F;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-9.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+CB40-CF27;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-10.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+CF28-D30F;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-11.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+D310-D6F7;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-12.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+D6F8-D7A3;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-symbols.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+2C7, U+2D0, U+2D8-2DD, U+2070, U+2074-2079, U+207F-2089, U+20A9, U+20AC, U+2103, U+2109, U+2113, U+2116, U+2121-2122, U+2126, U+212B, U+2153-2154, U+215B-215E, U+2160-2169, U+2170-2179, U+2190, U+2194-2199, U+21D2, U+21D4, U+2200, U+2202-2203, U+2207-2208, U+220B, U+220F, U+2211-2212, U+221A, U+221D, U+2220, U+2225, U+2227-222C, U+222E, U+2234-2236, U+223C-223D, U+2252, U+2260-2261, U+2264-2267, U+226A-226B, U+2282-2283, U+2286-2287, U+2299, U+22A5, U+22EF, U+2312, U+2329-232A, U+2460-24F4, U+24FF-2503, U+250C-254B, U+2592, U+25A0-25A1, U+25A3-25A9, U+25B2-25B3, U+25B6-25B7, U+25BC-25BD, U+25C0-25C1, U+25C6-25C9, U+25CB, U+25CE-25D1, U+25E6, U+2605-2606, U+260E-260F, U+261C, U+261E, U+2640, U+2642, U+2660-2661, U+2663-2665, U+2667-266A, U+266C-266D, U+274C, U+2776-277F, U+2E3A-2E3B, U+3000, U+3003, U+300A-300B, U+300E-3011, U+3013-301B, U+3131-318E, U+3200-321E, U+3251-327F, U+32B1-32BF, U+3380-3384, U+3388-33CA, U+33CF-33D0, U+33D3, U+33D6, U+33D8, U+33DB-33DD, U+FB01-FB02, U+FE10-FE19, U+FE30-FE33, U+FE35-FE44, U+FE47-FE48, U+FF02-FF05, U+FF07, U+FF0A-FF0B, U+FF0D-FF19, U+FF1C-FF1E, U+FF20-FF5D, U+FFE0-FFE3, U+FFE5-FFE6, U+1F100, U+1F110-1F129;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-hangul-ui.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+AC00-AC01, U+AC04, U+AC08, U+AC10-AC12, U+AC15, U+AC19, U+AC1C-AC1D, U+AC70, U+AC74, U+AC78, U+AC80, U+AC83, U+AC8C, U+ACA0, U+ACA8-ACA9, U+ACAC, U+ACB0, U+ACB9, U+ACBC-ACBD, U+ACC4, U+ACE0, U+ACE8, U+ACF3, U+ACF5, U+ACFC, U+AD00, U+AD04, U+AD11, U+AD50, U+AD6C-AD6D, U+AD75, U+AD8C, U+ADC0, U+ADDC, U+ADE0, U+ADF8, U+ADFC, U+AE00, U+AE08-AE09, U+AE30, U+AE34, U+AE38, U+AE41, U+AE45, U+AE4A, U+AE4C, U+AE68, U+AED8, U+AF2C-AF2D, U+AFB8, U+AFBC, U+AFC0, U+AFC8-AFC9, U+AFD4, U+AFE8, U+B00C, U+B010, U+B01D, U+B044, U+B04C, U+B05D, U+B07C, U+B098, U+B09C, U+B0A0, U+B0A8-B0A9, U+B0AC, U+B0AE, U+B0B4, U+B0B8, U+B0BC, U+B0C5, U+B0C8, U+B108, U+B10C, U+B110, U+B118, U+B123-B124, U+B137, U+B141, U+B144, U+B178, U+B192-B193, U+B204, U+B208, U+B20C, U+B220, U+B25C, U+B274, U+B290, U+B294, U+B298, U+B2A5, U+B2C8-B2C9, U+B2CC, U+B2D9, U+B2E4, U+B2E8, U+B2EB-B2EC, U+B2F4-B2F5, U+B2F9, U+B300, U+B354-B355, U+B358, U+B364, U+B36E, U+B370-B371, U+B3C4-B3C5, U+B3CC, U+B3D9, U+B410, U+B418, U+B41C, U+B420, U+B428-B429, U+B450, U+B454, U+B458, U+B461, U+B4A4, U+B4DC-B4DD, U+B4E0, U+B4E4, U+B4ED, U+B4F1, U+B514, U+B529, U+B530, U+B54C, U+B5A0, U+B5A4, U+B5A8, U+B5BB, U+B610-B611, U+B6F0, U+B701, U+B73B, U+B744, U+B77C-B77D, U+B780, U+B78C, U+B798, U+B79C, U+B7A8, U+B7B5, U+B7C9, U+B7EC, U+B7F0, U+B7F4, U+B7FC-B7FD, U+B7FF, U+B807-B809, U+B80C, U+B824-B825, U+B828, U+B82C, U+B835, U+B838-B839, U+B840, U+B85C-B85D, U+B860, U+B864, U+B86C-B86D, U+B8B0, U+B8CC, U+B8E8, U+B8F9, U+B958, U+B960, U+B974, U+B978, U+B97C, U+B984-B985, U+B9AC-B9AD, U+B9B0, U+B9B4, U+B9BC-B9BD, U+B9BF, U+B9C1, U+B9C8-B9C9, U+B9CC, U+B9CE, U+B9D0, U+B9DE, U+B9E4, U+B9E8, U+B9F5, U+B9F7, U+BA38, U+BA3C, U+BA40, U+BA48, U+BA54, U+BA70, U+BA74, U+BA85, U+BA87, U+BAA8-BAA9, U+BABB, U+BB34, U+BB38, U+BB3B, U+BBC0, U+BBF8, U+BBFC, U+BBFF-BC00, U+BC0D, U+BC0F, U+BC11, U+BC14-BC16, U+BC18, U+BC1B-BC1C, U+BC29, U+BC30-BC31, U+BC84, U+BC88, U+BC8C, U+BC94-BC95, U+BC97, U+BCA0, U+BCA8, U+BCB3, U+BCC0, U+BCC4, U+BCD1, U+BCF4-BCF5, U+BCF8, U+BCFC, U+BD05, U+BD10, U+BD80, U+BD84, U+BD88, U+BD99, U+BDF0, U+BE0C, U+BE14, U+BE44, U+BE48, U+BE4C, U+BE60, U+BE80, U+BE84, U+BFD0, U+C0AC-C0AD, U+C0B0, U+C0B4, U+C0C1, U+C0C8-C0C9, U+C0D8, U+C0DD, U+C0F7, U+C11C-C11E, U+C120, U+C124, U+C12C, U+C131, U+C138, U+C13C, U+C140, U+C149, U+C14B, U+C158, U+C15C, U+C178, U+C18C-C18D, U+C190, U+C1A1, U+C218, U+C21C, U+C228, U+C22B, U+C26C, U+C27C-C27D, U+C2A4, U+C2A8, U+C2AC, U+C2B5, U+C2B7, U+C2DC-C2DD, U+C2E0, U+C2E4, U+C2F1, U+C2F6, U+C2F8, U+C2FC, U+C368, U+C378, U+C37C, U+C4F0, U+C4F4, U+C4F8, U+C501, U+C529, U+C52C, U+C544-C545, U+C548, U+C54A, U+C54C, U+C554-C555, U+C558-C559, U+C55E, U+C560-C561, U+C564, U+C568, U+C571, U+C575, U+C57C-C57D, U+C591, U+C5B4-C5B5, U+C5B8, U+C5BB-C5BC, U+C5C4-C5C8, U+C5D0, U+C5D4, U+C5EC-C5ED, U+C5F0, U+C5F4, U+C5FD, U+C601, U+C606, U+C608, U+C624, U+C628, U+C62C, U+C62E, U+C634-C635, U+C640, U+C644, U+C654, U+C65C, U+C678, U+C67C, U+C694, U+C6A9, U+C6B0, U+C6B4, U+C6B8, U+C6C0-C6C1, U+C6C3, U+C6CC, U+C6D0, U+C6D4, U+C6F9, U+C704, U+C720, U+C728, U+C73C, U+C740, U+C744, U+C74C, U+C751, U+C758, U+C774, U+C778, U+C77C-C77D, U+C784-C785, U+C788, U+C790-C791, U+C798, U+C7A0, U+C7A5, U+C7AC, U+C800-C801, U+C804, U+C808, U+C810-C811, U+C815, U+C81C, U+C838, U+C84C, U+C870-C871, U+C874, U+C885, U+C88B-C88C, U+C8FC, U+C900, U+C904, U+C90D, U+C911, U+C989, U+C990, U+C998, U+C99D, U+C9C0-C9C1, U+C9C4, U+C9C8, U+C9D0-C9D1, U+C9D5, U+C9DC-C9DD, U+C9E7, U+C9F8, U+CABD, U+CC0C-CC0D, U+CC28-CC29, U+CC2C, U+CC38, U+CC3D-CC3E, U+CC44-CC45, U+CC98, U+CCA9, U+CCAB, U+CCAD, U+CCB4, U+CCD0, U+CD08, U+CD1D, U+CD2C, U+CD5C, U+CD94-CD95, U+CD98, U+CD9C, U+CDA4, U+CDE8, U+CE21, U+CE58-CE59, U+CE5C, U+CE60, U+CE68, U+CE6D, U+CE74, U+CE78, U+CE90, U+CEA1, U+CEE4, U+CEE8, U+CEEC, U+CEF4, U+CF00, U+CF1C, U+CF2D, U+CF30, U+CF54, U+CF58, U+CF5C, U+CFE0, U+CFFC, U+D000, U+D050, U+D06C, U+D070, U+D074, U+D07C-D07D, U+D0A4, U+D0AC, U+D0B5, U+D0C0, U+D0D0, U+D0DC-D0DD, U+D0EC-D0ED, U+D130, U+D134, U+D140, U+D14C-D14D, U+D15C, U+D1A0, U+D1B1, U+D1B5, U+D22C, U+D2B8-D2B9, U+D2BC, U+D2F0, U+D2F8, U+D301, U+D305, U+D30C, U+D328-D329, U+D37C, U+D398-D399, U+D3B4, U+D3B8, U+D3BC, U+D3C9, U+D3EC-D3ED, U+D3FC, U+D45C, U+D480, U+D488, U+D4E8, U+D504, U+D508, U+D50C, U+D53C-D53D, U+D544, U+D558-D559, U+D55C, U+D560, U+D568-D569, U+D56D, U+D574, U+D578, U+D588-D589, U+D5A5, U+D5C8, U+D5D8, U+D5E4, U+D5EC, U+D5F7, U+D600, U+D604, U+D611, U+D615, U+D638, U+D63C, U+D640, U+D648, U+D654-D655, U+D658, U+D65C, U+D669, U+D68C-D68D, U+D69F, U+D6A1, U+D6A8, U+D6C4-D6C5, U+D6E8, U+D754, U+D76C, U+D788, U+D78C, U+D799, U+D7A3;
+}
+
+@font-face {
+  font-family: 'NanumSquareNeo';
+  src: url('./assets/fonts/nanum-latin.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A2-A5, U+A9, U+AB-AC, U+AE, U+B0-B3, U+B6-B7, U+B9, U+BB-BE, U+D7, U+E5, U+F7, U+2002-2007, U+2009-200A, U+2012-2016, U+2018-2019, U+201C-201D, U+2020-2023, U+2025-2026, U+2030, U+2032-2033, U+203B-203C, U+203E, U+2044, U+2047-2049, U+2191-2193, U+221E, U+3001-3002, U+300C-300D, U+301C, U+FF01, U+FF06, U+FF08-FF09, U+FF0C, U+FF1A-FF1B, U+FF1F;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./assets/fonts/pretendard-symbols.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+180-1C3, U+1C5-2C6, U+2C8-2CF, U+2D1-2D7, U+2DE-31E, U+321-377, U+37A-37F, U+384-38A, U+38C, U+38E-3A1, U+3A3-3E1, U+3F0-49D, U+4A0-4FF, U+52F, U+E3F, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF-1DF5, U+1DFC-1F15, U+1F18-1F1D, U+1F20-1F45, U+1F48-1F4D, U+1F50-1F57, U+1F59, U+1F5B, U+1F5D, U+1F5F-1F7D, U+1F80-1FB4, U+1FB6-1FC4, U+1FC6-1FD3, U+1FD6-1FDB, U+1FDD-1FEF, U+1FF2-1FF4, U+1FF6-1FFE, U+2000-2001, U+2008, U+200B-200D, U+2010-2011, U+2017, U+201A-201B, U+201E-201F, U+2024, U+2027, U+202F, U+2031, U+2034-203A, U+203D, U+203F-2043, U+2045-2046, U+204A-2060, U+2071, U+207A-207E, U+208A-208E, U+2090-209C, U+20A0-20A8, U+20AA-20AB, U+20AD-20BF, U+20DB-20DE, U+20E8, U+20F0, U+2100-2101, U+2105-2106, U+2117, U+211E-2120, U+2123, U+212A, U+212E, U+2132, U+213B, U+214D, U+214F, U+215A, U+215F, U+216A-216F, U+217A-2188, U+21A9-21AA, U+21B0-21B1, U+21B3-21B4, U+21BA-21BB, U+21D0, U+21DE-21DF, U+21E4-21E5, U+21EA, U+2205-2206, U+2248, U+2303, U+2305, U+2325-2327, U+232B, U+2380, U+2387, U+238B, U+23CE-23CF, U+2423, U+25A2, U+25AA, U+25BA-25BB, U+25C4-25C5, U+25CA, U+25EF, U+2600, U+263C, U+2713, U+2717, U+2756, U+2780-2789, U+27EF, U+27F5-27FA, U+2985-2986, U+2B06, U+2B12-2B13, U+2B1C, U+2C7C, U+2C7F, U+2DFF, U+2E18, U+A69F, U+A7FF, U+A92E, U+E000, U+E002-E05E, U+E06A-E080, U+E093-E096, U+E0A5-E0E6, U+E0F3-E11C, U+E11E-E12A, U+E131-E147, U+E14E-E164, U+EE01-EE05, U+F000-F057, U+F6C3, U+FE20-FE2D, U+FEFF, U+FF5E-FF60, U+FFA1-FFBE, U+FFC2-FFC7, U+FFCA-FFCF, U+FFD2-FFD7, U+FFDA-FFDC, U+1F10B, U+1F12F-1F149, U+1F150-1F16B, U+1F170-1F189, U+1F850, U+1F852, U+F0000-F0002;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./assets/fonts/pretendard-kana.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+3008-3009, U+301D-301F, U+3041-3094, U+3099-309E, U+30A1-30FE;
+}
+
+@font-face {
+  font-family: 'Pretendard';
+  src: url('./assets/fonts/pretendard-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+A0-A1, U+A6-A8, U+AA, U+AD, U+AF, U+B4-B5, U+B8, U+BA, U+BF-D6, U+D8-E4, U+E6-F6, U+F8-148, U+14A-17F, U+21B5, U+21E7, U+2318, U+26A0;
+}

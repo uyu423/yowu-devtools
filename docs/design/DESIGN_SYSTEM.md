@@ -39,6 +39,8 @@ Update this table when an issue is done.
 
 Fixed decisions: NanumSquareNeo and Pretendard, lucide icons, blue as brand colour, class based dark mode. Do not add UI, icon or animation libraries.
 
+Both fonts are cut into slices in `apps/web/src/assets/fonts/`, and a browser loads only those that have a character of the page (`unicode-range` in `src/fonts.css`). `apps/web/scripts/build-fonts.py` writes the slices and the CSS: do not edit them by hand.
+
 Browsers: since v1.14.0 the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. `build.target` in `apps/web/vite.config.ts` has the same versions (before: Chrome 107, Edge 107, Safari 16, Firefox 104). It changes only the syntax, it adds no missing APIs. Do not use CSS or APIs that need newer ones without a fallback.
 
 ## Colour tokens
@@ -436,7 +438,8 @@ One ad per tool page, none on the home page, always the component `GoogleAdsense
 - More detail of a result may follow below the ad, such as the signature of a JWT or the next runs of a cron expression.
 - **The ad does not move when a result grows.** The area above it has a height for all states (empty, error, result) and scrolls inside. Use the layout for that, never a script. It stands outside of `flex-1` and gap wrappers. What the user changes on purpose (more rows, an opened disclosure, a resized editor) may move it.
 - **48px to controls** above, below and, from `lg`, at the sides. The component has this distance as padding: no `className`, no wrapper with a margin.
-- **Reserved height:** 320px in a block narrower than 32rem, 200px from there on. Label and frame are visible only with an ad (`data-ad-status="filled"`). Without one the space stays empty, so nothing moves.
+- **Reserved height:** 320px in a block narrower than 32rem, 200px from there on. Label and frame are visible with an ad (`data-ad-status="filled"`) and with the links to related topics that Google may put into a slot without one (`unfill-optimized`): without a label they would look like links of this site. The variant `ad-shown` in `index.css` has this list. With `unfilled` or no status both stay hidden and the space stays empty, so nothing moves.
+- **No sideways scrolling of the page.** Google sizes the content when the page loads. If the window gets narrower afterwards, the box around the ad scrolls inside; ad content is never cut off.
 - **Label:** "Advertisement" (`ads.label`) above the ad, 12px, `muted`. No other text, no request to support the site.
 - **One request per mount**, never while typing or after a change of the state.
 - **Only on `tools.yowu.dev`.** On every other host the page has a placeholder of the same size and sends nothing to Google (`src/lib/ads.ts`, inline script in `index.html`).

@@ -1,5 +1,7 @@
 /* Scan only what can contain class names: not the texts, tests or docs */
 @import 'tailwindcss' source(none);
+/* Slices of the fonts, written by scripts/build-fonts.py */
+@import './fonts.css';
 @source './**/*.{ts,tsx}';
 @source not './**/*.test.{ts,tsx}';
 @source not './i18n';
@@ -8,6 +10,10 @@
 /* :is() and not :where(): a dark: class must win over a class with a state such
    as hover:, as it did in Tailwind 3 */
 @custom-variant dark (&:is(.dark, .dark *));
+
+/* The ad block has something of Google's to show: an ad, or the links to related
+   topics that fill a slot without one. Not "unfilled" */
+@custom-variant ad-shown (&:has([data-ad-status='filled'], [data-ad-status='unfill-optimized']));
 
 /* Colour tokens. docs/design/DESIGN_SYSTEM.md explains them and has the same
    values; designTokens.test.ts compares both. "static" keeps the ones that no
@@ -169,24 +175,6 @@ body {
    scheme differs from that of the page gets an opaque white background. */
 .adsbygoogle {
   color-scheme: light;
-}
-
-/* NanumSquareNeo Variable Font */
-@font-face {
-  font-family: 'NanumSquareNeo';
-  src: url('/fonts/NanumSquareNeo-Variable.woff2') format('woff2-variations');
-  font-weight: 300 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Pretendard Variable Font - excellent multilingual support */
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
 }
 
 :root {

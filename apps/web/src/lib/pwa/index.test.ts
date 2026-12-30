@@ -81,6 +81,7 @@ describe('startPwa', () => {
     expect(deleteCache.mock.calls.flat()).toEqual([
       'tools-yowu-dev-cache',
       'image-cache',
+      'font-cache',
     ]);
   });
 

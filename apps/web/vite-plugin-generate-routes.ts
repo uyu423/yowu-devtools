@@ -117,7 +117,8 @@ export function generateRoutes(): Plugin {
 /**
  * Fails the build when the installed app would miss something offline: a
  * script, or the texts below a tool. Workbox leaves files out silently, for
- * example by their size.
+ * example by their size. Slices of the fonts are not checked: each is loaded
+ * and cached when a page first needs it.
  */
 export function checkPrecache(): Plugin {
   return {
@@ -136,6 +137,7 @@ export function checkPrecache(): Plugin {
             APP_SHELL,
             ...fs
               .readdirSync(path.join(distDir, 'assets'))
+              .filter((name) => !name.endsWith('.woff2'))
               .map((name) => `assets/${name}`),
             ...Object.keys(generateToolInfoFiles()),
           ]

@@ -58,3 +58,5 @@ Read [AGENTS.md](./AGENTS.md) before you change code. It has the rules for peopl
 ## License
 
 [GPL-3.0-or-later](./LICENSE). You may use, change and distribute this software, also commercially. If you distribute a modified version, it must have the same license and its source code must be available. There is no warranty.
+
+The fonts NanumSquareNeo and Pretendard are not under this license: they have the [SIL Open Font License](./apps/web/src/assets/fonts/OFL.txt).
