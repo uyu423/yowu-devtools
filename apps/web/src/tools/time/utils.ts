@@ -102,3 +102,49 @@ export function parseIso(value: string): Date | null {
   const date = new Date(text);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+export type Reading = { date: Date | null; error: string | null };
+
+/** Reads the epoch field; `error` is a translation key. */
+export function readEpoch(value: string, unit: 'ms' | 's'): Reading {
+  const trimmed = value.trim();
+  if (!trimmed) return { date: null, error: null };
+  if (!/^[-]?\d+(\.\d+)?$/.test(trimmed)) {
+    return { date: null, error: 'tool.time.pleaseEnterNumeric' };
+  }
+  // Moving the decimal point in the text is exact; 1.001 * 1000 is 1000.9999999999999
+  const ms = Number(unit === 's' ? `${trimmed}e3` : trimmed);
+  if (!Number.isFinite(ms)) {
+    return { date: null, error: 'tool.time.numberOutOfRange' };
+  }
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) {
+    return { date: null, error: 'tool.time.epochValueInvalid' };
+  }
+  return { date, error: null };
+}
+
+/** Reads the ISO field; `error` is a translation key. */
+export function readIso(value: string): Reading {
+  if (!value.trim()) return { date: null, error: null };
+  const date = parseIso(value);
+  return { date, error: date ? null : 'tool.time.isoFormatInvalid' };
+}
+
+/** What the epoch field shows for a date */
+export function formatEpochInput(date: Date | null, unit: 'ms' | 's'): string {
+  if (!date) return '';
+  const ms = date.getTime();
+  return String(unit === 's' ? Math.floor(ms / 1000) : ms);
+}
+
+/** What the ISO field shows for a date */
+export function formatIsoInput(date: Date | null, timezone: 'local' | 'utc'): string {
+  if (!date) return '';
+  return timezone === 'utc' ? date.toISOString() : formatLocalIso(date);
+}
+
+/** Local ISO 8601 in whole seconds, which is also valid RFC 3339 */
+export function formatSeconds(date: Date): string {
+  return formatLocalIso(date).replace(/\.\d{3}/, '');
+}
