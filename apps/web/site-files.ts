@@ -378,7 +378,9 @@ function headTags(
   const { title, description } = getPageSeo(I18N[locale].meta, tool?.i18nKey);
   const url = getPageUrl(locale, tool?.path);
   const name = tool ? I18N[locale].tool[tool.i18nKey].title : SITE_NAME;
-  const image = `${SITE_URL}/opengraph.png`;
+  // Drawn by scripts/build-share-images.mjs, with the English title of the tool
+  const image = `${SITE_URL}/share/${tool?.id ?? 'home'}.png`;
+  const imageAlt = tool ? `${tool.title} – ${SITE_NAME}` : SITE_NAME;
   const meta = (attribute: 'name' | 'property', key: string, value: string) =>
     `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`;
   const app = {
@@ -430,7 +432,10 @@ function headTags(
     meta('property', 'og:title', title),
     meta('property', 'og:description', description),
     meta('property', 'og:image', image),
-    meta('property', 'og:image:alt', SITE_NAME),
+    meta('property', 'og:image:type', 'image/png'),
+    meta('property', 'og:image:width', '1200'),
+    meta('property', 'og:image:height', '630'),
+    meta('property', 'og:image:alt', imageAlt),
     meta('property', 'og:site_name', SITE_NAME),
     meta('property', 'og:locale', ogLocale(locale)),
     ...SUPPORTED_LOCALES.filter(({ code }) => code !== locale).map(({ code }) =>
@@ -440,7 +445,7 @@ function headTags(
     meta('name', 'twitter:title', title),
     meta('name', 'twitter:description', description),
     meta('name', 'twitter:image', image),
-    meta('name', 'twitter:image:alt', SITE_NAME),
+    meta('name', 'twitter:image:alt', imageAlt),
     jsonLd(app),
     ...(breadcrumb ? [jsonLd(breadcrumb), NORMALIZE_SCRIPT] : []),
     STATIC_CONTENT_HEAD,
