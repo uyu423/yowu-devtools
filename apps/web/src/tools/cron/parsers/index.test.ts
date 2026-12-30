@@ -5,8 +5,7 @@ import {
   detectCronSpec,
   expandMacro,
   getFieldOrder,
-  getSupportedSpecs,
-  isTokenSupported,
+  usesSevenForSunday,
   normalizeCronExpression,
   parseCronExpression,
   parseField,
@@ -261,27 +260,6 @@ describe('parseCronExpression', () => {
   });
 });
 
-describe('dialect support', () => {
-  it('knows which dialects accept a token', () => {
-    expect(isTokenSupported('?', 'quartz')).toBe(true);
-    expect(isTokenSupported('L', 'aws')).toBe(true);
-    expect(isTokenSupported('H', 'jenkins')).toBe(true);
-    expect(isTokenSupported('H', 'unix')).toBe(false);
-    expect(isTokenSupported('%', 'unix')).toBe(false);
-  });
-
-  it('lists the dialects that can run an expression', () => {
-    expect(getSupportedSpecs('0 0 * * *')).toContain('unix');
-    expect(getSupportedSpecs('H H * * *')).toEqual(['jenkins']);
-    expect(getSupportedSpecs('0 0 12 ? * MON')).toContain('quartz');
-    expect(getSupportedSpecs('0 0 12 ? * MON')).not.toContain('unix');
-    expect(getSupportedSpecs('0 0 12 * * *')).toEqual(
-      expect.arrayContaining(['unix-seconds', 'quartz'])
-    );
-    expect(getSupportedSpecs('@daily')).toContain('k8s');
-  });
-});
-
 describe('letters inside month and weekday names', () => {
   it.each([
     ['WED', 'dayOfWeek'],
@@ -339,30 +317,18 @@ describe('Jenkins day interval note', () => {
   });
 });
 
-describe('dialects that can run an expression', () => {
-  it.each<[string, CronSpec[]]>([
-    ['0 0 * * 4', ['unix', 'k8s', 'jenkins']],
+describe('7 for Sunday, which Kubernetes does not accept', () => {
+  it.each([
+    ['4', false],
     // robfig/cron v3.0.1, which Kubernetes uses: dow = bounds{0, 6}
-    ['0 0 * * 7', ['unix', 'jenkins']],
-    ['0 0 * * 5-7', ['unix', 'jenkins']],
-    ['0 0 * * 1,7', ['unix', 'jenkins']],
-    ['0 0 * * 1-7/2', ['unix', 'jenkins']],
-    // Not a day of the week
-    ['0 0 * * */7', ['unix', 'k8s', 'jenkins']],
-    ['7 7 7 7 *', ['unix', 'k8s', 'jenkins']],
-    // The Jenkins grammar has no names
-    ['0 0 * * THU', ['unix', 'k8s']],
-    ['0 0 * * WED', ['unix', 'k8s']],
-    ['0 12 * * ? *', ['aws']],
-    ['cron(0 10 ? * 6L 2030)', ['aws']],
-    ['0 0 12 ? * THU', ['quartz']],
-    ['0 0 12 15W * ?', ['quartz']],
-    ['0 0 12 * * ? 2030', ['quartz']],
-    ['0 0 12 * JUL WED', ['unix-seconds', 'quartz']],
-    ['0 0 L * *', []],
-    ['* * * *', []],
-  ])('lists them for %j', (expression, specs) => {
-    expect(getSupportedSpecs(expression)).toEqual(specs);
+    ['7', true],
+    ['5-7', true],
+    ['1,7', true],
+    ['1-7/2', true],
+    // A step, not a day of the week
+    ['*/7', false],
+  ])('finds it in %j: %s', (dayOfWeek, expected) => {
+    expect(usesSevenForSunday(dayOfWeek)).toBe(expected);
   });
 });
 

@@ -24,19 +24,6 @@ import {
 } from './tokenizer';
 
 /**
- * Normalize cURL command
- * - Remove line continuations
- * - Clean up whitespace
- * - Preserve structure
- */
-export function normalizeCurl(input: string): string {
-  return normalizeLineContinuations(input)
-    .split(/\s+/)
-    .join(' ')
-    .trim();
-}
-
-/**
  * Decode URL for display
  */
 export function decodeUrl(url: string): string {
