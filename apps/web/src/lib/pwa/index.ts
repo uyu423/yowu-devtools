@@ -6,8 +6,11 @@ import { createUpdateController } from './updateController';
 const TAB_LOCK = 'yowu-devtools:tab';
 const AUTO_APPLY_GAP_MS = 60 * 1000;
 
-/** Runtime caches of the service worker shipped up to v1.5.2 */
-const LEGACY_CACHES = ['tools-yowu-dev-cache', 'image-cache'];
+/**
+ * Runtime caches no longer used: shipped up to v1.5.2, and "font-cache" with
+ * the whole font files up to v1.22.1
+ */
+const LEGACY_CACHES = ['tools-yowu-dev-cache', 'image-cache', 'font-cache'];
 
 /**
  * Every tab holds a shared lock, so counting holders counts open tabs.
