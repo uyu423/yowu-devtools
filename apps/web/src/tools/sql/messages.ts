@@ -28,6 +28,7 @@ export function describeIssue(issue: RestoreIssue, t: Translate) {
     missingStatement: () => t('tool.sql.issue.missingStatement'),
     enumName: () => t('tool.sql.issue.enumName'),
     noFraction: () => t('tool.sql.issue.noFraction'),
+    unbound: () => t('tool.sql.issue.unbound'),
     unreadableValues: () => t('tool.sql.issue.unreadableValues'),
     unclosed: () => t('tool.sql.problem.unclosed'),
     ambiguousValues: () => t('tool.sql.issue.ambiguousValues'),

@@ -183,18 +183,24 @@ const NUMERIC = /^(?:TINYINT|SMALLINT|INTEGER|BIGINT|FLOAT|REAL|DOUBLE|NUMERIC|D
 const ENUM_AS_NUMBER = /^(?:TINYINT|SMALLINT|INTEGER|BIGINT)$/;
 const BINARY = /BINARY|BLOB/;
 const BYTES = /^\[(?:-?\d+(?:, -?\d+)*)?\]$/;
+const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const TEMPORAL = /^(?:DATE|TIME)/;
+/** A time, alone or after a date; not the offset of a zone */
+const WITHOUT_SECONDS =
+  /^((?:[-+]?\d{4,}-\d\d-\d\d[T ])?\d\d:\d\d)(?![:\d])/;
 /** toString() of java.util.Date */
 const JAVA_DATE =
   /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d\d) (\d\d:\d\d:\d\d) \S+ (\d{4})$/;
 const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec';
 
-function toBinary(bytes: string, dialect: Dialect) {
-  // Java bytes are signed
-  const hex = (bytes.match(/-?\d+/g) ?? [])
+/** Java bytes are signed */
+const toHex = (bytes: string) =>
+  (bytes.match(/-?\d+/g) ?? [])
     .map((byte) => (Number(byte) & 0xff).toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase();
+    .join('');
+
+function toBinary(digits: string, dialect: Dialect) {
+  const hex = digits.toUpperCase();
   if (dialect === 'postgresql') return `'\\x${hex}'`;
   if (dialect === 'oracle') return `HEXTORAW('${hex}')`;
   if (dialect === 'sqlserver') return `0x${hex}`;
@@ -227,10 +233,19 @@ function toSqlLiteral(type: string, text: string, dialect: Dialect): Literal {
     }
     return { literal: DECIMAL.test(text) ? text : quote(text, dialect) };
   }
-  if (BINARY.test(type) && BYTES.test(text)) {
-    return { literal: toBinary(text, dialect) };
+  if (BINARY.test(type)) {
+    if (BYTES.test(text)) return { literal: toBinary(toHex(text), dialect) };
+    // Hibernate 5 stores a UUID as its 16 bytes, in the order of the digits
+    if (UUID.test(text)) {
+      return { literal: toBinary(text.replaceAll('-', ''), dialect) };
+    }
+    // Such as toString() of a serialized object: the bytes are not in the log
+    return {
+      literal: quote(text, dialect),
+      warning: { code: 'notInLog', type },
+    };
   }
-  if (/[BC]LOB/.test(type) && /^[\w.$]+@[\da-f]+$/.test(text)) {
+  if (type.endsWith('CLOB') && /^[\w.$]+@[\da-f]+$/.test(text)) {
     return {
       literal: quote(text, dialect),
       warning: { code: 'notInLog', type },
@@ -247,8 +262,11 @@ function toSqlLiteral(type: string, text: string, dialect: Dialect): Literal {
       warning: { code: 'noFraction' },
     };
   }
-  // No database reads the name of a zone, and Oracle does not read the "T"
-  let iso = text.replace(/\[[^[\]]*\]$/, '');
+  // No database reads the name of a zone, several need the seconds that
+  // java.time leaves out if they are 0, and Oracle does not read the "T"
+  let iso = text
+    .replace(/\[[^[\]]*\]$/, '')
+    .replace(WITHOUT_SECONDS, '$1:00');
   if (dialect === 'oracle') iso = iso.replace(/(\d)T(?=\d\d:)/, '$1 ');
   return { literal: quote(iso, dialect) };
 }
@@ -288,17 +306,24 @@ function fill(
 ): RestoredStatement {
   const { parsed, line } = statement;
   if (!parsed) return failed(line, { code: 'unclosed' });
-  if (!fits(statement, values)) {
+  const expected = countParameters(statement);
+  // Values may be missing, but none may be at a position without a parameter
+  if ([...values.keys()].some((index) => index < 1 || index > expected)) {
     return failed(line, {
       code: 'countMismatch',
-      expected: countParameters(statement),
+      expected,
       found: values.size,
     });
   }
   const warnings = new Map<string, RestoreIssue>();
+  if (values.size < expected) {
+    const missing = expected - values.size;
+    warnings.set('unbound', { code: 'unbound', expected: missing });
+  }
   const literals = parsed.parts.slice(1).map((_, i) => {
-    const { type, text } = values.get(i + 1)!;
-    const { literal, warning } = toSqlLiteral(type, text, dialect);
+    const value = values.get(i + 1);
+    if (!value) return '?';
+    const { literal, warning } = toSqlLiteral(value.type, value.text, dialect);
     if (warning) warnings.set(`${warning.code} ${warning.type}`, warning);
     return literal;
   });

@@ -16,6 +16,7 @@ export type RestoreIssueCode =
   | 'notInLog'
   | 'enumName'
   | 'noFraction'
+  | 'unbound'
   | 'notFormatted';
 
 export interface RestoreIssue {

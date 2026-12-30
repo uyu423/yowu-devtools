@@ -1611,6 +1611,8 @@ export const koKR = {
         notFormatted: '정렬하지 못해 원래 모양대로 보여 줍니다.',
         enumName: '{type}: 로그에는 저장되는 숫자가 아니라 enum 이름만 있습니다. 이름을 숫자로 바꾸세요.',
         noFraction: '로그의 이 날짜에는 초 아래 자리가 없습니다.',
+        unbound:
+          '로그에 값이 없는 파라미터({expected}개)는 ?로 남깁니다. Hibernate 5는 limit과 offset 값을 로그에 남기지 않습니다.',
       },
     },
     propertiesYaml: {

@@ -1673,6 +1673,8 @@ export const esES = {
         notFormatted: 'No se pudo formatear y se muestra tal cual.',
         enumName: '{type}: el log tiene el nombre de un enum, no el número que se guarda. Cambia el nombre por el número.',
         noFraction: 'El log tiene esta fecha sin fracciones de segundo.',
+        unbound:
+          'El log no tiene el valor de algunos parámetros ({expected}), que quedan como ?. Hibernate 5 no registra los valores de limit y offset.',
       },
     },
     propertiesYaml: {

@@ -1619,6 +1619,8 @@ export const jaJP = {
         notFormatted: '整形できなかったため、元の形のまま表示します。',
         enumName: '{type}: ログには保存される数値ではなくenumの名前だけがあります。名前を数値に置き換えてください。',
         noFraction: 'ログのこの日時には秒未満の値がありません。',
+        unbound:
+          'ログに値がないパラメータ（{expected}個）は?のまま残します。Hibernate 5はlimitとoffsetの値をログに出力しません。',
       },
     },
     propertiesYaml: {

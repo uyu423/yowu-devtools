@@ -1643,6 +1643,8 @@ export const enUS = {
         notFormatted: 'Could not be formatted and is shown as it was.',
         enumName: '{type}: the log has the name of an enum, not the number that is stored. Replace the name with the number.',
         noFraction: 'The log has this date without fractions of a second.',
+        unbound:
+          'The log has no value for some parameters ({expected}), which stay as ?. Hibernate 5 does not log the values of limit and offset.',
       },
     },
     propertiesYaml: {

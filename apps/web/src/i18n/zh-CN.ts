@@ -1507,6 +1507,8 @@ export const zhCN = {
         notFormatted: '无法格式化，按原样显示。',
         enumName: '{type}：日志中只有枚举名称，没有实际存储的数字。请把名称换成数字。',
         noFraction: '日志中的这个日期没有秒以下的部分。',
+        unbound:
+          '日志中缺少部分参数（{expected}个）的值，这些位置保留为 ?。Hibernate 5 不记录 limit 和 offset 的值。',
       },
     },
     propertiesYaml: {

@@ -124,11 +124,89 @@ describe('Hibernate', () => {
     expect(literal('TIMESTAMP_UTC', '2026-12-29T12:59:03.924Z')).toBe(
       "'2026-12-29T12:59:03.924Z'"
     );
-    expect(literal('TIMESTAMP', '2026-12-29T07:40', 'postgresql')).toBe(
-      "'2026-12-29T07:40'"
-    );
-    expect(literal('TIME', '15:22', 'oracle')).toBe("'15:22'");
   });
+
+  it('adds the seconds which java.time leaves out if they are 0', () => {
+    expect(literal('TIMESTAMP', '2026-12-29T07:40', 'postgresql')).toBe(
+      "'2026-12-29T07:40:00'"
+    );
+    expect(
+      literal('TIMESTAMP_WITH_TIMEZONE', '2026-12-29T07:40+09:00[Asia/Seoul]')
+    ).toBe("'2026-12-29T07:40:00+09:00'");
+    expect(literal('TIMESTAMP_UTC', '2026-12-29T07:40Z', 'oracle')).toBe(
+      "'2026-12-29 07:40:00Z'"
+    );
+    expect(literal('TIME', '15:22', 'oracle')).toBe("'15:22:00'");
+    expect(literal('TIME_WITH_TIMEZONE', '03:46-05:30')).toBe(
+      "'03:46:00-05:30'"
+    );
+    expect(literal('TIME', '15:22:05')).toBe("'15:22:05'");
+    expect(literal('DATE', '2026-12-29')).toBe("'2026-12-29'");
+    expect(literal('VARCHAR', '15:22')).toBe("'15:22'");
+    expect(literal('CHAR', '2026-12-29T07:40')).toBe("'2026-12-29T07:40'");
+  });
+
+  it('writes the 16 bytes of a UUID with a binary type', () => {
+    const uuid = 'bdf81cb6-96c6-97fc-b258-30697914dd2e';
+    const log = `${SQL}select ?\n${bind5(['BINARY', uuid])}`;
+    expect(restore(log)[0]).toMatchObject({
+      sql: "select X'BDF81CB696C697FCB25830697914DD2E'",
+      warnings: [],
+    });
+    expect(literal('VARBINARY', uuid, 'postgresql')).toBe(
+      "'\\xBDF81CB696C697FCB25830697914DD2E'"
+    );
+  });
+
+  it('warns for other text with a binary type', () => {
+    const log = `${SQL}select ?\n${bind5(['VARBINARY', 'org.example.Id@1a2b'])}`;
+    expect(restore(log)[0]).toMatchObject({
+      sql: "select 'org.example.Id@1a2b'",
+      warnings: [{ code: 'notInLog', type: 'VARBINARY' }],
+    });
+    const longer = 'bdf81cb6-96c6-97fc-b258-30697914dd2e0';
+    expect(literal('BINARY', longer)).toBe(`'${longer}'`);
+    expect(literal('BINARY', 'null')).toBe('NULL');
+  });
+
+  // Hibernate 5.6 logged no value for "limit ?"
+  const paged = [
+    `${SQL}select * from item where name like ? and qty>? order by id limit ?`,
+    bind5(['VARCHAR', "%O'Neil%"], ['INTEGER', '-5']),
+  ].join('\n');
+
+  it('keeps "?" for a value which the log does not have', () => {
+    expect(restore(paged)[0]).toMatchObject({
+      sql: "select * from item where name like '%O''Neil%' and qty>-5 order by id limit ?",
+      warnings: [{ code: 'unbound', expected: 1 }],
+    });
+    // "offset ?" as the first parameter: made up
+    const later = `${SQL}select * from t offset ? rows fetch first ? rows only\n${BIND5}binding parameter [2] as [INTEGER] - [10]`;
+    expect(restore(later)[0]).toMatchObject({
+      sql: 'select * from t offset ? rows fetch first 10 rows only',
+      warnings: [{ code: 'unbound', expected: 1 }],
+    });
+  });
+
+  it.each(['mysql', 'postgresql', 'oracle', 'sqlserver'] as const)(
+    'formats a statement with a remaining "?" for %s',
+    (dialect) => {
+      const { statements } = processSql({
+        mode: 'restore',
+        source: paged,
+        parameters: '',
+        dialect,
+        isPretty: true,
+        indent: '2',
+        keywordCase: 'upper',
+      });
+      // "limit" is no keyword of SQL Server and keeps its case there
+      expect(statements?.[0].sql).toMatch(/limit\s+\?$/i);
+      expect(statements?.[0].warnings.map(({ code }) => code)).toEqual([
+        'unbound',
+      ]);
+    }
+  );
 
   it('reads java.util.Date of Hibernate 5 without fractions', () => {
     const log = `${SQL}select ?\n${bind5(['TIMESTAMP', 'Wed Dec 30 08:00:58 KST 2026'])}`;
@@ -211,12 +289,13 @@ describe('Hibernate', () => {
   });
 
   it('reports statements it cannot restore', () => {
-    expect(restore(`${SQL}select ?, ?\n${bind6(['BIGINT', '1'])}`)[0].error).toEqual({
+    const more = bind6(['BIGINT', '1'], ['BIGINT', '2']);
+    expect(restore(`${SQL}select ?\n${more}`)[0].error).toEqual({
       code: 'countMismatch',
-      expected: 2,
-      found: 1,
+      expected: 1,
+      found: 2,
     });
-    // Hibernate 5 does not log the value of "limit ?"
+    // A position without a parameter
     const gap = `${SQL}select ?, ?\n${BIND5}binding parameter [2] as [BIGINT] - [1]\n${BIND5}binding parameter [3] as [BIGINT] - [1]`;
     expect(results(gap)).toEqual(['countMismatch']);
     expect(restore(`${SQL}select ?, ?`)[0].error).toEqual({
