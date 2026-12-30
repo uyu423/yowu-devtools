@@ -3,6 +3,7 @@ import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS, buildUiKey } from '@/lib/storageKeys';
+import { useTheme } from '@/hooks/useThemeHooks';
 import { renderApp } from '@/test/renderApp';
 import { EditorPanel } from './EditorPanel';
 
@@ -56,6 +57,48 @@ describe('editing', () => {
   it('keeps the text when the theme is dark', () => {
     localStorage.setItem(STORAGE_KEYS.common.theme, 'dark');
     renderEditor();
+    expect(editor().textContent).toBe('hello world');
+  });
+});
+
+describe('theme change', () => {
+  let changeTheme!: (next: 'light' | 'dark' | 'system') => void;
+  // Change the theme while mounted, as the app does with setTheme
+  function renderWithThemeChange() {
+    function Example() {
+      const { setTheme } = useTheme();
+      useEffect(() => {
+        changeTheme = setTheme;
+      }, [setTheme]);
+      return <EditorPanel value="hello world" />;
+    }
+    renderApp(<Example />);
+  }
+
+  it('keeps the same editor when the theme changes', () => {
+    renderWithThemeChange();
+    const viewBefore = EditorView.findFromDOM(editor())!;
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    act(() => changeTheme('dark'));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(EditorView.findFromDOM(editor())).toBe(viewBefore);
+    expect(editor().textContent).toBe('hello world');
+  });
+
+  it('keeps undo after the theme changes', () => {
+    renderWithThemeChange();
+    act(() => {
+      EditorView.findFromDOM(editor())!.dispatch({
+        changes: { from: 0, to: 5, insert: 'bye' },
+      });
+    });
+    expect(editor().textContent).toBe('bye world');
+    act(() => changeTheme('dark'));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(editor().textContent).toBe('bye world');
+    act(() => {
+      fireEvent.keyDown(editor(), { key: 'z', ctrlKey: true });
+    });
     expect(editor().textContent).toBe('hello world');
   });
 });

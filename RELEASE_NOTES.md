@@ -4,6 +4,10 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.22.1 (December 2026) - Undo After a Change of Theme
+
+- 🐛 Ctrl+Z or ⌘Z in an editor still works after the theme has changed, and the cursor and the scroll position stay where they were (#78)
+
 ## v1.22.0 (December 2026) - Forms, Touch and Languages
 
 - 🔧 Numbers, dates, sizes and durations that you read follow the language of the page (#72). Results that you copy or export stay as they were
