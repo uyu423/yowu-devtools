@@ -31,7 +31,7 @@ export const EXCEPTIONS = [
     reason: 'White and black on a picture, which can have any colour',
   },
   {
-    file: 'src/components/common/JsonTreeView.tsx',
+    file: 'src/components/common/JsonTreeRow.tsx',
     rule: 'no-static-click',
     allowed: 1,
     reason:
