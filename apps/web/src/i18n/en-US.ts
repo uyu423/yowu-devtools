@@ -2039,7 +2039,7 @@ export const enUS = {
         'Trim videos, remove parts, crop, resize and export them as MP4 or WebM. Videos are processed in your browser and never uploaded.',
     },
     sql: {
-      title: 'SQL Formatter, MyBatis & Hibernate/JPA',
+      title: 'SQL Formatter: MyBatis & JPA Log to SQL',
       description:
         'Format or minify SQL for MySQL, PostgreSQL, Oracle and more. Turn MyBatis, Hibernate (JPA) and p6spy log lines into SQL with their values.',
     },

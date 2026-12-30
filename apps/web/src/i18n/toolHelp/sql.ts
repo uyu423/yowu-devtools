@@ -78,7 +78,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'Which log settings do I need?',
         answer:
-          'MyBatis: logging.level.<mapper package>=debug. Hibernate: logging.level.org.hibernate.SQL=debug, and for the values logging.level.org.hibernate.type.descriptor.sql=trace with Hibernate 5 or logging.level.org.hibernate.orm.jdbc.bind=trace with version 6 and later. p6spy: its SingleLineFormat or MultiLineFormat; a CustomLineFormat is not read.',
+          'MyBatis: logging.level.<mapper package>=debug. Hibernate: logging.level.org.hibernate.SQL=debug, and for the values logging.level.org.hibernate.type.descriptor.sql=trace with Hibernate 5 or logging.level.org.hibernate.orm.jdbc.bind=trace with version 6 and later. p6spy: its SingleLineFormat or MultiLineFormat; a CustomLineFormat is not read. Values from p6spy stay as p6spy wrote them, such as dates with a zone or byte arrays as plain hex text.',
       },
       {
         question: 'Why is a statement marked with a warning?',
@@ -140,7 +140,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '어떤 로그 설정이 필요한가요?',
         answer:
-          'MyBatis는 logging.level.<매퍼 패키지>=debug 설정이 필요합니다. Hibernate는 logging.level.org.hibernate.SQL=debug에 더해, 값을 보려면 5는 logging.level.org.hibernate.type.descriptor.sql=trace, 6 이상은 logging.level.org.hibernate.orm.jdbc.bind=trace 설정이 필요합니다. p6spy는 SingleLineFormat이나 MultiLineFormat을 쓰세요. CustomLineFormat은 읽지 않습니다.',
+          'MyBatis는 logging.level.<매퍼 패키지>=debug 설정이 필요합니다. Hibernate는 logging.level.org.hibernate.SQL=debug에 더해, 값을 보려면 5는 logging.level.org.hibernate.type.descriptor.sql=trace, 6 이상은 logging.level.org.hibernate.orm.jdbc.bind=trace 설정이 필요합니다. p6spy는 SingleLineFormat이나 MultiLineFormat을 쓰세요. CustomLineFormat은 읽지 않습니다. p6spy의 값은 p6spy가 쓴 형태 그대로 둡니다. 예를 들어 날짜에는 시간대가 남고 byte 배열은 16진수 문자열로 남습니다.',
       },
       {
         question: '왜 경고가 붙나요?',
@@ -202,7 +202,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: 'どのログ設定が必要ですか？',
         answer:
-          'MyBatisはlogging.level.<マッパーのパッケージ>=debug。Hibernateはlogging.level.org.hibernate.SQL=debugに加え、値には5ならlogging.level.org.hibernate.type.descriptor.sql=trace、6以降ならlogging.level.org.hibernate.orm.jdbc.bind=traceを設定します。p6spyはSingleLineFormatかMultiLineFormatを使います。CustomLineFormatは読み取りません。',
+          'MyBatisはlogging.level.<マッパーのパッケージ>=debug。Hibernateはlogging.level.org.hibernate.SQL=debugに加え、値には5ならlogging.level.org.hibernate.type.descriptor.sql=trace、6以降ならlogging.level.org.hibernate.orm.jdbc.bind=traceを設定します。p6spyはSingleLineFormatかMultiLineFormatを使います。CustomLineFormatは読み取りません。p6spyの値はp6spyが書いた形のまま残します。たとえば日時にはタイムゾーンが付き、バイト配列は16進数の文字列になります。',
       },
       {
         question: '警告が付くのはなぜですか？',
@@ -264,7 +264,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '需要哪些日志设置？',
         answer:
-          'MyBatis：logging.level.<Mapper包名>=debug。Hibernate：logging.level.org.hibernate.SQL=debug，参数值还需要设置：版本5用logging.level.org.hibernate.type.descriptor.sql=trace，版本6及以上用logging.level.org.hibernate.orm.jdbc.bind=trace。p6spy：使用SingleLineFormat或MultiLineFormat，不读取CustomLineFormat。',
+          'MyBatis：logging.level.<Mapper包名>=debug。Hibernate：logging.level.org.hibernate.SQL=debug，参数值还需要设置：版本5用logging.level.org.hibernate.type.descriptor.sql=trace，版本6及以上用logging.level.org.hibernate.orm.jdbc.bind=trace。p6spy：使用SingleLineFormat或MultiLineFormat，不读取CustomLineFormat。p6spy 的值保持 p6spy 写出的形式，例如日期带时区，字节数组是纯十六进制文本。',
       },
       {
         question: '为什么会有警告？',
@@ -326,7 +326,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
       {
         question: '¿Qué ajustes de log necesito?',
         answer:
-          'MyBatis: logging.level.<paquete de los mappers>=debug. Hibernate: logging.level.org.hibernate.SQL=debug, y para los valores logging.level.org.hibernate.type.descriptor.sql=trace con Hibernate 5 o logging.level.org.hibernate.orm.jdbc.bind=trace con la versión 6 y posteriores. p6spy: su SingleLineFormat o MultiLineFormat; no se lee un CustomLineFormat.',
+          'MyBatis: logging.level.<paquete de los mappers>=debug. Hibernate: logging.level.org.hibernate.SQL=debug, y para los valores logging.level.org.hibernate.type.descriptor.sql=trace con Hibernate 5 o logging.level.org.hibernate.orm.jdbc.bind=trace con la versión 6 y posteriores. p6spy: su SingleLineFormat o MultiLineFormat; no se lee un CustomLineFormat. Los valores de p6spy quedan como p6spy los escribió; por ejemplo, fechas con zona horaria o arrays de bytes como texto hexadecimal.',
       },
       {
         question: '¿Por qué una sentencia lleva un aviso?',

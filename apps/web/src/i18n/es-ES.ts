@@ -2037,7 +2037,7 @@ export const esES = {
         'Acorta vídeos, elimina partes, recorta el encuadre, cambia el tamaño y exporta en MP4 o WebM. Se procesan en tu navegador, sin subirlos.',
     },
     sql: {
-      title: 'Formatear SQL, MyBatis e Hibernate/JPA',
+      title: 'Formatear SQL, logs de MyBatis y JPA',
       description:
         'Formatea o minifica SQL y convierte logs de MyBatis, Hibernate (JPA) y p6spy en SQL legible con sus valores.',
     },

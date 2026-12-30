@@ -1977,7 +1977,7 @@ export const koKR = {
         '동영상의 필요한 구간만 자르고 화면 크기를 바꿔 MP4나 WebM으로 저장합니다. 업로드 없이 브라우저에서 처리합니다.',
     },
     sql: {
-      title: 'SQL정렬·MyBatis·JPA',
+      title: 'SQL 정렬·MyBatis 로그',
       description:
         'SQL을 정렬하고 MyBatis, Hibernate(JPA), p6spy 로그의 ?에 값을 채워 보여 줍니다.',
     },

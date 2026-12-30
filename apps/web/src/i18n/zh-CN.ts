@@ -1862,7 +1862,7 @@ export const zhCN = {
         '截取视频片段、裁剪画面、调整尺寸，并导出为MP4或WebM。视频在浏览器中处理，不会上传。',
     },
     sql: {
-      title: 'SQL美化·MyBatis·JPA',
+      title: 'SQL格式化·MyBatis日志',
       description:
         '格式化或压缩SQL，并把MyBatis、Hibernate(JPA)和p6spy日志中的参数填回?的位置，得到可读的SQL。',
     },

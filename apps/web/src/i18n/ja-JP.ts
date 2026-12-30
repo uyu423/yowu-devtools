@@ -1980,7 +1980,7 @@ export const jaJP = {
         '動画の必要な部分だけを切り出し、画面の切り抜きやサイズ変更をしてMP4やWebMで保存します。アップロード不要でブラウザ内で処理します。',
     },
     sql: {
-      title: 'SQL整形・MyBatis・JPA',
+      title: 'SQL整形・MyBatisログ復元',
       description:
         'SQLを整形・圧縮。MyBatis、Hibernate(JPA)、p6spyのログの?に値を入れて読みやすいSQLに戻します。',
     },
