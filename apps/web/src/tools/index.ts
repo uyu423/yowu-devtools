@@ -318,11 +318,11 @@ export const tools: ToolDefinition[] = [
   {
     id: 'sql',
     title: 'SQL Formatter',
-    description: 'Format SQL and restore it from MyBatis logs',
+    description: 'Format SQL and restore it from MyBatis and JPA logs',
     path: '/sql',
     icon: Database,
     keywords: [
-      'sql', 'formatter', 'beautify', 'minify', 'mybatis', 'ibatis', 'log', 'preparing', 'parameters', 'query', 'mysql', 'mariadb', 'postgresql', 'oracle', 'plsql', 'mssql', 'sqlite',
+      'sql', 'formatter', 'beautify', 'minify', 'mybatis', 'ibatis', 'hibernate', 'jpa', 'p6spy', 'log','preparing', 'parameters', 'query', 'mysql', 'mariadb', 'postgresql', 'oracle', 'plsql', 'mssql', 'sqlite',
       '쿼리', '정렬', '마이바티스', 'クエリ', '整形', '查询', '格式化', 'consulta', 'formatear',
     ],
     width: WIDE,

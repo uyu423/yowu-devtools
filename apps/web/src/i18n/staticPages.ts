@@ -149,6 +149,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'MySQL, MariaDB, PostgreSQL, Oracle (PL/SQL), SQL Server and SQLite',
         'Keeps #{id} and ${name} of MyBatis unchanged',
         'Puts the parameters of MyBatis logs back into SQL, also for batches and several threads',
+        'Restores SQL from Hibernate (JPA) bind logs and p6spy logs',
         'Marks statements whose values cannot be read clearly',
       ],
       propertiesYaml: [
@@ -294,6 +295,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'MySQL, MariaDB, PostgreSQL, Oracle(PL/SQL), SQL Server, SQLite 지원',
         'MyBatis의 #{id}와 ${name}을 그대로 유지',
         'MyBatis 로그의 파라미터를 SQL에 채우기, 배치와 여러 스레드 지원',
+        'Hibernate(JPA) 바인딩 로그와 p6spy 로그에서 SQL 복원',
         '값을 한 가지로 읽을 수 없는 SQL 표시',
       ],
       propertiesYaml: [
@@ -439,6 +441,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'MySQL、MariaDB、PostgreSQL、Oracle（PL/SQL）、SQL Server、SQLiteに対応',
         'MyBatisの#{id}と${name}をそのまま維持',
         'MyBatisログのパラメータをSQLに復元、バッチと複数スレッドにも対応',
+        'Hibernate(JPA)のバインドログとp6spyのログからSQLを復元',
         '値を一通りに読めないSQLに印を付ける',
       ],
       propertiesYaml: [
@@ -584,6 +587,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         '支持MySQL、MariaDB、PostgreSQL、Oracle（PL/SQL）、SQL Server和SQLite',
         '保留MyBatis的#{id}和${name}',
         '把MyBatis日志中的参数填回SQL，支持批处理和多线程',
+        '从Hibernate(JPA)绑定日志和p6spy日志还原SQL',
         '标记参数值有多种读法的SQL',
       ],
       propertiesYaml: [
@@ -729,6 +733,7 @@ export const STATIC_PAGES: Record<LocaleCode, StaticPageTexts> = {
         'MySQL, MariaDB, PostgreSQL, Oracle (PL/SQL), SQL Server y SQLite',
         'Conserva #{id} y ${name} de MyBatis sin cambios',
         'Devuelve los parámetros de los logs de MyBatis al SQL, también con lotes y varios hilos',
+        'Restaura SQL desde los logs de enlace de Hibernate (JPA) y los logs de p6spy',
         'Marca las sentencias cuyos valores no se leen de una única forma',
       ],
       propertiesYaml: [

@@ -410,6 +410,10 @@ describe('sql', () => {
     expect(run({ source: mapperSql })).toEqual([
       { sql: formatted, line: 1, warnings: [] },
     ]);
+    const [hibernate, fromHibernate] = valuesOf('sql', 2);
+    expect(run({ mode: 'restore', source: hibernate })).toEqual([
+      { sql: fromHibernate, line: 1, warnings: [] },
+    ]);
   });
 
   it('answers the questions as the tool behaves', () => {
