@@ -4,6 +4,11 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.24.0 (December 2026) - SQL from Hibernate and p6spy Logs
+
+- ✨ SQL Formatter also restores SQL from logs of Hibernate (JPA) 5, 6 and later, and of p6spy in SingleLineFormat and MultiLineFormat. Values that Hibernate 5 does not log for limit and offset stay as ? (#83)
+- ✨ The help of the Time Converter shows how to convert Unix timestamps to ISO 8601 and back, in the tool and in JavaScript, Java, Kotlin and the Linux shell (#82)
+
 ## v1.23.1 (December 2026) - Share Pictures
 
 - ✨ A link to a tool, shared in a messenger or on a social network, now shows a picture with the name and icon of that tool (#46)
