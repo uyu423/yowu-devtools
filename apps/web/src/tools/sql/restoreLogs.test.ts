@@ -1,6 +1,7 @@
-// Hibernate and p6spy. The lines are copied from real logs of Hibernate 5.6,
-// 6.6 and p6spy with the console pattern of Spring Boot; statements are
-// shortened.
+// Hibernate and p6spy. The line formats and most values are from real logs of
+// Hibernate 5.6, 6.6 and p6spy with the console pattern of Spring Boot, with
+// shortened statements. Those logs have no show_sql, no batch and no
+// "extracted value" of Hibernate 6: these lines are made up.
 import { describe, expect, it } from 'vitest';
 import { processSql } from './process';
 import { isLog, restoreStatements } from './restore';
