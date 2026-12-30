@@ -7,7 +7,7 @@ Run it by hand, only when the source fonts or the slices change:
     pip install fonttools brotli
     python3 scripts/build-fonts.py <NanumSquareNeo-Variable.woff2> <PretendardVariable.woff2>
 
-The sources are in the git history: apps/web/public/fonts/ in v1.22.1.
+The sources are in the git history: apps/web/public/fonts/ in commit 20e6620.
 
 - NanumSquareNeo has all of Hangul, so Pretendard only has what is missing there:
   accented letters, kana and some symbols. Neither has Han characters.

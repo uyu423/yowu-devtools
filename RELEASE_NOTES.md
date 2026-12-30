@@ -4,6 +4,11 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.23.0 (December 2026) - Smaller First Visit
+
+- ⚡ Fonts load in slices: a page downloads only the parts it needs. In English about 35 kB instead of 1.5 MB, in Japanese about 95 kB instead of 3.5 MB (#80)
+- 🐛 Links to related topics that Google shows in place of an ad now have the label "Advertisement", and content that is wider than the ad no longer makes the page scroll sideways (#79)
+
 ## v1.22.1 (December 2026) - Undo After a Change of Theme
 
 - 🐛 Ctrl+Z or ⌘Z in an editor still works after the theme has changed, and the cursor and the scroll position stay where they were (#78)
