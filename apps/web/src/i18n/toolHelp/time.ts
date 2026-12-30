@@ -10,6 +10,13 @@ const SECONDS_SEOUL = '2023-11-15 07:13:20 GMT+9';
 const ISO_SEOUL = '2024-01-01T00:00:00+09:00';
 const ISO_UTC = '2023-12-31T15:00:00.000Z';
 const ISO_SECONDS = '1704034800';
+// Code in the answers. Words, not punctuation, follow it, so that a copy is clean
+const JS_TO_ISO = 'new Date(1700000000 * 1000).toISOString()';
+const JVM_TO_ISO = 'Instant.ofEpochSecond(1700000000).toString()';
+const SHELL_TO_ISO = 'date -u -d @1700000000 +%Y-%m-%dT%H:%M:%SZ';
+const JS_TO_EPOCH = "Date.parse('2023-11-14T22:13:20Z') / 1000";
+const KOTLIN_TO_EPOCH = 'Instant.parse("2023-11-14T22:13:20Z").epochSecond';
+const JAVA_TO_EPOCH = '.getEpochSecond()';
 
 export const timeHelp: Record<LocaleCode, ToolHelp> = {
   'en-US': {
@@ -42,6 +49,14 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
       },
     ],
     questions: [
+      {
+        question: 'How do I convert a Unix timestamp to ISO 8601?',
+        answer: `Enter it under “Epoch Timestamp” and select “seconds”: 1700000000 is 2023-11-14T22:13:20Z. In JavaScript, ${JS_TO_ISO} returns 2023-11-14T22:13:20.000Z with milliseconds. In Java and Kotlin, ${JVM_TO_ISO} returns 2023-11-14T22:13:20Z and in a Linux shell ${SHELL_TO_ISO} prints the same.`,
+      },
+      {
+        question: 'How do I convert ISO 8601 to epoch?',
+        answer: `Enter the date under “ISO 8601 Date” and select “seconds”: 2023-11-14T22:13:20Z is 1700000000. In JavaScript, use ${JS_TO_EPOCH} to get seconds. In Kotlin, use ${KOTLIN_TO_EPOCH} and in Java end the same call with ${JAVA_TO_EPOCH} instead.`,
+      },
       {
         question: 'Is my timestamp in seconds or milliseconds?',
         answer:
@@ -99,6 +114,14 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     ],
     questions: [
       {
+        question: '유닉스 타임스탬프를 ISO 8601로 어떻게 변환하나요?',
+        answer: `‘Epoch Timestamp’에 값을 입력하고 ‘초’를 선택하면 1700000000은 2023-11-14T22:13:20Z입니다. JavaScript에서는 ${JS_TO_ISO} 코드가 밀리초까지 붙은 2023-11-14T22:13:20.000Z를 반환합니다. Java와 Kotlin에서는 ${JVM_TO_ISO} 코드가 2023-11-14T22:13:20Z를 반환하고, Linux 셸에서는 ${SHELL_TO_ISO} 명령이 같은 값을 출력합니다.`,
+      },
+      {
+        question: 'ISO 8601을 epoch 값으로 어떻게 변환하나요?',
+        answer: `‘ISO 8601 날짜’에 날짜를 입력하고 ‘초’를 선택하면 2023-11-14T22:13:20Z는 1700000000입니다. JavaScript에서는 ${JS_TO_EPOCH} 코드로 초 단위 값을 구합니다. Kotlin에서는 ${KOTLIN_TO_EPOCH} 코드를 쓰고, Java에서는 끝부분을 ${JAVA_TO_EPOCH} 호출로 바꿉니다.`,
+      },
+      {
         question: '타임스탬프가 초 단위인지 밀리초 단위인지 어떻게 아나요?',
         answer:
           '자릿수를 세어 보세요. 2001년 9월부터 2286년 11월까지는 초 단위가 10자리, 밀리초 단위가 13자리입니다. 이 도구는 단위를 추측하지 않습니다. 최근 타임스탬프를 넣었는데 1970년 1월이 나오면 초 단위 값이니 ‘초’를 선택하세요.',
@@ -154,6 +177,14 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
       },
     ],
     questions: [
+      {
+        question: 'UNIXタイムスタンプをISO 8601に変換するには？',
+        answer: `「Epoch Timestamp」に値を入力して「秒」を選ぶと、1700000000は2023-11-14T22:13:20Zです。JavaScriptでは ${JS_TO_ISO} がミリ秒付きの 2023-11-14T22:13:20.000Z を返します。JavaとKotlinでは ${JVM_TO_ISO} が 2023-11-14T22:13:20Z を返し、Linuxのシェルでは ${SHELL_TO_ISO} が同じ値を出力します。`,
+      },
+      {
+        question: 'ISO 8601をエポック秒に変換するには？',
+        answer: `「ISO 8601日付」に日時を入力して「秒」を選ぶと、2023-11-14T22:13:20Zは1700000000です。JavaScriptでは ${JS_TO_EPOCH} で秒の値が得られます。Kotlinでは ${KOTLIN_TO_EPOCH} を使い、Javaでは末尾を ${JAVA_TO_EPOCH} に置き換えます。`,
+      },
       {
         question: 'タイムスタンプが秒かミリ秒かを見分けるには？',
         answer:
@@ -211,6 +242,14 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
     ],
     questions: [
       {
+        question: '如何将Unix时间戳转换为ISO 8601？',
+        answer: `在“Epoch Timestamp”中输入该值并选择“秒”，1700000000即2023-11-14T22:13:20Z。在JavaScript中，${JS_TO_ISO} 返回带毫秒的 2023-11-14T22:13:20.000Z 。在Java和Kotlin中，${JVM_TO_ISO} 返回 2023-11-14T22:13:20Z ，在Linux shell中，${SHELL_TO_ISO} 会输出相同的结果。`,
+      },
+      {
+        question: '如何将ISO 8601转换为epoch时间戳？',
+        answer: `在“ISO 8601日期”中输入日期并选择“秒”，2023-11-14T22:13:20Z即1700000000。在JavaScript中，用 ${JS_TO_EPOCH} 得到以秒为单位的值。在Kotlin中使用 ${KOTLIN_TO_EPOCH} ，在Java中则把末尾换成 ${JAVA_TO_EPOCH} 。`,
+      },
+      {
         question: '怎么判断时间戳是秒还是毫秒？',
         answer:
           '数一下位数。2001年9月到2286年11月之间的时间，以秒为单位是10位，以毫秒为单位是13位。本工具不会猜测单位：如果近期的时间戳显示为1970年1月，说明它以秒为单位，请选择“秒”。',
@@ -266,6 +305,14 @@ export const timeHelp: Record<LocaleCode, ToolHelp> = {
       },
     ],
     questions: [
+      {
+        question: '¿Cómo convierto un timestamp Unix a ISO 8601?',
+        answer: `Escríbelo en «Epoch Timestamp» y elige «segundos»: 1700000000 es 2023-11-14T22:13:20Z. En JavaScript, ${JS_TO_ISO} devuelve 2023-11-14T22:13:20.000Z con milisegundos. En Java y Kotlin, ${JVM_TO_ISO} devuelve 2023-11-14T22:13:20Z y en una shell de Linux ${SHELL_TO_ISO} muestra lo mismo.`,
+      },
+      {
+        question: '¿Cómo convierto ISO 8601 a epoch?',
+        answer: `Escribe la fecha en «Fecha ISO 8601» y elige «segundos»: 2023-11-14T22:13:20Z es 1700000000. En JavaScript, usa ${JS_TO_EPOCH} para obtener los segundos. En Kotlin, usa ${KOTLIN_TO_EPOCH} y en Java termina la misma llamada con ${JAVA_TO_EPOCH} en su lugar.`,
+      },
       {
         question: '¿Mi timestamp está en segundos o en milisegundos?',
         answer:
