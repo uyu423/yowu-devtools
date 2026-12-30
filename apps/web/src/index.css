@@ -11,6 +11,10 @@
    as hover:, as it did in Tailwind 3 */
 @custom-variant dark (&:is(.dark, .dark *));
 
+/* The ad block has something of Google's to show: an ad, or the links to related
+   topics that fill a slot without one. Not "unfilled" */
+@custom-variant ad-shown (&:has([data-ad-status='filled'], [data-ad-status='unfill-optimized']));
+
 /* Colour tokens. docs/design/DESIGN_SYSTEM.md explains them and has the same
    values; designTokens.test.ts compares both. "static" keeps the ones that no
    class uses, for var() and inline styles. */

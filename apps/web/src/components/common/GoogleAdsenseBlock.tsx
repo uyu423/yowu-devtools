@@ -15,8 +15,9 @@ const RESERVED_HEIGHT = 'min-h-80 @lg:min-h-50';
  * stands. Its padding keeps 48px to controls above, below and, from `lg` on,
  * beside it, so it needs no margin and no wrapper.
  *
- * Label and frame appear only with an ad. The space stays in any case, so that
- * nothing moves when no ad comes or when the ad script is blocked.
+ * Label and frame appear only when Google shows something (`ad-shown` in
+ * index.css). The space stays in any case, so that nothing moves when no ad
+ * comes or when the ad script is blocked.
  */
 export function GoogleAdsenseBlock() {
   const { t } = useI18n();
@@ -36,8 +37,7 @@ export function GoogleAdsenseBlock() {
         <p
           className={cn(
             'mb-1 text-center text-xs text-muted',
-            isReal &&
-              'invisible group-has-[[data-ad-status=filled]]/ad:visible'
+            isReal && 'invisible group-ad-shown/ad:visible'
           )}
         >
           {t('ads.label')}
@@ -46,11 +46,13 @@ export function GoogleAdsenseBlock() {
           className={cn(
             'rounded-lg border p-2',
             isReal
-              ? 'border-transparent has-[[data-ad-status=filled]]:border-line has-[[data-ad-status=filled]]:bg-surface'
+              ? 'border-transparent group-ad-shown/ad:border-line group-ad-shown/ad:bg-surface'
               : 'border-dashed border-line bg-surface-muted'
           )}
         >
-          <div className={RESERVED_HEIGHT}>
+          {/* Google does not resize what it has put here when the window gets
+              narrower: scroll it here, so that the page does not */}
+          <div className={cn(RESERVED_HEIGHT, 'overflow-x-auto')}>
             {isReal && (
               <ins
                 className="adsbygoogle block"
