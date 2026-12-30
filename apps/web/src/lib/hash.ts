@@ -2,6 +2,7 @@ import { hmac } from '@noble/hashes/hmac.js';
 import { md5, sha1 } from '@noble/hashes/legacy.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { bytesToBase64 } from './base64';
 
 const HASHES = {
   MD5: md5,
@@ -79,7 +80,7 @@ export function encodeDigest(
   encoding: DigestEncoding
 ): string {
   if (encoding === 'hex') return bytesToHex(digest);
-  const base64 = btoa(String.fromCharCode(...digest));
+  const base64 = bytesToBase64(digest);
   return encoding === 'base64'
     ? base64
     : base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');

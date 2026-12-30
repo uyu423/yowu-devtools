@@ -14,6 +14,7 @@ import type {
   CurlWarning,
   BodyKind,
 } from './types';
+import { bytesToBase64 } from '../base64';
 import { isSecretName } from '../secrets';
 import {
   extractCurlCommand,
@@ -245,11 +246,6 @@ function findHeader(
   name: string
 ): CurlHeader | undefined {
   return headers.find((header) => header.key.toLowerCase() === name);
-}
-
-function encodeBase64(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
 }
 
 /** Adds data to the query of a URL, in front of the fragment (-G) */
@@ -563,7 +559,7 @@ export function parseCurl(input: string): CurlParseResult {
           addHeader(
             optionHeaders,
             'Authorization',
-            `Basic ${encodeBase64(value)}`
+            `Basic ${bytesToBase64(new TextEncoder().encode(value))}`
           );
         }
         break;

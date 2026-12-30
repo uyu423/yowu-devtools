@@ -1,3 +1,4 @@
+import { base64ToBytes } from '@/lib/base64';
 import { encodeDigest } from '@/lib/hash';
 import type { KeyEncoding } from './state';
 
@@ -24,7 +25,7 @@ export function decodeKey(key: string, encoding: KeyEncoding): DecodedKey {
   }
   if (encoding === 'base64') {
     try {
-      return { bytes: Uint8Array.from(atob(key), (char) => char.charCodeAt(0)) };
+      return { bytes: base64ToBytes(key) };
     } catch {
       return { error: 'invalidBase64Key' };
     }
