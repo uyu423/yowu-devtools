@@ -380,7 +380,7 @@ export const enUS = {
     imageStudio: 'Crop, resize, convert images',
     videoStudio: 'Trim, crop, convert videos',
     apiBurstTest: 'Measure an API under load',
-    sql: 'Format SQL and MyBatis logs',
+    sql: 'Format SQL, restore MyBatis/JPA logs',
     propertiesYaml: 'Convert Spring Boot config',
   },
   homepage: {
@@ -1588,7 +1588,7 @@ export const enUS = {
     },
     sql: {
       description:
-        'Format or minify SQL, keep MyBatis placeholders as they are, and put the parameters of a MyBatis log back into its statements.',
+        'Format or minify SQL, keep MyBatis placeholders as they are, and put the parameters of MyBatis, Hibernate (JPA) and p6spy logs into their statements.',
       restore: 'Restore from log',
       dialect: 'Database',
       dialectTooltip: 'Quotes, comments and operators depend on the database.',
@@ -1599,13 +1599,13 @@ export const enUS = {
       lower: 'lowercase',
       preserve: 'Keep as is',
       sqlInput: 'SQL input',
-      logInput: 'MyBatis log or SQL with ?',
+      logInput: 'SQL log or SQL with ?',
       parametersInput: 'Separate parameters',
       parametersTooltip:
-        'Only for a statement without a Parameters line. Write value(Type), and null without a type.',
+        'For values that are not in the log field. MyBatis: value(Type), and null without a type. Hibernate: the “binding parameter” lines.',
       sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
       logPlaceholder:
-        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)\n\norg.hibernate.SQL : SELECT * FROM users WHERE id = ?\nbinding parameter (1:BIGINT) <- [1]',
       parametersPlaceholder: '1(Long), kim(String), null',
       notForQueries:
         'The result is for reading and debugging. It is not a safe way to build queries: in your program, keep using parameters.',
@@ -1622,7 +1622,7 @@ export const enUS = {
           'The formatter does not know the syntax here. Check the brackets and the selected database.',
         notPreserved:
           'Formatting could change the meaning of the SQL here, so there is no result. Leave this part out and format the rest.',
-        isLog: 'This is a MyBatis log, not plain SQL.',
+        isLog: 'This is a SQL log, not plain SQL.',
       },
       issue: {
         countMismatch:
@@ -1630,9 +1630,10 @@ export const enUS = {
         commentHidesRest:
           'The log has the SQL in one line, so a -- comment hides the rest of it. Remove the comment and try again.',
         missingParameters: 'Parameters without a value: {expected}.',
-        missingStatement: 'The Preparing line for these values is missing.',
+        missingStatement: 'The statement for these values is missing: the MyBatis Preparing line, or the org.hibernate.SQL line.',
+        missingBindings: 'Parameters without a value: {expected}. Switch on logging.level.org.hibernate.orm.jdbc.bind=trace (Hibernate 5: logging.level.org.hibernate.type.descriptor.sql=trace).',
         unreadableValues:
-          'The values cannot be read. They must look like value(Type), or null.',
+          'The values cannot be read. For MyBatis they must look like value(Type), or null.',
         ambiguousValues:
           'The values can be read in more than one way, because a value may contain a comma or a type itself. Check each value.',
         unclearPair:
@@ -1640,6 +1641,8 @@ export const enUS = {
         notInLog:
           'The log has only a reference to an object of type {type}, not its content.',
         notFormatted: 'Could not be formatted and is shown as it was.',
+        enumName: '{type}: the log has the name of an enum, not the number that is stored. Replace the name with the number.',
+        noFraction: 'The log has this date without fractions of a second.',
       },
     },
     propertiesYaml: {
@@ -2034,9 +2037,9 @@ export const enUS = {
         'Trim videos, remove parts, crop, resize and export them as MP4 or WebM. Videos are processed in your browser and never uploaded.',
     },
     sql: {
-      title: 'SQL Formatter & MyBatis Log to SQL',
+      title: 'SQL Formatter, MyBatis & Hibernate/JPA',
       description:
-        'Format or minify SQL for MySQL, PostgreSQL, Oracle, SQL Server and SQLite. Turn MyBatis Preparing and Parameters log lines into readable SQL.',
+        'Format or minify SQL for MySQL, PostgreSQL, Oracle and more. Turn MyBatis, Hibernate (JPA) and p6spy log lines into SQL with their values.',
     },
     propertiesYaml: {
       title: 'Properties to YAML & YAML to Properties',
