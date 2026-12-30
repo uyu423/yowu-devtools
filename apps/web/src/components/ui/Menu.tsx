@@ -29,7 +29,6 @@ interface MenuProps {
   hasText?: boolean;
   disabled?: boolean;
   size?: ControlSize;
-  className?: string;
 }
 
 /** Two or more secondary actions behind one button */
@@ -40,7 +39,6 @@ export function Menu({
   hasText = false,
   disabled,
   size,
-  className,
 }: MenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -93,7 +91,7 @@ export function Menu({
   } as const;
 
   return (
-    <div ref={rootRef} className={cn('relative inline-flex', className)}>
+    <div ref={rootRef} className="relative inline-flex">
       {hasText ? (
         <Button {...trigger}>
           {label}

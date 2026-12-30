@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { useI18n } from '@/hooks/useI18nHooks';
 import { EditorPanel } from './EditorPanel';
@@ -22,8 +21,6 @@ interface ResultPanelProps {
   download?: { fileName: string; mimeType?: string };
   /** Shows and announces that a new result is on its way. Set for tools that work in the background. */
   isProcessing?: boolean;
-  /** More buttons of size `sm` before copy and download */
-  actions?: ReactNode;
 }
 
 /** Read-only `EditorPanel` with copy and download in its header */
@@ -39,7 +36,6 @@ export function ResultPanel({
   disabled = false,
   download,
   isProcessing,
-  actions,
 }: ResultPanelProps) {
   const { t } = useI18n();
 
@@ -59,7 +55,6 @@ export function ResultPanel({
               {isProcessing && t('common.processing')}
             </span>
           )}
-          {actions}
           {download && (
             <FileDownload
               content={value}

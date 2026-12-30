@@ -21,8 +21,6 @@ interface RadioGroupProps<T extends string = string> {
   onChange: (value: T) => void;
   options: readonly RadioOption<T>[];
   disabled?: boolean;
-  /** For layout only */
-  className?: string;
   orientation?: 'horizontal' | 'vertical';
 }
 
@@ -34,7 +32,6 @@ export function RadioGroup<T extends string = string>({
   onChange,
   options,
   disabled = false,
-  className,
   orientation = 'horizontal',
 }: RadioGroupProps<T>) {
   const id = useId();
@@ -47,7 +44,7 @@ export function RadioGroup<T extends string = string>({
     <div
       role="radiogroup"
       aria-labelledby={`${id}-label`}
-      className={cn('flex flex-col gap-1', className)}
+      className="flex flex-col gap-1"
       onKeyDown={(event) => {
         const isRadio =
           (event.target as HTMLElement).getAttribute('role') === 'radio';

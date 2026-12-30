@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils';
 interface ExtensionStatusProps {
   status: ExtensionStatusType;
   onRetry?: () => void;
-  className?: string;
 }
 
 const STATES: Record<
@@ -39,14 +38,13 @@ const STATES: Record<
 export function ExtensionStatus({
   status,
   onRetry,
-  className,
 }: ExtensionStatusProps) {
   const { t } = useI18n();
 
   if (status !== 'not-installed') {
     const { icon: Icon, key, tone } = STATES[status];
     return (
-      <div className={cn('flex items-center', className)}>
+      <div className="flex items-center">
         <Tooltip
           content={t(`tool.apiTester.extensionTooltip${key}`)}
           position="bottom"
@@ -67,7 +65,7 @@ export function ExtensionStatus({
   }
 
   return (
-    <div className={cn('flex items-center gap-1', className)}>
+    <div className="flex items-center gap-1">
       <Tooltip
         content={t('tool.apiTester.extensionTooltipNotConnected')}
         position="bottom"

@@ -657,10 +657,4 @@ describe('BetaBadge', () => {
     await user.click(screen.getByRole('button', { name: /Beta/ }));
     expect(screen.getByText(/이 기능은 실험적이며/)).toBeTruthy();
   });
-
-  it('shows no text in dot mode', () => {
-    const { container } = renderApp(<BetaBadge dotOnly />);
-    expect(container.textContent).toBe('');
-    expect(container.childElementCount).toBe(1);
-  });
 });

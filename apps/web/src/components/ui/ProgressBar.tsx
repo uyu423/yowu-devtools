@@ -1,19 +1,17 @@
 import { useId } from 'react';
-import { cn } from '@/lib/utils';
 
 interface ProgressBarProps {
   label: string;
   /** Share that is done, from 0 to 100 */
   value: number;
-  className?: string;
 }
 
 /** For work whose share is known. Otherwise use `Spinner`. */
-export function ProgressBar({ label, value, className }: ProgressBarProps) {
+export function ProgressBar({ label, value }: ProgressBarProps) {
   const id = useId();
   const percent = Math.round(Math.min(100, Math.max(0, value)));
   return (
-    <div className={cn('space-y-1 text-sm', className)}>
+    <div className="space-y-1 text-sm">
       <div className="flex justify-between gap-2">
         <span id={id} className="text-foreground">
           {label}
