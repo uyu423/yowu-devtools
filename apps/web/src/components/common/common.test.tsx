@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { StrictMode, useState } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { Toaster, toast } from 'sonner';
@@ -446,18 +448,35 @@ describe('GoogleAdsenseBlock', () => {
     expect(text.nextElementSibling!.contains(document.querySelector('.min-h-80'))).toBe(true);
   });
 
-  it('shows label and frame only with an ad and keeps the space', () => {
+  // jsdom has no Tailwind: take the selector of the variant from the stylesheet
+  const adShown = readFileSync(
+    join(import.meta.dirname, '../../index.css'),
+    'utf8'
+  ).match(/@custom-variant ad-shown \(&(.+)\);/)![1];
+
+  it.each([
+    ['filled', true],
+    ['unfill-optimized', true],
+    ['unfilled', false],
+    [undefined, false],
+  ])('with the ad status %s, shows label and frame: %s', (status, isShown) => {
     visit('tools.yowu.dev');
     requests([]);
     const { container } = renderApp(<GoogleAdsenseBlock />);
     const label = screen.getByText('Advertisement');
+    const frame = reserved(container).parentElement!;
+    if (status) {
+      container.querySelector('ins')!.setAttribute('data-ad-status', status);
+    }
+
+    expect(label.parentElement!.classList).toContain('group/ad');
+    expect(label.parentElement!.matches(adShown)).toBe(isShown);
+    // Hidden unless the variant applies
     expect(label.classList).toContain('invisible');
-    expect(label.classList).toContain(
-      'group-has-[[data-ad-status=filled]]/ad:visible'
-    );
-    expect(reserved(container).parentElement!.classList).toContain(
-      'border-transparent'
-    );
+    expect(label.classList).toContain('group-ad-shown/ad:visible');
+    expect(frame.classList).toContain('border-transparent');
+    expect(frame.classList).toContain('group-ad-shown/ad:border-line');
+    expect(frame.classList).toContain('group-ad-shown/ad:bg-surface');
   });
 
   it('keeps the page working when the request fails', () => {
