@@ -20,7 +20,7 @@ export const P6_SINGLE =
   /\|\d+\|([a-z]+)\|connection ?-?\d+\|(?:url [^|]*\|)?/;
 /** Header of p6spy's MultiLineFormat */
 export const P6_MULTI =
-  /#[^|]*\| took \d+ms \| ([a-z]+) \| connection ?-?\d+\| ?url .*$/;
+  /#[^|#]*\| took \d+ms \| ([a-z]+) \| connection ?-?\d+\| ?url .*$/;
 /** A logger of Hibernate with the separator before its message */
 const HIBERNATE_LOGGER =
   /(?:org\.hibernate|o\.h(?:ibernate)?)\.[\w.$]+\s*(?:--?|[:\]])(?:\s|$)/;
