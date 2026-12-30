@@ -479,6 +479,15 @@ describe('GoogleAdsenseBlock', () => {
     expect(frame.classList).toContain('group-ad-shown/ad:bg-surface');
   });
 
+  // jsdom has no layout: the scrolling itself needs a look in the browser
+  it('scrolls a too wide ad inside the block', () => {
+    visit('tools.yowu.dev');
+    requests([]);
+    const { container } = renderApp(<GoogleAdsenseBlock />);
+    const box = container.querySelector('ins')!.parentElement!;
+    expect(box.classList).toContain('overflow-x-auto');
+  });
+
   it('keeps the page working when the request fails', () => {
     visit('tools.yowu.dev');
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

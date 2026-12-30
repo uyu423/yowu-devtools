@@ -50,7 +50,9 @@ export function GoogleAdsenseBlock() {
               : 'border-dashed border-line bg-surface-muted'
           )}
         >
-          <div className={RESERVED_HEIGHT}>
+          {/* Google does not resize what it has put here when the window gets
+              narrower: scroll it here, so that the page does not */}
+          <div className={cn(RESERVED_HEIGHT, 'overflow-x-auto')}>
             {isReal && (
               <ins
                 className="adsbygoogle block"
