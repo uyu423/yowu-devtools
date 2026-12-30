@@ -4,6 +4,10 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.23.1 (December 2026) - Share Pictures
+
+- ✨ A link to a tool, shared in a messenger or on a social network, now shows a picture with the name and icon of that tool (#46)
+
 ## v1.23.0 (December 2026) - Smaller First Visit
 
 - ⚡ Fonts load in slices: a page downloads only the parts it needs. In English about 35 kB instead of 1.5 MB, in Japanese about 95 kB instead of 3.5 MB (#80)
