@@ -57,6 +57,14 @@ interface EditorPanelProps {
   heightStorageKey?: string;
 }
 
+const EMPTY_HIGHLIGHTS: HighlightRange[] = [];
+
+const basicSetup = {
+  lineNumbers: true,
+  foldGutter: true,
+  highlightActiveLine: false,
+};
+
 const createHighlightExtension = (highlights: HighlightRange[]) =>
   EditorView.decorations.of(
     Decoration.set(
@@ -82,7 +90,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   status = 'default',
   actions,
   file,
-  highlights = [],
+  highlights = EMPTY_HIGHLIGHTS,
   resizable = false,
   minHeight = 100,
   maxHeight = 800,
@@ -134,16 +142,26 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     return [createHighlightExtension(highlights)];
   }, [highlights]);
 
-  const attributes: Record<string, string> = {};
-  if (label) attributes['aria-label'] = label;
-  if (status === 'error') attributes['aria-invalid'] = 'true';
-  if (readOnly) {
-    // The keyboard can reach and scroll it
-    attributes.tabindex = '0';
-    attributes['aria-readonly'] = 'true';
-  } else {
-    attributes['aria-description'] = t('common.editorTabHint');
-  }
+  const editorTabHint = t('common.editorTabHint');
+  // A new array would configure the editor again on every render
+  const extensions = React.useMemo(() => {
+    const attributes: Record<string, string> = {};
+    if (label) attributes['aria-label'] = label;
+    if (status === 'error') attributes['aria-invalid'] = 'true';
+    if (readOnly) {
+      // The keyboard can reach and scroll it
+      attributes.tabindex = '0';
+      attributes['aria-readonly'] = 'true';
+    } else {
+      attributes['aria-description'] = editorTabHint;
+    }
+    return [
+      modEnterKeymap,
+      EditorView.lineWrapping,
+      EditorView.contentAttributes.of(attributes),
+      ...highlightExtension,
+    ];
+  }, [label, status, readOnly, editorTabHint, highlightExtension]);
 
   // Calculate editor height based on container - only when className includes h-full or specific height
   React.useEffect(() => {
@@ -258,7 +276,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       )}
       <div ref={editorContainerRef} className="flex-1 min-h-0 overflow-hidden">
         <CodeMirror
-          key={`editor-${isDark ? 'dark' : 'light'}`}
           value={value}
           height={editorHeight}
           className={cn(
@@ -270,18 +287,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           onChange={(next) => onChange?.(next)}
           editable={!readOnly}
           placeholder={placeholder}
-          extensions={[
-            modEnterKeymap,
-            EditorView.lineWrapping,
-            EditorView.contentAttributes.of(attributes),
-            ...highlightExtension,
-          ]}
+          extensions={extensions}
           theme={isDark ? oneDark : undefined}
-          basicSetup={{
-            lineNumbers: true,
-            foldGutter: true,
-            highlightActiveLine: false,
-          }}
+          basicSetup={basicSetup}
         />
       </div>
       
