@@ -86,8 +86,9 @@ Tests or the build fail if a step marked with * is missing.
 4. * In every locale file: `tool.<key>`, `toolSummary.<key>` and `meta.<key>`.
 5. * An entry in `TOOL_PAGES` in `apps/web/site-files.ts`, in the same order, and its features in `src/i18n/staticPages.ts`.
 6. * An entry in `src/tools/adPlacement.test.tsx`.
-7. Optional help in `src/i18n/toolHelp/`, one file with all languages, listed in its `index.ts`.
-8. Tests with 90% coverage for the tool alone, then `pnpm build`, and commit the changed `page-dates.json`.
+7. * A share picture, also drawn again for another name or icon: `pnpm --filter @yowu-devtools/web exec node scripts/build-share-images.mjs [chromium]`, then look at it in `apps/web/public/share/`.
+8. Optional help in `src/i18n/toolHelp/`, one file with all languages, listed in its `index.ts`.
+9. Tests with 90% coverage for the tool alone, then `pnpm build`, and commit the changed `page-dates.json`.
 
 `src/lib/homeContent.ts` is the only source for the content of the home page, for both `HomePage.tsx` and `site-files.ts`. `usePageSeo.test.tsx` requires the same lines in both.
 
