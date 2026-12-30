@@ -80,7 +80,7 @@ Monorepo with **pnpm + Turborepo**. **Run all commands from the repo root.**
 
 Tests or the build fail if a step marked with * is missing.
 
-1. `src/tools/<toolId>/index.tsx` exports `{ defaultState, Component }`. Keep the state with `useToolState`, and decide what a share link and the browser may keep (section 9).
+1. `src/tools/<toolId>/index.tsx` exports `{ defaultState, Component }`. Keep the state with `useToolState`, and decide what a share link and the browser may keep (section 9). A tool that needs more than a short `index.tsx` keeps the page in `<Name>Tool.tsx`, types, defaults and filters in `state.ts`, its parts in `components/` and calculations in files without React.
 2. * Metadata in `src/tools/index.ts`, with `keywords` in all 5 languages (the languages are not tested).
 3. * Its id in one group in `src/tools/categories.ts`: home page, sidebar, command palette and static HTML use it. The build reads this file, so it imports neither icons nor tools.
 4. * In every locale file: `tool.<key>`, `toolSummary.<key>` and `meta.<key>`.
@@ -98,6 +98,7 @@ Tests or the build fail if a step marked with * is missing.
 - No string literals for users in components and tools: use `t('namespace.key')` with texts from `src/i18n`.
 - Add new keys to **all** locale files: `en-US` (default), `ko-KR`, `ja-JP`, `zh-CN`, `es-ES`.
 - Keys are stable and semantic, not sentences. Share a key when the meaning is the same.
+- `locales.test.ts` fails for a key that nothing reads. Add a key whose name is built at run time to `BUILT_AT_RUN_TIME` there.
 
 ---
 
