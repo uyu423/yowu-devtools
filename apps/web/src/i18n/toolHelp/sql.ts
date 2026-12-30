@@ -11,6 +11,16 @@ SET
   memo = NULL
 WHERE
   id = 7`;
+const HIBERNATE_LOG = `DEBUG [exec-1] org.hibernate.SQL : select id from users where name = ? and active = ?
+TRACE [exec-1] org.hibernate.orm.jdbc.bind : binding parameter (1:VARCHAR) <- [O'Neil]
+TRACE [exec-1] org.hibernate.orm.jdbc.bind : binding parameter (2:BOOLEAN) <- [true]`;
+const HIBERNATE_RESTORED = `SELECT
+  id
+FROM
+  users
+WHERE
+  name = 'O''Neil'
+  AND active = TRUE`;
 const MAPPER_SQL =
   'select id, name from users where id = #{id,jdbcType=BIGINT} order by ${sort}';
 const FORMATTED = `SELECT
@@ -26,7 +36,7 @@ ORDER BY
 export const sqlHelp: Record<LocaleCode, ToolHelp> = {
   'en-US': {
     about:
-      'Formats or minifies SQL for MySQL, MariaDB, PostgreSQL, Oracle, SQL Server and SQLite. It can also read a MyBatis log and put the logged parameters back into each statement.',
+      'Formats or minifies SQL for MySQL, MariaDB, PostgreSQL, Oracle, SQL Server and SQLite. It can also read logs of MyBatis, Hibernate (JPA) and p6spy and put the logged values back into each statement.',
     steps: [
       'Choose “Format”, “Minify” or “Restore from log”, and select your “Database”.',
       'Paste your SQL or log, or open a file of up to 1 MB. A log may have any prefix and several statements.',
@@ -38,7 +48,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         title: 'Restore a statement from a MyBatis log',
         text: 'Text is quoted, and the quote in the name is doubled. Numbers have no quotes, and null becomes NULL.',
         values: [
-          ['MyBatis log or SQL with ?', LOG],
+          ['SQL log or SQL with ?', LOG],
           ['Result', RESTORED],
         ],
       },
@@ -50,12 +60,25 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           ['Result', FORMATTED],
         ],
       },
+      {
+        title: 'Restore a statement from a Hibernate log',
+        text: 'The JDBC type in the log decides the quotes.',
+        values: [
+          ['SQL log or SQL with ?', HIBERNATE_LOG],
+          ['Result', HIBERNATE_RESTORED],
+        ],
+      },
     ],
     questions: [
       {
         question: 'Can I use the result in my program?',
         answer:
           'No. It is for reading and debugging. The values are written by simple rules for each Java type, which is not a safe way to build queries. Keep using #{ } or bind parameters in your code.',
+      },
+      {
+        question: 'Which log settings do I need?',
+        answer:
+          'MyBatis: logging.level.<mapper package>=debug. Hibernate: logging.level.org.hibernate.SQL=debug, and for the values logging.level.org.hibernate.type.descriptor.sql=trace with Hibernate 5 or logging.level.org.hibernate.orm.jdbc.bind=trace with version 6 and later. p6spy: its SingleLineFormat or MultiLineFormat; a CustomLineFormat is not read. Values from p6spy stay as p6spy wrote them, such as dates with a zone or byte arrays as plain hex text.',
       },
       {
         question: 'Why is a statement marked with a warning?',
@@ -75,7 +98,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
   },
   'ko-KR': {
     about:
-      'MySQL, MariaDB, PostgreSQL, Oracle, SQL Server, SQLite의 SQL을 정렬하거나 줄입니다. MyBatis 로그를 붙여넣으면 로그에 찍힌 파라미터를 각 SQL의 ? 자리에 채웁니다.',
+      'MySQL, MariaDB, PostgreSQL, Oracle, SQL Server, SQLite의 SQL을 정렬하거나 줄입니다. MyBatis, Hibernate(JPA), p6spy 로그를 붙여넣으면 로그에 찍힌 값을 각 SQL에 채웁니다.',
     steps: [
       '‘포맷’, ‘압축’, ‘로그에서 복원’ 중 하나를 고르고 ‘데이터베이스’를 선택합니다.',
       'SQL이나 로그를 붙여넣거나 1MB 이하의 파일을 엽니다. 로그 앞에 시간이나 스레드 이름이 붙어 있어도 되고 SQL이 여러 개여도 됩니다.',
@@ -87,7 +110,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         title: 'MyBatis 로그에서 SQL 복원',
         text: '문자열은 따옴표로 감싸고 이름 안의 작은따옴표는 두 번 씁니다. 숫자에는 따옴표를 붙이지 않고 null은 NULL로 씁니다.',
         values: [
-          ['MyBatis 로그 또는 ?가 있는 SQL', LOG],
+          ['SQL 로그 또는 ?가 있는 SQL', LOG],
           ['결과', RESTORED],
         ],
       },
@@ -99,12 +122,25 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           ['결과', FORMATTED],
         ],
       },
+      {
+        title: 'Hibernate 로그에서 SQL 복원',
+        text: '따옴표를 붙일지는 로그의 JDBC 타입으로 정합니다.',
+        values: [
+          ['SQL 로그 또는 ?가 있는 SQL', HIBERNATE_LOG],
+          ['결과', HIBERNATE_RESTORED],
+        ],
+      },
     ],
     questions: [
       {
         question: '결과를 프로그램에 넣어 써도 되나요?',
         answer:
           '안 됩니다. 결과는 읽기와 디버깅에만 쓰세요. Java 타입에 따라 간단한 규칙으로 값을 적은 것이라 쿼리를 안전하게 만드는 방법이 아닙니다. 코드에서는 계속 #{ }나 바인딩 파라미터를 쓰세요.',
+      },
+      {
+        question: '어떤 로그 설정이 필요한가요?',
+        answer:
+          'MyBatis는 logging.level.<매퍼 패키지>=debug 설정이 필요합니다. Hibernate는 logging.level.org.hibernate.SQL=debug에 더해, 값을 보려면 5는 logging.level.org.hibernate.type.descriptor.sql=trace, 6 이상은 logging.level.org.hibernate.orm.jdbc.bind=trace 설정이 필요합니다. p6spy는 SingleLineFormat이나 MultiLineFormat을 쓰세요. CustomLineFormat은 읽지 않습니다. p6spy의 값은 p6spy가 쓴 형태 그대로 둡니다. 예를 들어 날짜에는 시간대가 남고 byte 배열은 16진수 문자열로 남습니다.',
       },
       {
         question: '왜 경고가 붙나요?',
@@ -124,7 +160,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
   },
   'ja-JP': {
     about:
-      'MySQL、MariaDB、PostgreSQL、Oracle、SQL Server、SQLiteのSQLを整形または圧縮します。MyBatisのログを貼り付けると、記録されたパラメータを各SQLの?に戻します。',
+      'MySQL、MariaDB、PostgreSQL、Oracle、SQL Server、SQLiteのSQLを整形または圧縮します。MyBatis、Hibernate(JPA)、p6spyのログを貼り付けると、記録された値を各SQLに戻します。',
     steps: [
       '「フォーマット」「圧縮」「ログから復元」のいずれかと「データベース」を選びます。',
       'SQLかログを貼り付けるか、1MBまでのファイルを開きます。ログの行頭に時刻などがあっても、SQLが複数あっても構いません。',
@@ -136,7 +172,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         title: 'MyBatisログからSQLを復元する',
         text: '文字列は引用符で囲み、名前の中の引用符は2つにします。数値には引用符を付けず、nullはNULLになります。',
         values: [
-          ['MyBatisログ、または?を含むSQL', LOG],
+          ['SQLログ、または?を含むSQL', LOG],
           ['結果', RESTORED],
         ],
       },
@@ -148,12 +184,25 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           ['結果', FORMATTED],
         ],
       },
+      {
+        title: 'HibernateログからSQLを復元する',
+        text: '引用符を付けるかはログのJDBC型で決まります。',
+        values: [
+          ['SQLログ、または?を含むSQL', HIBERNATE_LOG],
+          ['結果', HIBERNATE_RESTORED],
+        ],
+      },
     ],
     questions: [
       {
         question: '結果をプログラムで使えますか？',
         answer:
           'いいえ。確認とデバッグ用です。Javaの型ごとの簡単な規則で値を書いているだけで、クエリを安全に組み立てる方法ではありません。コードでは#{ }やバインドパラメータを使い続けてください。',
+      },
+      {
+        question: 'どのログ設定が必要ですか？',
+        answer:
+          'MyBatisはlogging.level.<マッパーのパッケージ>=debug。Hibernateはlogging.level.org.hibernate.SQL=debugに加え、値には5ならlogging.level.org.hibernate.type.descriptor.sql=trace、6以降ならlogging.level.org.hibernate.orm.jdbc.bind=traceを設定します。p6spyはSingleLineFormatかMultiLineFormatを使います。CustomLineFormatは読み取りません。p6spyの値はp6spyが書いた形のまま残します。たとえば日時にはタイムゾーンが付き、バイト配列は16進数の文字列になります。',
       },
       {
         question: '警告が付くのはなぜですか？',
@@ -173,7 +222,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
   },
   'zh-CN': {
     about:
-      '格式化或压缩MySQL、MariaDB、PostgreSQL、Oracle、SQL Server和SQLite的SQL。粘贴MyBatis日志后，还能把日志中的参数填回每条SQL的?处。',
+      '格式化或压缩MySQL、MariaDB、PostgreSQL、Oracle、SQL Server和SQLite的SQL。粘贴MyBatis、Hibernate(JPA)或p6spy日志后，还能把记录的参数值填回每条SQL。',
     steps: [
       '选择“格式化”、“压缩”或“从日志还原”，并选择“数据库”。',
       '粘贴SQL或日志，或打开不超过1MB的文件。日志行可以带任意前缀，也可以包含多条SQL。',
@@ -185,7 +234,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         title: '从MyBatis日志还原SQL',
         text: '文本加引号，名字中的单引号写两次。数字不加引号，null写成NULL。',
         values: [
-          ['MyBatis日志或带?的SQL', LOG],
+          ['SQL日志或带?的SQL', LOG],
           ['结果', RESTORED],
         ],
       },
@@ -197,12 +246,25 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           ['结果', FORMATTED],
         ],
       },
+      {
+        title: '从Hibernate日志还原SQL',
+        text: '是否加引号由日志中的JDBC类型决定。',
+        values: [
+          ['SQL日志或带?的SQL', HIBERNATE_LOG],
+          ['结果', HIBERNATE_RESTORED],
+        ],
+      },
     ],
     questions: [
       {
         question: '可以在程序中使用结果吗？',
         answer:
           '不可以。结果仅供阅读和调试。值是按Java类型的简单规则写入的，不是构造查询的安全方式。代码中请继续使用#{ }或绑定参数。',
+      },
+      {
+        question: '需要哪些日志设置？',
+        answer:
+          'MyBatis：logging.level.<Mapper包名>=debug。Hibernate：logging.level.org.hibernate.SQL=debug，参数值还需要设置：版本5用logging.level.org.hibernate.type.descriptor.sql=trace，版本6及以上用logging.level.org.hibernate.orm.jdbc.bind=trace。p6spy：使用SingleLineFormat或MultiLineFormat，不读取CustomLineFormat。p6spy 的值保持 p6spy 写出的形式，例如日期带时区，字节数组是纯十六进制文本。',
       },
       {
         question: '为什么会有警告？',
@@ -222,7 +284,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
   },
   'es-ES': {
     about:
-      'Formatea o minifica SQL de MySQL, MariaDB, PostgreSQL, Oracle, SQL Server y SQLite. También lee un log de MyBatis y devuelve los parámetros registrados a cada sentencia.',
+      'Formatea o minifica SQL de MySQL, MariaDB, PostgreSQL, Oracle, SQL Server y SQLite. También lee logs de MyBatis, Hibernate (JPA) y p6spy y devuelve los valores registrados a cada sentencia.',
     steps: [
       'Elige «Formatear», «Minificar» o «Restaurar desde el log», y selecciona tu «Base de datos».',
       'Pega tu SQL o tu log, o abre un archivo de hasta 1 MB. El log puede tener cualquier prefijo y varias sentencias.',
@@ -234,7 +296,7 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         title: 'Restaurar una sentencia desde un log de MyBatis',
         text: 'El texto va entre comillas y la comilla del nombre se duplica. Los números no llevan comillas y null pasa a NULL.',
         values: [
-          ['Log de MyBatis o SQL con ?', LOG],
+          ['Log SQL o SQL con ?', LOG],
           ['Resultado', RESTORED],
         ],
       },
@@ -246,12 +308,25 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           ['Resultado', FORMATTED],
         ],
       },
+      {
+        title: 'Restaurar una sentencia desde un log de Hibernate',
+        text: 'El tipo JDBC del log decide las comillas.',
+        values: [
+          ['Log SQL o SQL con ?', HIBERNATE_LOG],
+          ['Resultado', HIBERNATE_RESTORED],
+        ],
+      },
     ],
     questions: [
       {
         question: '¿Puedo usar el resultado en mi programa?',
         answer:
           'No. Es para leer y depurar. Los valores se escriben con reglas sencillas según el tipo de Java, y esa no es una forma segura de crear consultas. En tu código sigue usando #{ } o parámetros enlazados.',
+      },
+      {
+        question: '¿Qué ajustes de log necesito?',
+        answer:
+          'MyBatis: logging.level.<paquete de los mappers>=debug. Hibernate: logging.level.org.hibernate.SQL=debug, y para los valores logging.level.org.hibernate.type.descriptor.sql=trace con Hibernate 5 o logging.level.org.hibernate.orm.jdbc.bind=trace con la versión 6 y posteriores. p6spy: su SingleLineFormat o MultiLineFormat; no se lee un CustomLineFormat. Los valores de p6spy quedan como p6spy los escribió; por ejemplo, fechas con zona horaria o arrays de bytes como texto hexadecimal.',
       },
       {
         question: '¿Por qué una sentencia lleva un aviso?',

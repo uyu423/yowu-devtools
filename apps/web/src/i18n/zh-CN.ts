@@ -375,7 +375,7 @@ export const zhCN = {
     imageStudio: '裁剪、缩放和转换图像',
     videoStudio: '剪辑、裁剪和转换视频',
     apiBurstTest: 'API负载测试',
-    sql: '格式化SQL并还原MyBatis日志',
+    sql: '格式化SQL并还原MyBatis、JPA日志',
     propertiesYaml: '转换Spring Boot配置文件',
   },
   homepage: {
@@ -1457,7 +1457,7 @@ export const zhCN = {
     },
     sql: {
       description:
-        '格式化或压缩SQL，保留MyBatis占位符，并把MyBatis日志中的参数填回SQL。',
+        '格式化或压缩SQL，保留MyBatis占位符，并把MyBatis、Hibernate(JPA)和p6spy日志中的参数填回SQL。',
       restore: '从日志还原',
       dialect: '数据库',
       dialectTooltip: '引号、注释和运算符的规则因数据库而异。',
@@ -1468,13 +1468,13 @@ export const zhCN = {
       lower: '小写',
       preserve: '保持不变',
       sqlInput: 'SQL输入',
-      logInput: 'MyBatis日志或带?的SQL',
+      logInput: 'SQL日志或带?的SQL',
       parametersInput: '单独输入参数',
       parametersTooltip:
-        '仅用于没有Parameters行的SQL。按“值(类型)”的格式书写，null不带类型。',
+        '填写日志框中没有的值。MyBatis按“值(类型)”的格式书写，null不带类型。Hibernate填写binding parameter行。',
       sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
       logPlaceholder:
-        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)\n\norg.hibernate.SQL : SELECT * FROM users WHERE id = ?\nbinding parameter (1:BIGINT) <- [1]',
       parametersPlaceholder: '1(Long), kim(String), null',
       notForQueries:
         '结果仅供阅读和调试，不是构造查询的安全方式。在程序中请继续使用参数绑定。',
@@ -1489,21 +1489,26 @@ export const zhCN = {
         syntax: '格式化程序无法识别此处的语法。请检查括号和所选的数据库。',
         notPreserved:
           '格式化可能改变此处SQL的含义，因此没有输出结果。请去掉这一部分，再格式化其余内容。',
-        isLog: '这是MyBatis日志，不是普通SQL。',
+        isLog: '这是SQL日志，不是普通SQL。',
       },
       issue: {
         countMismatch: 'SQL有{expected}个参数，但找到{found}个值。',
         commentHidesRest:
           '日志中的SQL只有一行，--注释之后的内容都会变成注释。请删除注释后重试。',
         missingParameters: '缺少{expected}个参数的值。',
-        missingStatement: '缺少这些值对应的Preparing行。',
-        unreadableValues: '无法读取这些值。格式应为“值(类型)”或null。',
+        missingStatement: '缺少这些值对应的SQL：需要MyBatis的Preparing行或org.hibernate.SQL行。',
+        missingBindings: '缺少{expected}个参数的值。请开启logging.level.org.hibernate.orm.jdbc.bind=trace（Hibernate 5为logging.level.org.hibernate.type.descriptor.sql=trace）。',
+        unreadableValues: '无法读取这些值。MyBatis的值应为“值(类型)”或null。',
         ambiguousValues:
           '值本身可能含有逗号或类型标记，因此有多种读法。请逐个检查。',
         unclearPair:
           '日志没有说明哪些值属于这条SQL，已按数量和顺序匹配。',
         notInLog: '日志中只有{type}类型对象的引用，没有其内容。',
         notFormatted: '无法格式化，按原样显示。',
+        enumName: '{type}：日志中只有枚举名称，没有实际存储的数字。请把名称换成数字。',
+        noFraction: '日志中的这个日期没有秒以下的部分。',
+        unbound:
+          '日志中缺少部分参数（{expected}个）的值，这些位置保留为 ?。Hibernate 5 不记录 limit 和 offset 的值。',
       },
     },
     propertiesYaml: {
@@ -1859,7 +1864,7 @@ export const zhCN = {
     sql: {
       title: 'SQL格式化·MyBatis日志',
       description:
-        '格式化或压缩MySQL、PostgreSQL、Oracle等数据库的SQL，并把MyBatis日志中的参数填回?的位置，得到可读的SQL。',
+        '格式化或压缩SQL，并把MyBatis、Hibernate(JPA)和p6spy日志中的参数填回?的位置，得到可读的SQL。',
     },
     propertiesYaml: {
       title: 'Properties与YAML互转',

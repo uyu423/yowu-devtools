@@ -381,7 +381,7 @@ export const koKR = {
     imageStudio: '이미지 자르기, 크기 조정, 변환',
     videoStudio: '비디오 자르기, 크기 조정, 변환',
     apiBurstTest: 'API 부하 테스트',
-    sql: 'SQL 정렬과 MyBatis 로그 복원',
+    sql: 'SQL 정렬과 MyBatis·JPA 로그 복원',
     propertiesYaml: 'Spring Boot 설정 파일 변환',
   },
   homepage: {
@@ -1556,7 +1556,7 @@ export const koKR = {
     },
     sql: {
       description:
-        'SQL을 정렬하거나 한 줄로 줄입니다. MyBatis 플레이스홀더는 그대로 두고, MyBatis 로그의 파라미터를 SQL에 채워 넣습니다.',
+        'SQL을 정렬하거나 한 줄로 줄입니다. MyBatis 플레이스홀더는 그대로 두고, MyBatis, Hibernate(JPA), p6spy 로그의 값을 SQL에 채워 넣습니다.',
       restore: '로그에서 복원',
       dialect: '데이터베이스',
       dialectTooltip: '따옴표, 주석, 연산자의 규칙은 데이터베이스마다 다릅니다.',
@@ -1567,13 +1567,13 @@ export const koKR = {
       lower: '소문자',
       preserve: '그대로',
       sqlInput: 'SQL 입력',
-      logInput: 'MyBatis 로그 또는 ?가 있는 SQL',
+      logInput: 'SQL 로그 또는 ?가 있는 SQL',
       parametersInput: '파라미터 별도 입력',
       parametersTooltip:
-        'Parameters 줄이 없는 SQL에만 씁니다. 값(타입) 형식으로 쓰고 null에는 타입을 붙이지 않습니다.',
+        '로그 입력란에 없는 값을 넣습니다. MyBatis는 값(타입) 형식이며 null에는 타입을 붙이지 않습니다. Hibernate는 binding parameter 줄을 넣습니다.',
       sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
       logPlaceholder:
-        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)\n\norg.hibernate.SQL : SELECT * FROM users WHERE id = ?\nbinding parameter (1:BIGINT) <- [1]',
       parametersPlaceholder: '1(Long), kim(String), null',
       notForQueries:
         '결과는 읽기와 디버깅에만 쓰세요. 쿼리를 안전하게 만드는 방법이 아니므로 프로그램에서는 계속 파라미터를 바인딩해야 합니다.',
@@ -1590,7 +1590,7 @@ export const koKR = {
           '포매터가 이 부분의 문법을 읽지 못했습니다. 괄호와 선택한 데이터베이스를 확인하세요.',
         notPreserved:
           '정렬하면 이 부분의 의미가 달라질 수 있어 결과를 만들지 않았습니다. 이 부분을 제외하고 나머지만 정렬하세요.',
-        isLog: '일반 SQL이 아니라 MyBatis 로그입니다.',
+        isLog: '일반 SQL이 아니라 SQL 로그입니다.',
       },
       issue: {
         countMismatch:
@@ -1598,9 +1598,10 @@ export const koKR = {
         commentHidesRest:
           '로그의 SQL은 한 줄이라서 -- 주석 뒤가 모두 주석이 됩니다. 주석을 지우고 다시 시도하세요.',
         missingParameters: '파라미터 {expected}개에 넣을 값이 없습니다.',
-        missingStatement: '이 값에 해당하는 Preparing 줄이 없습니다.',
+        missingStatement: '이 값에 해당하는 SQL이 없습니다. MyBatis의 Preparing 줄이나 org.hibernate.SQL 줄이 필요합니다.',
+        missingBindings: '파라미터 {expected}개에 넣을 값이 없습니다. logging.level.org.hibernate.orm.jdbc.bind=trace 설정을 켜세요(Hibernate 5는 logging.level.org.hibernate.type.descriptor.sql=trace).',
         unreadableValues:
-          '값을 읽지 못했습니다. 값(타입) 또는 null 형식이어야 합니다.',
+          '값을 읽지 못했습니다. MyBatis의 값은 값(타입) 또는 null 형식이어야 합니다.',
         ambiguousValues:
           '값에 쉼표나 타입 표기가 들어 있을 수 있어 여러 방식으로 읽힙니다. 값을 하나씩 확인하세요.',
         unclearPair:
@@ -1608,6 +1609,10 @@ export const koKR = {
         notInLog:
           '로그에 {type} 객체의 참조만 있고 내용은 없습니다.',
         notFormatted: '정렬하지 못해 원래 모양대로 보여 줍니다.',
+        enumName: '{type}: 로그에는 저장되는 숫자가 아니라 enum 이름만 있습니다. 이름을 숫자로 바꾸세요.',
+        noFraction: '로그의 이 날짜에는 초 아래 자리가 없습니다.',
+        unbound:
+          '로그에 값이 없는 파라미터({expected}개)는 ?로 남깁니다. Hibernate 5는 limit과 offset 값을 로그에 남기지 않습니다.',
       },
     },
     propertiesYaml: {
@@ -1974,7 +1979,7 @@ export const koKR = {
     sql: {
       title: 'SQL 정렬·MyBatis 로그',
       description:
-        'MySQL, PostgreSQL, Oracle 등의 SQL을 정렬하고 MyBatis 로그의 ?에 파라미터를 채워 보여 줍니다.',
+        'SQL을 정렬하고 MyBatis, Hibernate(JPA), p6spy 로그의 ?에 값을 채워 보여 줍니다.',
     },
     propertiesYaml: {
       title: 'Properties·YML 변환',

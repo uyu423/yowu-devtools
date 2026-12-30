@@ -382,7 +382,7 @@ export const jaJP = {
     imageStudio: '画像の切り抜き、サイズ変更、変換',
     videoStudio: '動画のトリミング、切り抜き、変換',
     apiBurstTest: 'APIの負荷テスト',
-    sql: 'SQLの整形とMyBatisログの復元',
+    sql: 'SQL整形とMyBatis・JPAログの復元',
     propertiesYaml: 'Spring Boot設定ファイルの変換',
   },
   homepage: {
@@ -1564,7 +1564,7 @@ export const jaJP = {
     },
     sql: {
       description:
-        'SQLを整形または圧縮します。MyBatisのプレースホルダーはそのまま残し、MyBatisログのパラメータをSQLに戻します。',
+        'SQLを整形または圧縮します。MyBatisのプレースホルダーはそのまま残し、MyBatis、Hibernate(JPA)、p6spyのログの値をSQLに戻します。',
       restore: 'ログから復元',
       dialect: 'データベース',
       dialectTooltip: '引用符、コメント、演算子の規則はデータベースごとに異なります。',
@@ -1575,13 +1575,13 @@ export const jaJP = {
       lower: '小文字',
       preserve: 'そのまま',
       sqlInput: 'SQL入力',
-      logInput: 'MyBatisログ、または?を含むSQL',
+      logInput: 'SQLログ、または?を含むSQL',
       parametersInput: 'パラメータの個別入力',
       parametersTooltip:
-        'Parameters行がないSQLにだけ使います。値(型)の形式で書き、nullには型を付けません。',
+        'ログ欄にない値を入れます。MyBatisは値(型)の形式で、nullには型を付けません。Hibernateはbinding parameterの行を入れます。',
       sqlPlaceholder: 'SELECT * FROM users WHERE id = #{id}',
       logPlaceholder:
-        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)',
+        '==>  Preparing: SELECT * FROM users WHERE id = ?\n==> Parameters: 1(Long)\n\norg.hibernate.SQL : SELECT * FROM users WHERE id = ?\nbinding parameter (1:BIGINT) <- [1]',
       parametersPlaceholder: '1(Long), kim(String), null',
       notForQueries:
         '結果は確認とデバッグ用です。クエリを安全に組み立てる方法ではないため、プログラムでは引き続きパラメータをバインドしてください。',
@@ -1598,7 +1598,7 @@ export const jaJP = {
           'フォーマッターがこの部分の構文を読めませんでした。括弧と選択したデータベースを確認してください。',
         notPreserved:
           '整形するとこの部分の意味が変わる可能性があるため、結果を出していません。この部分を除いて整形してください。',
-        isLog: '通常のSQLではなくMyBatisのログです。',
+        isLog: '通常のSQLではなくSQLのログです。',
       },
       issue: {
         countMismatch:
@@ -1606,9 +1606,10 @@ export const jaJP = {
         commentHidesRest:
           'ログのSQLは1行なので、--コメントより後ろがすべてコメントになります。コメントを削除してやり直してください。',
         missingParameters: 'パラメータ{expected}個分の値がありません。',
-        missingStatement: 'この値に対応するPreparing行がありません。',
+        missingStatement: 'この値に対応するSQLがありません。MyBatisのPreparing行かorg.hibernate.SQLの行が必要です。',
+        missingBindings: 'パラメータ{expected}個分の値がありません。logging.level.org.hibernate.orm.jdbc.bind=traceを設定してください（Hibernate 5はlogging.level.org.hibernate.type.descriptor.sql=trace）。',
         unreadableValues:
-          '値を読み取れません。値(型)またはnullの形式にしてください。',
+          '値を読み取れません。MyBatisの値は値(型)またはnullの形式にしてください。',
         ambiguousValues:
           '値にカンマや型の表記が含まれる可能性があり、複数の読み方ができます。値を1つずつ確認してください。',
         unclearPair:
@@ -1616,6 +1617,10 @@ export const jaJP = {
         notInLog:
           'ログには{type}型オブジェクトの参照だけがあり、内容はありません。',
         notFormatted: '整形できなかったため、元の形のまま表示します。',
+        enumName: '{type}: ログには保存される数値ではなくenumの名前だけがあります。名前を数値に置き換えてください。',
+        noFraction: 'ログのこの日時には秒未満の値がありません。',
+        unbound:
+          'ログに値がないパラメータ（{expected}個）は?のまま残します。Hibernate 5はlimitとoffsetの値をログに出力しません。',
       },
     },
     propertiesYaml: {
@@ -1977,7 +1982,7 @@ export const jaJP = {
     sql: {
       title: 'SQL整形・MyBatisログ復元',
       description:
-        'MySQL、PostgreSQL、OracleなどのSQLを整形・圧縮。MyBatisログの?にパラメータを入れて読みやすいSQLに戻します。',
+        'SQLを整形・圧縮。MyBatis、Hibernate(JPA)、p6spyのログの?に値を入れて読みやすいSQLに戻します。',
     },
     propertiesYaml: {
       title: 'Properties・YAML変換',

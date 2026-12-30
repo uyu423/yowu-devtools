@@ -77,6 +77,10 @@ const OWN_LABELS: Partial<Record<ToolKey, number>> = {
   imageStudio: 0, // Compares the file before and after
   apiBurstTest: 0, // Calculates with five response times
 };
+/** Help that also answers what people type into a search engine */
+const MORE_QUESTIONS: Partial<Record<ToolKey, number>> = {
+  time: 7, // Unix time to ISO 8601 and back
+};
 const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
 const valuesOf = (key: ToolKey, example = 0) =>
   english(key).examples[example].values.map(([, value]) => value);
@@ -102,7 +106,7 @@ describe.each(KEYS)('help for %s', (key) => {
     expect(steps.length).toBeLessThanOrEqual(4);
     expect(examples.length).toBeGreaterThanOrEqual(1);
     expect(questions.length).toBeGreaterThanOrEqual(3);
-    expect(questions.length).toBeLessThanOrEqual(5);
+    expect(questions.length).toBeLessThanOrEqual(MORE_QUESTIONS[key] ?? 5);
     for (const locale of LOCALES) {
       const help = TOOL_HELP[key]![locale];
       expect(shape(help), locale).toEqual(shape(english(key)));
@@ -188,6 +192,40 @@ describe('time', () => {
     for (const [label, value] of results) {
       expect(result(label), label).toBe(value);
     }
+  });
+
+  it('converts between Unix time and ISO 8601 as the code in the answers does', () => {
+    for (const locale of LOCALES) {
+      const [toIso, toEpoch] = TOOL_HELP.time![locale].questions;
+
+      // The JavaScript of the text, with the numbers and dates it names
+      const [, seconds, factor] =
+        /new Date\((\d+) \* (\d+)\)\.toISOString\(\)/.exec(toIso.answer)!;
+      const iso = new Date(Number(seconds) * Number(factor)).toISOString();
+      expect(iso, locale).toBe('2023-11-14T22:13:20.000Z');
+      expect(toIso.answer, locale).toContain(iso);
+      // Java, Kotlin and the shell leave out the milliseconds
+      expect(toIso.answer, locale).toContain('2023-11-14T22:13:20Z');
+
+      const [, date, divisor] = /Date\.parse\('([^']+)'\) \/ (\d+)/.exec(
+        toEpoch.answer
+      )!;
+      expect(Date.parse(date) / Number(divisor), locale).toBe(1700000000);
+      expect(date, locale).toBe('2023-11-14T22:13:20Z');
+      expect(toEpoch.answer, locale).toContain('1700000000');
+    }
+  });
+
+  it('gives the direct answers as the tool behaves', () => {
+    renderApp(<timeTool.Component />);
+    selectSeconds();
+    enter(epoch, '1700000000');
+    expect(result('UTC')).toBe('2023-11-14T22:13:20.000Z');
+    enter(iso, '2023-11-14T22:13:20Z');
+    expect(result('Unix (seconds)')).toBe('1700000000');
+    expect(screen.getAllByRole<HTMLInputElement>('textbox')[epoch].value).toBe(
+      '1700000000'
+    );
   });
 
   it('answers the questions as the tool behaves', () => {
@@ -409,6 +447,10 @@ describe('sql', () => {
     ]);
     expect(run({ source: mapperSql })).toEqual([
       { sql: formatted, line: 1, warnings: [] },
+    ]);
+    const [hibernate, fromHibernate] = valuesOf('sql', 2);
+    expect(run({ mode: 'restore', source: hibernate })).toEqual([
+      { sql: fromHibernate, line: 1, warnings: [] },
     ]);
   });
 

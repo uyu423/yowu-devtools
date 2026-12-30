@@ -105,7 +105,7 @@ describe('formatting', () => {
 
   it('offers to restore a log', async () => {
     const { user } = open({ source: '==>  Preparing: select 1' });
-    expect(alert().textContent).toContain('This is a MyBatis log');
+    expect(alert().textContent).toContain('This is a SQL log');
     const [mode, offer] = screen.getAllByRole('button', {
       name: 'Restore from log',
     });
