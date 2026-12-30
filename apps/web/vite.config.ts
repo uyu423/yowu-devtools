@@ -214,6 +214,8 @@ export default defineConfig({
       workbox: {
         // The first visit loads one tool and one language, but the installed app
         // works offline with all of them. checkPrecache() makes sure of it.
+        // Fonts are the exception: nobody should download all slices, so a
+        // slice not used before is replaced offline by a font of the system.
         // Every route renders from the app shell, so the per-route HTML files
         // (needed for SEO) are not cached. index.html is one of them: it has
         // the content of the home page.
@@ -232,10 +234,17 @@ export default defineConfig({
         // skipWaiting stays off: the page decides when to switch versions
         runtimeCaching: [
           {
+            // Slices of the fonts (src/fonts.css). New ones get new names, so
+            // the limit, about two sets, drops the ones no longer used
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && url.pathname.startsWith('/fonts/'),
+              sameOrigin &&
+              url.pathname.startsWith('/assets/') &&
+              url.pathname.endsWith('.woff2'),
             handler: 'CacheFirst',
-            options: { cacheName: 'font-cache' },
+            options: {
+              cacheName: 'font-slices',
+              expiration: { maxEntries: 40 },
+            },
           },
           {
             // 31MB, needed only by Video Studio: cached after first use.
@@ -258,6 +267,8 @@ export default defineConfig({
     target: ['chrome111', 'edge111', 'firefox128', 'safari16.4'],
     // A single small stylesheet: a tool must not wait for another file
     cssCodeSplit: false,
+    // A slice of a font inside the stylesheet would be loaded by every page
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rolldownOptions: {
       output: {
         codeSplitting: {

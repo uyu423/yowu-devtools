@@ -1,5 +1,7 @@
 /* Scan only what can contain class names: not the texts, tests or docs */
 @import 'tailwindcss' source(none);
+/* Slices of the fonts, written by scripts/build-fonts.py */
+@import './fonts.css';
 @source './**/*.{ts,tsx}';
 @source not './**/*.test.{ts,tsx}';
 @source not './i18n';
@@ -169,24 +171,6 @@ body {
    scheme differs from that of the page gets an opaque white background. */
 .adsbygoogle {
   color-scheme: light;
-}
-
-/* NanumSquareNeo Variable Font */
-@font-face {
-  font-family: 'NanumSquareNeo';
-  src: url('/fonts/NanumSquareNeo-Variable.woff2') format('woff2-variations');
-  font-weight: 300 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Pretendard Variable Font - excellent multilingual support */
-@font-face {
-  font-family: 'Pretendard';
-  src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
 }
 
 :root {

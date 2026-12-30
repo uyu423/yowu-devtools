@@ -39,6 +39,8 @@ Update this table when an issue is done.
 
 Fixed decisions: NanumSquareNeo and Pretendard, lucide icons, blue as brand colour, class based dark mode. Do not add UI, icon or animation libraries.
 
+Both fonts are cut into slices in `apps/web/src/assets/fonts/`, and a browser loads only those that have a character of the page (`unicode-range` in `src/fonts.css`). `apps/web/scripts/build-fonts.py` writes the slices and the CSS: do not edit them by hand.
+
 Browsers: since v1.14.0 the minimum is Chrome 111, Edge 111, Safari 16.4 and Firefox 128, as Tailwind 4 requires. `build.target` in `apps/web/vite.config.ts` has the same versions (before: Chrome 107, Edge 107, Safari 16, Firefox 104). It changes only the syntax, it adds no missing APIs. Do not use CSS or APIs that need newer ones without a fallback.
 
 ## Colour tokens
