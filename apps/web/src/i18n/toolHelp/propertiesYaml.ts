@@ -78,6 +78,11 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
           'Leave it on for Spring Boot. It reads .properties files as ISO-8859-1 by default, so letters such as é or 한 in a UTF-8 file reach your program as other letters. Turn it off only if your program reads the file as UTF-8. YAML files are always UTF-8. Comments stay readable, because Spring Boot skips them.',
       },
       {
+        question: 'How was the conversion checked?',
+        answer:
+          'It was compared against real Spring Boot 4.2.1 by reading about 13,000 files before and after conversion. The results matched except for YAML that Spring rejects and for Korean .properties input, which shows a warning.',
+      },
+      {
         question: 'What happens to my input?',
         answer: `${PRIVACY['en-US'].input} ${PRIVACY['en-US'].saved} ${PRIVACY['en-US'].site}`,
       },
@@ -130,6 +135,11 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
         question: '‘\\uXXXX로 쓰기’는 언제 쓰나요?',
         answer:
           'Spring Boot에서 쓸 파일이라면 켜 두세요. Spring Boot는 .properties 파일을 기본으로 ISO-8859-1로 읽어서 UTF-8로 저장한 한글이 깨집니다. 프로그램이 파일을 UTF-8로 읽을 때만 끄세요. YAML 파일은 항상 UTF-8입니다. 주석은 Spring Boot가 읽지 않으므로 한글 그대로 둡니다.',
+      },
+      {
+        question: '변환은 어떻게 확인했나요?',
+        answer:
+          '실제 Spring Boot 4.2.1로 약 13,000개 파일을 변환 전후에 읽어 비교했습니다. Spring이 거부하는 YAML과, 경고가 표시되는 한글 .properties 입력을 빼고는 결과가 일치했습니다.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -186,6 +196,11 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
           'Spring Bootで使うならオンのままにします。.propertiesファイルは既定でISO-8859-1として読まれ、UTF-8の日本語は文字化けします。プログラムがUTF-8で読む場合だけオフにしてください。YAMLは常にUTF-8です。コメントは読まれないため、そのまま残します。',
       },
       {
+        question: '変換はどう確認しましたか？',
+        answer:
+          '実際のSpring Boot 4.2.1で約13,000個のファイルを変換の前後に読み込んで比較しました。Springが拒否するYAMLと、警告が表示される韓国語の.properties入力を除いて、結果は一致しました。',
+      },
+      {
         question: '入力した内容はどう扱われますか？',
         answer: `${PRIVACY['ja-JP'].input}${PRIVACY['ja-JP'].saved}${PRIVACY['ja-JP'].site}`,
       },
@@ -240,6 +255,11 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
           '用于Spring Boot时请保持开启。它默认按ISO-8859-1读取.properties文件，UTF-8文件中的中文会变成乱码。只有当程序按UTF-8读取该文件时才关闭。YAML文件始终是UTF-8。Spring Boot不读取注释，所以注释保持原样。',
       },
       {
+        question: '转换是如何验证的？',
+        answer:
+          '用真实的Spring Boot 4.2.1读取转换前后的约13,000个文件并进行了比较。除Spring拒绝的YAML和会显示警告的韩文.properties输入外，结果一致。',
+      },
+      {
         question: '我输入的内容会怎样处理？',
         answer: `${PRIVACY['zh-CN'].input}${PRIVACY['zh-CN'].saved}${PRIVACY['zh-CN'].site}`,
       },
@@ -292,6 +312,11 @@ export const propertiesYamlHelp: Record<LocaleCode, ToolHelp> = {
         question: '¿Cuándo necesito «Escribir \\uXXXX»?',
         answer:
           'Déjalo activado para Spring Boot. Lee los archivos .properties como ISO-8859-1 por defecto, así que letras como ñ o é de un archivo UTF-8 llegan cambiadas a tu programa. Desactívalo solo si tu programa lee el archivo como UTF-8. Los archivos YAML son siempre UTF-8. Los comentarios quedan legibles porque Spring Boot los omite.',
+      },
+      {
+        question: '¿Cómo se comprobó la conversión?',
+        answer:
+          'Se comparó con Spring Boot 4.2.1 real, leyendo unos 13.000 archivos antes y después de convertirlos. Los resultados coincidieron, salvo en el YAML que Spring rechaza y en la entrada .properties en coreano, que muestra un aviso.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',

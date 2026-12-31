@@ -80,6 +80,8 @@ const OWN_LABELS: Partial<Record<ToolKey, number>> = {
 /** Help that also answers what people type into a search engine */
 const MORE_QUESTIONS: Partial<Record<ToolKey, number>> = {
   time: 7, // Unix time to ISO 8601 and back
+  sql: 6, // How the log restoration was checked
+  propertiesYaml: 6, // How the conversion was checked
 };
 const english = (key: ToolKey) => TOOL_HELP[key]!['en-US'];
 const valuesOf = (key: ToolKey, example = 0) =>

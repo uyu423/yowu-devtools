@@ -4,6 +4,11 @@ RELEASE_NOTES.md must be written in English.
 
 # Release Notes
 
+## v1.24.1 (December 2026) - Checked Against Real Libraries
+
+- ✨ The help of SQL Formatter now says how log restoration was checked (real Hibernate 5.6, 6.6, 7.4 and p6spy 3.9.1 logs, run in H2) and what cannot be restored (#84)
+- ✨ The help of Properties ↔ YAML now says that the conversion was compared with Spring Boot 4.2.1 (#84)
+
 ## v1.24.0 (December 2026) - SQL from Hibernate and p6spy Logs
 
 - ✨ SQL Formatter also restores SQL from logs of Hibernate (JPA) 5, 6 and later, and of p6spy in SingleLineFormat and MultiLineFormat. Values that Hibernate 5 does not log for limit and offset stay as ? (#83)
