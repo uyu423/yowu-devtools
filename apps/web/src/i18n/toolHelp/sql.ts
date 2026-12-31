@@ -91,6 +91,11 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           'If the formatter does not know a syntax or would change more than spaces, line breaks and the case of keywords, you see an error instead of damaged SQL. Tags of a mapper file such as <if> and <foreach> are not evaluated.',
       },
       {
+        question: 'How was the log restoration checked?',
+        answer:
+          'Real logs from Hibernate 5.6.15.Final, 6.6.59.Final, 7.4.18.Final and p6spy 3.9.1 were restored with this tool and run in an empty H2 database, and the rows produced were compared with the 59 rows originally saved. Hibernate 6 and 7 logs matched all 59 rows; Hibernate 5 logs matched except the milliseconds of java.util.Date values, which the log does not contain. These are shown with a warning, as are enums stored as numbers (Hibernate 6 and later log only their names) and the limit and offset of Hibernate 5, which stay as ? because the log does not keep them. p6spy writes values in its own form, such as dates with a zone, byte arrays as hex text and shortened numbers, so the result may not run as-is on every database. show_sql and JDBC batch logs were checked only with hand-made examples, not with real logs.',
+      },
+      {
         question: 'What happens to my input?',
         answer: `${PRIVACY['en-US'].input} ${PRIVACY['en-US'].saved} ${PRIVACY['en-US'].site}`,
       },
@@ -151,6 +156,11 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         question: '왜 결과가 나오지 않나요?',
         answer:
           '포매터가 모르는 문법이거나 공백, 줄바꿈, 키워드 대소문자 말고 다른 내용이 바뀌면 잘못된 SQL 대신 오류를 보여 줍니다. <if>, <foreach> 같은 매퍼 XML 태그는 해석하지 않습니다.',
+      },
+      {
+        question: '로그 복원은 어떻게 확인했나요?',
+        answer:
+          'Hibernate 5.6.15.Final, 6.6.59.Final, 7.4.18.Final, p6spy 3.9.1의 실제 로그를 복원해 빈 H2 DB에서 실행하고 원래의 59개 행과 비교했습니다. Hibernate 6과 7은 모두 일치했고, 5는 로그에 없는 java.util.Date의 밀리초만 달랐습니다. 이 밀리초, 숫자 enum(6 이상은 이름만 기록), 5의 limit/offset(?로 남음)에는 경고가 붙습니다. p6spy는 자체 형식(시간대 날짜, 16진수 byte 배열, 줄인 숫자)으로 값을 써서 일부 DB에서는 그대로 실행되지 않을 수 있습니다. show_sql과 JDBC batch는 직접 만든 예시로만 확인했습니다.',
       },
       {
         question: '입력한 내용은 어떻게 처리되나요?',
@@ -215,6 +225,11 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           'フォーマッターが知らない構文や、空白、改行、キーワードの大文字小文字以外が変わる場合は、壊れたSQLの代わりにエラーを表示します。<if>や<foreach>などのマッパーのタグは評価しません。',
       },
       {
+        question: 'ログからの復元はどう確認しましたか？',
+        answer:
+          'Hibernate 5.6.15.Final、6.6.59.Final、7.4.18.Final、p6spy 3.9.1の実ログを復元し、空のH2で実行して元の59行と比較。6と7は全行一致、5はログにないjava.util.Dateのミリ秒以外一致。このミリ秒、数値enum(6以降は名前のみ)、5のlimit/offset(?のまま)は警告付き。p6spyは独自の形(短い数値など)で書くため、そのまま動かないDBもあります。show_sqlとJDBCバッチは手作り例でのみ確認。',
+      },
+      {
         question: '入力した内容はどう扱われますか？',
         answer: `${PRIVACY['ja-JP'].input}${PRIVACY['ja-JP'].saved}${PRIVACY['ja-JP'].site}`,
       },
@@ -277,6 +292,11 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
           '遇到格式化程序不认识的语法，或者除空格、换行和关键字大小写之外还会改变其他内容时，会显示错误，而不会给出损坏的SQL。<if>、<foreach>等映射文件标签不会被解析。',
       },
       {
+        question: '日志还原是如何验证的？',
+        answer:
+          '用本工具还原由Hibernate 5.6.15.Final、6.6.59.Final、7.4.18.Final和p6spy 3.9.1生成的真实日志，在空的H2数据库中执行，并把得到的行与最初保存的59行进行了比较。Hibernate 6和7的日志59行全部一致；Hibernate 5的日志除java.util.Date值的毫秒（日志中没有）外一致。这些毫秒、以数字存储的enum（Hibernate 6及以上的日志只记录名称）以及Hibernate 5的limit/offset值会显示警告，其中limit/offset值因日志不保留而仍为?。p6spy按自己的形式写值，例如带时区的日期、十六进制文本的字节数组和缩短的数字，因此结果不一定能在所有数据库上原样执行。show_sql和JDBC批处理日志只用手工编写的示例检查过，没有用真实日志检查。',
+      },
+      {
         question: '我输入的内容会怎样处理？',
         answer: `${PRIVACY['zh-CN'].input}${PRIVACY['zh-CN'].saved}${PRIVACY['zh-CN'].site}`,
       },
@@ -337,6 +357,11 @@ export const sqlHelp: Record<LocaleCode, ToolHelp> = {
         question: '¿Por qué no hay resultado?',
         answer:
           'Si el formateador no conoce una sintaxis o cambiaría algo más que espacios, saltos de línea y mayúsculas de las palabras clave, verás un error en lugar de SQL dañado. Las etiquetas de un mapper, como <if> y <foreach>, no se evalúan.',
+      },
+      {
+        question: '¿Cómo se comprobó la restauración de logs?',
+        answer:
+          'Se restauraron con esta herramienta logs reales de Hibernate 5.6.15.Final, 6.6.59.Final, 7.4.18.Final y p6spy 3.9.1, se ejecutaron en una base de datos H2 vacía y las filas obtenidas se compararon con las 59 filas guardadas al principio. Los logs de Hibernate 6 y 7 coincidieron en las 59 filas; los de Hibernate 5 coincidieron salvo en los milisegundos de los valores java.util.Date, que el log no contiene. Estos se muestran con un aviso, igual que los enum guardados como números (Hibernate 6 y posteriores solo registran su nombre) y los valores de limit y offset de Hibernate 5, que quedan como ? porque el log no los conserva. p6spy escribe los valores a su manera, como fechas con zona horaria, arrays de bytes como texto hexadecimal y números acortados, así que el resultado puede no ejecutarse tal cual en todas las bases de datos. Los logs de show_sql y de lotes JDBC solo se comprobaron con ejemplos hechos a mano, no con logs reales.',
       },
       {
         question: '¿Qué pasa con lo que introduzco?',
